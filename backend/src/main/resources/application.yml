@@ -1,0 +1,130 @@
+spring:
+  application:
+    name: cargem-platform
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:cargem}
+    username: ${DB_USER:cargem_app}
+    password: ${DB_PASSWORD:cargem}
+    hikari:
+      pool-name: cargem-pool
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 10000
+      # Reports stream with a server-side cursor; keep statements bounded.
+      data-source-properties:
+        options: "-c statement_timeout=10000 -c idle_in_transaction_session_timeout=30000"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+          time_zone: UTC
+        order_inserts: true
+        order_updates: true
+        query:
+          fail_on_pagination_over_collection_fetch: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+  session:
+    store-type: jdbc
+    jdbc:
+      initialize-schema: never
+      cleanup-cron: "0 */15 * * * *"
+    timeout: 30m
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+      fail-on-empty-beans: false
+    deserialization:
+      fail-on-unknown-properties: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+  servlet:
+    session:
+      cookie:
+        name: ${SESSION_COOKIE_NAME:__Host-cargem-session}
+        http-only: true
+        secure: true
+        same-site: lax
+        path: /
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,application/javascript
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_ENABLED:false}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${OPENAPI_ENABLED:false}
+
+cargem:
+  security:
+    session:
+      idle-minutes: ${SESSION_IDLE_MINUTES:30}
+      absolute-hours: ${SESSION_ABSOLUTE_HOURS:8}
+      max-concurrent-per-user: ${SESSION_MAX_CONCURRENT:3}
+      max-concurrent-per-admin: 1
+    password:
+      min-length: 12
+      max-length: 128
+      history-depth: 3
+    login:
+      max-failures: 5
+      lockout-minutes: 15
+    rate-limit:
+      login-per-minute-per-ip: ${RATE_LIMIT_LOGIN_PER_MINUTE:5}
+      forgot-password-per-hour-per-ip: ${RATE_LIMIT_FORGOT_PER_HOUR:3}
+  email:
+    from: ${SMTP_FROM:no-reply@cargem.local}
+  bootstrap:
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  storage:
+    root: ${UPLOAD_ROOT:./data/uploads}
+    max-bytes: ${MAX_UPLOAD_BYTES:20971520}
+  app:
+    base-url: ${APP_BASE_URL:http://localhost:8080}
+
+logging:
+  level:
+    root: INFO
+    com.cargem: ${LOG_LEVEL_CARGEM:INFO}
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] [%X{requestId:-}] %logger{36} - %msg%n"

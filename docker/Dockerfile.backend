@@ -1,0 +1,23 @@
+# Multi-stage build. The runtime image is non-root and contains only the jar.
+FROM gradle:8.10.2-jdk21 AS build
+WORKDIR /workspace
+COPY backend/ ./
+RUN gradle bootJar --no-daemon --console=plain
+
+FROM eclipse-temurin:21-jre-alpine AS runtime
+RUN addgroup -S cargem && adduser -S -G cargem cargem \
+    && mkdir -p /data/uploads && chown -R cargem:cargem /data
+WORKDIR /app
+COPY --from=build --chown=cargem:cargem /workspace/build/libs/*.jar app.jar
+
+USER cargem
+EXPOSE 8080 8081
+ENV TZ=Europe/London \
+    UPLOAD_ROOT=/data/uploads \
+    SPRING_PROFILES_ACTIVE=prod
+
+# The health endpoint is public by design and used by the orchestrator, not by browsers.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=5 \
+    CMD wget -qO- http://localhost:8080/api/v1/meta/health || exit 1
+
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-XX:+UseSerialGC", "-jar", "app.jar"]

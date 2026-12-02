@@ -1,0 +1,29 @@
+package com.cargem.platform.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/** Typed access to the {@code cargem.*} configuration block. */
+@ConfigurationProperties(prefix = "cargem")
+public record CargemProperties(
+    Security security, Email email, Bootstrap bootstrap, Storage storage, App app) {
+
+  public record Security(Session session, Password password, Login login, RateLimit rateLimit) {}
+
+  /** Sender identity for transactional mail. The transport itself is configuration (OD-009). */
+  public record Email(String from) {}
+
+  public record Session(
+      int idleMinutes, int absoluteHours, int maxConcurrentPerUser, int maxConcurrentPerAdmin) {}
+
+  public record Password(int minLength, int maxLength, int historyDepth) {}
+
+  public record Login(int maxFailures, int lockoutMinutes) {}
+
+  public record RateLimit(int loginPerMinutePerIp, int forgotPasswordPerHourPerIp) {}
+
+  public record Bootstrap(String adminEmail, String adminPassword) {}
+
+  public record Storage(String root, long maxBytes) {}
+
+  public record App(String baseUrl) {}
+}

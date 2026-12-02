@@ -1,0 +1,117 @@
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { SessionContext, type Session } from "@/lib/permissions";
+import { useSessionQuery } from "@/features/auth/hooks";
+import { bootstrapCsrf } from "@/features/auth/api";
+import AppShell from "@/components/layout/AppShell";
+import RequirePermission from "@/components/layout/RequirePermission";
+import LoginPage from "@/routes/login/LoginPage";
+import DashboardPage from "@/routes/dashboard/DashboardPage";
+import UsersPage from "@/routes/admin/UsersPage";
+import UserDetailPage from "@/routes/admin/UserDetailPage";
+import RolesPage from "@/routes/admin/RolesPage";
+import RoleDetailPage from "@/routes/admin/RoleDetailPage";
+import ForbiddenPage from "@/routes/errors/ForbiddenPage";
+import NotFoundPage from "@/routes/errors/NotFoundPage";
+
+/**
+ * Application routes (UI_UX_SPECIFICATION §4).
+ *
+ * Only the routes delivered by MS-0 exist. Anything else renders a not-found page rather than a
+ * blank screen. Route protection here is a usability measure; the API enforces access.
+ */
+export default function App() {
+  const { data, isLoading } = useSessionQuery();
+  const location = useLocation();
+
+  useEffect(() => {
+    // Acquire the CSRF cookie once at start so the first POST (login) succeeds.
+    void bootstrapCsrf().catch(() => {
+      /* the login form reports a real failure if it happens */
+    });
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="app-loading" role="status" aria-live="polite">
+        Loading…
+      </div>
+    );
+  }
+
+  const session: Session | null = data
+    ? {
+        user: data.user,
+        roles: data.roles,
+        permissions: new Set(data.permissions),
+      }
+    : null;
+
+  return (
+    <SessionContext.Provider value={session}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+
+        {/*
+          All application routes sit inside one guarded layout route. The catch-all is deliberately
+          *inside* that layout and after the known routes: a top-level "*" would shadow the guard
+          and render "not found" for a protected URL instead of redirecting to sign-in, which also
+          leaks whether a path exists.
+        */}
+        <Route
+          element={
+            session ? (
+              <AppShell />
+            ) : (
+              <Navigate to={`/login?returnTo=${encodeURIComponent(location.pathname)}`} replace />
+            )
+          }
+        >
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+
+          {/*
+            Administration routes. Each is wrapped in a permission guard so an unauthorised user
+            sees a clear 403 page rather than a screen that loads and then fails every request.
+            The guard is a usability measure; the API independently refuses.
+          */}
+          <Route
+            path="/admin/users"
+            element={
+              <RequirePermission permission="users.view">
+                <UsersPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/admin/users/:userId"
+            element={
+              <RequirePermission permission="users.view">
+                <UserDetailPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/admin/roles"
+            element={
+              <RequirePermission permission="roles.view">
+                <RolesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/admin/roles/:roleId"
+            element={
+              <RequirePermission permission="roles.view">
+                <RoleDetailPage />
+              </RequirePermission>
+            }
+          />
+
+          <Route path="/403" element={<ForbiddenPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </SessionContext.Provider>
+  );
+}

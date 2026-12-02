@@ -1,0 +1,426 @@
+# Cargem Inventory — Security Design
+
+> **Owner:** Security Engineering
+> **Canonical artefacts:** permission catalog (31 codes), role→permission matrix, field-gating rules, retention table, audit event catalogue
+> **Status:** Approved for build
+> **Last updated:** 2026-11-30
+> **Related:** [SYSTEM_ARCHITECTURE.md](./SYSTEM_ARCHITECTURE.md) · [API_SPECIFICATION.md](./API_SPECIFICATION.md) · [WORKFLOWS.md](../product/WORKFLOWS.md) · [RISK_REGISTER.md](../engineering/RISK_REGISTER.md)
+
+---
+
+## 1. Security objectives
+
+| # | Objective | Consequence of failure |
+|---|---|---|
+| SO-1 | Only authenticated, active staff reach application data | Stock and customer data exposed publicly |
+| SO-2 | Each user acts only within their granted capabilities | Fraudulent sales, price manipulation, stock tampering |
+| SO-3 | Purchase cost, landed cost and margin are visible only to authorised roles | Margin leakage to competitors or unauthorised staff |
+| SO-4 | Vehicle documents (V5C, invoices, IDs) are accessible only through authorised, audited requests | Identity theft, fraud, UK GDPR breach |
+| SO-5 | Every sensitive action is attributable and tamper-evident | Inability to investigate fraud or satisfy an audit |
+| SO-6 | Credentials and secrets are never stored or logged insecurely | Account takeover |
+| SO-7 | Personal data is minimised, retained no longer than necessary, and erasable | UK GDPR non-compliance |
+
+## 2. Threat model (STRIDE)
+
+Scope: internet-facing SPA + API on a single VPS, authenticated staff users, three trust boundaries — browser ↔ Caddy, Caddy ↔ Spring, Spring ↔ PostgreSQL/file volume.
+
+| ID | STRIDE | Threat | Control | Residual |
+|---|---|---|---|---|
+| T-01 | Spoofing | Credential stuffing against staff accounts | Argon2id, 12-char minimum, blocklist, per-IP + per-account throttling, lockout, uniform errors, session rotation | Medium — no MFA (RISK-006) |
+| T-02 | Spoofing | Session hijack via XSS or cookie theft | `HttpOnly` + `Secure` + `SameSite=Lax`, strict CSP, no tokens in `localStorage`, 30 min idle timeout | Low |
+| T-03 | Spoofing | Forged reset/invite links | 256-bit random tokens, stored as SHA-256 hash, single use, 60 min / 7 day TTL, invalidate prior tokens, `no-store`/`no-referrer` | Low |
+| T-04 | Tampering | Client calls an endpoint it should not | Server-side `@PreAuthorize` on every method; ArchUnit fails build on an unannotated mutating route; parameterised permission-matrix tests | Low |
+| T-05 | Tampering | Privilege escalation via role grants | Subset rule, self-change prohibition, `SYSTEM_ADMIN` immutability, last-admin protection, audit | Low |
+| T-06 | Tampering | Status manipulation outside the lifecycle | Command-only transitions, DB `CHECK` on `archived_at`/status, history append-only, no generic status PATCH | Low |
+| T-07 | Tampering | Double sale or conflicting reservation | `FOR UPDATE` locking + partial unique indexes + single-command transactions | Low |
+| T-08 | Tampering | Audit log alteration | Separate DB role without `UPDATE`/`DELETE`, revoke + trigger, append-only writer | Low |
+| T-09 | Repudiation | "I didn't change the price" | Audit with actor snapshot, old/new values, request id, IP | Low |
+| T-10 | Information disclosure | Cost/margin present in JSON or exports for unauthorised roles | Single `FieldAccessPolicy` for JSON and export columns; contract tests assert key **absence** | Low |
+| T-11 | Information disclosure | Documents reachable by direct URL or static hosting | Storage volume outside web root, Spring-only streaming, random keys, permission + visibility check, audit | Low |
+| T-12 | Information disclosure | SQL injection through search/filter/sort | JPA criteria + bound parameters; sort field whitelist; no string-concatenated SQL except fixed views | Low |
+| T-13 | Information disclosure | CSV formula injection into Excel | Prefix `= + - @ \t \r` with `'`; never emit formulas in XLSX | Low |
+| T-14 | Denial of service | Expensive exports or broad searches | Page size cap, export row cap, 2 concurrent exports, rate limits, statement timeouts | Medium |
+| T-15 | Elevation of privilege | Disabled user with a live session continues to act | `security_version` filter (30 s cache) + session deletion on status/role/password change | Low |
+| T-16 | Elevation of privilege | Mass assignment of fields not in the form (e.g. `purchasePrice`, `status`) | Explicit request DTOs per command; no entity binding; Jackson `FAIL_ON_UNKNOWN_PROPERTIES` | Low |
+| T-17 | Elevation of privilege | IDOR on vehicle/customer/document ids | Sequential ids are never trusted alone: every read/write verifies permission; ids are opaque UUIDs in URLs where practical | Low |
+| T-18 | Spoofing | `X-Forwarded-For` poisoning to evade IP throttling or fake audit IPs | `server.forward-headers-strategy=framework`; Caddy overwrites forwarded headers and discards client-supplied values | Low |
+
+## 3. Authentication
+
+### 3.1 Mechanism
+
+Server-side sessions, not JWT. Rationale in ADR-002: an internal staff tool benefits from instant revocation, no token in browser storage, and a single session record per login. JWT would require a revocation list to match this behaviour.
+
+| Concern | Decision |
+|---|---|
+| Session store | Spring Session JDBC (`spring_session`, `spring_session_attributes`), DDL owned by Flyway |
+| Cookie | `__Host-cargem-session`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, no `Domain` |
+| Idle timeout | 30 minutes |
+| Absolute timeout | 8 hours (`maxInactiveInterval` plus a session attribute holding creation time) |
+| Rotation | New session id on authentication and on privilege change (fixation protection) |
+| Concurrent sessions | 3 per user; 1 for `SYSTEM_ADMIN` |
+| Invalidation | Delete by principal name on logout, password change/reset, role change, status change, account disable |
+| Authority freshness | `security_version` on `users`; a filter compares the session's copy with a 30 s cached DB value and rejects stale sessions with `401 SESSION_REVOKED` |
+
+### 3.2 Login flow
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant C as Caddy
+    participant A as Auth API
+    participant D as PostgreSQL
+    B->>C: POST /api/v1/auth/login (JSON)
+    C->>A: forward (X-Forwarded-* set by Caddy)
+    A->>A: rate-limit check (IP 5/min, email 5/5min)
+    alt rate limited
+        A-->>B: 429 RATE_LIMITED
+    end
+    A->>D: select user by lower(email)
+    A->>A: Argon2id verify (constant time, dummy hash when user missing)
+    alt invalid, wrong password or non-ACTIVE
+        A->>D: increment failed_attempts; lock at 5 for 15 min
+        A->>D: audit AUTH_LOGIN_FAILED / LOGIN_LOCKED
+        A-->>B: 401 INVALID_CREDENTIALS (uniform)
+    end
+    A->>D: reset failed_attempts, set last_login_at
+    A->>A: new session id, authorities loaded from DB
+    A->>D: audit AUTH_LOGIN_SUCCEEDED
+    A-->>B: 200 user summary + Set-Cookie session + readable XSRF-TOKEN cookie
+```
+
+Uniform failure behaviour is mandatory: identical status, body, headers and comparable timing whether the account exists, is disabled or the password is wrong. A dummy Argon2id verification runs when the user is not found.
+
+### 3.3 Password policy
+
+| Rule | Value |
+|---|---|
+| Minimum length | 12 characters, maximum 128 |
+| Composition | No forced character classes; blocklist of common/pwned-style passwords and the user's email local part |
+| Reuse | Cannot match the previous 3 hashes (`password_history`) |
+| Hashing | Argon2id, m=19456 KiB, t=2, p=1; re-hash on login when parameters change |
+| Reset token | 32 bytes random, SHA-256 stored, single use, 60 min TTL |
+| Invite token | Same generation, 7 day TTL |
+| Transport | HTTPS only (HSTS with 1-year max-age) |
+
+### 3.4 Account lifecycle
+
+```
+INVITED --accept invitation--> ACTIVE
+ACTIVE --suspend/disable--> SUSPENDED | DISABLED
+SUSPENDED --reactivate--> ACTIVE
+DISABLED --reactivate--> ACTIVE        (administrator only, audited)
+```
+
+`DISABLED` is used for leavers and is accompanied by anonymisation (optional, §12). All transitions delete sessions.
+
+## 4. Authorization
+
+### 4.1 Model
+
+**RBAC with per-endpoint permission checks and per-field gating.** No row-level scoping in MVP (ADR-010): all staff may see all non-archived vehicles, which matches a single-site dealership. Confidentiality of *commercial* data is achieved by field gating, not row filtering.
+
+```
+users ──< user_roles >── roles ──< role_permissions >── permissions
+```
+
+- A user's effective permissions are the **union** of their roles' permissions.
+- Permissions are immutable codes defined in code and seeded by Flyway. There is no runtime permission CRUD.
+- Roles are seeded and may be edited (except `SYSTEM_ADMIN`); new roles can be created by `SYSTEM_ADMIN` without code changes.
+- A user must always hold at least one role.
+
+### 4.2 Permission catalog (canonical, 31 codes)
+
+| # | Code | Module | Grants |
+|---|---|---|---|
+| 1 | `inventory.view` | inventory | Read vehicles, files metadata, history |
+| 2 | `inventory.create` | inventory | Create vehicles and submit for approval |
+| 3 | `inventory.update` | inventory | Edit identification, condition, inventory fields |
+| 4 | `inventory.approve` | inventory | Approve overrides: below-minimum pricing, sale discounts |
+| 5 | `inventory.publish` | inventory | Publish and unpublish |
+| 6 | `inventory.archive` | inventory | Archive and unarchive |
+| 7 | `inventory.view_cost` | inventory | See purchase price, additional costs, landed cost |
+| 8 | `inventory.view_profit` | inventory | See expected margin, realised margin, discount shortfall |
+| 9 | `inventory.update_pricing` | inventory | Change selling price, minimum price, target margin |
+| 10 | `inventory.manage_documents` | inventory | Upload, reorder, delete, download restricted documents |
+| 11 | `inventory.manage_inspection` | inventory | Record inspections and inspection-driven transitions |
+| 12 | `inventory.manage_preparation` | inventory | Manage preparation tasks |
+| 13 | `inventory.reserve` | inventory | Reserve and release vehicles |
+| 14 | `inventory.sell` | inventory | Record sales, delivery and cancellation |
+| 15 | `purchases.view` | procurement | Read purchases and costs |
+| 16 | `purchases.manage` | procurement | Create purchases, lines and additional costs |
+| 17 | `purchases.approve` | procurement | Approve purchases and purchase transitions |
+| 18 | `suppliers.view` | procurement | Read suppliers |
+| 19 | `suppliers.manage` | procurement | Create and edit suppliers |
+| 20 | `customers.view` | sales | Read customer records |
+| 21 | `customers.manage` | sales | Create and edit customer records |
+| 22 | `reports.view` | reporting | Run reports |
+| 23 | `reports.export` | reporting | Export CSV/XLSX |
+| 24 | `users.view` | identity | List and read users |
+| 25 | `users.manage` | identity | Create, edit, status, invite, reset, assign roles |
+| 26 | `roles.view` | identity | Read roles and the permission catalog |
+| 27 | `roles.manage` | identity | Edit role permission grants |
+| 28 | `audit.view` | audit | Read audit events and download restricted documents for investigation |
+| 29 | `dashboard.view` | dashboard | Access the dashboard |
+| 30 | `settings.view` | platform | Read settings |
+| 31 | `settings.manage` | platform | Change settings |
+
+**Deliberately absent:** `inventory.delete` (archive is the only removal path), `permissions.manage` (catalog is code-managed), `inventory.export` (one export path via `reports.export`). The planning blueprint's provisional count of 37 is superseded by ADR-014 after consolidation; 31 is authoritative.
+
+### 4.3 Role→permission grants (canonical)
+
+Each role lists its **complete** permission set. A code not listed is not granted. `scripts/doc-lint.mjs` extracts these lists and asserts that every code exists in the catalog, that no code appears twice, and that the stated count matches the list length.
+
+| Role | Count | Granted permission codes |
+|---|---|---|
+| `SYSTEM_ADMIN` | 31 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `roles.manage`, `audit.view`, `dashboard.view`, `settings.view`, `settings.manage` |
+| `DIRECTOR` | 29 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `audit.view`, `dashboard.view`, `settings.view` |
+| `INVENTORY_MANAGER` | 26 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `reports.view`, `reports.export`, `users.view`, `audit.view`, `dashboard.view`, `settings.view` |
+| `STOCK_CONTROLLER` | 14 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.publish`, `inventory.view_cost`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `purchases.view`, `purchases.manage`, `suppliers.view`, `suppliers.manage`, `reports.view`, `dashboard.view` |
+| `SALES_MANAGER` | 14 | `inventory.view`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.view_cost`, `inventory.view_profit`, `inventory.manage_documents`, `inventory.reserve`, `inventory.sell`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `dashboard.view` |
+| `SALES_EXECUTIVE` | 6 | `inventory.view`, `inventory.reserve`, `inventory.sell`, `customers.view`, `customers.manage`, `dashboard.view` |
+| `FINANCE_OFFICER` | 10 | `inventory.view`, `inventory.view_cost`, `inventory.view_profit`, `purchases.view`, `purchases.approve`, `customers.view`, `reports.view`, `reports.export`, `audit.view`, `dashboard.view` |
+| `HR_MANAGER` | 3 | `dashboard.view`, `users.view`, `settings.view` |
+| `EMPLOYEE` | 2 | `dashboard.view`, `inventory.view` |
+
+Verify the sums against the catalog: `SYSTEM_ADMIN` holds all 31; `DIRECTOR` is all 31 except `roles.manage` and `settings.manage`.
+
+Deliberate asymmetries, each one a security decision:
+
+- `STOCK_CONTROLLER` has `inventory.view_cost` but **not** `inventory.view_profit` and not `inventory.update_pricing`. They acquire and prepare stock without seeing or setting retail margin.
+- `SALES_EXECUTIVE` has neither `inventory.view_cost` nor `inventory.view_profit`, so they cannot see cost, landed cost, minimum price or margin. The sale endpoint enforces the minimum server-side, and a below-minimum sale requires an approver.
+- `INVENTORY_MANAGER` holds `inventory.sell` and `inventory.reserve` as a small-team backup. Having the capability does not make it their routine duty: the RACI in [WORKFLOWS §12](../product/WORKFLOWS.md) assigns selling to Sales Executive and Sales Manager.
+- `SALES_MANAGER` has `inventory.approve` (discounts) and `inventory.publish` but **not** `inventory.archive`, `inventory.create` or `inventory.update_pricing`. Pricing is an inventory responsibility (WORKFLOWS §12).
+- `FINANCE_OFFICER` approves purchases and reads cost and profit, but cannot create or edit inventory and cannot sell.
+- `HR_MANAGER` and `EMPLOYEE` are seeded for the future HR module and hold read-only access today. Their final grants are OD-010.
+
+Any change to this table is a security change: it requires an ADR, a migration that updates `role_permissions`, and a corresponding update to the permission-matrix tests and the UI permission map.
+
+### 4.4 Enforcement points
+
+| Layer | Mechanism | Failure mode if bypassed |
+|---|---|---|
+| Route | `@PreAuthorize("hasAuthority('…')")` on every controller method | 403 via `AccessDeniedException` handler |
+| Service | Command handlers assert preconditions and the actor's permission for state-dependent rules (e.g. approval required) | `DomainException` → 403/422 |
+| Field | `FieldAccessPolicy` applied by DTO assemblers and report column selectors | Key omitted entirely |
+| Navigation | `GET /me` permissions drive route guards and menu | Cosmetic only — server still enforces |
+| Build | ArchUnit rule: every `@RestController` method with a mutating HTTP verb must carry an authorization annotation | CI fails |
+
+**The frontend is never an authorization boundary.** A route guard that hides `/admin/users` protects usability, not data; every API call behind it is independently checked.
+
+### 4.5 Field gating rules (canonical)
+
+| Field(s) | Required permission | Absent when missing |
+|---|---|---|
+| `purchasePrice`, `additionalCosts`, `landedCost`, `costs[]`, `minSellingPrice`, `discountShortfall`, `salePrice` on purchase views | `inventory.view_cost` | Key omitted from JSON, column omitted from CSV/XLSX, card omitted from dashboard |
+| `expectedMargin`, `expectedMarginPct`, `actualMargin`, `potentialGrossMargin`, `realisedGrossProfit` | `inventory.view_profit` | Key omitted |
+| `minSellingPrice` on sellable vehicle views | `inventory.view_cost` | Key omitted (an executive must not see the dealer's floor) |
+| Customer contact details | `customers.view` | Key omitted |
+| Restricted documents | `inventory.manage_documents` or `audit.view` | 403 on download |
+
+Implementation rule: assemble DTOs from an explicit `VehicleView` projection whose fields are added conditionally. Never serialise an entity directly. Tests assert the key is **absent**, not `null`.
+
+### 4.6 Privilege-escalation protections
+
+1. **Subset rule** — an actor may assign only roles whose permission set is a subset of their own effective permissions, unless the actor holds `SYSTEM_ADMIN`.
+2. **Self-change prohibition** — an actor cannot modify their own role assignments or status.
+3. **Last-admin protection** — the last active `SYSTEM_ADMIN` cannot be demoted, suspended, disabled or deleted; the check uses `SELECT … FOR UPDATE` over active admins to prevent a race.
+4. **System role immutability** — `SYSTEM_ADMIN` permission grants cannot be edited.
+5. **Bootstrap** — if no active `SYSTEM_ADMIN` exists at startup, one is created from `BOOTSTRAP_ADMIN_EMAIL` and a generated password written once to the container log with a forced-change flag. The environment variables are documented in CICD_STRATEGY; no credentials are committed.
+6. **Audit** — every grant/revoke/status change recorded with actor, target, added and removed codes.
+
+## 5. CSRF, CORS and browser hardening
+
+| Control | Setting |
+|---|---|
+| CSRF | Enabled for all state-changing methods; `CookieCsrfTokenRepository.withHttpOnlyFalse()`; eager token resolution via `CsrfTokenRequestAttributeHandler` with `setCsrfRequestAttributeName(null)` so the SPA receives the cookie on first load; SPA bootstrap `GET /api/v1/auth/csrf`; SPA echoes `X-XSRF-TOKEN` |
+| CSRF exclusions | None. Login and logout are also CSRF-protected; the login page fetches the token first. Actuator endpoints are on a separate management port and not exposed publicly |
+| CORS | **Not configured.** SPA and API are same-origin behind Caddy. Any CORS config would be a defect |
+| CSP | `default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` — `style-src 'unsafe-inline'` is required by Radix/Tailwind runtime style injection; it is the only relaxation and is documented |
+| HSTS | `max-age=31536000; includeSubDomains` behind TLS |
+| Other headers | `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` |
+| Caching | API responses `Cache-Control: no-store` by default; document downloads `private, no-store` |
+| Cookies | `__Host-` prefix for session; CSRF cookie readable by JS by design |
+
+## 6. File upload and download security
+
+### 6.1 Storage
+
+- Files live on a mounted volume (e.g. `/data/uploads`) **outside** the Caddy document root. Caddy is configured to serve only the built SPA assets; a request for any storage path returns 404 (verified by an automated test).
+- Object keys are random 128-bit hex strings, sharded by the first two characters (`ab/abcdef…`), with no extension. Original filenames are retained as metadata only.
+- Metadata in `stored_files`: `storage_key`, `original_filename`, `mime_declared`, `mime_detected`, `size_bytes`, `checksum_sha256`, `width`, `height`, `uploaded_by`, `created_at`, `deleted_at`.
+
+### 6.2 Upload pipeline
+
+```
+request (multipart, ≤20 MB)
+ → empty-file and size check
+ → allow-list by declared MIME (images: jpeg/png/webp; documents: pdf/jpeg/png)
+ → magic-byte detection (Apache Tika); mismatch with declared type is rejected
+ → filename sanitisation (metadata only; never used for storage)
+ → images: decode, auto-orient, strip EXIF/GPS, re-encode (JPEG q85 / WebP), generate 320 px thumbnail
+ → SHA-256 checksum stored
+ → write to random key on the volume
+ → insert stored_files + link row in one transaction
+ → audit MEDIA_UPLOADED / DOCUMENT_UPLOADED
+```
+
+Rejections: `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 IMAGE_LIMIT_EXCEEDED`. An upload that fails any step leaves no orphan row or file.
+
+### 6.3 Download pipeline
+
+```
+GET /api/v1/files/{id}
+ → authenticate
+ → load stored_files + owning entity link
+ → assert link not soft-deleted, vehicle not deleted
+ → if visibility = RESTRICTED: require inventory.manage_documents or audit.view
+ → else require inventory.view
+ → stream from disk with:
+     Content-Type: detected type
+     Content-Disposition: attachment; filename="<sanitised original>"
+     X-Content-Type-Options: nosniff
+     Cache-Control: private, no-store
+ → audit DOCUMENT_DOWNLOADED { fileId, vehicleId, actor, ip, requestId }
+```
+
+No signed URLs in MVP; a signed URL would bypass the audit point. If a future CDN is introduced, the audit event must be emitted at signing time and the URL must be short-lived.
+
+## 7. Audit design
+
+### 7.1 Schema
+
+`audit_logs`: `id BIGSERIAL`, `occurred_at timestamptz`, `actor_user_id`, `actor_email_snapshot`, `actor_role_snapshot`, `action`, `entity_type`, `entity_id`, `vehicle_id` (nullable, for vehicle-centric queries), `changes jsonb` (redacted), `reason`, `ip_address`, `user_agent`, `request_id`, `outcome` (`SUCCESS|DENIED|FAILED`).
+
+### 7.2 Event catalogue (canonical)
+
+| Group | Actions |
+|---|---|
+| Auth | `AUTH_LOGIN_SUCCEEDED`, `AUTH_LOGIN_FAILED`, `LOGIN_LOCKED`, `AUTH_LOGOUT`, `PASSWORD_CHANGED`, `PASSWORD_RESET`, `TOKEN_ISSUED`, `TOKEN_CONSUMED`, `SESSION_REVOKED` |
+| Users & roles | `USER_CREATED`, `USER_UPDATED`, `USER_INVITED`, `USER_ACTIVATED`, `USER_SUSPENDED`, `USER_DISABLED`, `USER_REACTIVATED`, `ROLE_ASSIGNED`, `ROLE_REVOKED`, `ROLE_CREATED`, `ROLE_PERMISSIONS_CHANGED` |
+| Vehicles | `VEHICLE_CREATED`, `VEHICLE_UPDATED`, `VEHICLE_DELETED`, `VEHICLE_SUBMITTED`, `VEHICLE_REJECTED`, `VEHICLE_PURCHASE_APPROVED`, `VEHICLE_ARCHIVED`, `VEHICLE_UNARCHIVED`, `VEHICLE_PUBLISHED`, `VEHICLE_UNPUBLISHED`, `VEHICLE_RESERVED`, `VEHICLE_DELIVERED` |
+| Lifecycle | `STATUS_CHANGED` (from/to), `INSPECTION_STARTED`, `INSPECTION_RECORDED`, `INSPECTION_PASSED`, `PREPARATION_STARTED`, `PREPARATION_COMPLETED` |
+| Commercial | `PRICE_CHANGED`, `PRICE_OVERRIDE_APPROVED`, `SALE_RECORDED`, `SALE_CANCELLED`, `RESERVATION_CREATED`, `RESERVATION_CANCELLED`, `RESERVATION_EXPIRED`, `DELIVERY_SCHEDULED` |
+| Procurement | `SUPPLIER_CREATED`, `SUPPLIER_UPDATED`, `PURCHASE_CREATED`, `PURCHASE_LINE_ADDED`, `PURCHASE_APPROVED`, `COST_ADDED`, `COST_UPDATED` |
+| Data | `DOCUMENT_UPLOADED`, `DOCUMENT_DOWNLOADED`, `DOCUMENT_DELETED`, `MEDIA_UPLOADED`, `REPORT_EXPORTED`, `AUDIT_QUERIED` |
+| Security | `ACCESS_DENIED`, `RATE_LIMIT_TRIGGERED`, `SETTING_CHANGED` |
+
+### 7.3 Tamper evidence
+
+- The application connects as `cargem_app`, which has `INSERT` and `SELECT` on `audit_logs` only.
+- `REVOKE UPDATE, DELETE ON audit_logs FROM cargem_app` is applied in bootstrap SQL.
+- A trigger raises an exception on `UPDATE`/`DELETE` for any role except the migration role, protecting against future grant mistakes.
+- Audit writes occur in the same transaction as the business change for state-changing commands, so a rolled-back change leaves no audit record. Reads (downloads, exports) are logged after completion with `outcome`.
+- Monthly range partitioning and retention are designed in but **not enabled** in MVP (OD-006); the table is created partitioned-ready by keeping `occurred_at` in every index.
+
+### 7.4 Redaction allow-list
+
+`changes` stores before/after for an explicit allow-list of fields: prices, statuses, ids, role codes, quantities, dates. Anything else is recorded as `{"changed": true}`.
+
+Never recorded: passwords, password hashes, tokens, session ids, file bytes, full `internal_notes`, customer address, customer email, customer phone, document contents. Email addresses of actors are recorded; customer PII is referenced by id only.
+
+## 8. Input handling and API safety
+
+| Control | Implementation |
+|---|---|
+| SQL injection | JPA/`JdbcTemplate` with bound parameters only; dynamic sorting against a whitelist enum; no query string concatenation except static view names |
+| Mass assignment | Explicit request records per command; unknown JSON properties rejected; never bind entities |
+| XSS | React escapes by default; no `dangerouslySetInnerHTML`; user text rendered as text; strict CSP |
+| Path traversal | Storage keys generated, never derived from input; download resolves by id only |
+| SSRF | No user-supplied URL fetching in MVP |
+| Deserialisation | Jackson with polymorphic typing disabled |
+| Error leakage | Stack traces never returned; problem+json carries a code, a safe message and `requestId`; correlation with logs by id |
+| Rate limits | §9 |
+| Statement timeout | 10 s for API queries, 120 s for report queries; `idle_in_transaction_session_timeout` 30 s |
+| OpenAPI exposure | `/v3/api-docs` and Swagger UI disabled in production |
+
+## 9. Rate limiting and abuse controls
+
+| Endpoint group | Limit | Key | Response |
+|---|---|---|---|
+| `POST /auth/login` | 5/min, 20/hour | IP | `429 RATE_LIMITED` + `Retry-After` |
+| `POST /auth/login` | 5 failures / 15 min lockout | Account | `401` then `423 ACCOUNT_LOCKED` |
+| `POST /auth/forgot-password` | 3/hour | IP | `202` (uniform) even when limited, except at >10/hour → `429` |
+| `POST /auth/reset-password` | 5 attempts/hour | Token hash | `400 INVALID_TOKEN` |
+| `POST /vehicles` | 30/hour | User | `429` |
+| `POST /vehicles/{id}/files` | 60/hour | User | `429` |
+| `GET /reports/{key}/export` | 10/hour, 2 concurrent | User | `429 EXPORT_CONCURRENCY_LIMIT` |
+| All authenticated | 600/min | User | `429` |
+
+Implementation: Caffeine-backed counters in the single application instance, keyed by IP (from the trusted forwarded header) or user id. Limits are configuration values in `system_settings` where operationally useful.
+
+## 10. Secrets, transport and data at rest
+
+| Item | Handling |
+|---|---|
+| Application secrets (DB password, SMTP credentials, session signing key, bootstrap admin) | Environment variables from a `.env` file readable only by root/`docker` user and never committed; `.env.example` documents names only |
+| Session signing | Spring Session uses the JDBC store; cookie integrity relies on an opaque random id. No secret in the cookie |
+| TLS | Caddy obtains and renews certificates automatically; HTTP redirects to HTTPS; HSTS enabled |
+| Database | Not exposed publicly; bound to the Docker network only; password authentication; `scram-sha-256` |
+| Backups | `pg_dump` piped to `restic` with AES-256 encryption; repository password stored separately from the backup destination |
+| Uploads | Encrypted at rest only if the VPS volume is encrypted; documented as an operational requirement |
+| `system_settings.is_secret` | Write-only; returned masked (`••••••••`); encrypted with the application key if stored, but credentials should live in env |
+| Logs | No PII beyond actor email; no request bodies on auth endpoints |
+
+## 11. UK GDPR and data protection
+
+Legal basis: legitimate interests (staff administration, vehicle trading records) and contract (customer sales). No special-category data is processed. No marketing processing in MVP.
+
+### 11.1 Personal data inventory
+
+| Data | Subject | Where | Classification | Retention (proposed) |
+|---|---|---|---|---|
+| Name, email, phone, job title | Staff | `users`, `user_profiles` | Internal | Employment + 6 years |
+| Login attempts, IP, user agent | Staff | `login_attempts`, `audit_logs` | Internal | 90 days (attempts), 6 years (audit of financial actions) |
+| Session ids | Staff | `spring_session` | Sensitive | Session lifetime + 30 days |
+| Name, address, postcode, email, phone, driving licence | Customers | `customers` | Confidential | 7 years after sale (finance/tax), else 2 years |
+| V5C scans, invoices, ID documents | Customers | `stored_files` | Restricted | Life of vehicle + 1 year |
+| Vehicle images (may include number plates) | Incidental | `stored_files` | Internal | Life of vehicle |
+| Audit snapshots | Staff | `audit_logs` | Internal | 6 years |
+
+### 11.2 Data subject rights (MVP process)
+
+| Right | Process |
+|---|---|
+| Access | Administrator runs the customer/audit lookup and exports the record; no self-service in MVP |
+| Erasure | Staff leavers: set `DISABLED`, anonymise email to `deleted+{id}@invalid`, null name/phone/title; audit rows retain the id but not PII beyond the actor email (documented exception for financial audit integrity). Customers: pseudonymise name/contact on request after the retention period, keeping financial totals |
+| Rectification | Administrator edits the record; audited |
+| Portability | CSV export of the customer record |
+
+### 11.3 Breach readiness
+
+- Audit trail enables scoping of unauthorised access.
+- `REQUEST_ID` allows correlating logs across app and reverse proxy.
+- Documented runbook in CICD_STRATEGY: identify, contain (session purge, password reset, key rotation), assess (ICO 72-hour threshold), notify.
+
+## 12. Security testing requirements
+
+| Test | Type | Gate |
+|---|---|---|
+| Permission matrix: every endpoint × every role | Integration, parameterised | 100% of endpoints |
+| Field gating: cost/profit keys absent for each insufficient role | API contract | Must |
+| CSRF: state-changing request without token → 403 | API | Must |
+| Session fixation and rotation | API | Must |
+| Rate limits on login and forgot-password | Integration | Must |
+| Disabled/role-changed user loses access within 30 s | Integration | Must |
+| Document download without permission → 403; direct path → 404 | API + deployment smoke | Must |
+| Upload of disguised executable → 400 | Integration | Must |
+| SQL injection and XSS payload corpus on search/filters | Integration + ZAP | Must |
+| CSV formula injection | Unit + integration | Must |
+| Audit immutability (`UPDATE`/`DELETE` fail) | Migration test | Must |
+| Dependency and image scans | CI | No critical/high unfixed |
+| ZAP baseline against staging | CI/ops | No high findings |
+| Restore-from-backup drill | Ops | Evidence in acceptance checklist |
+
+Target baseline: OWASP ASVS Level 1 with selected Level 2 controls (authentication, access control, file handling, logging).
+
+## 13. Accepted risks
+
+| ID | Risk | Justification | Compensating control | Review |
+|---|---|---|---|---|
+| AR-01 | No MFA | MVP scope; cost of hardware/authenticator support and recovery flows | VPN or IP allow-list for admin and cost-bearing views in production; strong passwords; short sessions; rate limits; full audit; 1 concurrent admin session | Post-MVP (OD-001) |
+| AR-02 | No row-level data scoping | Single site; 5–30 trusted staff; all staff legitimately need stock visibility | Field gating on commercial data; audit of all reads of sensitive data | Revisit with multi-site (OD-007) |
+| AR-03 | Single VPS is a single point of failure | MVP cost/ops constraint | Nightly encrypted backups off-box; RTO 4 h documented and drilled | Post-MVP HA option |
+| AR-04 | Application DB role can read audit rows | Needed for the audit UI | `UPDATE`/`DELETE` revoked; trigger; separate writer role for migrations | Continuous |
+| AR-05 | No automated retention deletion | Risk of deleting financial evidence prematurely | Retention policy documented; manual process; nothing purged automatically | OD-006 |
+| AR-06 | File malware scanning absent | No antivirus service in MVP infrastructure | Magic-byte allow-list, no execution, download as attachment, size limit | Post-MVP |

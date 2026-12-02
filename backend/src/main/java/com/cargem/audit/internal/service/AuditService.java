@@ -1,0 +1,206 @@
+package com.cargem.audit.internal.service;
+
+import com.cargem.audit.api.AuditAction;
+import com.cargem.audit.api.AuditPort;
+import com.cargem.audit.internal.repo.AuditLog;
+import com.cargem.audit.internal.repo.AuditLogRepository;
+import com.cargem.identity.internal.repo.RoleRepository;
+import com.cargem.identity.internal.security.CargemPrincipal;
+import com.cargem.platform.internal.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Clock;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+/**
+ * Writes audit rows.
+ *
+ * <p>Runs in the caller's transaction for state changes, so an audit record exists exactly when the
+ * business change it describes exists. Free-text and personal data are never stored: only an
+ * allow-list of field names and business values survives redaction.
+ */
+@Service
+public class AuditService implements AuditPort {
+
+  private static final Logger log = LoggerFactory.getLogger(AuditService.class);
+
+  /** Field names whose values are replaced with a marker regardless of caller intent. */
+  private static final List<String> REDACTED_FIELDS =
+      List.of(
+          "password",
+          "passwordHash",
+          "password_hash",
+          "currentPassword",
+          "newPassword",
+          "token",
+          "tokenHash",
+          "sessionId",
+          "email",
+          "phone",
+          "address",
+          "internalNotes",
+          "preparationNotes",
+          "drivingLicenceNumber",
+          "notes");
+
+  private final AuditLogRepository repository;
+  private final Clock clock;
+  private final RoleRepository roles;
+
+  public AuditService(AuditLogRepository repository, Clock clock, RoleRepository roles) {
+    this.repository = repository;
+    this.clock = clock;
+    this.roles = roles;
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.REQUIRED)
+  public void record(
+      AuditAction action,
+      String entityType,
+      Long entityId,
+      Long vehicleId,
+      String reason,
+      Map<String, Object> changes) {
+    try {
+      CargemPrincipal actor = currentPrincipal();
+      HttpServletRequest request = currentRequest();
+      // The snapshot records which roles the actor held at the time, not their permissions: a
+      // role list is short and stable, and it is what an investigator needs. Permission codes
+      // would overflow the column and are recoverable from the role at any date.
+      String roleSnapshot =
+          actor == null ? null : truncate(String.join(",", rolesOf(actor.userId())), 255);
+      repository.save(
+          new AuditLog(
+              clock.instant(),
+              actor == null ? null : actor.userId(),
+              actor == null ? null : truncate(actor.email(), 255),
+              roleSnapshot,
+              action,
+              entityType,
+              entityId,
+              vehicleId,
+              redact(changes),
+              truncate(reason, 500),
+              "SUCCESS",
+              request == null ? null : clientIp(request),
+              request == null ? null : truncate(request.getHeader("User-Agent"), 400),
+              requestId(request)));
+    } catch (RuntimeException ex) {
+      // An audit failure must never break the business operation silently, but it must be loud in
+      // logs. In practice this only happens if the database is unavailable.
+      log.error(
+          "Failed to write audit event action={} entity={}#{}", action, entityType, entityId, ex);
+    }
+  }
+
+  private Map<String, Object> redact(Map<String, Object> changes) {
+    if (changes == null || changes.isEmpty()) {
+      return null;
+    }
+    Map<String, Object> safe = new HashMap<>();
+    changes.forEach(
+        (key, value) -> {
+          boolean sensitive = REDACTED_FIELDS.stream().anyMatch(r -> r.equalsIgnoreCase(key));
+          safe.put(key, sensitive ? "[redacted]" : value);
+        });
+    return safe;
+  }
+
+  /**
+   * Record an event about a specific actor who is not yet (or no longer) in the security context —
+   * notably a successful login, which happens before the session exists.
+   */
+  @Override
+  @Transactional(propagation = Propagation.REQUIRED)
+  public void recordForActor(
+      long actorUserId,
+      String actorEmail,
+      AuditAction action,
+      String entityType,
+      Long entityId,
+      String reason) {
+    try {
+      HttpServletRequest request = currentRequest();
+      repository.save(
+          new AuditLog(
+              clock.instant(),
+              actorUserId,
+              truncate(actorEmail, 255),
+              truncate(String.join(",", rolesOf(actorUserId)), 255),
+              action,
+              entityType,
+              entityId,
+              null,
+              null,
+              truncate(reason, 500),
+              "SUCCESS",
+              request == null ? null : clientIp(request),
+              request == null ? null : truncate(request.getHeader("User-Agent"), 400),
+              requestId(request)));
+    } catch (RuntimeException ex) {
+      log.error("Failed to write audit event action={} actor={}", action, actorUserId, ex);
+    }
+  }
+
+  private java.util.List<String> rolesOf(long userId) {
+    try {
+      return roles.findRolesForUser(userId).stream().map(r -> r.getCode()).sorted().toList();
+    } catch (RuntimeException ex) {
+      return java.util.List.of();
+    }
+  }
+
+  private static String truncate(String value, int max) {
+    if (value == null) {
+      return null;
+    }
+    return value.length() <= max ? value : value.substring(0, max);
+  }
+
+  private static CargemPrincipal currentPrincipal() {
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    return auth != null && auth.getPrincipal() instanceof CargemPrincipal p ? p : null;
+  }
+
+  private static HttpServletRequest currentRequest() {
+    var attrs = RequestContextHolder.getRequestAttributes();
+    return attrs instanceof ServletRequestAttributes sra ? sra.getRequest() : null;
+  }
+
+  private static String clientIp(HttpServletRequest request) {
+    // Caddy overwrites X-Forwarded-For; Spring's ForwardedHeaderFilter exposes the resolved value.
+    String forwarded = request.getHeader("X-Forwarded-For");
+    if (forwarded != null && !forwarded.isBlank()) {
+      int comma = forwarded.indexOf(',');
+      return comma > 0 ? forwarded.substring(0, comma).trim() : forwarded.trim();
+    }
+    return request.getRemoteAddr();
+  }
+
+  private static UUID requestId(HttpServletRequest request) {
+    if (request == null) {
+      return null;
+    }
+    Object id = request.getAttribute(RequestIdFilter.ATTRIBUTE);
+    if (id == null) {
+      return null;
+    }
+    try {
+      return UUID.fromString(id.toString());
+    } catch (IllegalArgumentException ex) {
+      return null;
+    }
+  }
+}

@@ -1,0 +1,763 @@
+# Cargem Inventory — API Specification
+
+> **Owner:** API Design
+> **Canonical artefacts:** endpoint catalogue (`EP-*`), request/response shapes, error codes, pagination conventions
+> **Status:** Approved for build
+> **Last updated:** 2026-11-30
+> **Related:** [SYSTEM_ARCHITECTURE.md](./SYSTEM_ARCHITECTURE.md) · [ERD.md](./ERD.md) · [SECURITY_DESIGN.md](./SECURITY_DESIGN.md) · [WORKFLOWS.md](../product/WORKFLOWS.md) · [UI_UX_SPECIFICATION.md](./UI_UX_SPECIFICATION.md)
+
+---
+
+## 1. Conventions
+
+| Aspect | Rule |
+|---|---|
+| Base path | `/api/v1` |
+| Media type | Requests and responses `application/json`; errors `application/problem+json`; uploads `multipart/form-data`; downloads stream the stored type |
+| Authentication | Session cookie `__Host-cargem-session`; no `Authorization` header |
+| CSRF | Every `POST`, `PUT`, `PATCH`, `DELETE` requires header `X-XSRF-TOKEN` matching the `XSRF-TOKEN` cookie |
+| Identifiers in URLs | `public_id` UUID for vehicles, suppliers, purchases, customers, reservations, sales, files; numeric id for users, roles, notifications |
+| Money | Decimal string with two places, e.g. `"15995.00"`. Never a JSON number |
+| Dates | `YYYY-MM-DD`; timestamps ISO-8601 UTC with `Z` |
+| Enums | Upper snake case strings, exactly as in ERD and WORKFLOWS |
+| Pagination | `?page=0&size=25&sort=createdAt,desc`; `page` 0-based; `size` max 100 (reports use their own cap) |
+| Paginated response | `{ "data": [...], "page": 0, "size": 25, "total": 137, "totalPages": 6 }` |
+| Sorting | Whitelisted fields per endpoint; `id` appended as a tiebreaker; invalid field → `422 INVALID_SORT_FIELD` |
+| Filtering | Query parameters; repeated params for multi-value (`status=PUBLISHED&status=RESERVED`) |
+| Idempotency | Natural keys for reference data; `Idempotency-Key` header supported on `POST /sales` and `POST /reservations` |
+| Concurrency | `version` in body for `PATCH` and transition commands; mismatch → `412 VERSION_CONFLICT` |
+| Validation | Jakarta Validation on request records; field errors returned in `fieldErrors[]` |
+| Documentation | springdoc generates OpenAPI 3.1 at `/v3/api-docs` (non-production); the TypeScript client is generated from it in CI |
+| Deprecation | `Deprecation` and `Sunset` headers; a deprecated endpoint stays a minimum of one minor release |
+| Timeouts | Client default 30 s; exports 120 s |
+
+### 1.1 Problem+json envelope
+
+```json
+{
+  "type": "https://cargem.local/problems/vehicle-already-sold",
+  "title": "Vehicle already sold",
+  "status": 409,
+  "code": "VEHICLE_ALREADY_SOLD",
+  "detail": "Vehicle CGM-2026-000123 has a live sale.",
+  "instance": "/api/v1/sales",
+  "requestId": "3f9a1e2c-6c1b-4a8f-9f0e-2f4d1c8b7a61",
+  "timestamp": "2026-11-30T10:15:30Z",
+  "fieldErrors": [{ "field": "salePrice", "message": "must be greater than or equal to 0" }]
+}
+```
+
+`fieldErrors` is present only on validation failures. `detail` never contains a stack trace, SQL, or another user's data.
+
+### 1.2 Error code registry
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `VALIDATION_FAILED` | 422 | One or more fields invalid |
+| `MALFORMED_REQUEST` | 400 | Unparseable JSON or wrong media type |
+| `UNAUTHENTICATED` | 401 | No session |
+| `INVALID_CREDENTIALS` | 401 | Login failed (uniform) |
+| `SESSION_EXPIRED` / `SESSION_REVOKED` | 401 | Timeout or authority change |
+| `ACCOUNT_LOCKED` | 423 | Too many failures |
+| `TOKEN_EXPIRED` / `INVALID_TOKEN` | 400 | Reset/invite token unusable |
+| `FORBIDDEN` | 403 | Missing permission |
+| `ACCESS_DENIED` | 403 | Action denied by a business security rule (audited) |
+| `PRIVILEGE_ESCALATION` | 403 | Grant exceeds actor's own grants |
+| `SELF_ROLE_CHANGE_FORBIDDEN` | 403 | Actor editing own roles |
+| `SYSTEM_ROLE_IMMUTABLE` | 403 | Editing `SYSTEM_ADMIN` grants |
+| `INVALID_CURRENT_PASSWORD` | 403 | Password change with wrong current password |
+| `LAST_ADMIN_PROTECTED` | 409 | Would remove the final admin |
+| `USER_REQUIRES_ROLE` | 409 | Removing a user's last role |
+| `NOT_FOUND` / `VEHICLE_NOT_FOUND` / `FILE_NOT_FOUND` | 404 | Unknown resource |
+| `VERSION_CONFLICT` | 412 | Stale `version` |
+| `FILE_TOO_LARGE` | 413 | Upload > 20 MB |
+| `DUPLICATE_VIN` / `DUPLICATE_REGISTRATION` / `DUPLICATE_INVOICE` / `EMAIL_ALREADY_EXISTS` | 409 | Uniqueness |
+| `VEHICLE_ALREADY_SOLD` | 409 | Live sale exists |
+| `VEHICLE_ALREADY_RESERVED` | 409 | Active reservation exists |
+| `VEHICLE_ALREADY_PURCHASED` | 409 | Purchase line exists |
+| `VEHICLE_RESERVED_FOR_OTHER_CUSTOMER` | 409 | Reservation belongs to a different buyer |
+| `VEHICLE_NOT_RESERVABLE` / `VEHICLE_NOT_EDITABLE` / `VEHICLE_NOT_PRICED` / `VEHICLE_ARCHIVED` | 409/422 | State restrictions |
+| `CANCELLATION_NOT_PERMITTED` / `ARCHIVE_NOT_PERMITTED` / `DELETE_NOT_PERMITTED` | 409 | State restrictions |
+| `INVALID_TRANSITION` | 422 | Edge not in the matrix |
+| `TRANSITION_FORBIDDEN` | 403 | Actor lacks the transition's permission |
+| `PUBLICATION_REQUIREMENTS_UNMET` | 422 | Guards P1–P8 failed |
+| `PREPARATION_INCOMPLETE` / `INSPECTION_REQUIRED` / `INSPECTION_FAILED` / `ADVISORIES_UNACKNOWLEDGED` | 422 | Lifecycle guards |
+| `APPROVAL_REQUIRED` / `SELLING_BELOW_MINIMUM` | 422 | Approval needed |
+| `SELF_APPROVAL_FORBIDDEN` | 403 | Creator approving own purchase |
+| `UNSUPPORTED_FILE_TYPE` | 400 | Magic bytes not allowed |
+| `IMAGE_LIMIT_EXCEEDED` / `DOCUMENT_LIMIT_EXCEEDED` | 422 | Count limits |
+| `INVALID_RANGE` / `INVALID_SORT_FIELD` / `MAX_PAGE_SIZE_EXCEEDED` | 422 | Query parameters |
+| `PASSWORD_REUSED` / `WEAK_PASSWORD` | 422 | Password policy |
+| `RATE_LIMITED` / `EXPORT_CONCURRENCY_LIMIT` | 429 | Throttling |
+| `UNKNOWN_PERMISSION` | 422 | Role grant contains an unknown code |
+| `INVALID_DELIVERY_DATE` | 422 | Delivery before sale |
+| `INTERNAL_ERROR` | 500 | Unexpected; `requestId` only |
+
+## 2. Endpoint catalogue
+
+`EP-*` IDs are canonical and referenced by tests and the traceability matrix.
+
+### 2.1 Authentication (`/auth`)
+
+| EP | Method & path | Purpose | Permission | Request | Success | Errors |
+|---|---|---|---|---|---|---|
+| EP-AUTH-001 | `POST /auth/login` | Authenticate | public, rate-limited | `{email, password}` | `200` `{user, permissions, expiresAt}` + session cookie | 401 `INVALID_CREDENTIALS`, 423, 429 |
+| EP-AUTH-002 | `POST /auth/logout` | End session | authenticated | — | `204` | 401 |
+| EP-AUTH-003 | `GET /auth/csrf` | Bootstrap CSRF token | public | — | `200` `{token, headerName}` and sets cookie | — |
+| EP-AUTH-004 | `GET /me` | Current identity | authenticated | — | `200` `MeResponse` | 401 |
+| EP-AUTH-005 | `POST /auth/forgot-password` | Request reset | public, rate-limited | `{email}` | `202` empty (uniform) | 429 |
+| EP-AUTH-006 | `POST /auth/reset-password` | Set password with token | public | `{token, newPassword}` | `204` | 400, 422 `PASSWORD_REUSED` |
+| EP-AUTH-007 | `POST /auth/change-password` | Change own password | authenticated | `{currentPassword, newPassword}` | `204` | 403 `INVALID_CURRENT_PASSWORD`, 422 |
+| EP-AUTH-008 | `POST /auth/accept-invitation` | Activate invited account | public | `{token, newPassword}` | `204` | 400, 422 |
+| EP-AUTH-009 | `POST /users/{id}/invitation` | (Re)send invitation | `users.manage` | — | `202` | 404, 409 |
+| EP-AUTH-010 | `POST /users/{id}/password-reset` | Send reset to a user | `users.manage` | — | `202` | 404 |
+
+**`POST /auth/login`**
+
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: <token>
+
+{ "email": "marcus@cargem.co.uk", "password": "correct horse battery staple" }
+```
+
+```json
+200 OK
+Set-Cookie: __Host-cargem-session=…; Path=/; Secure; HttpOnly; SameSite=Lax
+{
+  "user": {
+    "id": 12, "publicId": "6b0f…", "email": "marcus@cargem.co.uk",
+    "firstName": "Marcus", "lastName": "Reid", "status": "ACTIVE",
+    "mustChangePassword": false
+  },
+  "roles": ["INVENTORY_MANAGER"],
+  "permissions": ["inventory.view", "inventory.create", "…"],
+  "expiresAt": "2026-11-30T18:15:30Z"
+}
+```
+
+**`GET /me`** returns the same shape plus `menu` hints and `lastLoginAt`. `permissions` is the union of all roles; the client must not infer more.
+
+### 2.2 Users and roles (`/users`, `/roles`, `/permissions`)
+
+| EP | Method & path | Purpose | Permission | Request | Success | Errors |
+|---|---|---|---|---|---|---|
+| EP-USR-001 | `GET /users` | List users | `users.view` | `q, status, roleCode, page, size, sort` | `200` paginated `UserSummary` | 403 |
+| EP-USR-002 | `GET /users/{id}` | User detail | `users.view` | — | `200` `UserDetail` | 404 |
+| EP-USR-003 | `POST /users` | Create + invite | `users.manage` | `{email, firstName, lastName, jobTitle?, phone?, roleIds[]}` | `201` `UserDetail` | 409 `EMAIL_ALREADY_EXISTS`, 403 `PRIVILEGE_ESCALATION`, 422 |
+| EP-USR-004 | `PATCH /users/{id}` | Update profile | `users.manage` | `{firstName?, lastName?, email?, jobTitle?, phone?, version}` | `200` | 412, 409, 422 |
+| EP-USR-005 | `POST /users/{id}/status` | Change status | `users.manage` | `{status, reason?}` | `200` | 409 `LAST_ADMIN_PROTECTED`, 422 `REASON_REQUIRED` |
+| EP-USR-006 | `GET /users/{id}/roles` | Roles held | `users.view` | — | `200` `RoleSummary[]` | 404 |
+| EP-USR-007 | `PUT /users/{id}/roles` | Replace roles | `users.manage` | `{roleIds[]}` | `200` `RoleSummary[]` | 403 `SELF_ROLE_CHANGE_FORBIDDEN`/`PRIVILEGE_ESCALATION`, 409 `USER_REQUIRES_ROLE` |
+| EP-USR-008 | `GET /users/{id}/activity` | Recent audit for user | `audit.view` | `page,size,from,to` | `200` paginated `AuditEvent` | 403 |
+| EP-ROLE-001 | `GET /roles` | List roles | `roles.view` | — | `200` `RoleSummary[]` with `userCount` | 403 |
+| EP-ROLE-002 | `GET /roles/{id}` | Role with grants | `roles.view` | — | `200` `RoleDetail` | 404 |
+| EP-ROLE-003 | `PUT /roles/{id}/permissions` | Replace grants | `roles.manage` | `{permissionCodes[]}` | `200` `RoleDetail` | 403 `SYSTEM_ROLE_IMMUTABLE`/`PRIVILEGE_ESCALATION`, 422 `UNKNOWN_PERMISSION` |
+| EP-ROLE-004 | `POST /roles` | Create role | `roles.manage` | `{code, name, description, permissionCodes[]}` | `201` | 409, 422 |
+| EP-ROLE-005 | `DELETE /roles/{id}` | Delete unused custom role | `roles.manage` | — | `204` | 409 (in use or system) |
+| EP-PERM-001 | `GET /permissions` | Read-only catalog | `roles.view` | — | `200` `{code, module, description, isDangerous}[]` | 403 |
+
+**`POST /users`**
+
+```json
+{
+  "email": "aisha.khan@cargem.co.uk",
+  "firstName": "Aisha",
+  "lastName": "Khan",
+  "jobTitle": "Stock Controller",
+  "phone": "+44 7700 900123",
+  "roleIds": [4]
+}
+```
+
+```json
+201 Created
+{
+  "id": 24, "publicId": "d1c2…", "email": "aisha.khan@cargem.co.uk",
+  "firstName": "Aisha", "lastName": "Khan", "status": "INVITED",
+  "roles": [{ "id": 4, "code": "STOCK_CONTROLLER", "name": "Stock Controller" }],
+  "lastLoginAt": null, "createdAt": "2026-11-30T10:00:00Z"
+}
+```
+
+Validation: email RFC-compliant and unique case-insensitively; names 1–80 chars; at least one role; unknown role id → `422 UNKNOWN_ROLE`; any requested role's permissions not a subset of the actor's → `403 PRIVILEGE_ESCALATION`.
+
+### 2.3 Dashboard (`/dashboard`)
+
+| EP | Method & path | Purpose | Permission | Query | Success |
+|---|---|---|---|---|---|
+| EP-DASH-001 | `GET /dashboard/summary` | Composite payload (KPIs, charts, widgets) | `dashboard.view` | `from?, to?` | `200` `DashboardSummary` |
+| EP-DASH-002 | `GET /dashboard/kpis` | KPI cards only | `dashboard.view` | `from, to` | `200` `{asOf, cards[]}` |
+| EP-DASH-003 | `GET /dashboard/charts` | Chart series | `dashboard.view` | `months=12` | `200` `{inventoryByStatus, acquisitionTrend, salesTrend, byMake, ageBuckets}` |
+| EP-DASH-004 | `GET /dashboard/activity` | Widgets | `dashboard.view` | — | `200` `{recentlyAdded, recentlyUpdated, needsAttention, upcomingPreparation, recentActivity}` |
+
+Field gating is applied server-side per card:
+
+```json
+200 OK
+{
+  "asOf": "2026-11-30T10:20:00Z",
+  "cards": [
+    { "key": "inStock", "label": "In stock", "value": "84", "unit": "count" },
+    { "key": "available", "label": "Available", "value": "31", "unit": "count" },
+    { "key": "landedCapital", "label": "Landed capital", "value": "1243500.00", "unit": "GBP" }
+  ]
+}
+```
+
+Without `inventory.view_cost`, the `landedCapital` card is **not present**. Without `inventory.view_profit`, margin cards are absent. The response never carries a null placeholder for a forbidden metric.
+
+Caching: 60 s TTL keyed by permissions signature and period; `asOf` reflects cache fill time. Response includes `X-Cache: HIT|MISS` (non-production only).
+
+### 2.4 Vehicles (`/vehicles`)
+
+| EP | Method & path | Purpose | Permission | Notes |
+|---|---|---|---|---|
+| EP-VEH-001 | `GET /vehicles` | Search, filter, sort, page | `inventory.view` | See §2.4.1 |
+| EP-VEH-002 | `GET /vehicles/{publicId}` | Detail | `inventory.view` | Field-gated projection |
+| EP-VEH-003 | `POST /vehicles` | Create DRAFT | `inventory.create` | Allocates `stock_id` |
+| EP-VEH-004 | `PATCH /vehicles/{publicId}` | Update non-commercial fields | `inventory.update` | Requires `version` |
+| EP-VEH-005 | `DELETE /vehicles/{publicId}` | Delete DRAFT | `inventory.update` | TR-024 |
+| EP-VEH-006 | `POST /vehicles/check-uniqueness` | Pre-flight VRM/VIN check | `inventory.create` | `{registrationNumber?, vin?, excludePublicId?}` |
+| EP-VEH-007 | `GET /vehicles/{publicId}/history` | Status history | `inventory.view` | Ordered ascending |
+| EP-VEH-008 | `GET /vehicles/{publicId}/allowed-transitions` | Allowed targets for this actor | `inventory.view` | Returns `TR-` list with permissions |
+| EP-VEH-009 | `PATCH /vehicles/{publicId}/pricing` | Prices and target margin | `inventory.update_pricing` | Below-minimum needs `inventory.approve` |
+| EP-VEH-010 | `POST /vehicles/{publicId}/transitions` | Lifecycle command | per transition | See WORKFLOWS §5.1 |
+| EP-VEH-011 | `GET /vehicles/lookups` | Makes, models, locations, assignable users | `inventory.view` | Cacheable 10 min |
+
+#### 2.4.1 `GET /vehicles` query parameters
+
+| Parameter | Type | Notes |
+|---|---|---|
+| `q` | string | Trigram over stock id, VRM (spaces ignored), VIN, make, model, variant |
+| `status` | enum[] | Multi-value. One of `DRAFT`, `AWAITING_PURCHASE_APPROVAL`, `PURCHASED`, `AWAITING_ARRIVAL`, `RECEIVED`, `AWAITING_INSPECTION`, `UNDER_INSPECTION`, `PREPARATION_REQUIRED`, `UNDER_PREPARATION`, `READY_FOR_SALE`, `PUBLISHED`, `RESERVED`, `SOLD`, `AWAITING_DELIVERY`, `DELIVERED`, `ARCHIVED` |
+| `makeId`, `modelId` | long | |
+| `fuelType`, `transmission`, `bodyType` | enum[] | Multi-value |
+| `stockLocationId` | long | |
+| `assignedUserId` | long | |
+| `priceMin`, `priceMax` | decimal | Inclusive |
+| `mileageMin`, `mileageMax` | int | |
+| `yearMin`, `yearMax` | int | |
+| `includeArchived` | bool (default false) | |
+| `ageingOnly` | bool | Uses `ageing_threshold_days` |
+| `page`, `size`, `sort` | | `sort` whitelist: `stockId, registrationNumber, make, model, year, mileage, sellingPrice, status, acquisitionDate, createdAt, updatedAt, daysInStock` |
+
+```json
+200 OK
+{
+  "data": [
+    {
+      "publicId": "9f2a…",
+      "stockId": "CGM-2026-000123",
+      "registrationNumber": "AB12 CDE",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "variant": "2.0 TDI Style",
+      "year": 2021,
+      "mileage": 41250,
+      "fuelType": "DIESEL",
+      "transmission": "MANUAL",
+      "bodyType": "HATCHBACK",
+      "colour": "Deep Black",
+      "status": "PUBLISHED",
+      "stockLocation": { "id": 1, "code": "FORECOURT-A", "name": "Forecourt A" },
+      "sellingPrice": "15995.00",
+      "acquisitionDate": "2026-10-02",
+      "daysInStock": 60,
+      "isAgeing": false,
+      "primaryImageUrl": "/api/v1/files/1f2e…/thumbnail"
+    }
+  ],
+  "page": 0, "size": 25, "total": 84, "totalPages": 4
+}
+```
+
+The list projection never includes `purchasePrice`, `landedCost`, `minSellingPrice`, `expectedMargin` unless the actor holds the corresponding permission.
+
+#### 2.4.2 `GET /vehicles/{publicId}`
+
+```json
+200 OK
+{
+  "publicId": "9f2a…",
+  "stockId": "CGM-2026-000123",
+  "identification": {
+    "registrationNumber": "AB12 CDE", "vin": "WVWZZZ1KZMW123456",
+    "make": { "id": 12, "name": "Volkswagen" },
+    "model": { "id": 88, "name": "Golf" },
+    "variant": "2.0 TDI Style", "year": 2021, "firstRegistrationDate": "2021-03-18",
+    "mileage": 41250, "fuelType": "DIESEL", "transmission": "MANUAL",
+    "engineCc": 1968, "bodyType": "HATCHBACK", "colour": "Deep Black",
+    "doors": 5, "seats": 5
+  },
+  "commercial": {
+    "purchasePrice": "12850.00", "additionalCosts": "620.00",
+    "landedCost": "13470.00", "sellingPrice": "15995.00",
+    "minSellingPrice": "15000.00", "targetMarginPct": "12.00",
+    "expectedMargin": "2525.00", "expectedMarginPct": "15.79",
+    "vatFlag": "MARGIN", "pricingStatus": "PRICED"
+  },
+  "condition": {
+    "conditionGrade": "GOOD", "inspectionStatus": "PASSED",
+    "motExpiry": "2027-03-17", "serviceHistoryAvailable": true,
+    "accidentHistory": "NONE", "preparationNotes": null
+  },
+  "inventory": {
+    "status": "PUBLISHED", "stockLocation": { "id": 1, "code": "FORECOURT-A", "name": "Forecourt A" },
+    "supplier": { "publicId": "a1…", "name": "Midlands Trade Cars" },
+    "acquisitionDate": "2026-10-02", "arrivalDate": "2026-10-05",
+    "assignedUser": { "id": 24, "name": "Aisha Khan" },
+    "publishedAt": "2026-10-09T09:12:00Z",
+    "archivedAt": null
+  },
+  "reservation": { "publicId": "r1…", "customerName": "J. Patel", "expiresOn": "2026-12-04" },
+  "sale": null,
+  "images": [ { "publicId": "f1…", "caption": "Front three-quarter", "isPrimary": true, "sortOrder": 0, "url": "/api/v1/files/f1…", "thumbnailUrl": "/api/v1/files/f1…/thumbnail" } ],
+  "documents": [ { "publicId": "f2…", "category": "V5C", "visibility": "RESTRICTED", "originalFilename": "v5c.pdf", "sizeBytes": 482113, "url": "/api/v1/files/f2…" } ],
+  "allowedTransitions": [ { "targetStatus": "READY_FOR_SALE", "transitionCode": "TR-013", "permission": "inventory.publish" } ],
+  "version": 7,
+  "createdAt": "2026-10-02T14:03:00Z",
+  "updatedAt": "2026-10-09T09:12:00Z"
+}
+```
+
+Without `inventory.view_cost`, the entire `commercial` object is reduced to `{ "sellingPrice": "15995.00", "vatFlag": "MARGIN", "pricingStatus": "PRICED" }`. Without `inventory.view_cost`, `minSellingPrice` is also removed for sales roles. Documents of visibility `RESTRICTED` are omitted from the array for actors without `inventory.manage_documents`.
+
+#### 2.4.3 `POST /vehicles`
+
+```json
+{
+  "registrationNumber": "ab12 cde",
+  "vin": "wvwzzz1kzmw123456",
+  "makeId": 12, "modelId": 88, "variant": "2.0 TDI Style", "year": 2021,
+  "firstRegistrationDate": "2021-03-18", "mileage": 41250,
+  "fuelType": "DIESEL", "transmission": "MANUAL", "engineCc": 1968,
+  "bodyType": "HATCHBACK", "colour": "Deep Black", "doors": 5, "seats": 5,
+  "vatFlag": "MARGIN", "supplierId": 3, "stockLocationId": 1,
+  "acquisitionDate": "2026-10-02", "assignedUserId": 24,
+  "conditionGrade": "GOOD", "motExpiry": "2027-03-17",
+  "serviceHistoryAvailable": true, "accidentHistory": "NONE",
+  "internalNotes": "Two keys, service book present."
+}
+```
+
+Rules: VRM normalised (uppercase, spaces removed) before uniqueness check; VIN uppercased; at least one of VRM or VIN required; `year` 1900..current+1; `engineCc` 50..10000; `doors` 1..7; `seats` 1..9; `mileage` ≥ 0. Response `201` with the detail body and `Location: /api/v1/vehicles/{publicId}`.
+
+#### 2.4.4 `PATCH /vehicles/{publicId}`
+
+Accepts any subset of the create body except `status`, `sellingPrice`, `minSellingPrice`, `targetMarginPct`, `purchasePrice` (rejected as unknown properties), plus `version`. Returns the detail body. Editing a sold or archived vehicle → `409 VEHICLE_NOT_EDITABLE`.
+
+#### 2.4.5 `PATCH /vehicles/{publicId}/pricing`
+
+```json
+{ "sellingPrice": "15495.00", "minSellingPrice": "15000.00", "targetMarginPct": "10.00", "version": 7 }
+```
+
+Below-minimum selling price requires `inventory.approve`; otherwise `422 SELLING_BELOW_MINIMUM`. If approved, the response includes `approval: { approvedBy, approvedAt }`. Sold/delivered/archived → `409 VEHICLE_NOT_PRICED`.
+
+#### 2.4.6 `POST /vehicles/{publicId}/transitions`
+
+Request and response per WORKFLOWS §5.1:
+
+```json
+{ "targetStatus": "PUBLISHED", "reason": null, "version": 7, "context": {} }
+```
+
+```json
+200 OK
+{
+  "publicId": "9f2a…", "stockId": "CGM-2026-000123", "status": "PUBLISHED",
+  "publishedAt": "2026-11-30T10:25:00Z", "version": 8,
+  "allowedTransitions": [ { "targetStatus": "READY_FOR_SALE", "transitionCode": "TR-013", "permission": "inventory.publish" } ]
+}
+```
+
+Guard failure example:
+
+```json
+422 Unprocessable Entity
+{
+  "type": "https://cargem.local/problems/publication-requirements-unmet",
+  "title": "Publication requirements unmet",
+  "status": 422,
+  "code": "PUBLICATION_REQUIREMENTS_UNMET",
+  "detail": "2 requirements are not met.",
+  "instance": "/api/v1/vehicles/9f2a…/transitions",
+  "requestId": "…", "timestamp": "…",
+  "unmetRequirements": [
+    { "code": "MIN_IMAGES", "message": "At least 3 images are required (2 present)." },
+    { "code": "MISSING_DOCUMENT", "message": "Document category HPI_CHECK is required." }
+  ]
+}
+```
+
+### 2.5 Inspections and preparation
+
+| EP | Method & path | Purpose | Permission |
+|---|---|---|---|
+| EP-INSP-001 | `GET /inspection-templates` | List active templates with items | `inventory.manage_inspection` |
+| EP-INSP-002 | `GET /inspection-templates/{id}` | Template detail | `inventory.manage_inspection` |
+| EP-INSP-003 | `POST /vehicles/{publicId}/inspections` | Create inspection (snapshot) | `inventory.manage_inspection` |
+| EP-INSP-004 | `GET /vehicles/{publicId}/inspections` | List inspections | `inventory.view` |
+| EP-INSP-005 | `GET /inspections/{publicId}` | Inspection detail | `inventory.view` |
+| EP-INSP-006 | `PATCH /inspections/{publicId}` | Update in-progress items | `inventory.manage_inspection` |
+| EP-INSP-007 | `POST /inspections/{publicId}/complete` | Complete with result | `inventory.manage_inspection` |
+| EP-PREP-001 | `GET /vehicles/{publicId}/preparation-tasks` | List tasks | `inventory.view` |
+| EP-PREP-002 | `POST /vehicles/{publicId}/preparation-tasks` | Create task | `inventory.manage_preparation` |
+| EP-PREP-003 | `PATCH /preparation-tasks/{id}` | Update/complete task | `inventory.manage_preparation` |
+| EP-PREP-004 | `DELETE /preparation-tasks/{id}` | Cancel task | `inventory.manage_preparation` |
+
+**`POST /vehicles/{publicId}/inspections`**
+
+```json
+{
+  "templateId": 2,
+  "inspectionType": "WORKSHOP",
+  "items": [
+    { "templateItemId": 11, "result": "PASS", "notes": null },
+    { "templateItemId": 12, "result": "ADVISORY", "notes": "Front pads 4mm" }
+  ],
+  "notes": "Vehicle driven 3 miles"
+}
+```
+
+`201` returns the inspection with snapshotted item labels. Completing with `result: "PASSED"` while a mandatory item is `FAIL` → `422 INSPECTION_RESULT_INCONSISTENT`.
+
+**`PATCH /preparation-tasks/{id}`**
+
+```json
+{ "status": "COMPLETED", "actualCost": "250.00", "version": 2 }
+```
+
+On completion the service upserts the `PREPARATION_TASK` cost row (idempotent by `UNIQUE(source_type, source_id)`). Response includes `costPosted: { id, amount }`.
+
+### 2.6 Media and files
+
+| EP | Method & path | Purpose | Permission |
+|---|---|---|---|
+| EP-FILE-001 | `POST /vehicles/{publicId}/files` | Upload image or document (multipart) | `inventory.manage_documents` |
+| EP-FILE-002 | `GET /vehicles/{publicId}/files` | List files (gated) | `inventory.view` |
+| EP-FILE-003 | `PATCH /vehicle-files/{publicId}` | Caption, category, visibility, sort order, primary | `inventory.manage_documents` |
+| EP-FILE-004 | `DELETE /vehicle-files/{publicId}` | Soft delete | `inventory.manage_documents` |
+| EP-FILE-005 | `GET /files/{publicId}` | Stream file | `inventory.view` + visibility rule |
+| EP-FILE-006 | `GET /files/{publicId}/thumbnail` | Stream thumbnail | `inventory.view` |
+
+Upload multipart fields: `file` (binary), `kind` (`IMAGE`|`DOCUMENT`), `category` (documents), `visibility` (`INTERNAL`|`RESTRICTED`), `caption` (images).
+
+```json
+201 Created
+{
+  "publicId": "f1…", "kind": "IMAGE", "category": null, "visibility": "INTERNAL",
+  "originalFilename": "golf-front.jpg", "mimeDetected": "image/jpeg", "sizeBytes": 1823411,
+  "width": 4032, "height": 3024, "isPrimary": true, "sortOrder": 0,
+  "url": "/api/v1/files/f1…", "thumbnailUrl": "/api/v1/files/f1…/thumbnail"
+}
+```
+
+Download response headers:
+
+```
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="v5c.pdf"
+Content-Length: 482113
+Cache-Control: private, no-store
+X-Content-Type-Options: nosniff
+```
+
+Errors: `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 IMAGE_LIMIT_EXCEEDED`/`DOCUMENT_LIMIT_EXCEEDED`, `403` for restricted visibility or soft-deleted link, `404` for unknown or deleted file.
+
+### 2.7 Suppliers and purchases
+
+| EP | Method & path | Purpose | Permission |
+|---|---|---|---|
+| EP-SUP-001 | `GET /suppliers` | List/search suppliers | `suppliers.view` |
+| EP-SUP-002 | `GET /suppliers/{publicId}` | Detail | `suppliers.view` |
+| EP-SUP-003 | `POST /suppliers` | Create | `suppliers.manage` |
+| EP-SUP-004 | `PATCH /suppliers/{publicId}` | Update | `suppliers.manage` |
+| EP-PUR-001 | `GET /purchases` | List with filters | `purchases.view` |
+| EP-PUR-002 | `GET /purchases/{publicId}` | Detail with lines and files | `purchases.view` |
+| EP-PUR-003 | `POST /purchases` | Create header | `purchases.manage` |
+| EP-PUR-004 | `PATCH /purchases/{publicId}` | Update DRAFT header | `purchases.manage` |
+| EP-PUR-005 | `POST /purchases/{publicId}/submit` | `DRAFT → PENDING_APPROVAL` | `purchases.manage` |
+| EP-PUR-006 | `POST /purchases/{publicId}/approve` | Approve | `purchases.approve` |
+| EP-PUR-007 | `POST /purchases/{publicId}/cancel` | Cancel DRAFT/PENDING | `purchases.manage` |
+| EP-PUR-008 | `POST /purchases/{publicId}/lines` | Add vehicle line | `purchases.manage` |
+| EP-PUR-009 | `DELETE /purchases/{publicId}/lines/{lineId}` | Remove line (DRAFT only) | `purchases.manage` |
+| EP-PUR-010 | `POST /purchases/{publicId}/files` | Attach invoice | `purchases.manage` |
+| EP-COST-001 | `GET /vehicles/{publicId}/costs` | Cost ledger | `inventory.view_cost` |
+| EP-COST-002 | `POST /vehicles/{publicId}/costs` | Add manual cost | `purchases.manage` |
+| EP-COST-003 | `PATCH /costs/{id}` | Edit manual cost | `purchases.manage` |
+| EP-COST-004 | `DELETE /costs/{id}` | Soft-delete manual cost | `purchases.manage` |
+
+**`POST /purchases`**
+
+```json
+{
+  "supplierId": 3,
+  "invoiceNumber": "INV-2026-4417",
+  "invoiceDate": "2026-10-01",
+  "notes": "Auction invoice, 2 vehicles"
+}
+```
+
+`409 DUPLICATE_INVOICE` if `(supplierId, invoiceNumber)` exists.
+
+**`POST /purchases/{publicId}/lines`**
+
+```json
+{ "vehiclePublicId": "9f2a…", "amount": "12850.00", "vatFlag": "MARGIN", "notes": null }
+```
+
+Creates the `PURCHASE_LINE` cost row in the same transaction. `409 VEHICLE_ALREADY_PURCHASED` if a line already exists.
+
+**`GET /vehicles/{publicId}/costs`**
+
+```json
+200 OK
+{
+  "purchasePrice": "12850.00",
+  "additionalCosts": "620.00",
+  "landedCost": "13470.00",
+  "costs": [
+    { "id": 91, "category": "PURCHASE", "amount": "12850.00", "sourceType": "PURCHASE_LINE", "sourceId": 14, "incurredOn": "2026-10-01", "description": null },
+    { "id": 97, "category": "PREPARATION", "amount": "250.00", "sourceType": "PREPARATION_TASK", "sourceId": 42, "incurredOn": "2026-10-06", "description": "Front brake pads" },
+    { "id": 98, "category": "TRANSPORT", "amount": "370.00", "sourceType": "MANUAL", "sourceId": null, "incurredOn": "2026-10-05", "description": "Transporter" }
+  ]
+}
+```
+
+### 2.8 Customers, reservations and sales
+
+| EP | Method & path | Purpose | Permission |
+|---|---|---|---|
+| EP-CUS-001 | `GET /customers` | Search customers | `customers.view` |
+| EP-CUS-002 | `GET /customers/{publicId}` | Detail | `customers.view` |
+| EP-CUS-003 | `POST /customers` | Create | `customers.manage` |
+| EP-CUS-004 | `PATCH /customers/{publicId}` | Update | `customers.manage` |
+| EP-RES-001 | `GET /reservations` | List, filter by status/customer/vehicle | `inventory.reserve` |
+| EP-RES-002 | `POST /reservations` | Create (moves vehicle to RESERVED) | `inventory.reserve` |
+| EP-RES-003 | `GET /reservations/{publicId}` | Detail | `inventory.reserve` |
+| EP-RES-004 | `POST /reservations/{publicId}/cancel` | Cancel and restore status | `inventory.reserve` |
+| EP-SAL-001 | `GET /sales` | List with filters | `inventory.sell` |
+| EP-SAL-002 | `GET /sales/{publicId}` | Detail | `inventory.sell` |
+| EP-SAL-003 | `POST /sales` | Create sale (atomic status change) | `inventory.sell` |
+| EP-SAL-004 | `POST /sales/{publicId}/cancel` | Cancel sale | `inventory.sell` |
+| EP-SAL-005 | `POST /sales/{publicId}/deliver` | Record delivery | `inventory.sell` |
+| EP-SAL-006 | `POST /sales/{publicId}/schedule-delivery` | `SOLD → AWAITING_DELIVERY` | `inventory.sell` |
+
+**`POST /reservations`**
+
+```json
+{ "vehiclePublicId": "9f2a…", "customerPublicId": "c8…", "expiresOn": "2026-12-07", "depositAmount": "500.00", "depositReference": "Card 4242", "notes": "Wants delivery after payday" }
+```
+
+`201` returns the reservation and the vehicle's new status. Errors: `409 VEHICLE_ALREADY_RESERVED`, `422 VEHICLE_NOT_RESERVABLE`, `422 INVALID_DATE` (expiry in the past).
+
+**`POST /sales`**
+
+```json
+{
+  "vehiclePublicId": "9f2a…",
+  "customerPublicId": "c8…",
+  "salePrice": "15495.00",
+  "saleType": "RETAIL",
+  "paymentStatus": "DEPOSIT_PAID",
+  "depositAmount": "500.00",
+  "salespersonUserId": 31,
+  "approvalId": "ap-7f…",
+  "notes": "Part exchange agreed separately"
+}
+```
+
+```json
+201 Created
+Location: /api/v1/sales/s-3a…
+{
+  "publicId": "s-3a…", "saleNumber": "S-2026-000042",
+  "vehicle": { "publicId": "9f2a…", "stockId": "CGM-2026-000123", "status": "SOLD" },
+  "customer": { "publicId": "c8…", "name": "J. Patel" },
+  "saleType": "RETAIL", "salePrice": "15495.00", "salePriceSnapshot": "15495.00",
+  "landedCostSnapshot": "13470.00",
+  "margin": "2025.00", "marginPct": "13.07",
+  "paymentStatus": "DEPOSIT_PAID", "vatScheme": "MARGIN",
+  "soldAt": "2026-11-30T10:30:00Z", "deliveredAt": null,
+  "salesperson": { "id": 31, "name": "Tom Ellis" },
+  "version": 0
+}
+```
+
+For an actor without `inventory.view_cost`, `landedCostSnapshot` is omitted; without `inventory.view_profit`, `margin` and `marginPct` are omitted; `salePrice` remains visible to sellers.
+
+Below minimum without approval → `422 APPROVAL_REQUIRED` with `shortfall`. Reserved for another customer → `409 VEHICLE_RESERVED_FOR_OTHER_CUSTOMER`. Second concurrent sale → `409 VEHICLE_ALREADY_SOLD`.
+
+**`POST /sales/{publicId}/deliver`**
+
+```json
+{ "deliveredOn": "2026-12-02", "deliveryMileage": 41302, "deliveryAddress": "…" }
+```
+
+`200` with `status: "DELIVERED"`. Delivery date before `soldAt` → `422 INVALID_DELIVERY_DATE`.
+
+### 2.9 Reports
+
+| EP | Method & path | Purpose | Permission |
+|---|---|---|---|
+| EP-RPT-001 | `GET /reports` | Reports the actor may run | `reports.view` |
+| EP-RPT-002 | `GET /reports/{key}` | Run report (JSON, paginated) | per-report + `reports.view` |
+| EP-RPT-003 | `GET /reports/{key}/export` | Export CSV or XLSX | per-report + `reports.export` |
+
+| `key` | Title | Requires |
+|---|---|---|
+| `stock` | Current stock | `inventory.view` |
+| `valuation` | Stock valuation | `inventory.view` + `inventory.view_cost` |
+| `status` | Vehicle status | `inventory.view` |
+| `ageing` | Ageing inventory | `inventory.view` |
+| `acquisition-cost` | Acquisition cost | `purchases.view` + `inventory.view_cost` |
+| `preparation` | Vehicle preparation | `inventory.view` |
+| `sold` | Sold vehicles | `inventory.sell` (+`inventory.view_profit` for margin columns) |
+| `user-activity` | User activity | `audit.view` |
+
+`GET /reports/{key}` parameters: the report's declared filter set (documented per report in the UI spec) plus `page`, `size` (max 200), `from`, `to`.
+
+```json
+200 OK
+{
+  "key": "stock", "title": "Current stock", "generatedAt": "2026-11-30T10:35:00Z",
+  "columns": [
+    { "key": "stockId", "label": "Stock ID", "type": "string" },
+    { "key": "registrationNumber", "label": "VRM", "type": "string" },
+    { "key": "landedCost", "label": "Landed cost", "type": "currency" }
+  ],
+  "data": [ { "stockId": "CGM-2026-000123", "registrationNumber": "AB12 CDE", "landedCost": "13470.00" } ],
+  "page": 0, "size": 50, "total": 84, "totalPages": 2,
+  "totals": { "landedCost": "1243500.00" }
+}
+```
+
+`columns` is authoritative: a gated column is absent from `columns`, `data` and `totals`.
+
+**`GET /reports/{key}/export?format=csv`**
+
+```
+200 OK
+Content-Type: text/csv; charset=utf-8
+Content-Disposition: attachment; filename="cargem-stock-2026-11-30.csv"
+Cache-Control: private, no-store
+```
+
+CSV rules: UTF-8, header row, `,` separator, `\r\n` line endings, quoting per RFC 4180, formula-injection prefix, no totals row unless the report declares one. XLSX uses `format=xlsx` with the same columns and no formulas.
+
+Export limits: 50,000 rows (`report_export_row_cap`), 2 concurrent per user set, 10/hour per user, streaming with `fetchSize=500`.
+
+### 2.10 Audit, settings, notifications, meta
+
+| EP | Method & path | Purpose | Permission |
+|---|---|---|---|
+| EP-AUD-001 | `GET /audit-logs` | Query audit events | `audit.view` |
+| EP-AUD-002 | `GET /audit-logs/{id}` | Event detail | `audit.view` |
+| EP-SET-001 | `GET /settings` | List settings (secrets masked) | `settings.view` |
+| EP-SET-002 | `PATCH /settings` | Update settings | `settings.manage` |
+| EP-NOT-001 | `GET /notifications` | List own notifications | authenticated |
+| EP-NOT-002 | `POST /notifications/read` | Mark read (ids or all) | authenticated |
+| EP-META-001 | `GET /health` | Health probe (management port) | none (internal) |
+| EP-META-002 | `GET /v3/api-docs` | OpenAPI document | non-production only |
+| EP-META-003 | `GET /lookups/roles` | Role options for forms | `users.view` or `users.manage` |
+
+**`GET /audit-logs`** parameters: `actorUserId, action, entityType, entityId, vehicleId, outcome, from, to, page, size, sort` (default `occurredAt,desc`).
+
+**`PATCH /settings`**
+
+```json
+{ "ageing_threshold_days": 45, "min_publication_images": 4 }
+```
+
+Secrets are write-only: sending `smtp.password` stores/forwards it but `GET /settings` returns `"••••••••"`.
+
+## 3. DTO field gating summary
+
+| Endpoint family | Requires `inventory.view_cost` | Requires `inventory.view_profit` |
+|---|---|---|
+| `GET /vehicles`, `GET /vehicles/{id}` | `purchasePrice`, `additionalCosts`, `landedCost`, `minSellingPrice`, `commercial.*` cost keys | `expectedMargin`, `expectedMarginPct` |
+| `GET /vehicles/{id}/costs` | entire endpoint (403 without) | — |
+| `GET /dashboard/*` | purchase value, landed capital, average purchase price cards | margin and realised profit cards |
+| `GET /reports/*` | valuation, acquisition-cost; cost columns in stock | margin columns in sold; profit totals |
+| `GET /sales/*` | `landedCostSnapshot` | `margin`, `marginPct` |
+| `GET /purchases/*` | line amounts and totals (403 on detail without `purchases.view` at all) | — |
+
+Gated keys are **omitted**, not nulled. This is asserted by contract tests for every role in the matrix.
+
+## 4. Pagination, filtering and sorting contracts
+
+- `total` is the count of the same filtered query, computed with a separate `COUNT(*)` over the same predicates, never by loading rows.
+- Requests with `size > 100` (or `> 200` for reports) return `422 MAX_PAGE_SIZE_EXCEEDED`.
+- Sorting by a field not in the endpoint whitelist returns `422 INVALID_SORT_FIELD` naming the allowed set.
+- Multi-value params are OR-ed within a parameter, AND-ed across parameters.
+- Date ranges are inclusive of both bounds; `from > to` returns `422 INVALID_RANGE`.
+- Free-text `q` is trimmed, lowercased for matching, and limited to 100 characters; longer input returns `422 VALIDATION_FAILED`.
+
+## 5. Validation rules (shared)
+
+| Field group | Rule |
+|---|---|
+| Registration number | 1–8 alphanumeric after normalisation; UK format not enforced (imports may vary) |
+| VIN | Exactly 17 chars, alphanumeric excluding I, O, Q (warn, not block, to allow legacy imports); uppercased |
+| Milage (`mileage`) | 0..2,000,000 |
+| Year | 1900..current+1 |
+| Engine cc | 50..10,000 (nullable) |
+| Prices | ≥ 0, ≤ 99,999,999.99, scale ≤ 2 |
+| Percentage | 0..100, scale ≤ 2 |
+| Dates | Business dates not in the future where they denote an event that has occurred (acquisition, arrival, delivery, inspection) |
+| Email | RFC 5322 practical validation; ≤ 254 chars; lowercased for storage comparison |
+| Password | §SECURITY_DESIGN 3.3 |
+| Phone | Optional; 7–20 characters, digits plus `+ - ( ) space` |
+| Notes / free text | Max lengths per column in ERD; HTML is stored as text and rendered as text |
+
+## 6. Rate limits and throttling responses
+
+Per SECURITY_DESIGN §9. A throttled response is:
+
+```
+429 Too Many Requests
+Retry-After: 60
+Content-Type: application/problem+json
+
+{ "type": "…/rate-limited", "title": "Too many requests", "status": 429,
+  "code": "RATE_LIMITED", "detail": "Try again in 60 seconds.", "requestId": "…", "timestamp": "…" }
+```
+
+## 7. OpenAPI and client generation
+
+- `springdoc-openapi` generates `/v3/api-docs` from annotated controllers and DTOs.
+- Every operation documents `@Operation(summary, description)` and every error response via `@ApiResponse`.
+- CI runs `openapi-generator` (typescript-fetch) into `apps/web/src/generated/` and fails if the generated output differs from the committed client (`--fail-on-warnings` plus a diff check).
+- Contract tests assert: every endpoint has a permission, every documented status code is produced by a test, and no response schema contains a gated field without a documented condition.
+
+## 8. API versioning and change policy
+
+| Change | Version impact |
+|---|---|
+| Additive field, new endpoint, new optional parameter | Minor, no version bump |
+| Remove/rename field, change type, change error code, tighten validation | Breaking — requires `v2` or a deprecation window with `Sunset` header |
+| New enum value in a response | Announce in release notes; clients must tolerate unknown values |
+| New enum value accepted in a request | Minor |
+
+Rules: error `code` strings are part of the contract and are never reused with a different meaning; a field documented as gated may not become always-present without a version review.
+
+## 9. Endpoint count and coverage
+
+| Group | Endpoints |
+|---|---|
+| Auth | 10 |
+| Users & roles & permissions | 14 |
+| Dashboard | 4 |
+| Vehicles & lifecycle | 11 |
+| Inspections & preparation | 11 |
+| Media & files | 6 |
+| Suppliers & purchases & costs | 18 |
+| Customers, reservations, sales | 14 |
+| Reports | 3 |
+| Audit, settings, notifications, meta | 9 |
+| **Total** | **100** |
+
+Every endpoint above carries an explicit permission or is public-by-design (login, forgot/reset password, accept invitation, CSRF bootstrap, health, OpenAPI in non-production).

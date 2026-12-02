@@ -1,0 +1,340 @@
+# Cargem Inventory Management — Product Requirements
+
+> **Owner:** Product
+> **Canonical artefacts:** `FR-*`, `NFR-*`, glossary, business-rule formulas
+> **Status:** Approved for build
+> **Last updated:** 2026-11-30
+> **Related:** [USER_STORIES.md](./USER_STORIES.md) · [WORKFLOWS.md](./WORKFLOWS.md) · [../architecture/SECURITY_DESIGN.md](../architecture/SECURITY_DESIGN.md) · [../TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md)
+
+---
+
+## 1. Vision
+
+Cargem buys, prepares and sells vehicles. Today that lifecycle lives in spreadsheets, WhatsApp threads and memory, which means stock is counted twice, costs are estimated after the sale, and nobody can say which cars have been sitting on the forecourt for 90 days without rebuilding a spreadsheet.
+
+This product is the single operational record for Cargem's vehicle stock: every vehicle from the moment it is identified as a purchase opportunity until it is delivered and archived. It is an **internal staff application**, not a public marketplace. It exists so that a stock controller can register a purchase in two minutes, a sales executive can confirm in one screen whether a car is available, and the director can see capital tied up in stock and realised margin without asking anyone.
+
+Success means staff stop maintaining inventory spreadsheets and start trusting the system as the source of truth.
+
+## 2. Goals
+
+| # | Goal | Measure |
+|---|---|---|
+| G1 | One authoritative vehicle record | 100% of stock recorded in the system; no parallel inventory spreadsheet after UAT |
+| G2 | Controlled lifecycle | Zero vehicles in a status that the transition matrix forbids; every status change attributable to a user |
+| G3 | Trustworthy economics | Landed cost and margin reproducible from the ledger; no cost entered twice |
+| G4 | Fast daily work | Vehicle list responds within NFR-001; a stock controller can complete intake in under 3 minutes |
+| G5 | Appropriate confidentiality | Cost, margin and documents invisible to roles without permission — proven by tests, not by UI hiding |
+| G6 | Auditability | Every sensitive action attributable to actor, time and target |
+
+## 3. Non-goals (MVP)
+
+Explicitly **not** built in this MVP. These are recorded so that scope cannot drift and so that integration boundaries are deliberate.
+
+| # | Not in MVP | Consequence |
+|---|---|---|
+| NG1 | VAT, margin-scheme and invoice **calculations** | VAT is stored as metadata only (`vat_flag`, `vat_scheme`); invoicing remains in Cargem's accounting system (OD-002) |
+| NG2 | Customer-facing portal or public website | Internal staff only |
+| NG3 | CRM, lead management, AI recommendations, RAG over documents | Post-MVP; integration boundary defined in SYSTEM_ARCHITECTURE |
+| NG4 | WhatsApp Business, Auto Trader, finance, HR/payroll, e-signature integrations | Post-MVP |
+| NG5 | Payroll, recruitment, attendance, full HR | Out of scope; `HR_MANAGER` role is seeded but unused |
+| NG6 | Multi-site / branch stock separation, row-level data scoping | Single site; all staff see all stock (ADR-010) |
+| NG7 | MFA, SSO, social login | Accepted risk RISK-006 with compensating controls |
+| NG8 | Public API for third parties, mobile app | None |
+| NG9 | Saved filters, bulk edit, CSV import | Post-MVP; no proven demand |
+| NG10 | Part-exchange valuation, finance quotes, insurance products | Not inventory concerns |
+| NG11 | Automated document retention purge | Retention policy documented, deletion is manual in MVP (OD-006) |
+| NG12 | Real-time dashboards (websockets), push notifications | Dashboard refreshes on navigation and via 60 s cache TTL |
+
+## 4. Personas
+
+| Persona | Role(s) | Primary jobs | Sensitive access |
+|---|---|---|---|
+| Priya — System Administrator | `SYSTEM_ADMIN` | Keep the platform running, manage users and grants, investigate incidents | Everything, including audit and settings |
+| David — Director / Owner | `DIRECTOR` | See capital tied up, margin, ageing stock; approve exceptions | Cost, profit, all reports, audit |
+| Marcus — Inventory Manager | `INVENTORY_MANAGER` | Own stock accuracy, purchasing, preparation, publication | Cost, purchases, all inventory actions |
+| Aisha — Stock Controller | `STOCK_CONTROLLER` | Intake, inspections, prep tasks, photos, documents, publishing | Cost **visible**, profit **hidden**, no sales |
+| Sophie — Sales Manager | `SALES_MANAGER` | Availability, reservations, deal approval, discounts | Cost and profit visible, can approve discounts |
+| Tom — Sales Executive | `SALES_EXECUTIVE` | Find available cars, reserve for a customer, record a sale | **No cost, no profit, no minimum price** |
+| Rachel — Finance Officer | `FINANCE_OFFICER` | Purchase approvals, valuation reporting, export for the accountant | Cost and profit visible; no inventory editing |
+| (reserved) HR Manager | `HR_MANAGER` | Future HR module | Minimal: dashboard, users list, settings view |
+| (reserved) Employee | `EMPLOYEE` | Future general staff | Dashboard and inventory view only |
+
+## 5. Scope summary
+
+**In:** authentication, sessions, RBAC with granular permissions, user administration, dashboard KPIs/charts, vehicle inventory with media and documents, lifecycle state machine, inspections, preparation tasks, suppliers, purchase headers/lines, cost ledger with landed cost, pricing with discount approval, customers (minimal), reservations with expiry, sales with delivery and margin snapshot, eight reports with CSV/XLSX export, audit trail, system settings, in-app notifications.
+
+**Out:** see §3.
+
+## 6. Functional requirements
+
+Priorities use MoSCoW. `MS-n` is the milestone that delivers the requirement (see [IMPLEMENTATION_ROADMAP.md](../engineering/IMPLEMENTATION_ROADMAP.md)). Permissions are defined in [SECURITY_DESIGN.md](../architecture/SECURITY_DESIGN.md).
+
+### 6.1 Authentication and account security (`FR-AUTH`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-AUTH-001 | A user authenticates with email and password and receives a server-side session. Invalid credentials return one generic error that does not reveal whether the email exists. | Must | Public | MS-1 |
+| FR-AUTH-002 | A user can log out; the session is destroyed server-side and the cookie cleared. | Must | Authenticated | MS-1 |
+| FR-AUTH-003 | Sessions expire after 30 minutes idle and 8 hours absolute; the session identifier is rotated on login and the cookie is `HttpOnly`, `Secure`, `SameSite=Lax`. | Must | Authenticated | MS-1 |
+| FR-AUTH-004 | A user can request a password reset. The response is identical whether or not the email exists. A single-use link valid for 60 minutes is emailed. | Must | Public | MS-1 |
+| FR-AUTH-005 | A user can set a new password using a valid reset token. The token is invalidated on use, all existing sessions are revoked, and the password enters history. | Must | Public | MS-1 |
+| FR-AUTH-006 | An authenticated user can change their own password by supplying the current password; all other sessions are revoked. | Must | Authenticated | MS-1 |
+| FR-AUTH-007 | An administrator can invite a user; the invitee sets a password through a single-use link and the account moves `INVITED → ACTIVE`. | Must | `users.manage` | MS-1 |
+| FR-AUTH-008 | An administrator can suspend or disable an account; all sessions for that user are destroyed immediately and further authentication is rejected. | Must | `users.manage` | MS-1 |
+| FR-AUTH-009 | Five consecutive failed logins lock the account for 15 minutes. Login is rate limited per IP and per email; lockout events are audited. | Must | Public | MS-1 |
+| FR-AUTH-010 | Every state-changing request requires a valid CSRF token; the token is exposed to the SPA via a readable cookie and bootstrapped through `GET /api/v1/auth/csrf`. | Must | All | MS-1 |
+| FR-AUTH-011 | Passwords must be at least 12 characters, pass a common-password blocklist, and must not match the previous three passwords. Passwords are hashed with Argon2id. | Must | All | MS-1 |
+
+### 6.2 Users, roles and permissions (`FR-RBAC`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-RBAC-001 | An authorised user can list users with search, status filter, role filter and pagination, and see last login and account status. | Must | `users.view` | MS-1 |
+| FR-RBAC-002 | An authorised user can create a user with first name, last name, email, optional phone/job title, and role assignments; creation sends an invitation. | Must | `users.manage` | MS-1 |
+| FR-RBAC-003 | An authorised user can edit a user's profile details and email (email uniqueness enforced case-insensitively). | Must | `users.manage` | MS-1 |
+| FR-RBAC-004 | An authorised user can activate, suspend or disable an account, with a mandatory reason for suspension/disable. | Must | `users.manage` | MS-1 |
+| FR-RBAC-005 | An authorised user can assign and revoke roles. A user must hold at least one role while active. | Must | `users.manage` | MS-1 |
+| FR-RBAC-006 | An authorised user can view roles and their granted permissions. | Must | `roles.view` | MS-1 |
+| FR-RBAC-007 | An authorised user can edit the permission grants of a role. `SYSTEM_ADMIN` grants are immutable; grants are limited to permissions the actor holds. | Must | `roles.manage` | MS-1 |
+| FR-RBAC-008 | The permission catalog is read-only through the API and cannot be created, renamed or deleted at runtime. | Must | `roles.view` | MS-1 |
+| FR-RBAC-009 | `GET /api/v1/me` returns the authenticated user, roles, effective permission codes and profile summary; the SPA uses it for navigation and action visibility only. | Must | Authenticated | MS-1 |
+| FR-RBAC-010 | Every endpoint enforces its required permission server-side; the frontend is never the authorization boundary. | Must | Engineering | MS-1 |
+| FR-RBAC-011 | A user cannot grant a role whose grants exceed their own, cannot remove the last active `SYSTEM_ADMIN`, and cannot change their own roles. | Must | Engineering | MS-1 |
+| FR-RBAC-012 | Navigation items, actions and fields are hidden when the user lacks the corresponding permission, and hidden elements never reach the client payload. | Must | Authenticated | MS-1 |
+
+### 6.3 Dashboard (`FR-DASH`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-DASH-001 | The dashboard shows inventory KPI cards: total, available, reserved, sold (period), under preparation, awaiting inspection, newly added (30 days), ageing stock. | Must | `dashboard.view` | MS-6 |
+| FR-DASH-002 | Financial KPI cards show total purchase value, landed capital, expected selling value, potential gross margin, realised sales value (period), average purchase price and average days in stock. Cost/profit cards are omitted entirely without `inventory.view_cost` / `inventory.view_profit`. | Must | `dashboard.view` | MS-6 |
+| FR-DASH-003 | The dashboard shows four charts: inventory by status, acquisitions vs sales by month (12 months), inventory by make (top 8), and vehicle age distribution. | Must | `dashboard.view` | MS-6 |
+| FR-DASH-004 | Operational widgets show recently added vehicles, vehicles requiring attention (ageing, failed inspection, missing publication data), upcoming preparation tasks and recent activity for the current user's permitted scope. | Must | `dashboard.view` | MS-6 |
+| FR-DASH-005 | Every KPI is computed from the definitions in §7.4; no dashboard query returns a figure that contradicts the corresponding report. | Must | Engineering | MS-6 |
+
+### 6.4 Vehicle inventory (`FR-VEH`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-VEH-001 | An authorised user can create a vehicle with identification fields (make, model, variant, year, registration, VIN, mileage, fuel, transmission, engine size, body, colour, doors, seats), stock location and supplier. | Must | `inventory.create` | MS-2 |
+| FR-VEH-002 | The system generates a unique stock reference `CGM-<year>-<sequence>` and rejects duplicate VINs and duplicate registration numbers among non-deleted vehicles. | Must | Engineering | MS-2 |
+| FR-VEH-003 | An authorised user can edit vehicle identification, condition and inventory fields; commercial fields have their own endpoint and permission. | Must | `inventory.update` | MS-2 |
+| FR-VEH-004 | A vehicle detail page shows overview, pricing (gated), condition and inspection, preparation, documents, images and history. | Must | `inventory.view` | MS-2 |
+| FR-VEH-005 | An authorised user can permanently delete a `DRAFT` vehicle only when it has no purchases, costs, reservations, sales or documents; the action is audited. | Should | `inventory.update` | MS-2 |
+| FR-VEH-006 | An authorised user can set selling price, minimum selling price, target margin and VAT flag; a sale below the minimum requires `inventory.approve`. | Must | `inventory.update_pricing` | MS-4 |
+
+### 6.5 Search and discovery (`FR-SRCH`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-SRCH-001 | Keyword search matches stock reference, registration (normalised, space-insensitive), VIN, make, model and variant using trigram matching. | Must | `inventory.view` | MS-2 |
+| FR-SRCH-002 | Filters are available for status (multi), make, model, fuel, transmission, body type, stock location, assigned user, price range, mileage range and year range. | Must | `inventory.view` | MS-2 |
+| FR-SRCH-003 | Results can be sorted by any whitelisted column with a deterministic tiebreaker. | Must | `inventory.view` | MS-2 |
+| FR-SRCH-004 | Results are paginated server-side (25 default, 100 maximum) with total count and page count. | Must | `inventory.view` | MS-2 |
+| FR-SRCH-005 | Users can save named filters. | Won't | — | Post-MVP |
+| FR-SRCH-006 | Archived vehicles are excluded by default and retrievable through an explicit filter. | Must | `inventory.view` | MS-2 |
+
+### 6.6 Media and documents (`FR-MEDIA`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-MEDIA-001 | An authorised user can upload up to 30 images per vehicle; the first image is primary by default; thumbnails are generated. | Must | `inventory.manage_documents` | MS-2 |
+| FR-MEDIA-002 | An authorised user can upload documents with a category (V5C, purchase invoice, inspection report, service record, MOT, other) and a visibility of `INTERNAL` or `RESTRICTED`. | Must | `inventory.manage_documents` | MS-2 |
+| FR-MEDIA-003 | Files are never served statically. Every download passes a permission and visibility check and is audited. | Must | `inventory.view` | MS-2 |
+| FR-MEDIA-004 | An authorised user can reorder images and choose the primary image. | Must | `inventory.manage_documents` | MS-2 |
+| FR-MEDIA-005 | An authorised user can soft-delete a file; the binary is retained until the reconciler purges it and the deletion is audited. | Must | `inventory.manage_documents` | MS-2 |
+| FR-MEDIA-006 | Uploads are limited to 20 MB, validated by magic bytes against an allow-list, images are re-encoded to remove EXIF/GPS, and filenames are never used as storage paths. | Must | Engineering | MS-2 |
+
+### 6.7 Lifecycle and stock operations (`FR-LIFE`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-LIFE-001 | Only transitions listed in the matrix in [WORKFLOWS.md](./WORKFLOWS.md) succeed; all others return `422 INVALID_TRANSITION`. | Must | Per transition | MS-3 |
+| FR-LIFE-002 | Every status change is appended to vehicle history with from, to, actor, reason and timestamp; history is never updated or deleted. | Must | `inventory.view` | MS-3 |
+| FR-LIFE-003 | Publication requires selling price > 0, a minimum selling price, at least the configured number of images (default 3), the configured required documents and a valid inspection. | Must | `inventory.publish` | MS-3 |
+| FR-LIFE-004 | A reservation can be created only for a sellable vehicle, by a permitted user, naming a customer; at most one active reservation exists per vehicle. | Must | `inventory.reserve` | MS-5 |
+| FR-LIFE-005 | Reservations expire after the configured period (default 7 days) and automatically restore the vehicle's prior sellable status. | Must | System | MS-5 |
+| FR-LIFE-006 | A sale is created in one transaction that writes the sale, moves the vehicle to `SOLD` and appends history; no vehicle can have two live sales. | Must | `inventory.sell` | MS-5 |
+| FR-LIFE-007 | Cancelling a sale records a reason, restores the vehicle to a sellable status and permits a subsequent sale. | Must | `inventory.sell` | MS-5 |
+| FR-LIFE-008 | Archiving removes a vehicle from operational lists but keeps all records; archived vehicles can be unarchived, restoring the previous status. | Must | `inventory.archive` | MS-3 |
+| FR-LIFE-009 | A sale price below the vehicle's minimum selling price requires an approver holding `inventory.approve` and records both the requested and approved values. | Must | `inventory.sell`, `inventory.approve` | MS-4 |
+| FR-LIFE-010 | An authorised user records an inspection from a template; the checklist is snapshotted into the record so later template edits do not alter history; results are `PASSED`, `PASSED_WITH_ADVISORIES` or `FAILED`. | Must | `inventory.manage_inspection` | MS-3 |
+| FR-LIFE-011 | Preparation tasks support title, notes, mandatory flag, due date and actual cost; completing a task posts its cost to the cost ledger exactly once. | Must | `inventory.manage_preparation` | MS-3 |
+
+### 6.8 Procurement and costs (`FR-PROC`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-PROC-001 | An authorised user can create and edit suppliers with name, contact details, address, account reference and notes. | Must | `suppliers.manage` | MS-4 |
+| FR-PROC-002 | An authorised user can record a purchase header (supplier, invoice number, invoice date, status) where the supplier invoice number is unique per supplier. | Must | `purchases.manage` | MS-4 |
+| FR-PROC-003 | Purchase lines link vehicles to a purchase with an amount and VAT flag; a vehicle has at most one live purchase line. | Must | `purchases.manage` | MS-4 |
+| FR-PROC-004 | A purchase can be submitted for approval and approved by a user with `purchases.approve`; the approver must not be the creator unless they are `SYSTEM_ADMIN`. | Must | `purchases.approve` | MS-4 |
+| FR-PROC-005 | Additional costs are recorded against a vehicle with a category, amount, VAT flag, incurred date and optional note. | Must | `purchases.manage` | MS-4 |
+| FR-PROC-006 | Landed cost is derived, never entered: the sum of all non-deleted cost rows for the vehicle, and is visible only with `inventory.view_cost`. | Must | `inventory.view_cost` | MS-4 |
+| FR-PROC-007 | An authorised user can attach the supplier invoice document to a purchase. | Should | `purchases.manage` | MS-4 |
+
+### 6.9 Customers, reservations and sales (`FR-SALE`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-SALE-001 | An authorised user can create and search customers (individual or trade) with contact details and address; customer records are personal data and are permission-gated. | Must | `customers.view` / `customers.manage` | MS-5 |
+| FR-SALE-002 | An authorised user can reserve a vehicle for a customer, recording the reservation expiry and an optional deposit amount and reference. | Must | `inventory.reserve` | MS-5 |
+| FR-SALE-003 | An authorised user can create a sale for a customer with sale price, payment status, sale type and salesperson; the system assigns a unique sale number and snapshots the price and landed cost. | Must | `inventory.sell` | MS-5 |
+| FR-SALE-004 | An authorised user can record delivery with delivery date and mileage; the vehicle becomes `DELIVERED` and the cost snapshot is frozen. | Must | `inventory.sell` | MS-5 |
+| FR-SALE-005 | An authorised user can cancel a sale with a mandatory reason; the vehicle returns to a sellable status and the cancellation is audited. | Must | `inventory.sell` | MS-5 |
+
+### 6.10 Reports and export (`FR-RPT`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-RPT-001 | The report index lists only reports the user may run; each report declares its required permission. | Must | `reports.view` | MS-6 |
+| FR-RPT-002 | Eight reports are available: current stock, stock valuation, vehicle status, ageing inventory, acquisition cost, preparation, sold vehicles, user activity. | Must | Per report | MS-6 |
+| FR-RPT-003 | A report can be exported as CSV; cells beginning with `=`, `+`, `-`, `@`, tab or carriage return are prefixed to prevent formula injection. | Must | `reports.export` | MS-6 |
+| FR-RPT-004 | A report can be exported as XLSX with a header row, column widths and no formulas. | Should | `reports.export` | MS-6 |
+| FR-RPT-005 | Exports apply the same field gating as the UI, cap at 50,000 rows, are limited to two concurrent exports, and write a `REPORT_EXPORTED` audit event with row count and filter hash. | Must | `reports.export` | MS-6 |
+
+### 6.11 Audit and activity (`FR-AUD`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-AUD-001 | The system records authentication events, user and role changes, vehicle creation/update/deletion, status changes, cost and price changes, document upload/download/deletion, approvals and exports. | Must | System | MS-1+ |
+| FR-AUD-002 | An authorised user can query audit events by actor, action, entity type, entity id and date range, paginated and newest first. | Must | `audit.view` | MS-7 |
+| FR-AUD-003 | Audit rows cannot be updated or deleted through the application or the application's database role. | Must | Engineering | MS-7 |
+| FR-AUD-004 | Audit records never contain passwords, tokens, session identifiers or file contents; free-text fields are redacted per the allow-list in SECURITY_DESIGN. | Must | Engineering | MS-7 |
+
+### 6.12 Settings and notifications (`FR-SYS`)
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-SYS-001 | System settings cover ageing threshold, minimum publication images, required publication documents, reservation expiry days and discount approval threshold. Secret values are write-only and never returned. | Must | `settings.view` / `settings.manage` | MS-7 |
+| FR-SYS-002 | In-app notifications alert assigned users to preparation due dates, ageing thresholds and reservation expiry; users can mark them read. | Should | Authenticated | MS-7 |
+| FR-SYS-003 | The OpenAPI document is generated and published in non-production environments, and the TypeScript client is generated from it in CI. | Should | Engineering | MS-2 |
+
+## 7. Business rules
+
+Definitions here are normative. Reports, dashboard, API and UI must compute identically.
+
+### 7.1 Money
+
+- Currency is GBP only. All monetary columns are `NUMERIC(12,2)`, handled as `BigDecimal` scale 2 with `RoundingMode.HALF_UP`, never floating point.
+- Values are serialised as decimal strings (`"12500.00"`), never JSON numbers, to avoid client rounding.
+- VAT is recorded as metadata (`vehicle_costs.vat_flag`, `sales.vat_scheme`) and is **not** included in, excluded from or computed against any figure in this document.
+- A vehicle is *priced* when `selling_price > 0`; otherwise `pricing_status = UNPRICED`.
+
+### 7.2 Cost and margin
+
+```
+purchase_price      = amount of the vehicle's PURCHASE_LINE cost row (0.00 when none)
+additional_costs    = Σ amount of non-deleted vehicle_costs rows where source_type <> PURCHASE_LINE
+landed_cost         = purchase_price + additional_costs
+                     -- equivalently: Σ amount of all non-deleted vehicle_costs rows
+expected_margin     = selling_price - landed_cost
+expected_margin_pct = expected_margin / selling_price * 100   (0 when selling_price = 0)
+actual_margin       = sale_price - landed_cost_snapshot
+```
+
+- `landed_cost` is always derived by query; it is never stored on `vehicles`.
+- `sales.landed_cost_snapshot` and `sales.sale_price_snapshot` are written when the sale is created and frozen. Later cost rows never change a completed sale's margin.
+- A cost row is posted by exactly one source: `source_type ∈ {PURCHASE_LINE, PREPARATION_TASK, MANUAL}`, with `UNIQUE (source_type, source_id)` where `source_id` is not null. Completing a preparation task upserts its row idempotently.
+
+### 7.3 Stock and ageing
+
+- `days_in_stock` = (`delivery_date` if delivered, else today) − `acquisition_date`, in whole days; when `acquisition_date` is null, `created_at::date` is used.
+- A vehicle is **in stock** when `deleted_at IS NULL AND archived_at IS NULL AND status NOT IN ('SOLD','AWAITING_DELIVERY','DELIVERED')`.
+- A vehicle is **available** when `status IN ('READY_FOR_SALE','PUBLISHED')`.
+- A vehicle is **ageing** when in stock and `days_in_stock > ageing_threshold_days` (setting, default 60).
+- Age buckets: `0-30`, `31-60`, `61-90`, `91-180`, `180+`.
+
+### 7.4 KPI definitions
+
+| KPI | Definition |
+|---|---|
+| Total vehicles | in stock count |
+| Available | count where status in (`READY_FOR_SALE`, `PUBLISHED`) |
+| Reserved | count where status = `RESERVED` |
+| Sold (period) | count of sales with `cancelled_at IS NULL` and `sold_at` in the period |
+| Under preparation | count where status in (`PREPARATION_REQUIRED`, `UNDER_PREPARATION`) |
+| Awaiting inspection | count where status in (`AWAITING_INSPECTION`, `UNDER_INSPECTION`) |
+| Newly added | count where `created_at >= today − 30 days` and not deleted |
+| Ageing stock | in stock and ageing (§7.3) |
+| Total purchase value | Σ `purchase_price` over in stock |
+| Landed capital | Σ `landed_cost` over in stock |
+| Expected selling value | Σ `selling_price` over in stock where `selling_price > 0` |
+| Potential gross margin | Σ (`selling_price` − `landed_cost`) over in stock where `selling_price > 0` |
+| Realised sales value (period) | Σ `sale_price_snapshot` for non-cancelled sales delivered in the period |
+| Realised gross profit (period) | Σ (`sale_price_snapshot` − `landed_cost_snapshot`) for those sales |
+| Average purchase price | AVG `purchase_price` over in stock |
+| Average days in stock | AVG `days_in_stock` over in stock |
+
+Period defaults to the current calendar month; the API accepts `from`/`to` dates.
+
+## 8. Non-functional requirements
+
+| ID | Requirement | Verification |
+|---|---|---|
+| NFR-001 | Vehicle list (`GET /vehicles`, 25 rows) p95 ≤ 500 ms at 10,000 vehicles / 100,000 history rows on the reference VPS. | k6 load test in staging; result recorded in acceptance evidence |
+| NFR-002 | Vehicle detail p95 ≤ 300 ms. | k6 + APM-free timing from load test |
+| NFR-003 | Dashboard summary p95 ≤ 800 ms cold, ≤ 100 ms cached. | k6; cache-hit assertion in integration test |
+| NFR-004 | 10,000-row report export completes in ≤ 30 s and never buffers the full result in heap. | Integration test with generated dataset; heap assertion |
+| NFR-005 | 50 concurrent authenticated users with no error rate above 0.1%. | k6 scenario in staging |
+| NFR-006 | Availability 99.5% per calendar month during business hours. | Uptime check recorded weekly |
+| NFR-007 | RPO 24 h, RTO 4 h. | Restore drill evidence in MVP acceptance checklist |
+| NFR-008 | WCAG 2.2 AA for all authenticated pages. | axe-core zero critical/serious; manual keyboard pass |
+| NFR-009 | Supports latest two versions of Chrome, Edge, Firefox and Safari; usable from 360 px width. | Playwright viewport matrix + manual browser check |
+| NFR-010 | Uploads up to 20 MB per file; 30 images per vehicle; documents up to 100 per vehicle. | API validation tests |
+| NFR-011 | Passwords hashed with Argon2id (m=19456 KiB, t=2, p=1) and re-hashed on login when parameters change. | Unit test asserts encoder parameters; login re-hash test |
+| NFR-012 | Audit writing adds ≤ 50 ms p95 to a mutating request. | Integration timing test |
+| NFR-013 | Data retention follows the table in SECURITY_DESIGN §11; nothing is purged automatically in MVP. | Documentation review + query audit |
+| NFR-014 | Locale en-GB, currency GBP, timezone Europe/London for display; storage UTC. | Unit tests on formatters; screenshot checks |
+| NFR-015 | Deployment completes in ≤ 10 minutes including migration; rollback to the previous image in ≤ 10 minutes. | CI timing + rollback drill |
+| NFR-016 | Backups encrypted at rest (AES-256) and stored off the application server. | Backup inspection in restore drill |
+| NFR-017 | Application logs contain no passwords, tokens, session ids, full customer contact details or document contents. | Log review test + lint rule |
+| NFR-018 | OpenAPI 3.1 document generated and valid; TypeScript client generated without manual edits. | CI `springdoc` validation + generated-client build |
+| NFR-019 | Migrations are forward-only, idempotent in ordering, and apply in ≤ 60 s on production-sized data. | Migration test on seeded dataset |
+| NFR-020 | Initial authenticated route JavaScript ≤ 350 KB gzipped. | Vite build budget check in CI |
+
+## 9. Glossary
+
+| Term | Meaning |
+|---|---|
+| **VRM** | Vehicle Registration Mark — the UK number plate. Stored uppercase without spaces; displayed grouped (e.g. `AB12 CDE`). |
+| **VIN** | Vehicle Identification Number, 17 characters. Globally unique per physical vehicle. |
+| **V5C** | UK log book (vehicle registration certificate). Uploaded as a `RESTRICTED` document. |
+| **HPI** | Vehicle history/check provider. MVP records `accident_history` and `service_history_available` only; no HPI API integration. |
+| **PDI** | Pre-delivery inspection. Recorded as an inspection of type `PDI`. |
+| **MOT** | UK roadworthiness test; `mot_expiry` stored on the vehicle. |
+| **Landed cost** | Purchase price plus all additional costs recorded against the vehicle (§7.2). |
+| **Margin** | Selling or sale price minus landed cost. Never VAT-adjusted in MVP. |
+| **Ageing stock** | In-stock vehicle older than the ageing threshold (§7.3). |
+| **Reservation** | A time-boxed hold on a vehicle for a named customer. At most one active reservation per vehicle. |
+| **Live sale** | A sale row with `cancelled_at IS NULL`. At most one per vehicle. |
+| **Snapshot** | A frozen copy of a value at a point in time (`sale_price_snapshot`, `landed_cost_snapshot`). |
+| **Transition** | A permitted status change executed by a named command (§6.7, WORKFLOWS). |
+| **Permission** | A `resource.action` code granting a capability (`inventory.publish`). |
+| **Role** | A named bundle of permissions (`SALES_MANAGER`). |
+| **Field gating** | Removing sensitive keys from a response entirely, rather than nulling them. |
+
+## 10. Assumptions
+
+| ID | Assumption | Impact if wrong |
+|---|---|---|
+| ASM-001 | Cargem trades in the UK, GBP only, single site. | Multi-currency/multi-site would change schema and permissions |
+| ASM-002 | 5–30 internal users, 1,000–10,000 vehicles over the system's life. | Larger scale needs indexing/partitioning work |
+| ASM-003 | Vehicles are predominantly used stock sold under the VAT margin scheme; invoicing is external. | A full VAT engine would be required |
+| ASM-004 | Staff have individual email addresses and a corporate SMTP provider is available. | Password reset/invite would need an alternative channel |
+| ASM-005 | Desktops are the primary device; mobile is view-only in practice. | Mobile-first redesign needed |
+| ASM-006 | Vehicle images are taken by staff on phones and uploaded via the browser. | A native capture app would be needed |
+| ASM-007 | All users are trusted staff; the threat model excludes malicious insiders beyond audit deterrence. | Stronger separation-of-duties controls needed |
+| ASM-008 | Archiving, not deletion, is the normal end state for vehicles. | Legal deletion workflow needed |
+| ASM-009 | One vehicle has one live purchase line; a re-purchase follows a cancelled purchase | Multi-purchase handling and cost splitting needed |
+| ASM-010 | A sale is recorded when the deal is agreed; delivery follows later | Different lifecycle ordering and snapshot timing |
+
+## 11. Success criteria for MVP
+
+1. All `Must` requirements implemented and traced to a passing test.
+2. MVP acceptance checklist complete with evidence (see [MVP_ACCEPTANCE_CHECKLIST.md](../engineering/MVP_ACCEPTANCE_CHECKLIST.md)).
+3. No unresolved high-severity security finding; no critical dependency vulnerability.
+4. A stock controller can complete intake → inspection → publish without developer assistance.
+5. A sales executive can reserve and sell a vehicle, and is unable to see cost, margin or minimum price anywhere in the UI or its network responses.
+6. Director can produce the stock valuation and sold-vehicle reports and export them.

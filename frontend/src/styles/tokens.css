@@ -1,0 +1,58 @@
+/*
+ * Design tokens (UI_UX_SPECIFICATION §2).
+ *
+ * A raw hex value anywhere outside this file is a review rejection: the palette is defined once so
+ * that a theme change is one edit, and so that contrast was verified in one place.
+ */
+
+:root {
+  /* Surfaces */
+  --color-canvas: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f1ee;
+  --color-border: #e3e3de;
+  --color-border-strong: #c9c9c2;
+
+  /* Text */
+  --color-text: #17191c;
+  --color-text-muted: #5f646b;
+  --color-text-subtle: #8a8f96;
+
+  /* Accent: deep racing green */
+  --color-accent: #14413b;
+  --color-accent-hover: #0e2f2a;
+  --color-accent-soft: #e7efec;
+
+  /* Semantic */
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+  --color-warning: #b54708;
+  --color-warning-soft: #fffaeb;
+  --color-success: #067647;
+  --color-success-soft: #ecfdf3;
+  --color-info: #175cd3;
+  --color-info-soft: #eff8ff;
+
+  /* Type */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
+  --shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --topbar-height: 56px;
+  --content-max: 1440px;
+}

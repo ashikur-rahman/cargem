@@ -1,0 +1,1297 @@
+# Cargem Inventory Management — User Stories
+
+> **Owner:** Product
+> **Canonical artefacts:** `US-*` identifiers, `AC-*` acceptance criteria
+> **Status:** Approved for build
+> **Last updated:** 2026-11-30
+> **Related:** [PRODUCT_REQUIREMENTS.md](./PRODUCT_REQUIREMENTS.md) · [WORKFLOWS.md](./WORKFLOWS.md) · [../TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md)
+
+---
+
+## 1. How to read this document
+
+- Every story has an ID `US-<DOMAIN>-<nnn>` and acceptance criteria `AC-US-<DOMAIN>-<nnn>-<nn>`.
+- Acceptance criteria are written as Gherkin. Each `AC-` ID is the unit referenced by the testing strategy and the traceability matrix.
+- Story points use a modified Fibonacci scale and describe relative effort, not duration.
+- Scope of every story is the FR list in the PRD; a story may not introduce behaviour absent from an FR.
+- Denial scenarios are first-class: any story that exposes data or an action includes at least one unauthorised-path criterion.
+
+**Definition of Ready:** FR referenced; AC written; permissions named; affected ERD tables and API endpoints known; UI states identified.
+
+**Definition of Done:** code reviewed; unit + integration tests green; permission-matrix row added; audit event emitted; OpenAPI updated; UI states (loading, empty, error, 403) implemented; acceptance criteria demonstrated in staging.
+
+## 2. Epic map
+
+| Epic | Theme | Stories | Milestone |
+|---|---|---|---|
+| EP-AUTH | Authentication and account security | US-AUTH-001 … 009 | MS-1 |
+| EP-RBAC | Roles, permissions, user administration | US-RBAC-001 … 007 | MS-1 |
+| EP-DASH | Dashboard | US-DASH-001 … 004 | MS-6 |
+| EP-VEH | Vehicle inventory | US-VEH-001 … 007 | MS-2 |
+| EP-SRCH | Search and discovery | US-SRCH-001 … 003 | MS-2 |
+| EP-MEDIA | Images and documents | US-MEDIA-001 … 004 | MS-2 |
+| EP-LIFE | Lifecycle, inspection, preparation | US-LIFE-001 … 008 | MS-3 |
+| EP-PROC | Suppliers, purchases, costs | US-PROC-001 … 006 | MS-4 |
+| EP-SALE | Customers, reservations, sales | US-SALE-001 … 005 | MS-5 |
+| EP-RPT | Reports and export | US-RPT-001 … 003 | MS-6 |
+| EP-AUD | Audit trail | US-AUD-001 … 002 | MS-7 |
+| EP-SYS | Settings and notifications | US-SYS-001 … 002 | MS-7 |
+
+## 3. Story index
+
+| ID | Story (abbreviated) | Persona | FR | Pts | Priority | MS |
+|---|---|---|---|---|---|---|
+| US-AUTH-001 | Log in with email and password | All staff | FR-AUTH-001 | 3 | Must | MS-1 |
+| US-AUTH-002 | Log out | All staff | FR-AUTH-002 | 1 | Must | MS-1 |
+| US-AUTH-003 | Session expiry and rotation | All staff | FR-AUTH-003 | 3 | Must | MS-1 |
+| US-AUTH-004 | Request a password reset | All staff | FR-AUTH-004 | 3 | Must | MS-1 |
+| US-AUTH-005 | Set a password from a reset link | All staff | FR-AUTH-005 | 3 | Must | MS-1 |
+| US-AUTH-006 | Change my own password | All staff | FR-AUTH-006, FR-AUTH-011 | 2 | Must | MS-1 |
+| US-AUTH-007 | Accept an invitation | Invited staff | FR-AUTH-007 | 3 | Must | MS-1 |
+| US-AUTH-008 | Suspend or disable an account | Admin | FR-AUTH-008, FR-RBAC-011 | 2 | Must | MS-1 |
+| US-AUTH-009 | Be protected from brute force | All staff | FR-AUTH-009, FR-AUTH-011 | 3 | Must | MS-1 |
+| US-RBAC-001 | Browse and search users | Admin, Director | FR-RBAC-001, FR-RBAC-009 | 3 | Must | MS-1 |
+| US-RBAC-002 | Create a user and assign roles | Admin | FR-RBAC-002 | 5 | Must | MS-1 |
+| US-RBAC-003 | Edit a user's details | Admin | FR-RBAC-003 | 2 | Must | MS-1 |
+| US-RBAC-004 | Change account status | Admin | FR-RBAC-004 | 2 | Must | MS-1 |
+| US-RBAC-005 | Assign and revoke roles | Admin | FR-RBAC-005, FR-RBAC-011 | 3 | Must | MS-1 |
+| US-RBAC-006 | Review a role's permissions | Admin, Director | FR-RBAC-006, FR-RBAC-008 | 2 | Must | MS-1 |
+| US-RBAC-007 | Edit a role's permissions | Admin | FR-RBAC-007 | 5 | Must | MS-1 |
+| US-DASH-001 | See inventory KPIs | Manager+ | FR-DASH-001, FR-DASH-005 | 5 | Must | MS-6 |
+| US-DASH-002 | See financial KPIs when permitted | Director, Manager | FR-DASH-002, FR-DASH-005 | 5 | Must | MS-6 |
+| US-DASH-003 | See charts | Manager+ | FR-DASH-003 | 5 | Must | MS-6 |
+| US-DASH-004 | See operational widgets | Manager+ | FR-DASH-004 | 3 | Must | MS-6 |
+| US-VEH-001 | Create a vehicle | Stock Controller+ | FR-VEH-001, FR-VEH-002 | 8 | Must | MS-2 |
+| US-VEH-002 | View a vehicle's details | All inventory roles | FR-VEH-004 | 5 | Must | MS-2 |
+| US-VEH-003 | Edit a vehicle | Stock Controller+ | FR-VEH-003 | 5 | Must | MS-2 |
+| US-VEH-004 | Delete a draft vehicle | Inventory Manager | FR-VEH-005 | 2 | Should | MS-2 |
+| US-VEH-005 | Set prices and target margin | Manager, Finance | FR-VEH-006 | 5 | Must | MS-4 |
+| US-VEH-006 | See cost fields only when permitted | Finance, Manager | FR-RBAC-012, FR-PROC-006 | 5 | Must | MS-4 |
+| US-VEH-007 | See archived vehicles on demand | Manager+ | FR-SRCH-006 | 1 | Must | MS-2 |
+| US-SRCH-001 | Search inventory by keyword | All inventory roles | FR-SRCH-001 | 5 | Must | MS-2 |
+| US-SRCH-002 | Filter inventory | All inventory roles | FR-SRCH-002 | 5 | Must | MS-2 |
+| US-SRCH-003 | Sort and page results | All inventory roles | FR-SRCH-003, FR-SRCH-004 | 3 | Must | MS-2 |
+| US-MEDIA-001 | Upload and order vehicle images | Stock Controller+ | FR-MEDIA-001, FR-MEDIA-004 | 5 | Must | MS-2 |
+| US-MEDIA-002 | Upload vehicle documents | Stock Controller+ | FR-MEDIA-002 | 5 | Must | MS-2 |
+| US-MEDIA-003 | Download a document only with permission | All, gated | FR-MEDIA-003 | 5 | Must | MS-2 |
+| US-MEDIA-004 | Delete a file | Stock Controller+ | FR-MEDIA-005 | 2 | Must | MS-2 |
+| US-LIFE-001 | Move a vehicle through its lifecycle | Stock Controller+ | FR-LIFE-001, FR-LIFE-002 | 8 | Must | MS-3 |
+| US-LIFE-002 | Record an inspection | Stock Controller | FR-LIFE-010 | 5 | Must | MS-3 |
+| US-LIFE-003 | Manage preparation tasks | Stock Controller | FR-LIFE-011 | 5 | Must | MS-3 |
+| US-LIFE-004 | Publish a vehicle | Stock Controller+ | FR-LIFE-003 | 5 | Must | MS-3 |
+| US-LIFE-005 | Reserve a vehicle | Sales Executive+ | FR-LIFE-004 | 5 | Must | MS-5 |
+| US-LIFE-006 | Let a reservation expire | System | FR-LIFE-005 | 3 | Must | MS-5 |
+| US-LIFE-007 | Record a sale | Sales Executive+ | FR-LIFE-006 | 8 | Must | MS-5 |
+| US-LIFE-008 | Cancel a sale and resell | Sales Manager+ | FR-LIFE-007, FR-LIFE-008 | 3 | Must | MS-5 |
+| US-PROC-001 | Manage suppliers | Inventory Manager+ | FR-PROC-001 | 3 | Must | MS-4 |
+| US-PROC-002 | Record a purchase with lines | Inventory Manager+ | FR-PROC-002, FR-PROC-003 | 8 | Must | MS-4 |
+| US-PROC-003 | Approve a purchase | Finance, Manager | FR-PROC-004 | 3 | Must | MS-4 |
+| US-PROC-004 | Record an additional cost | Accountant/Manager | FR-PROC-005 | 3 | Must | MS-4 |
+| US-PROC-005 | See landed cost | Finance, Manager | FR-PROC-006 | 3 | Must | MS-4 |
+| US-PROC-006 | Attach a purchase invoice | Inventory Manager | FR-PROC-007 | 2 | Should | MS-4 |
+| US-SALE-001 | Manage customers | Sales Executive+ | FR-SALE-001 | 5 | Must | MS-5 |
+| US-SALE-002 | Reserve for a customer | Sales Executive+ | FR-SALE-002 | 3 | Must | MS-5 |
+| US-SALE-003 | Record a sale with approval gate | Sales Manager | FR-SALE-003, FR-LIFE-009 | 8 | Must | MS-5 |
+| US-SALE-004 | Record delivery | Sales Executive+ | FR-SALE-004 | 3 | Must | MS-5 |
+| US-SALE-005 | Cancel a sale | Sales Manager | FR-SALE-005, FR-LIFE-007 | 3 | Must | MS-5 |
+| US-RPT-001 | Discover reports I can run | Manager+ | FR-RPT-001 | 2 | Must | MS-6 |
+| US-RPT-002 | Run a report | Manager+ | FR-RPT-002 | 8 | Must | MS-6 |
+| US-RPT-003 | Export a report safely | Finance, Manager | FR-RPT-003, FR-RPT-004, FR-RPT-005 | 5 | Must | MS-6 |
+| US-AUD-001 | Investigate activity | Admin, Director | FR-AUD-001, FR-AUD-002 | 5 | Must | MS-7 |
+| US-AUD-002 | Rely on the audit trail being tamper-evident | Director, Auditor | FR-AUD-003, FR-AUD-004 | 3 | Must | MS-7 |
+| US-SYS-001 | Configure operational settings | Admin | FR-SYS-001 | 3 | Must | MS-7 |
+| US-SYS-002 | Receive in-app notifications | All staff | FR-SYS-002 | 3 | Should | MS-7 |
+
+**Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
+
+Numbering rule: requirement IDs are assigned once and never reused. Where a drafting gap was closed by extending an existing requirement, the later number was left unused rather than backfilled. The story index above is the authoritative map from a requirement to the story that delivers it.
+
+## 4. Acceptance criteria
+
+### 4.1 EP-AUTH
+
+**US-AUTH-001 — Log in with email and password** (3 pts)
+
+```gherkin
+AC-US-AUTH-001-01
+Given an ACTIVE user with a valid password
+When they POST /api/v1/auth/login with that email and password
+Then they receive 200, a session cookie (HttpOnly, Secure, SameSite=Lax) and the user summary
+And an audit event AUTH_LOGIN_SUCCEEDED is recorded with the request id and IP
+
+AC-US-AUTH-001-02
+Given any email
+When a wrong password is supplied
+Then the response is 401 with code INVALID_CREDENTIALS
+And the body is identical whether or not the email exists
+And AUTH_LOGIN_FAILED is audited with the attempted email hashed, never the password
+
+AC-US-AUTH-001-03
+Given a user whose status is DISABLED
+When they supply correct credentials
+Then the response is 401 INVALID_CREDENTIALS (no status disclosure) and no session is created
+And no session row exists in spring_session for that principal
+```
+
+**US-AUTH-002 — Log out** (1 pt)
+
+```gherkin
+AC-US-AUTH-002-01
+Given an authenticated session
+When the user POSTs /api/v1/auth/logout
+Then the server deletes the session row, clears the cookie, returns 204 and an audit event AUTH_LOGOUT is written
+
+AC-US-AUTH-002-02
+Given a session was destroyed by logout
+When the old cookie value is replayed against GET /api/v1/me
+Then the response is 401 UNAUTHENTICATED
+```
+
+**US-AUTH-003 — Session expiry and rotation** (3 pts)
+
+```gherkin
+AC-US-AUTH-003-01
+Given an idle authenticated session older than 30 minutes
+When any authenticated request is made
+Then the response is 401 SESSION_EXPIRED and the client is redirected to /login with a return path
+
+AC-US-AUTH-003-02
+Given a session created more than 8 hours ago
+When any authenticated request is made
+Then the response is 401 SESSION_EXPIRED regardless of activity
+
+AC-US-AUTH-003-03
+Given a session established before login rotation
+When login succeeds
+Then the previous session id is invalidated and the new id is not derivable from it
+
+AC-US-AUTH-003-04
+Given the session cookie
+Then it carries HttpOnly, Secure, SameSite=Lax and the configured name prefix, and no session identifier appears in any response body or log line
+```
+
+**US-AUTH-004 — Request a password reset** (3 pts)
+
+```gherkin
+AC-US-AUTH-004-01
+Given an ACTIVE user's email
+When POST /api/v1/auth/forgot-password is called
+Then the response is 202 with an empty body and a reset email is sent within 60 seconds
+
+AC-US-AUTH-004-02
+Given an email that does not exist
+When the same endpoint is called
+Then the response is 202 with the same body and headers and no email is sent
+And the response time is within 100 ms of the existing-user case (constant-time behaviour)
+
+AC-US-AUTH-004-03
+Given a reset token issued earlier
+When a second reset is requested for the same user
+Then the earlier token is invalidated and only the newest token resolves
+
+AC-US-AUTH-004-04
+Given more than 3 requests from one IP within an hour
+When another reset is requested
+Then the response is 429 RATE_LIMITED
+```
+
+**US-AUTH-005 — Set a password from a reset link** (3 pts)
+
+```gherkin
+AC-US-AUTH-005-01
+Given a valid unused reset token within 60 minutes
+When the user posts a compliant new password
+Then the password changes, the token is marked used, all sessions for that user are deleted, and PASSWORD_RESET is audited
+
+AC-US-AUTH-005-02
+Given a token already used, expired or unknown
+When it is submitted
+Then the response is 400 INVALID_TOKEN and no password changes
+
+AC-US-AUTH-005-03
+Given a reset of the same password as one of the last three
+Then the response is 422 PASSWORD_REUSED
+```
+
+**US-AUTH-006 — Change my own password** (2 pts)
+
+```gherkin
+AC-US-AUTH-006-01
+Given an authenticated user
+When they submit their current password and a compliant new one
+Then the password changes, every session except the current one is revoked, and PASSWORD_CHANGED is audited
+
+AC-US-AUTH-006-02
+Given an incorrect current password
+Then the response is 403 INVALID_CURRENT_PASSWORD and nothing changes
+```
+
+**US-AUTH-007 — Accept an invitation** (3 pts)
+
+```gherkin
+AC-US-AUTH-007-01
+Given an INVITED user with a valid invite token
+When they open /accept-invitation and set a password
+Then the account becomes ACTIVE, the token is consumed, and USER_ACTIVATED is audited
+
+AC-US-AUTH-007-02
+Given an invite token older than 7 days
+Then acceptance fails with 400 TOKEN_EXPIRED and the administrator can re-invite
+
+AC-US-AUTH-007-03
+Given an INVITED user who has not accepted
+Then login fails with 401 and no session is created
+```
+
+**US-AUTH-008 — Suspend or disable an account** (2 pts)
+
+```gherkin
+AC-US-AUTH-008-01
+Given an ACTIVE user with two live sessions
+When an administrator sets their status to DISABLED with a reason
+Then both session rows are deleted, the user receives 401 on the next request, and USER_DISABLED is audited
+
+AC-US-AUTH-008-02
+Given the last remaining active SYSTEM_ADMIN
+When an administrator attempts to disable them
+Then the response is 409 LAST_ADMIN_PROTECTED and nothing changes
+
+AC-US-AUTH-008-03
+Given a user disabled 5 seconds ago and a request already in flight with a valid cookie
+Then an access-protected endpoint returns 401 within 30 seconds
+```
+
+**US-AUTH-009 — Be protected from brute force** (3 pts)
+
+```gherkin
+AC-US-AUTH-009-01
+Given five consecutive failed logins for one account
+Then the account locks for 15 minutes, LOGIN_LOCKED is audited, and the response remains 401 INVALID_CREDENTIALS
+
+AC-US-AUTH-009-02
+Given more than 5 attempts per minute from one IP
+Then the response is 429 RATE_LIMITED before the password is evaluated, and RATE_LIMIT_TRIGGERED is audited
+
+AC-US-AUTH-009-03
+Given a password shorter than 12 characters or on the blocklist
+Then creation/reset returns 422 with fieldErrors for password
+```
+
+### 4.2 EP-RBAC
+
+**US-RBAC-001 — Browse and search users** (3 pts)
+
+```gherkin
+AC-US-RBAC-001-01
+Given an actor with users.view
+When they GET /api/v1/users?q=priya&status=ACTIVE&page=0
+Then they receive a paginated list with name, email, status, roles and lastLoginAt
+
+AC-US-RBAC-001-02
+Given an actor without users.view
+Then the endpoint returns 403 FORBIDDEN and the audit event ACCESS_DENIED is written
+```
+
+**US-RBAC-002 — Create a user and assign roles** (5 pts)
+
+```gherkin
+AC-US-RBAC-002-01
+Given an actor with users.manage and the STOCK_CONTROLLER role's grants
+When they create a user with valid details and the STOCK_CONTROLLER role
+Then the user is created INVITED, an invitation email is sent, USER_CREATED is audited, and the response is 201
+
+AC-US-RBAC-002-02
+Given the same actor
+When they attempt to assign SYSTEM_ADMIN
+Then the response is 403 PRIVILEGE_ESCALATION and nothing is created
+
+AC-US-RBAC-002-03
+Given an email already in use (differing only by case)
+Then the response is 409 EMAIL_ALREADY_EXISTS
+```
+
+**US-RBAC-003 — Edit a user's details** (2 pts)
+
+```gherkin
+AC-US-RBAC-003-01
+Given an existing user
+When an authorised actor updates first name, last name, phone or job title
+Then the response is 200 with the updated record and USER_UPDATED is audited with the changed field names only
+```
+
+**US-RBAC-004 — Change account status** (2 pts)
+
+```gherkin
+AC-US-RBAC-004-01
+Given an ACTIVE user
+When an authorised actor suspends them with a reason
+Then the status becomes SUSPENDED, sessions are revoked, and USER_SUSPENDED is audited
+
+AC-US-RBAC-004-02
+Given a SUSPENDED user
+When they are reactivated
+Then they can authenticate again and USER_REACTIVATED is audited
+
+AC-US-RBAC-004-03
+Given a status change without a reason for suspension/disable
+Then the response is 422 REASON_REQUIRED
+```
+
+**US-RBAC-005 — Assign and revoke roles** (3 pts)
+
+```gherkin
+AC-US-RBAC-005-01
+Given a user with STOCK_CONTROLLER
+When an authorised actor adds SALES_EXECUTIVE
+Then both roles apply immediately, the user's security_version increments, their sessions are destroyed, and ROLE_ASSIGNED is audited
+
+AC-US-RBAC-005-02
+Given a user whose roles would become empty
+When the last role is revoked
+Then the response is 409 USER_REQUIRES_ROLE and nothing changes
+
+AC-US-RBAC-005-03
+Given an actor editing their own roles
+Then the response is 403 SELF_ROLE_CHANGE_FORBIDDEN
+
+AC-US-RBAC-005-04
+Given a role whose permissions include codes the actor does not hold
+Then the assignment is rejected with 403 PRIVILEGE_ESCALATION
+```
+
+**US-RBAC-006 — Review a role's permissions** (2 pts)
+
+```gherkin
+AC-US-RBAC-006-01
+Given an actor with roles.view
+When they GET /api/v1/roles and /api/v1/roles/{id}
+Then they see each role, its system flag, user count and granted permission codes grouped by module
+
+AC-US-RBAC-006-02
+Given the permission catalog
+When a client POSTs, PATCHes or DELETEs /api/v1/permissions
+Then the response is 405 or 404 — the catalog is read-only
+```
+
+**US-RBAC-007 — Edit a role's permissions** (5 pts)
+
+```gherkin
+AC-US-RBAC-007-01
+Given an actor with roles.manage
+When they replace a role's permissions with a subset of their own
+Then the change applies, every affected user's security_version increments, their sessions are destroyed, and ROLE_PERMISSIONS_CHANGED is audited with added/removed codes
+
+AC-US-RBAC-007-02
+Given the SYSTEM_ADMIN role
+When any actor attempts to edit it
+Then the response is 403 SYSTEM_ROLE_IMMUTABLE
+
+AC-US-RBAC-007-03
+Given a permission code that is not in the catalog
+Then the response is 422 UNKNOWN_PERMISSION and no partial change is persisted
+
+AC-US-RBAC-007-04
+Given a user holding the role
+Then within 30 seconds they are denied actions the role no longer grants, and GET /api/v1/me no longer lists the removed codes
+```
+
+### 4.3 EP-DASH
+
+**US-DASH-001 — See inventory KPIs** (5 pts)
+
+```gherkin
+AC-US-DASH-001-01
+Given vehicles across statuses
+When an actor with dashboard.view loads /dashboard
+Then eight inventory cards render with values matching the definitions in PRD §7.4 and a tooltip defining each metric
+
+AC-US-DASH-001-02
+Given the KPI endpoint is called twice within 60 seconds
+Then the second response is served from cache and the payload includes asOf
+
+AC-US-DASH-001-03
+Given the user lacks dashboard.view
+Then /dashboard redirects to /403 and the API returns 403
+```
+
+**US-DASH-002 — See financial KPIs when permitted** (5 pts)
+
+```gherkin
+AC-US-DASH-002-01
+Given an actor with dashboard.view and inventory.view_cost and inventory.view_profit
+Then financial cards render with GBP formatting to two decimals
+
+AC-US-DASH-002-02
+Given an actor with dashboard.view but without inventory.view_cost
+Then the purchase value, landed capital and average purchase price cards are absent from the DOM
+And GET /api/v1/dashboard/kpis contains no cost keys at all
+
+AC-US-DASH-002-03
+Given an actor without inventory.view_profit
+Then expected margin and realised gross profit cards and keys are absent
+```
+
+**US-DASH-003 — See charts** (5 pts)
+
+```gherkin
+AC-US-DASH-003-01
+Given at least one vehicle
+Then four charts render: status distribution, 12-month acquisitions vs sales, top makes, age buckets
+
+AC-US-DASH-003-02
+Given a dataset with no sales history
+Then the acquisitions/sales chart renders an empty-state message rather than axes with fabricated data
+
+AC-US-DASH-003-03
+Given the chart endpoint for an actor without cost permission
+Then no chart series contains monetary cost values
+```
+
+**US-DASH-004 — See operational widgets** (3 pts)
+
+```gherkin
+AC-US-DASH-004-01
+Given recent activity
+Then widgets show the five most recent vehicles added, the five most recent updates, vehicles requiring attention, and preparation tasks due within 7 days
+
+AC-US-DASH-004-02
+Given a vehicle missing publication data
+Then it appears in "requires attention" with the specific missing field listed
+
+AC-US-DASH-004-03
+Given a widget with no rows
+Then an empty state explains what would appear here, with no error styling
+```
+
+### 4.4 EP-VEH
+
+**US-VEH-001 — Create a vehicle** (8 pts)
+
+```gherkin
+AC-US-VEH-001-01
+Given an actor with inventory.create
+When they submit the intake form with required fields (make, model, year, registration or VIN, mileage, fuel, transmission, body, colour)
+Then a vehicle is created in DRAFT, stock_id matches CGM-<year>-\d{6}, and VEHICLE_CREATED is audited
+
+AC-US-VEH-001-02
+Given an existing VIN
+When another vehicle is created with it
+Then the response is 409 DUPLICATE_VIN and the message names the conflicting stock_id
+
+AC-US-VEH-001-03
+Given an existing registration with different spacing or case
+When another vehicle is created with it
+Then the response is 409 DUPLICATE_REGISTRATION
+
+AC-US-VEH-001-04
+Given two concurrent creates
+Then stock_ids are unique; no duplicate sequence value is issued
+
+AC-US-VEH-001-05
+Given a year outside 1900..next calendar year, or a negative mileage
+Then the response is 422 with fieldErrors
+```
+
+**US-VEH-002 — View a vehicle's details** (5 pts)
+
+```gherkin
+AC-US-VEH-002-01
+Given an actor with inventory.view
+Then /inventory/:id shows Overview, Condition & Inspection, Preparation, Documents, Images and History tabs
+
+AC-US-VEH-002-02
+Given an actor without inventory.view_cost
+Then the Pricing tab is absent and the JSON response contains no purchasePrice, landedCost or cost keys
+
+AC-US-VEH-002-03
+Given an unknown id
+Then /inventory/:id renders a 404 page with a link back to inventory, and the API returns 404 NOT_FOUND
+```
+
+**US-VEH-003 — Edit a vehicle** (5 pts)
+
+```gherkin
+AC-US-VEH-003-01
+Given an actor with inventory.update
+When they change mileage and colour
+Then the response is 200, updated_at changes, and VEHICLE_UPDATED is audited with only changed field names
+
+AC-US-VEH-003-02
+Given a stale version number
+When the PATCH is submitted
+Then the response is 412 VERSION_CONFLICT and the UI offers to reload the current values
+
+AC-US-VEH-003-03
+Given a DISABLED or archived vehicle
+When an edit is attempted
+Then the response is 409 VEHICLE_NOT_EDITABLE (archived) or 403 (disabled actor)
+```
+
+**US-VEH-004 — Delete a draft vehicle** (2 pts)
+
+```gherkin
+AC-US-VEH-004-01
+Given a DRAFT vehicle with no purchases, costs, reservations, sales or documents
+When an actor with inventory.update confirms deletion
+Then the vehicle is soft-deleted, disappears from lists, and VEHICLE_DELETED is audited
+
+AC-US-VEH-004-02
+Given a vehicle past DRAFT or with financial records
+Then the response is 409 DELETE_NOT_PERMITTED and nothing changes
+```
+
+**US-VEH-005 — Set prices and target margin** (5 pts)
+
+```gherkin
+AC-US-VEH-005-01
+Given an actor with inventory.update_pricing
+When they set sellingPrice 15995.00, minSellingPrice 15000.00 and targetMarginPct 12.00
+Then the response is 200, pricing_status becomes PRICED, and PRICE_CHANGED is audited with old and new values
+
+AC-US-VEH-005-02
+Given a selling price below the minimum
+Then the response is 422 SELLING_BELOW_MINIMUM unless inventory.approve is held, in which case it is accepted and audited as PRICE_OVERRIDE_APPROVED
+
+AC-US-VEH-005-03
+Given a negative price or more than two decimal places
+Then the response is 422 with a fieldError
+```
+
+**US-VEH-006 — See cost fields only when permitted** (5 pts)
+
+```gherkin
+AC-US-VEH-006-01
+Given a SALES_EXECUTIVE on GET /api/v1/vehicles and /api/v1/vehicles/{id}
+Then the JSON contains no purchasePrice, landedCost, additionalCosts, minSellingPrice or margin keys — absent, not null
+
+AC-US-VEH-006-02
+Given the same actor
+Then the UI shows no price/cost columns, and network responses captured in the E2E test contain no such keys
+
+AC-US-VEH-006-03
+Given a STOCK_CONTROLLER with inventory.view_cost but not inventory.view_profit
+Then costs are present and margin/expected-profit keys are absent
+```
+
+**US-VEH-007 — See archived vehicles on demand** (1 pt)
+
+```gherkin
+AC-US-VEH-007-01
+Given archived vehicles exist
+When the list is requested without the archived filter
+Then archived vehicles are excluded from results and from totals
+
+AC-US-VEH-007-02
+Given includeArchived=true
+Then archived vehicles appear with an ARCHIVED badge and cannot be reserved or sold
+```
+
+### 4.5 EP-SRCH
+
+**US-SRCH-001 — Search inventory by keyword** (5 pts)
+
+```gherkin
+AC-US-SRCH-001-01
+Given a vehicle with registration AB12 CDE
+When the user searches ab12cde
+Then that vehicle is returned
+
+AC-US-SRCH-001-02
+Given a partial VIN, stock reference, make, model or variant
+Then trigram matching returns relevant results ranked by similarity
+
+AC-US-SRCH-001-03
+Given a search term with SQL metacharacters
+Then the response is 200 with no results or safe results, never a 500, and no injection occurs
+```
+
+**US-SRCH-002 — Filter inventory** (5 pts)
+
+```gherkin
+AC-US-SRCH-002-01
+Given any combination of status, make, model, fuel, transmission, body, location, assigned user, price, mileage and year filters
+Then results satisfy every applied filter simultaneously and totals reflect the filtered set
+
+AC-US-SRCH-002-02
+Given a price range where min > max
+Then the response is 422 INVALID_RANGE with a fieldError
+
+AC-US-SRCH-002-03
+Given filters are applied
+Then they are reflected in the URL query string and survive a page reload
+```
+
+**US-SRCH-003 — Sort and page results** (3 pts)
+
+```gherkin
+AC-US-SRCH-003-01
+Given page=0 and size=25
+Then exactly 25 rows (or fewer on the last page) are returned with total and totalPages
+
+AC-US-SRCH-003-02
+Given size=500
+Then the response is 422 MAX_PAGE_SIZE_EXCEEDED (maximum 100)
+
+AC-US-SRCH-003-03
+Given sorting by a non-whitelisted field
+Then the response is 422 INVALID_SORT_FIELD
+
+AC-US-SRCH-003-04
+Given two rows share the same sort value
+Then ordering is deterministic because id is appended as a tiebreaker
+```
+
+### 4.6 EP-MEDIA
+
+**US-MEDIA-001 — Upload and order vehicle images** (5 pts)
+
+```gherkin
+AC-US-MEDIA-001-01
+Given an actor with inventory.manage_documents
+When they upload a JPEG under 20 MB
+Then the image is stored outside the web root, a thumbnail is generated, the first upload becomes primary, and MEDIA_UPLOADED is audited
+
+AC-US-MEDIA-001-02
+Given a file whose extension is .jpg but whose bytes are not an allowed image type
+Then the response is 400 UNSUPPORTED_FILE_TYPE and nothing is stored
+
+AC-US-MEDIA-001-03
+Given an image containing GPS EXIF data
+Then the stored and served image contains no EXIF metadata
+
+AC-US-MEDIA-001-04
+Given the 31st image for one vehicle
+Then the response is 422 IMAGE_LIMIT_EXCEEDED
+```
+
+**US-MEDIA-002 — Upload vehicle documents** (5 pts)
+
+```gherkin
+AC-US-MEDIA-002-01
+Given a PDF under 20 MB
+When it is uploaded with category V5C and visibility RESTRICTED
+Then the document is linked to the vehicle and DOCUMENT_UPLOADED is audited with category and visibility
+
+AC-US-MEDIA-002-02
+Given a file exceeding 20 MB
+Then the response is 413 FILE_TOO_LARGE
+
+AC-US-MEDIA-002-03
+Given a filename containing path traversal or control characters
+Then the stored object key is a random identifier and the original name is recorded only as metadata
+```
+
+**US-MEDIA-003 — Download a document only with permission** (5 pts)
+
+```gherkin
+AC-US-MEDIA-003-01
+Given a stored document and an actor with inventory.view
+When they GET /api/v1/files/{id}
+Then the bytes stream with Content-Disposition: attachment, X-Content-Type-Options: nosniff, Cache-Control: private, no-store, and DOCUMENT_DOWNLOADED is audited
+
+AC-US-MEDIA-003-02
+Given an actor without any document permission
+Then the response is 403 and the audit event ACCESS_DENIED is written with the file id
+
+AC-US-MEDIA-003-03
+Given the storage key of a file
+When it is requested directly from the web server path
+Then the response is 404 — the storage volume is not reachable over HTTP
+
+AC-US-MEDIA-003-04
+Given a RESTRICTED document
+Then only actors with inventory.manage_documents or audit.view may download it; others receive 403
+```
+
+**US-MEDIA-004 — Delete a file** (2 pts)
+
+```gherkin
+AC-US-MEDIA-004-01
+Given a stored file
+When an authorised actor deletes it
+Then the link is soft-deleted, the file disappears from the gallery, and DOCUMENT_DELETED is audited
+
+AC-US-MEDIA-004-02
+Given a vehicle already published
+When its primary image is deleted leaving fewer than the minimum
+Then the vehicle remains PUBLISHED but appears in "requires attention"
+```
+
+### 4.7 EP-LIFE
+
+**US-LIFE-001 — Move a vehicle through its lifecycle** (8 pts)
+
+```gherkin
+AC-US-LIFE-001-01
+Given a vehicle in DRAFT and an actor with inventory.create
+When they POST /vehicles/{id}/transitions with target AWAITING_PURCHASE_APPROVAL
+Then the status changes, a history row is appended, and STATUS_CHANGED is audited
+
+AC-US-LIFE-001-02
+Given a transition not in the matrix (e.g. RECEIVED → SOLD)
+Then the response is 422 INVALID_TRANSITION with the current status and allowed targets
+
+AC-US-LIFE-001-03
+Given a transition whose guard fails (e.g. publish without images)
+Then the response is 422 with code PUBLICATION_REQUIREMENTS_UNMET and the unmet items listed
+
+AC-US-LIFE-001-04
+Given the actor lacks the permission for that specific transition
+Then the response is 403 TRANSITION_FORBIDDEN
+
+AC-US-LIFE-001-05
+Given GET /vehicles/{id}/history
+Then rows are ordered oldest first and are immutable — no endpoint updates or deletes them
+
+AC-US-LIFE-001-06
+Given two concurrent identical transitions
+Then exactly one succeeds and the other receives 409 or 412; history contains exactly one row
+```
+
+**US-LIFE-002 — Record an inspection** (5 pts)
+
+```gherkin
+AC-US-LIFE-002-01
+Given an actor with inventory.manage_inspection and a template with 12 items
+When they submit results for all items with an overall result
+Then an inspection record is created with a snapshot of the template items
+
+AC-US-LIFE-002-02
+Given the template is edited afterwards
+Then the historical inspection still shows the original items and results
+
+AC-US-LIFE-002-03
+Given an inspection with a FAILED item marked mandatory
+Then the overall result cannot be PASSED (422 INSPECTION_RESULT_INCONSISTENT)
+
+AC-US-LIFE-002-04
+Given a vehicle with no inspection
+When READY_FOR_SALE is requested from UNDER_INSPECTION
+Then the transition is rejected by its guard
+```
+
+**US-LIFE-003 — Manage preparation tasks** (5 pts)
+
+```gherkin
+AC-US-LIFE-003-01
+Given a vehicle in PREPARATION_REQUIRED
+When a mandatory task with a due date and estimated cost is added
+Then the task appears in the vehicle and in upcoming tasks
+
+AC-US-LIFE-003-02
+Given an actor completes the task with actualCost 250.00
+Then exactly one vehicle_costs row exists with source_type PREPARATION_TASK and source_id = task id
+
+AC-US-LIFE-003-03
+Given the same task is completed twice (including concurrently)
+Then still exactly one cost row exists and landed cost increases by 250.00 once
+
+AC-US-LIFE-003-04
+Given unfinished mandatory tasks
+When READY_FOR_SALE is requested from UNDER_PREPARATION
+Then the transition is rejected and the outstanding tasks are listed
+```
+
+**US-LIFE-004 — Publish a vehicle** (5 pts)
+
+```gherkin
+AC-US-LIFE-004-01
+Given a READY_FOR_SALE vehicle with price, minimum price, 3 images, required documents and a passing inspection
+When an actor with inventory.publish publishes it
+Then status becomes PUBLISHED, published_at is set, and VEHICLE_PUBLISHED is audited
+
+AC-US-LIFE-004-02
+Given a vehicle missing any requirement
+Then the response is 422 PUBLICATION_REQUIREMENTS_UNMET listing each missing item
+
+AC-US-LIFE-004-03
+Given a PUBLISHED vehicle
+When it is unpublished
+Then status returns to READY_FOR_SALE and published_at is cleared but retained in history
+```
+
+**US-LIFE-005 — Reserve a vehicle** (5 pts)
+
+```gherkin
+AC-US-LIFE-005-01
+Given a PUBLISHED vehicle and an actor with inventory.reserve
+When they reserve it for a customer until a date
+Then status becomes RESERVED, resume_status stores PUBLISHED, and VEHICLE_RESERVED is audited
+
+AC-US-LIFE-005-02
+Given an existing ACTIVE reservation
+When another reservation is attempted
+Then the response is 409 VEHICLE_ALREADY_RESERVED
+
+AC-US-LIFE-005-03
+Given a vehicle that is not READY_FOR_SALE or PUBLISHED
+Then the response is 422 VEHICLE_NOT_RESERVABLE
+
+AC-US-LIFE-005-04
+Given two concurrent reservations within 50 ms
+Then exactly one succeeds and the other receives 409
+```
+
+**US-LIFE-006 — Let a reservation expire** (3 pts)
+
+```gherkin
+AC-US-LIFE-006-01
+Given an ACTIVE reservation past its expiry date
+When the expiry job runs
+Then the reservation becomes EXPIRED, the vehicle returns to resume_status, and RESERVATION_EXPIRED is audited
+
+AC-US-LIFE-006-02
+Given a reservation was cancelled manually
+Then the job does not touch it and the vehicle remains in its current status
+
+AC-US-LIFE-006-03
+Given the job runs twice concurrently
+Then it is idempotent — no duplicate history rows and no status flip-flop
+```
+
+**US-LIFE-007 — Record a sale** (8 pts)
+
+```gherkin
+AC-US-LIFE-007-01
+Given a PUBLISHED vehicle, a customer and an actor with inventory.sell
+When they create a sale at or above the minimum price
+Then a sale is created with a unique sale_number, sale_price_snapshot and landed_cost_snapshot, the vehicle becomes SOLD, and SALE_RECORDED is audited
+
+AC-US-LIFE-007-02
+Given a sale price below the minimum
+Then the response is 422 APPROVAL_REQUIRED unless an approval reference from an actor with inventory.approve is supplied
+
+AC-US-LIFE-007-03
+Given two concurrent sale requests
+Then exactly one returns 201 and one returns 409 VEHICLE_ALREADY_SOLD; exactly one live sale exists
+
+AC-US-LIFE-007-04
+Given a sale is completed
+Then the final status transition and the sale row are committed atomically; no state exists where status is SOLD without a live sale
+
+AC-US-LIFE-007-05
+Given a post-sale cost is added
+Then the existing sale's landed_cost_snapshot and margin do not change
+
+AC-US-LIFE-007-06
+Given an actor with inventory.sell but without inventory.view_cost
+Then the sale response excludes any cost or margin field
+```
+
+**US-LIFE-008 — Cancel a sale and resell** (3 pts)
+
+```gherkin
+AC-US-LIFE-008-01
+Given a live sale
+When an authorised actor cancels it with a reason
+Then cancelled_at is set, the vehicle returns to a sellable status, and SALE_CANCELLED is audited
+
+AC-US-LIFE-008-02
+Given the cancelled sale
+When the vehicle is sold again
+Then a second sale succeeds and both sales remain queryable with distinct sale numbers
+
+AC-US-LIFE-008-03
+Given a DELIVERED sale
+When cancellation is attempted
+Then the response is 409 CANCELLATION_NOT_PERMITTED and nothing changes
+```
+
+### 4.8 EP-PROC
+
+**US-PROC-001 — Manage suppliers** (3 pts)
+
+```gherkin
+AC-US-PROC-001-01
+Given an actor with suppliers.manage
+When they create a supplier with a name and contact details
+Then it is created and SUPPLIER_CREATED is audited
+
+AC-US-PROC-001-02
+Given an actor without suppliers.manage
+Then create/update returns 403, and the supplier list without suppliers.view returns 403
+```
+
+**US-PROC-002 — Record a purchase with lines** (8 pts)
+
+```gherkin
+AC-US-PROC-002-01
+Given a supplier
+When a purchase header is created with invoice number INV-1001
+Then the header is DRAFT and a second header for the same supplier and invoice number is rejected with 409 DUPLICATE_INVOICE
+
+AC-US-PROC-002-02
+Given a DRAFT purchase
+When a line linking a vehicle with amount 10000.00 is added
+Then a PURCHASE_LINE cost row is created, the vehicle's purchase_price reflects it, and PURCHASE_LINE_ADDED is audited
+
+AC-US-PROC-002-03
+Given one purchase covering three vehicles
+Then three lines coexist and the vehicle-to-purchase relation is many-to-one
+
+AC-US-PROC-002-04
+Given a second live purchase line for the same vehicle
+Then the response is 409 VEHICLE_ALREADY_PURCHASED
+```
+
+**US-PROC-003 — Approve a purchase** (3 pts)
+
+```gherkin
+AC-US-PROC-003-01
+Given a purchase in PENDING_APPROVAL and an actor with purchases.approve who is not the creator
+Then approval succeeds, the status becomes APPROVED, and PURCHASE_APPROVED is audited
+
+AC-US-PROC-003-02
+Given the creator attempting self-approval where they are not SYSTEM_ADMIN
+Then the response is 403 SELF_APPROVAL_FORBIDDEN
+
+AC-US-PROC-003-03
+Given approval
+Then vehicles on the purchase can transition AWAITING_PURCHASE_APPROVAL → PURCHASED
+```
+
+**US-PROC-004 — Record an additional cost** (3 pts)
+
+```gherkin
+AC-US-PROC-004-01
+Given a vehicle and an actor with purchases.manage
+When they add a MANUAL cost of 350.00 category PREPARATION
+Then the row is created with source_type MANUAL and landed cost increases by 350.00
+
+AC-US-PROC-004-02
+Given a negative amount
+Then the response is 422 with a fieldError
+
+AC-US-PROC-004-03
+Given a cost on an archived vehicle
+Then the response is 409 VEHICLE_ARCHIVED
+```
+
+**US-PROC-005 — See landed cost** (3 pts)
+
+```gherkin
+AC-US-PROC-005-01
+Given a vehicle with purchase 10000.00 and costs 250.00 and 100.00
+Then GET /vehicles/{id} returns landedCost "10350.00" for an actor with inventory.view_cost
+
+AC-US-PROC-005-02
+Given an actor without inventory.view_cost
+Then the key is absent and the cost tab is not rendered
+
+AC-US-PROC-005-03
+Given the same vehicle in the valuation report
+Then the reported landed cost equals the detail value
+```
+
+**US-PROC-006 — Attach a purchase invoice** (2 pts)
+
+```gherkin
+AC-US-PROC-006-01
+Given a purchase
+When a PDF invoice is attached
+Then it is linked to the purchase and downloadable only through the permission-checked file endpoint
+```
+
+### 4.9 EP-SALE
+
+**US-SALE-001 — Manage customers** (5 pts)
+
+```gherkin
+AC-US-SALE-001-01
+Given an actor with customers.manage
+When they create an individual customer with name, address and at least one contact method
+Then the customer exists and CUSTOMER_CREATED is audited without logging the contact details
+
+AC-US-SALE-001-02
+Given an actor with customers.view only
+Then they can read and search customers but cannot create or edit (403)
+
+AC-US-SALE-001-03
+Given a search by surname or postcode
+Then matching customers are returned, paginated
+```
+
+**US-SALE-002 — Reserve for a customer** (3 pts)
+
+```gherkin
+AC-US-SALE-002-01
+Given a customer and a PUBLISHED vehicle
+When a reservation is created with a deposit amount and expiry
+Then the reservation is ACTIVE and linked to the customer, and RESERVATION_CREATED is audited
+
+AC-US-SALE-002-02
+Given no expiry supplied
+Then the configured default (7 days) is applied
+```
+
+**US-SALE-003 — Record a sale with approval gate** (8 pts)
+
+```gherkin
+AC-US-SALE-003-01
+Given a reservation for the same customer
+When a sale is created
+Then the reservation closes and the sale succeeds
+
+AC-US-SALE-003-02
+Given an active reservation for a different customer
+Then the response is 409 VEHICLE_RESERVED_FOR_OTHER_CUSTOMER
+
+AC-US-SALE-003-03
+Given a sale below the minimum price and no approval
+Then the response is 422 APPROVAL_REQUIRED with the shortfall amount
+
+AC-US-SALE-003-04
+Given approval by an actor with inventory.approve
+Then both requested and approved values are stored and SALE_PRICE_OVERRIDE_APPROVED is audited
+```
+
+**US-SALE-004 — Record delivery** (3 pts)
+
+```gherkin
+AC-US-SALE-004-01
+Given a SOLD vehicle
+When delivery is recorded with date and mileage
+Then status becomes DELIVERED, delivered_at and delivery_mileage are set, and VEHICLE_DELIVERED is audited
+
+AC-US-SALE-004-02
+Given a delivery date before the sale date
+Then the response is 422 INVALID_DELIVERY_DATE
+```
+
+**US-SALE-005 — Cancel a sale** (3 pts)
+
+```gherkin
+AC-US-SALE-005-01
+Given a SOLD but undelivered vehicle
+When a sales manager cancels the sale with a reason
+Then the vehicle returns to PUBLISHED, the sale keeps its record with cancelled_at, and SALE_CANCELLED is audited
+```
+
+### 4.10 EP-RPT
+
+**US-RPT-001 — Discover reports I can run** (2 pts)
+
+```gherkin
+AC-US-RPT-001-01
+Given an actor with reports.view
+Then GET /api/v1/reports lists only reports whose required permission the actor holds, each with title, description and required permission
+
+AC-US-RPT-001-02
+Given an actor with reports.view but without inventory.view_cost
+Then the acquisition-cost report and the valuation report's cost columns are omitted
+```
+
+**US-RPT-002 — Run a report** (8 pts)
+
+```gherkin
+AC-US-RPT-002-01
+Given the current stock report
+Then columns are stock id, VRM, make, model, variant, year, mileage, status, days in stock and location, plus selling price when permitted
+
+AC-US-RPT-002-02
+Given the ageing report
+Then rows are grouped by bucket (0-30, 31-60, 61-90, 91-180, 180+) and reconcile to the dashboard ageing KPI
+
+AC-US-RPT-002-03
+Given the sold vehicle report
+Then only non-cancelled sales in the period appear, with sale price and margin (margin only with inventory.view_profit)
+
+AC-US-RPT-002-04
+Given a report parameter with an invalid date range
+Then the response is 422 INVALID_RANGE
+```
+
+**US-RPT-003 — Export a report safely** (5 pts)
+
+```gherkin
+AC-US-RPT-003-01
+Given an actor with reports.export
+When they export CSV
+Then the file streams with a sanitised filename and correct content type
+
+AC-US-RPT-003-02
+Given a value beginning with =, +, -, @, tab or carriage return
+Then the exported cell is prefixed with a single quote
+
+AC-US-RPT-003-03
+Given an actor without reports.export
+Then the export endpoint returns 403 while the report itself remains viewable
+
+AC-US-RPT-003-04
+Given an export runs
+Then a REPORT_EXPORTED audit event records report key, row count, filter hash and actor
+
+AC-US-RPT-003-05
+Given 10,000 rows
+Then the export completes within 30 s and the application's heap does not hold the full result set
+
+AC-US-RPT-003-06
+Given two exports are running
+When a third starts
+Then it receives 429 EXPORT_CONCURRENCY_LIMIT
+```
+
+### 4.11 EP-AUD
+
+**US-AUD-001 — Investigate activity** (5 pts)
+
+```gherkin
+AC-US-AUD-001-01
+Given an actor with audit.view
+When they filter by actor, action, entity type, entity id and date range
+Then results are paginated newest first and each row shows actor, action, entity, timestamp and request id
+
+AC-US-AUD-001-02
+Given a status change event
+Then the row includes from and to values
+
+AC-US-AUD-001-03
+Given a user without audit.view
+Then the endpoint returns 403 and the UI route shows /403
+```
+
+**US-AUD-002 — Rely on the audit trail being tamper-evident** (3 pts)
+
+```gherkin
+AC-US-AUD-002-01
+Given the application database role
+When an UPDATE or DELETE on audit_logs is attempted
+Then the statement fails with an insufficient-privilege or trigger error
+
+AC-US-AUD-002-02
+Given any audit row
+Then it contains no password, token, session id or file content, and free-text fields are redacted per the allow-list
+
+AC-US-AUD-002-03
+Given a failed sensitive action
+Then ACCESS_DENIED is written with actor, target and request id
+```
+
+### 4.12 EP-SYS
+
+**US-SYS-001 — Configure operational settings** (3 pts)
+
+```gherkin
+AC-US-SYS-001-01
+Given an actor with settings.manage
+When they change ageing_threshold_days from 60 to 45
+Then the dashboard ageing KPI and ageing report both use 45 without a restart
+
+AC-US-SYS-001-02
+Given a setting marked secret
+Then GET /settings returns a masked placeholder and the value cannot be read back
+
+AC-US-SYS-001-03
+Given an actor with settings.view only
+Then the settings page renders read-only and PATCH returns 403
+```
+
+**US-SYS-002 — Receive in-app notifications** (3 pts)
+
+```gherkin
+AC-US-SYS-002-01
+Given a preparation task assigned to a user due within 3 days
+Then that user receives a notification visible in the top bar with an unread count
+
+AC-US-SYS-002-02
+Given unread notifications
+When the user marks all read
+Then the count clears and the state persists on reload
+
+AC-US-SYS-002-03
+Given a user's notification
+Then no other user can read or mark it
+```
+
+## 5. Permission-denial stories (security regression suite)
+
+These are deliberately written as stories so that they cannot be deprioritised as "non-functional". Each has its own acceptance criterion so the check is mechanical rather than a reference to another story's criterion.
+
+**US-DENY-001 — No cost or margin exposure for a Sales Executive** (5 pts, MS-1)
+
+```gherkin
+AC-US-DENY-001-01
+Given an actor holding only SALES_EXECUTIVE
+When they call GET /vehicles, GET /vehicles/{id}, GET /dashboard/kpis, GET /reports/valuation and GET /sales/{id}
+Then no response contains purchasePrice, additionalCosts, landedCost, minSellingPrice, expectedMargin, margin or marginPct
+And each key is absent rather than null
+And the CSV export of any report contains no cost or margin column
+```
+
+**US-DENY-002 — No self-elevation of privileges** (3 pts, MS-1)
+
+```gherkin
+AC-US-DENY-002-01
+Given an authenticated actor
+When they attempt to change their own roles, or grant a role whose permissions exceed their own
+Then the response is 403 PRIVILEGE_ESCALATION or 403 SELF_ROLE_CHANGE_FORBIDDEN
+And no change is persisted
+And ACCESS_DENIED is audited
+```
+
+**US-DENY-003 — Separation of duties between stock and sales** (3 pts, MS-2)
+
+```gherkin
+AC-US-DENY-003-01
+Given an actor holding only STOCK_CONTROLLER
+When they call POST /sales, POST /reservations or PATCH /vehicles/{id}/pricing
+Then each returns 403 FORBIDDEN
+And the UI exposes no sell, reserve or price-edit affordance
+```
+
+**US-DENY-004 — A disabled account cannot act** (2 pts, MS-1)
+
+```gherkin
+AC-US-DENY-004-01
+Given a session established before the account was disabled, suspended or given a different role
+When any authenticated request is made with the old cookie
+Then the response is 401 SESSION_REVOKED within 30 seconds
+And the session row no longer exists
+```
+
+**US-DENY-005 — No unauthenticated data access** (2 pts, MS-1)
+
+```gherkin
+AC-US-DENY-005-01
+Given no session cookie
+When any endpoint other than the documented public set is called
+Then the response is 401 UNAUTHENTICATED
+And a deep link to any application route redirects to /login with a return path
+```
+
+**US-DENY-006 — No document access without permission or direct path** (5 pts, MS-2)
+
+```gherkin
+AC-US-DENY-006-01
+Given a stored RESTRICTED document and an actor without inventory.manage_documents or audit.view
+When they request GET /files/{publicId}
+Then the response is 403 and ACCESS_DENIED is audited
+
+AC-US-DENY-006-02
+Given the storage key of any stored file
+When it is requested directly from the reverse proxy path
+Then the response is 404
+```
+
+**US-DENY-007 — No spreadsheet formula execution from an export** (2 pts, MS-6)
+
+```gherkin
+AC-US-DENY-007-01
+Given any exported cell whose value begins with =, +, -, @, tab or carriage return
+Then the exported value is prefixed with a single quote
+And XLSX cells are written as text, never as formulas
+```
+
+**US-DENY-008 — The last administrator cannot be locked out** (2 pts, MS-1)
+
+```gherkin
+AC-US-DENY-008-01
+Given exactly one active SYSTEM_ADMIN
+When any actor attempts to remove that role, disable the account or delete it
+Then the response is 409 LAST_ADMIN_PROTECTED
+And the account remains able to authenticate
+```
+
+## 6. Traceability rule
+
+Every story above maps to ≥1 FR, and every FR appears in at least one story. The mapping is machine-checked in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) by `scripts/doc-lint.mjs`, which fails if an FR has no story, a story has no acceptance criterion, or an acceptance criterion has no test in [TESTING_STRATEGY.md](../engineering/TESTING_STRATEGY.md).

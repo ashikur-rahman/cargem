@@ -1,0 +1,123 @@
+package com.cargem.identity.internal.security;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+/**
+ * The authenticated principal stored in the session.
+ *
+ * <p>Authorities are the raw permission codes, so {@code hasAuthority('inventory.view')} works
+ * directly. The {@code securityVersion} is what a filter compares against the database to revoke a
+ * session whose user has since changed role or status.
+ */
+public class CargemPrincipal implements UserDetails {
+
+  private final long userId;
+  private final String publicId;
+  private final String email;
+  private final String passwordHash;
+  private final String firstName;
+  private final String lastName;
+  private final String status;
+  private final boolean enabled;
+  private final long securityVersion;
+  private final Set<String> permissions;
+
+  public CargemPrincipal(
+      long userId,
+      String publicId,
+      String email,
+      String passwordHash,
+      String firstName,
+      String lastName,
+      String status,
+      long securityVersion,
+      Set<String> permissions) {
+    this.userId = userId;
+    this.publicId = publicId;
+    this.email = email;
+    this.passwordHash = passwordHash;
+    this.firstName = firstName;
+    this.lastName = lastName;
+    this.status = status;
+    this.enabled = "ACTIVE".equals(status);
+    this.securityVersion = securityVersion;
+    this.permissions = Set.copyOf(permissions);
+  }
+
+  public long userId() {
+    return userId;
+  }
+
+  public String publicId() {
+    return publicId;
+  }
+
+  public String email() {
+    return email;
+  }
+
+  public String firstName() {
+    return firstName;
+  }
+
+  public String lastName() {
+    return lastName;
+  }
+
+  public String status() {
+    return status;
+  }
+
+  public long securityVersion() {
+    return securityVersion;
+  }
+
+  public Set<String> permissions() {
+    return permissions;
+  }
+
+  @Override
+  public Collection<? extends GrantedAuthority> getAuthorities() {
+    return permissions.stream().map(SimpleGrantedAuthority::new).toList();
+  }
+
+  @Override
+  public String getPassword() {
+    return passwordHash;
+  }
+
+  @Override
+  public String getUsername() {
+    return email;
+  }
+
+  @Override
+  public boolean isAccountNonExpired() {
+    return true;
+  }
+
+  @Override
+  public boolean isAccountNonLocked() {
+    return true;
+  }
+
+  @Override
+  public boolean isCredentialsNonExpired() {
+    return true;
+  }
+
+  @Override
+  public boolean isEnabled() {
+    return enabled;
+  }
+
+  /** Authorities as a sorted list, for deterministic tests and API output. */
+  public List<String> sortedPermissions() {
+    return permissions.stream().sorted().toList();
+  }
+}

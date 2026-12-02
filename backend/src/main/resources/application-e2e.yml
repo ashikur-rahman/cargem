@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:55434}/${DB_NAME:cargem}
+    username: ${DB_USER:cargem}
+    password: ${DB_PASSWORD:cargem}
+  flyway:
+    clean-disabled: true
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+cargem:
+  security:
+    rate-limit:
+      # The rate limiter is a real control and must stay enabled in production. An end-to-end suite
+      # signs several users in from one address in a few seconds, which is indistinguishable from an
+      # attack, so the ceiling is raised for this profile only. The limiter itself is covered by a
+      # dedicated test rather than by accidentally tripping it here.
+      login-per-minute-per-ip: 10000
+      forgot-password-per-hour-per-ip: 10000
+
+logging:
+  level:
+    com.cargem: DEBUG

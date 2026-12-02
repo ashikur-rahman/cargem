@@ -1,0 +1,35 @@
+# Local development Caddy. Production uses a domain block with automatic TLS.
+#
+# Two rules matter for security and are repeated in production:
+#  1. /api is proxied to Spring; Caddy strips any client-supplied forwarding headers.
+#  2. The upload volume is never served statically — it is not mounted here at all.
+
+:80 {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle /actuator/* {
+		reverse_proxy backend:8081
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}

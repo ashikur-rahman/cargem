@@ -1,0 +1,492 @@
+package com.cargem.identity.internal.service;
+
+import com.cargem.audit.api.AuditAction;
+import com.cargem.audit.api.AuditPort;
+import com.cargem.identity.api.AdminDtos;
+import com.cargem.identity.api.Permissions;
+import com.cargem.identity.internal.domain.Role;
+import com.cargem.identity.internal.domain.UserAccount;
+import com.cargem.identity.internal.domain.UserProfile;
+import com.cargem.identity.internal.domain.UserRole;
+import com.cargem.identity.internal.domain.UserStatus;
+import com.cargem.identity.internal.repo.RoleRepository;
+import com.cargem.identity.internal.repo.UserAccountRepository;
+import com.cargem.identity.internal.repo.UserProfileRepository;
+import com.cargem.identity.internal.repo.UserRoleRepository;
+import com.cargem.identity.internal.security.CargemPrincipal;
+import com.cargem.identity.internal.security.SecurityVersionFilter;
+import com.cargem.platform.api.error.DomainException;
+import com.cargem.platform.api.error.ErrorCode;
+import java.time.Clock;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * User administration.
+ *
+ * <p>Every method enforces two independent rules: the caller's permission (by annotation) and the
+ * escalation rule (by {@link #assertCanGrant}). Both matter. The annotation stops an ordinary user
+ * reaching the endpoint; the escalation rule stops an administrator granting themselves something
+ * they were never given.
+ */
+@Service
+public class UserAdminService {
+
+  private final UserAccountRepository users;
+  private final RoleRepository roles;
+  private final UserRoleRepository userRoles;
+  private final UserProfileRepository profiles;
+  private final PasswordEncoder encoder;
+  private final SecurityVersionFilter securityVersionFilter;
+  private final AuditPort audit;
+  private final Clock clock;
+  private final SessionRevocationService sessionRevocation;
+
+  public UserAdminService(
+      UserAccountRepository users,
+      RoleRepository roles,
+      UserRoleRepository userRoles,
+      UserProfileRepository profiles,
+      PasswordEncoder encoder,
+      SecurityVersionFilter securityVersionFilter,
+      AuditPort audit,
+      Clock clock,
+      SessionRevocationService sessionRevocation) {
+    this.users = users;
+    this.roles = roles;
+    this.userRoles = userRoles;
+    this.profiles = profiles;
+    this.encoder = encoder;
+    this.securityVersionFilter = securityVersionFilter;
+    this.audit = audit;
+    this.clock = clock;
+    this.sessionRevocation = sessionRevocation;
+  }
+
+  // --- Queries -------------------------------------------------------------
+
+  @PreAuthorize("hasAuthority('" + Permissions.USERS_VIEW + "')")
+  @Transactional(readOnly = true)
+  public AdminDtos.PageResponse<AdminDtos.UserSummary> list(
+      String query, String status, String roleCode, int page, int size) {
+
+    List<UserAccount> all = users.findAll().stream().filter(u -> !u.isDeleted()).toList();
+
+    String q = query == null ? null : query.trim().toLowerCase();
+    List<UserAccount> filtered =
+        all.stream()
+            .filter(
+                u ->
+                    q == null
+                        || q.isEmpty()
+                        || u.getEmail().toLowerCase().contains(q)
+                        || u.fullName().toLowerCase().contains(q))
+            .filter(u -> status == null || status.isBlank() || u.getStatus().name().equals(status))
+            .filter(
+                u ->
+                    roleCode == null
+                        || roleCode.isBlank()
+                        || roles.findRolesForUser(u.getId()).stream()
+                            .anyMatch(r -> r.getCode().equals(roleCode)))
+            .sorted(
+                java.util.Comparator.comparing(UserAccount::getLastName)
+                    .thenComparing(UserAccount::getFirstName))
+            .toList();
+
+    int from = Math.min(page * size, filtered.size());
+    int to = Math.min(from + size, filtered.size());
+
+    List<AdminDtos.UserSummary> rows =
+        filtered.subList(from, to).stream().map(this::toSummary).toList();
+
+    int totalPages = size == 0 ? 0 : (int) Math.ceil((double) filtered.size() / size);
+    return new AdminDtos.PageResponse<>(rows, page, size, filtered.size(), totalPages);
+  }
+
+  @PreAuthorize("hasAuthority('" + Permissions.USERS_VIEW + "')")
+  @Transactional(readOnly = true)
+  public AdminDtos.UserDetail detail(long userId) {
+    return toDetail(requireUser(userId));
+  }
+
+  // --- Commands ------------------------------------------------------------
+
+  @PreAuthorize("hasAuthority('" + Permissions.USERS_MANAGE + "')")
+  @Transactional
+  public AdminDtos.UserDetail create(AdminDtos.CreateUserRequest request) {
+    String email = request.email().trim().toLowerCase();
+    if (users.existsByEmailIgnoreCase(email)) {
+      throw new DomainException(ErrorCode.EMAIL_ALREADY_EXISTS);
+    }
+
+    List<Role> targetRoles = resolveRoles(request.roleIds());
+    assertCanGrant(targetRoles);
+
+    // A new account is INVITED with an unusable password until the invitation is accepted. Storing
+    // a random hash rather than null keeps the column NOT NULL and makes accidental login
+    // impossible rather than relying on status alone.
+    String placeholder = encoder.encode(java.util.UUID.randomUUID().toString());
+    UserAccount user = new UserAccount(email, placeholder, request.firstName(), request.lastName());
+    user.setMustChangePassword(true);
+    UserAccount saved = users.saveAndFlush(user);
+
+    for (Role role : targetRoles) {
+      userRoles.save(new UserRole(saved.getId(), role.getId(), currentActorId()));
+    }
+    userRoles.flush();
+
+    // Job title and phone are profile data, not credentials. Persisting them here rather than
+    // accepting and discarding them keeps the API honest: what the form sends is what the record
+    // contains.
+    if (hasText(request.jobTitle()) || hasText(request.phone())) {
+      UserProfile profile = UserProfile.forUser(saved.getId());
+      profile.update(request.jobTitle(), request.phone(), clock.instant());
+      profiles.saveAndFlush(profile);
+    }
+
+    audit.record(
+        AuditAction.USER_CREATED,
+        "USER",
+        saved.getId(),
+        null,
+        null,
+        Map.of("email", email, "roles", targetRoles.stream().map(Role::getCode).sorted().toList()));
+
+    return toDetail(saved);
+  }
+
+  @PreAuthorize("hasAuthority('" + Permissions.USERS_MANAGE + "')")
+  @Transactional
+  public AdminDtos.UserDetail update(long userId, AdminDtos.UpdateUserRequest request) {
+    UserAccount user = requireUser(userId);
+    assertVersion(user, request.version());
+
+    if (request.email() != null && !request.email().isBlank()) {
+      String email = request.email().trim().toLowerCase();
+      if (!email.equalsIgnoreCase(user.getEmail()) && users.existsByEmailIgnoreCase(email)) {
+        throw new DomainException(ErrorCode.EMAIL_ALREADY_EXISTS);
+      }
+    }
+
+    user.applyProfile(request.firstName(), request.lastName(), request.email(), clock.instant());
+
+    UserAccount saved = users.save(user);
+
+    if (request.jobTitle() != null || request.phone() != null) {
+      UserProfile profile =
+          profiles.findById(userId).orElseGet(() -> UserProfile.forUser(userId));
+      profile.update(request.jobTitle(), request.phone(), clock.instant());
+      profiles.saveAndFlush(profile);
+    }
+
+    // Only field names are recorded; values may contain personal data.
+    audit.record(
+        AuditAction.USER_UPDATED,
+        "USER",
+        userId,
+        null,
+        null,
+        Map.of("changed", changedFields(request)));
+
+    return toDetail(saved);
+  }
+
+  @Transactional
+  public AdminDtos.UserDetail changeStatus(long userId, AdminDtos.ChangeStatusRequest request) {
+    requirePermission(Permissions.USERS_MANAGE);
+
+    // Self-change is checked before the version, so a stale version cannot mask the real refusal.
+    // Ordered so the most specific and most important reason wins.
+    if (currentActorId() == userId) {
+      throw new DomainException(ErrorCode.SELF_ROLE_CHANGE_FORBIDDEN);
+    }
+
+    UserAccount user = requireUser(userId);
+    assertVersion(user, request.version());
+
+    UserStatus target;
+    try {
+      target = UserStatus.valueOf(request.status());
+    } catch (IllegalArgumentException ex) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown status " + request.status());
+    }
+
+    // Losing every administrator would make the system unadministrable; there is a bootstrap
+    // fallback at startup, but silently allowing it invites an outage.
+    if ((target == UserStatus.SUSPENDED || target == UserStatus.DISABLED)
+        && isLastActiveAdmin(user)) {
+      throw new DomainException(ErrorCode.LAST_ADMIN_PROTECTED);
+    }
+
+    if ((target == UserStatus.SUSPENDED || target == UserStatus.DISABLED)
+        && (request.reason() == null || request.reason().isBlank())) {
+      throw new DomainException(ErrorCode.REASON_REQUIRED);
+    }
+
+    UserStatus previous = user.getStatus();
+    user.changeStatus(target, clock.instant());
+    UserAccount saved = users.save(user);
+
+    // Revoke live sessions and invalidate the cached version so the change bites immediately.
+    sessionRevocation.revokeByPrincipalName(saved.getEmail());
+    securityVersionFilter.invalidate(userId);
+
+    AuditAction action =
+        switch (target) {
+          case ACTIVE -> AuditAction.USER_REACTIVATED;
+          case SUSPENDED -> AuditAction.USER_SUSPENDED;
+          case DISABLED -> AuditAction.USER_DISABLED;
+          case INVITED -> AuditAction.USER_UPDATED;
+        };
+
+    audit.record(
+        action,
+        "USER",
+        userId,
+        null,
+        request.reason(),
+        Map.of("from", previous.name(), "to", target.name()));
+
+    return toDetail(saved);
+  }
+
+  @Transactional
+  public AdminDtos.UserDetail replaceRoles(long userId, AdminDtos.AssignRolesRequest request) {
+    // Enforced here rather than only by an annotation on the controller, because this operation has
+    // several distinct refusal reasons that each deserve their own code and audit entry.
+    requirePermission(Permissions.USERS_MANAGE);
+
+    UserAccount user = requireUser(userId);
+
+    // Changing your own roles is the shortest path to privilege escalation: grant yourself an
+    // extra role, use it, remove it. It is refused outright, not merely audited.
+    if (currentActorId() == userId) {
+      throw new DomainException(ErrorCode.SELF_ROLE_CHANGE_FORBIDDEN);
+    }
+
+    if (request.roleIds() == null || request.roleIds().isEmpty()) {
+      throw new DomainException(ErrorCode.USER_REQUIRES_ROLE);
+    }
+
+    List<Role> target = resolveRoles(request.roleIds());
+    assertCanGrant(target);
+
+    Set<String> before =
+        new HashSet<>(roles.findRolesForUser(userId).stream().map(Role::getCode).toList());
+    Set<String> after = new HashSet<>(target.stream().map(Role::getCode).toList());
+
+    // Removing an administrator must not remove the last one.
+    if (before.contains("SYSTEM_ADMIN")
+        && !after.contains("SYSTEM_ADMIN")
+        && isLastActiveAdmin(user)) {
+      throw new DomainException(ErrorCode.LAST_ADMIN_PROTECTED);
+    }
+
+    userRoles.deleteByUserId(userId);
+    userRoles.flush();
+    for (Role role : target) {
+      userRoles.save(new UserRole(userId, role.getId(), currentActorId()));
+    }
+    userRoles.flush();
+
+    // A privilege change must take effect now, not at the next sign-in.
+    user.bumpSecurityVersion();
+    users.save(user);
+    sessionRevocation.revokeByPrincipalName(user.getEmail());
+    securityVersionFilter.invalidate(userId);
+
+    Set<String> added = new HashSet<>(after);
+    added.removeAll(before);
+    Set<String> removed = new HashSet<>(before);
+    removed.removeAll(after);
+
+    if (!added.isEmpty()) {
+      audit.record(
+          AuditAction.ROLE_ASSIGNED,
+          "USER",
+          userId,
+          null,
+          null,
+          Map.of("roles", added.stream().sorted().toList()));
+    }
+    if (!removed.isEmpty()) {
+      audit.record(
+          AuditAction.ROLE_REVOKED,
+          "USER",
+          userId,
+          null,
+          null,
+          Map.of("roles", removed.stream().sorted().toList()));
+    }
+
+    return toDetail(user);
+  }
+
+  // --- Rules ---------------------------------------------------------------
+
+  /** Asserts a permission for operations that also have more specific refusal reasons. */
+  private void requirePermission(String permission) {
+    CargemPrincipal actor = currentActor();
+    if (!actor.permissions().contains(permission)) {
+      audit.record(
+          AuditAction.ACCESS_DENIED,
+          "PERMISSION",
+          null,
+          null,
+          "missing " + permission,
+          Map.of("required", permission));
+      throw new DomainException(ErrorCode.FORBIDDEN);
+    }
+  }
+
+  /**
+   * The escalation rule: an actor may only grant roles whose permission set is a subset of their
+   * own. A SYSTEM_ADMIN is exempt because they already hold everything.
+   */
+  private void assertCanGrant(List<Role> targetRoles) {
+    CargemPrincipal actor = currentActor();
+    if (actor.permissions().contains("*") || isSystemAdmin(actor)) {
+      return;
+    }
+    Set<String> actorPermissions = actor.permissions();
+    for (Role role : targetRoles) {
+      List<String> rolePermissions = roles.findPermissionCodesForRole(role.getId());
+      boolean exceeds = rolePermissions.stream().anyMatch(p -> !actorPermissions.contains(p));
+      if (exceeds) {
+        audit.record(
+            AuditAction.ACCESS_DENIED,
+            "ROLE",
+            role.getId(),
+            null,
+            "attempted grant exceeding own permissions",
+            Map.of("role", role.getCode()));
+        throw new DomainException(ErrorCode.PRIVILEGE_ESCALATION);
+      }
+    }
+  }
+
+  private boolean isSystemAdmin(CargemPrincipal actor) {
+    return roles.findRolesForUser(actor.userId()).stream()
+        .anyMatch(r -> "SYSTEM_ADMIN".equals(r.getCode()));
+  }
+
+  private boolean isLastActiveAdmin(UserAccount candidate) {
+    boolean candidateIsAdmin =
+        roles.findRolesForUser(candidate.getId()).stream()
+            .anyMatch(r -> "SYSTEM_ADMIN".equals(r.getCode()));
+    if (!candidateIsAdmin) {
+      return false;
+    }
+    long activeAdmins =
+        users.findAll().stream()
+            .filter(u -> !u.isDeleted() && u.getStatus() == UserStatus.ACTIVE)
+            .filter(
+                u ->
+                    roles.findRolesForUser(u.getId()).stream()
+                        .anyMatch(r -> "SYSTEM_ADMIN".equals(r.getCode())))
+            .count();
+    return activeAdmins <= 1;
+  }
+
+  private List<Role> resolveRoles(List<Long> ids) {
+    if (ids == null || ids.isEmpty()) {
+      throw new DomainException(ErrorCode.USER_REQUIRES_ROLE);
+    }
+    List<Role> found = roles.findAllById(ids);
+    if (found.size() != ids.size()) {
+      throw new DomainException(ErrorCode.UNKNOWN_ROLE);
+    }
+    return found;
+  }
+
+  private UserAccount requireUser(long id) {
+    return users
+        .findById(id)
+        .filter(u -> !u.isDeleted())
+        .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "User not found"));
+  }
+
+  private static void assertVersion(UserAccount user, Long expected) {
+    if (expected != null && expected != user.getVersion()) {
+      throw new DomainException(ErrorCode.VERSION_CONFLICT);
+    }
+  }
+
+  private static boolean hasText(String value) {
+    return value != null && !value.isBlank();
+  }
+
+  private static List<String> changedFields(AdminDtos.UpdateUserRequest request) {
+    List<String> changed = new java.util.ArrayList<>();
+    if (request.firstName() != null) changed.add("firstName");
+    if (request.lastName() != null) changed.add("lastName");
+    if (request.email() != null) changed.add("email");
+    if (request.jobTitle() != null) changed.add("jobTitle");
+    if (request.phone() != null) changed.add("phone");
+    return List.copyOf(changed);
+  }
+
+  private static CargemPrincipal currentActor() {
+    var auth = SecurityContextHolder.getContext().getAuthentication();
+    if (auth == null || !(auth.getPrincipal() instanceof CargemPrincipal p)) {
+      throw new DomainException(ErrorCode.UNAUTHENTICATED);
+    }
+    return p;
+  }
+
+  private static long currentActorId() {
+    return currentActor().userId();
+  }
+
+  // --- Mapping -------------------------------------------------------------
+
+  private AdminDtos.UserSummary toSummary(UserAccount user) {
+    return new AdminDtos.UserSummary(
+        user.getId(),
+        user.getPublicId().toString(),
+        user.getEmail(),
+        user.getFirstName(),
+        user.getLastName(),
+        user.getStatus().name(),
+        roles.findRolesForUser(user.getId()).stream().map(Role::getCode).sorted().toList(),
+        user.getLastLoginAt(),
+        user.getCreatedAt());
+  }
+
+  private AdminDtos.UserDetail toDetail(UserAccount user) {
+    List<Role> held = roles.findRolesForUser(user.getId());
+    UserProfile profile = profiles.findById(user.getId()).orElse(null);
+    return new AdminDtos.UserDetail(
+        user.getId(),
+        user.getPublicId().toString(),
+        user.getEmail(),
+        user.getFirstName(),
+        user.getLastName(),
+        user.getStatus().name(),
+        profile == null ? null : profile.getJobTitle(),
+        profile == null ? null : profile.getPhone(),
+        held.stream()
+            .map(
+                r ->
+                    new AdminDtos.RoleSummary(
+                        r.getId(),
+                        r.getCode(),
+                        r.getName(),
+                        r.getDescription(),
+                        r.isSystem(),
+                        roles.findPermissionCodesForRole(r.getId()).size()))
+            .toList(),
+        user.getLastLoginAt(),
+        user.getCreatedAt(),
+        user.getUpdatedAt(),
+        user.isMustChangePassword(),
+        user.getVersion());
+  }
+}

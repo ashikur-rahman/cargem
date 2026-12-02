@@ -1,0 +1,300 @@
+# Cargem Inventory — Testing Strategy
+
+> **Owner:** QA Engineering
+> **Canonical artefacts:** test levels, `TST-*` catalogue, quality gates, acceptance evidence
+> **Status:** Approved for build
+> **Last updated:** 2026-11-30
+> **Related:** [USER_STORIES.md](../product/USER_STORIES.md) · [WORKFLOWS.md](../product/WORKFLOWS.md) · [SECURITY_DESIGN.md](../architecture/SECURITY_DESIGN.md) · [CICD_STRATEGY.md](./CICD_STRATEGY.md) · [MVP_ACCEPTANCE_CHECKLIST.md](./MVP_ACCEPTANCE_CHECKLIST.md)
+
+---
+
+## 1. Testing philosophy
+
+1. **Test the rules, not the getters.** The highest-value tests target the lifecycle state machine, permission resolution, field gating, money arithmetic and concurrency. CRUD happy paths are covered once, not repeatedly.
+2. **The database is part of the contract.** Unique partial indexes, check constraints and triggers are tested against a real PostgreSQL (Testcontainers), because they *are* the double-sale guard.
+3. **Security is verified negatively.** Every protected capability has a test that proves an unauthorised actor is refused — at the API, not only in the UI.
+4. **Deterministic by default.** Fixed clock, seeded reference data, no sleeps, no shared mutable fixtures.
+5. **Every acceptance criterion is traceable.** `AC-*` from USER_STORIES maps to at least one `TST-*`; `scripts/doc-lint.mjs` fails the build if a criterion is untested.
+
+## 2. Test levels and tooling
+
+| Level | Scope | Tooling | Runs on | Target |
+|---|---|---|---|---|
+| Unit | Domain rules, state machine, guard predicates, money math, permission resolver, validators, formatters | JUnit 5, AssertJ, Mockito (sparingly) | Every push | ≥ 85% line coverage in `internal/domain` and `internal/service` |
+| Repository / migration | Repositories, specifications, native queries, Flyway on a clean DB, constraints, partial uniques, triggers | Spring Boot Test, Testcontainers PostgreSQL 16 | Every push | 100% of migrations applied; every constraint exercised |
+| API integration | Controllers, validation, problem+json shape, security filters, CSRF, pagination, headers | `@SpringBootTest` + `MockMvc`/`WebTestClient`, WireMock for SMTP | Every push | Every endpoint has at least one authorised and one unauthorised test |
+| Security / permission matrix | Endpoint × role × expected outcome; field gating; session revocation; rate limits | Parameterised JUnit + Testcontainers | Every push | 100% of endpoint/permission pairs in the matrix |
+| Lifecycle | Every legal transition, every illegal transition, guard failures, concurrency | Parameterised JUnit + `ExecutorService` bursts | Every push | 100% of `TR-` rows plus their neighbours |
+| Frontend unit / component | Hooks, formatters, permission components, table behaviour, form validation | Vitest, React Testing Library, MSW | Every push | ≥ 70% on `src/lib` and `src/components` |
+| End-to-end | Critical journeys in a real browser against a composed stack | Playwright (Chromium, Firefox, WebKit) | PR to `main` and nightly | 8 journeys green, zero retries needed |
+| Accessibility | Automated rules per page | axe-core via Playwright, manual keyboard pass | PR to `main` | Zero critical/serious violations |
+| Performance | Load and export throughput | k6 against staging | Pre-release and nightly | NFR-001…005 met |
+| Security scan | DAST baseline | OWASP ZAP baseline | Staging deploy | No high findings |
+| Restore drill | Backup integrity | Manual + scripted restore to staging | Quarterly and pre-release | RPO/RTO evidence recorded |
+
+## 3. Test data and environments
+
+| Concern | Approach |
+|---|---|
+| Unit tests | Plain objects; fixed clock `2026-11-30T10:00:00Z`; no Spring context |
+| Integration tests | Testcontainers PostgreSQL with Flyway applied once per class; each test in a transaction rolled back, except concurrency tests which commit and clean up explicitly |
+| Reference data | Seeded by migrations (roles, permissions, makes, templates, settings) — tests use those real rows, never hand-built duplicates |
+| Fixtures | Builders (`aVehicle().published().withPrice("15995.00").build()`) with sensible defaults; explicit values only for what the test asserts |
+| Users per role | One seed user per role created by a test fixture helper, with real password hashes (slow hash parameters overridden in test profile to keep the suite fast while keeping the encoder path) |
+| Frontend | MSW handlers generated from the OpenAPI types; fixtures in `e2e/fixtures` |
+| E2E | A dedicated seeded database reset per run; Playwright projects per browser; storage state reused per role |
+| Time | `Clock` bean injected everywhere; jobs tested by invoking the job method, not by waiting for the scheduler |
+
+No test depends on wall-clock time, external network access (except the SMTP stub), or execution order.
+
+## 4. Test catalogue
+
+`TST-` IDs are canonical. Each maps to the acceptance criteria and acceptance checklist.
+
+### 4.1 Authentication and sessions
+
+| TST | Scenario | AC |
+|---|---|---|
+| TST-AUTH-001 | Login succeeds with valid credentials; session cookie flags are correct | AC-US-AUTH-001-01, AC-US-AUTH-003-04 |
+| TST-AUTH-002 | Login failure is uniform for unknown email, wrong password and disabled account | AC-US-AUTH-001-02, -03 |
+| TST-AUTH-003 | Account locks after 5 failures and unlocks after the window | AC-US-AUTH-009-01 |
+| TST-AUTH-004 | Per-IP rate limit returns 429 with `Retry-After` | AC-US-AUTH-009-02 |
+| TST-AUTH-005 | Session rotates on login; old session id is invalid | AC-US-AUTH-003-03 |
+| TST-AUTH-006 | Idle and absolute timeouts reject the session with `SESSION_EXPIRED` | AC-US-AUTH-003-01, -02 |
+| TST-AUTH-007 | Logout destroys the row; replaying the cookie returns 401 | AC-US-AUTH-002-01, -02 |
+| TST-AUTH-008 | Forgot-password is uniform in body, status and timing; token email contains a single-use link | AC-US-AUTH-004-01, -02 |
+| TST-AUTH-009 | Reset consumes the token, revokes sessions and rejects password reuse | AC-US-AUTH-005-01, -02, -03 |
+| TST-AUTH-010 | Invitation acceptance activates the account; an old token fails | AC-US-AUTH-007-01, -02, -03 |
+| TST-AUTH-011 | Password change revokes other sessions and rejects a wrong current password | AC-US-AUTH-006-01, -02 |
+| TST-AUTH-012 | Argon2id parameters are applied and re-hash occurs on parameter change | NFR-011 |
+| TST-AUTH-013 | CSRF: state-changing request without a token returns 403; with a valid token succeeds | FR-AUTH-010 |
+| TST-AUTH-014 | Login and logout require CSRF too (no exclusions) | SECURITY §5 |
+| TST-AUTH-015 | Password policy: length, blocklist, email-local-part rejection, reuse of the last three | AC-US-AUTH-009-03, AC-US-AUTH-005-03 |
+
+### 4.2 Authorization and RBAC
+
+| TST | Scenario | AC |
+|---|---|---|
+| TST-RBAC-001 | Permission matrix: every endpoint × 9 roles × expected allow/deny | FR-RBAC-010 |
+| TST-RBAC-002 | Field gating: cost keys absent for `SALES_EXECUTIVE`, `EMPLOYEE`, `HR_MANAGER` | AC-US-VEH-006-01, -02 |
+| TST-RBAC-003 | Field gating: profit keys absent for `STOCK_CONTROLLER` and `SALES_EXECUTIVE` | AC-US-DASH-002-03 |
+| TST-RBAC-004 | Grant exceeding actor's own permissions returns `PRIVILEGE_ESCALATION` | AC-US-RBAC-005-04, -002-02 |
+| TST-RBAC-005 | Actor cannot change their own roles or status | AC-US-RBAC-005-03 |
+| TST-RBAC-006 | Removing the last active admin is refused; the check is race-safe | AC-US-AUTH-008-02 |
+| TST-RBAC-007 | `SYSTEM_ADMIN` grants are immutable and the role cannot be deleted | AC-US-RBAC-007-02 |
+| TST-RBAC-008 | Role change bumps `security_version` and deletes sessions; the user is denied within 30 s | AC-US-RBAC-005-01, -007-04 |
+| TST-RBAC-009 | Disabled user's live cookie is rejected within 30 s | AC-US-AUTH-008-03 |
+| TST-RBAC-010 | `GET /me` returns the union of role permissions and nothing more | FR-RBAC-009 |
+| TST-RBAC-011 | ArchUnit: every mutating controller method has an authorization annotation | FR-RBAC-010 |
+| TST-RBAC-012 | Permission catalog endpoints reject create/update/delete | AC-US-RBAC-006-02 |
+| TST-RBAC-013 | Separation of duties: a Stock Controller is refused sell, reserve and pricing endpoints | AC-US-DENY-003-01 |
+| TST-RBAC-014 | Unauthenticated access is refused on every non-public endpoint; deep links redirect to login | AC-US-DENY-005-01 |
+
+### 4.3 Vehicle lifecycle
+
+| TST | Scenario | AC |
+|---|---|---|
+| TST-LIFE-001 | Every legal `TR-` row succeeds from its source status | FR-LIFE-001 |
+| TST-LIFE-002 | Every forbidden pair returns `INVALID_TRANSITION` with allowed targets | AC-US-LIFE-001-02 |
+| TST-LIFE-003 | Each transition is refused for an actor lacking its specific permission | AC-US-LIFE-001-04 |
+| TST-LIFE-004 | Publication guards report **all** unmet requirements | AC-US-LIFE-004-02 |
+| TST-LIFE-005 | History rows are append-only; no endpoint can modify them | AC-US-LIFE-001-05 |
+| TST-LIFE-006 | Concurrent identical transitions: one wins, history has one row | AC-US-LIFE-001-06 |
+| TST-LIFE-007 | Stale `version` returns 412 | AC-US-VEH-003-02 |
+| TST-LIFE-008 | `resume_status` is set on reserve and cleared on release | WORKFLOWS §2.1 |
+| TST-LIFE-009 | Archive sets `previous_status`; unarchive restores it and refuses commercial targets | AC-US-LIFE-008-01, WORKFLOWS §11 |
+| TST-LIFE-010 | Two concurrent reservations: exactly one succeeds | AC-US-LIFE-005-04 |
+| TST-LIFE-011 | Reservation expiry restores status, is idempotent and skips cancelled rows | AC-US-LIFE-006-01…03 |
+| TST-LIFE-012 | Inspection snapshot survives later template edits | AC-US-LIFE-002-02 |
+| TST-LIFE-013 | A mandatory FAIL item prevents a PASSED overall result | AC-US-LIFE-002-03 |
+| TST-LIFE-014 | Preparation cost posts once, including on concurrent re-completion | AC-US-LIFE-003-02, -03 |
+| TST-LIFE-015 | Mandatory incomplete tasks block `complete-preparation` | AC-US-LIFE-003-04 |
+
+### 4.4 Sales and concurrency
+
+| TST | Scenario | AC |
+|---|---|---|
+| TST-SALE-001 | Sale creation writes sale + status + history + reservation closure in one transaction | AC-US-LIFE-007-04 |
+| TST-SALE-002 | Two concurrent sales: one 201, one 409, exactly one live sale row | AC-US-LIFE-007-03 |
+| TST-SALE-003 | Cancelled sale permits a resale; both rows are retained | AC-US-LIFE-008-02 |
+| TST-SALE-004 | Sale below minimum without approval returns `APPROVAL_REQUIRED` with a shortfall | AC-US-LIFE-007-02 |
+| TST-SALE-005 | Approved below-minimum sale stores requested and approved values and audits the override | AC-US-SALE-003-04 |
+| TST-SALE-006 | Reservation for another customer blocks the sale | AC-US-SALE-003-02 |
+| TST-SALE-007 | Landed-cost snapshot is frozen; a later cost row does not change margin | AC-US-LIFE-007-05 |
+| TST-SALE-008 | Delivery before the sale date is rejected | AC-US-SALE-004-02 |
+| TST-SALE-009 | Cancelling a delivered sale is refused | AC-US-LIFE-008-03 |
+| TST-SALE-010 | Sale response omits cost/margin fields for an actor without permission | AC-US-LIFE-007-06 |
+| TST-SALE-011 | A session revoked mid-flight is rejected before any sale is committed | AC-US-DENY-004-01 |
+| TST-SALE-012 | A Sales Executive's sale and report payloads contain no cost or margin keys | AC-US-DENY-001-01 |
+
+### 4.5 Inventory, search and files
+
+| TST | Scenario | AC |
+|---|---|---|
+| TST-VEH-001 | Create vehicle allocates a unique stock id under concurrency | AC-US-VEH-001-01, -04 |
+| TST-VEH-002 | Duplicate VIN and normalised-duplicate VRM are rejected with the conflicting stock id | AC-US-VEH-001-02, -03 |
+| TST-VEH-003 | Archived vehicle keeps VIN uniqueness; plate reuse after soft delete is allowed | ERD §4.4 |
+| TST-VEH-004 | Validation ranges (year, mileage, engine, doors, seats, prices) | AC-US-VEH-001-05 |
+| TST-VEH-005 | DRAFT delete refused when financial or document rows exist | AC-US-VEH-004-02 |
+| TST-SRCH-001 | VRM search ignores spaces and case | AC-US-SRCH-001-01 |
+| TST-SRCH-002 | Trigram search matches partial VIN, stock id, make, model, variant | AC-US-SRCH-001-02 |
+| TST-SRCH-003 | Metacharacter input is safe and returns 200 | AC-US-SRCH-001-03 |
+| TST-SRCH-004 | Combined filters are AND-ed; totals match the filtered set | AC-US-SRCH-002-01 |
+| TST-SRCH-005 | Page size cap, invalid sort field, invalid range | AC-US-SRCH-003-02, AC-US-SRCH-003-03, AC-US-SRCH-002-02 |
+| TST-SRCH-006 | Pagination is stable with duplicate sort values | AC-US-SRCH-003-04 |
+| TST-SRCH-007 | Archived excluded by default and included on request | AC-US-VEH-007-01, -02 |
+| TST-FILE-001 | Upload stores outside the web root; direct path returns 404 | AC-US-MEDIA-003-03, AC-US-DENY-006-02 |
+| TST-FILE-002 | Magic-byte mismatch is rejected; a disguised executable fails | AC-US-MEDIA-001-02 |
+| TST-FILE-003 | EXIF/GPS is stripped from images | AC-US-MEDIA-001-03 |
+| TST-FILE-004 | Download headers are correct and the event is audited | AC-US-MEDIA-003-01, AC-US-DENY-006-01 |
+| TST-FILE-005 | Restricted document denied without permission, allowed with it | AC-US-MEDIA-003-02, -04 |
+| TST-FILE-006 | Image and document count limits | AC-US-MEDIA-001-04 |
+| TST-FILE-007 | Traversal-laden filename is stored under a generated key | AC-US-MEDIA-002-03 |
+| TST-FILE-008 | Oversized upload returns 413 | AC-US-MEDIA-002-02 |
+| TST-FILE-009 | Image reorder, primary selection and the one-primary partial unique index | AC-US-MEDIA-001-01, AC-US-MEDIA-001-04 |
+| TST-FILE-010 | Soft delete removes the file from the gallery and flags a published vehicle needing attention | AC-US-MEDIA-004-01, AC-US-MEDIA-004-02 |
+| TST-FILE-011 | Image and document count limits per vehicle | AC-US-MEDIA-001-04 |
+
+### 4.6 Procurement and costs
+
+| TST | Scenario | AC |
+|---|---|---|
+| TST-PROC-001 | Duplicate supplier invoice number rejected per supplier | AC-US-PROC-002-01 |
+| TST-PROC-002 | One purchase with three lines succeeds; a second live line per vehicle fails | AC-US-PROC-002-02, -03, -04 |
+| TST-PROC-003 | Self-approval refused; approver succeeds and unlocks the vehicle transition | AC-US-PROC-003-01…03 |
+| TST-PROC-004 | Landed cost equals purchase + additional, and matches the detail/report/valuation | AC-US-PROC-005-01, -03 |
+| TST-PROC-005 | Negative cost rejected; cost on archived vehicle refused | AC-US-PROC-004-02, -03 |
+| TST-PROC-006 | Cost ledger endpoint is 403 without `inventory.view_cost` | AC-US-PROC-005-02 |
+
+### 4.7 Dashboard and reports
+
+| TST | Scenario | AC |
+|---|---|---|
+| TST-DASH-001 | Every KPI equals the equivalent SQL definition at PRD §7.4 | AC-US-DASH-001-01 |
+| TST-DASH-002 | Cache returns within 60 s and reports `asOf` | AC-US-DASH-001-02 |
+| TST-DASH-003 | Financial cards/keys absent per permission | AC-US-DASH-002-02, AC-US-DASH-002-03, AC-US-DENY-001-01 |
+| TST-DASH-004 | Charts render an empty state with no fabricated series | AC-US-DASH-003-02 |
+| TST-DASH-005 | Ageing KPI equals the ageing report bucket totals | AC-US-RPT-002-02 |
+| TST-RPT-001 | Report index filtered by permission | AC-US-RPT-001-01, -02 |
+| TST-RPT-002 | Stock, ageing, sold report contents and reconciliation | AC-US-RPT-002-01, AC-US-RPT-002-02, AC-US-RPT-002-03 |
+| TST-RPT-003 | Gated columns absent from `columns`, `data` and `totals` | AC-US-RPT-001-02 |
+| TST-RPT-004 | CSV formula injection is neutralised for `= + - @ tab CR` | AC-US-RPT-003-02 |
+| TST-RPT-005 | Export without `reports.export` is 403; report remains viewable | AC-US-RPT-003-03 |
+| TST-RPT-006 | Export audit row with row count and filter hash | AC-US-RPT-003-04 |
+| TST-RPT-007 | 10k-row export streams within 30 s without full buffering | AC-US-RPT-003-05, NFR-004 |
+| TST-RPT-008 | Third concurrent export is limited | AC-US-RPT-003-06 |
+| TST-RPT-009 | XLSX export writes the same columns as the JSON report, with no formulas | AC-US-RPT-003-01, FR-RPT-004, AC-US-DENY-007-01 |
+
+### 4.8 Audit, settings and cross-cutting
+
+| TST | Scenario | AC |
+|---|---|---|
+| TST-AUD-001 | Every sensitive action in the catalogue emits a row with actor, target and request id | FR-AUD-001 |
+| TST-AUD-002 | `UPDATE`/`DELETE` on `audit_logs` fails for the application role | AC-US-AUD-002-01 |
+| TST-AUD-003 | Redaction: notes, emails and tokens never appear in audit changes | AC-US-AUD-002-02 |
+| TST-AUD-004 | Access denied is audited with `outcome = DENIED` | AC-US-AUD-002-03 |
+| TST-AUD-005 | Audit query filters (actor, action, entity, vehicle, outcome, date range), ordering and pagination | AC-US-AUD-001-01, -02, -03 |
+| TST-SYS-001 | Setting change takes effect without restart and is permission-gated | AC-US-SYS-001-01, -03 |
+| TST-SYS-002 | Secret setting is never returned in clear | AC-US-SYS-001-02 |
+| TST-SYS-003 | Notifications are per-user and persist read state | AC-US-SYS-002-01…03 |
+| TST-X-001 | Logs contain no password, token, session id or customer contact | NFR-017 |
+| TST-X-002 | Error responses never include stack traces or SQL | API §1.1 |
+| TST-X-003 | Money is serialised as a two-decimal string everywhere | PRD §7.1 |
+| TST-X-004 | OpenAPI is valid and the generated client is up to date | NFR-018, FR-SYS-003 |
+| TST-X-005 | A stale session cannot commit a mutation; the request is refused before any write | AC-US-DENY-004-01 |
+| TST-X-006 | The last active administrator cannot be demoted, disabled or deleted | AC-US-DENY-008-01 |
+
+### 4.9 End-to-end journeys (Playwright)
+
+| TST | Journey |
+|---|---|
+| TST-E2E-001 | Login → dashboard shows KPIs matching seeded data |
+| TST-E2E-002 | Intake wizard → purchase line → submit → approve → arrival |
+| TST-E2E-003 | Record inspection → preparation task with cost → complete → publish |
+| TST-E2E-004 | Publish → reserve for customer → sell → deliver |
+| TST-E2E-005 | Sales executive sees no cost, margin or minimum price anywhere (asserts network payloads) |
+| TST-E2E-006 | Admin invites a user, assigns a role, revokes it and the user loses access |
+| TST-E2E-007 | Document upload → restricted download denied for stock controller → allowed for manager |
+| TST-E2E-008 | Report → export CSV → download succeeds; export button absent without permission |
+| TST-E2E-009 | Edit conflict: a stale version shows the reload prompt and preserves the other user's change |
+
+## 5. Concurrency test design
+
+| Scenario | Technique | Assertion |
+|---|---|---|
+| Double sale | Two threads post a sale for the same vehicle using a `CountDownLatch` start barrier | Exactly one 201; one 409 `VEHICLE_ALREADY_SOLD`; `SELECT count(*) FROM sales WHERE cancelled_at IS NULL` = 1 |
+| Double reservation | Two threads post reservations | One 201; one 409; one `ACTIVE` row |
+| Concurrent transition | Two threads request `PUBLISHED` | One 200; one 409/412; one history row |
+| Prep cost double post | Complete the same task twice concurrently | One cost row; landed cost increases once |
+| Stock id allocation | 50 threads create vehicles | 50 distinct `stock_id` values, no gap-related failure |
+| Role change during session use | Change roles then issue a request with the old session | 401 `SESSION_REVOKED` within the cache TTL |
+| Reservation expiry job overlap | Invoke the job twice concurrently | Idempotent, no duplicate history |
+
+Tests use a real PostgreSQL (not H2) because row locking and partial indexes are the mechanism under test.
+
+## 6. Quality gates
+
+| Gate | Threshold | Enforced |
+|---|---|---|
+| G1 Compilation and lint | Zero errors; warnings fail on `main` | CI |
+| G2 Unit + integration tests | All pass; domain coverage ≥ 85%, frontend ≥ 70% | CI |
+| G3 Permission matrix | 100% of endpoint/role pairs covered | CI (coverage assertion on the parameterised suite) |
+| G4 Lifecycle coverage | 100% of `TR-` rows tested legal and forbidden | CI |
+| G5 Field gating | Every gated key has a negative test per insufficient role | CI |
+| G6 E2E | 8 journeys pass on Chromium; Firefox/WebKit nightly | CI |
+| G7 Accessibility | Zero axe critical/serious on all routes | CI |
+| G8 Security scan | No critical/high unfixed dependency or image vulnerability; ZAP no high | CI + staging |
+| G9 Performance | NFR-001…005 met in staging | Pre-release |
+| G10 Restore drill | Documented successful restore within RTO | Pre-release and quarterly |
+| G11 Doc traceability | `doc-lint` passes: every FR has a story, story has AC, AC has a test | CI |
+| G12 OpenAPI drift | Generated client matches committed client | CI |
+
+The catalogue above contains 122 test identifiers: 15 auth, 14 RBAC, 15 lifecycle, 12 sales, 5 vehicle, 7 search, 11 file, 6 procurement, 5 dashboard, 9 report, 5 audit, 3 settings, 6 cross-cutting and 9 end-to-end.
+
+A red gate blocks merge to `main`; a red G8–G10 blocks release.
+
+## 7. Test environments
+
+| Environment | Data | Purpose |
+|---|---|---|
+| CI ephemeral | Testcontainers + fixtures | Unit, integration, API, matrix, lifecycle |
+| Local | Docker Compose + demo seed | Developer iteration, manual checks |
+| Staging | Demo/anonymised seed, same schema as production | E2E, performance, ZAP, UAT |
+| Production | Real | Smoke tests only: login, list, health, document denial |
+
+Production smoke tests use a dedicated smoke user with minimal permissions and are run automatically after deploy; they never write business data.
+
+## 8. Regression policy
+
+1. Every fixed defect gets a test that fails without the fix and is linked in the PR.
+2. The permission matrix and lifecycle suites are extended, never bypassed, when a role, endpoint, permission or transition is added.
+3. Tests are not deleted to make a build pass. A flaky test is fixed, quarantined with a tracked issue, or removed only with a recorded reason.
+4. Any change to `SECURITY_DESIGN`, `WORKFLOWS` or `API_SPECIFICATION` requires the corresponding suite update in the same pull request.
+
+## 9. Flake management
+
+- Zero tolerance for new flaky tests. CI records failures per test; a test failing twice in ten runs is quarantined and blocks the next release until fixed.
+- No `Thread.sleep`. Use Awaitility with explicit conditions for async assertions.
+- Time-dependent tests inject the fixed clock.
+- E2E waits on user-visible state (locators), never on network idle alone.
+
+## 10. UAT plan
+
+| Session | Participants | Script | Evidence |
+|---|---|---|---|
+| UAT-1 Inventory intake | Stock Controller, Inventory Manager | Create 5 vehicles from a spreadsheet, attach documents, publish one | Completed checklist, signed script, defect log |
+| UAT-2 Sales | Sales Executive, Sales Manager, Finance | Reserve, sell, deliver, cancel and resell; attempt a below-minimum sale | Signature on `MVP_ACCEPTANCE_CHECKLIST.md` |
+| UAT-3 Administration | System Administrator, Director | Invite user, change roles, disable account, review audit | Signed evidence |
+| UAT-4 Reporting | Director, Finance | Produce stock valuation and sold report, export, reconcile to a manual figure | Signed reconciliation sheet |
+| UAT-5 Permission proof | Director, Sales Executive | Sales executive attempts to view cost via UI and DevTools; both fail | Screenshot + request log evidence |
+
+Exit criteria: every `Must` checklist item ticked with evidence; no open severity-1 or severity-2 defect; all `Must` acceptance criteria demonstrated.
+
+## 11. Defect severity
+
+| Severity | Definition | Release impact |
+|---|---|---|
+| S1 | Data loss, security breach, double sale, privilege escalation | Blocks release, immediate fix |
+| S2 | A `Must` feature broken, incorrect money/status, permission leak | Blocks release |
+| S3 | `Should` feature broken, poor workaround | Fix before next release |
+| S4 | Cosmetic, copy, minor UX | Backlog |

@@ -1,0 +1,439 @@
+# Cargem Inventory — UI/UX Specification
+
+> **Owner:** Frontend Architecture & Design
+> **Canonical artefacts:** route table (`ROUTE-*`), design tokens, component inventory, page specifications
+> **Status:** Approved for build
+> **Last updated:** 2026-11-30
+> **Related:** [API_SPECIFICATION.md](./API_SPECIFICATION.md) · [SECURITY_DESIGN.md](./SECURITY_DESIGN.md) · [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md) · [WORKFLOWS.md](../product/WORKFLOWS.md)
+
+---
+
+## 1. Design direction
+
+The reference is a premium fleet-management SaaS, not a generic admin template. Concretely:
+
+- **Content-first.** The vehicle list and the vehicle detail page are the product. Navigation, chrome and secondary tools stay quiet.
+- **Neutral surface, one accent.** Warm-grey canvas, white cards, a single deep accent for primary actions, semantic colour only for status.
+- **Dense but calm.** Daily users scan 25 tables rows at a time; row height 48 px, generous column padding, no zebra striping, hairline dividers.
+- **Data honesty.** Numbers are monospaced-aligned, currency right-aligned with two decimals, and no metric is displayed that the server did not return.
+- **No decoration that costs a click.** No carousel dashboards, no animated counters, no gradients, no hero images, no illustrations except empty states.
+
+What to avoid explicitly: gradient buttons, glassmorphism, drop shadows deeper than `sm`, animated KPI counters, confetti, more than three accent colours, tables with vertical grid lines.
+
+## 2. Design tokens
+
+Defined once in `src/styles/tokens.css` and consumed via Tailwind theme extension. No page may hardcode a hex value.
+
+### 2.1 Colour
+
+| Token | Value | Use |
+|---|---|---|
+| `--color-canvas` | `#F7F7F5` | App background |
+| `--color-surface` | `#FFFFFF` | Cards, tables, modals |
+| `--color-surface-muted` | `#F1F1EE` | Table header, disabled fields |
+| `--color-border` | `#E3E3DE` | Hairlines, input borders |
+| `--color-border-strong` | `#C9C9C2` | Focus-adjacent, dividers in menus |
+| `--color-text` | `#17191C` | Primary text |
+| `--color-text-muted` | `#5F646B` | Secondary text, labels |
+| `--color-text-subtle` | `#8A8F96` | Metadata, timestamps |
+| `--color-accent` | `#14413B` | Primary actions, active nav (deep racing green) |
+| `--color-accent-hover` | `#0E2F2A` | Hover |
+| `--color-accent-soft` | `#E7EFEC` | Selected row, active nav background |
+| `--color-danger` | `#B42318` | Destructive actions, errors |
+| `--color-danger-soft` | `#FEF3F2` | Error background |
+| `--color-warning` | `#B54708` | Warnings, ageing |
+| `--color-warning-soft` | `#FFFAEB` | Warning background |
+| `--color-success` | `#067647` | Success, passed inspection |
+| `--color-success-soft` | `#ECFDF3` | Success background |
+| `--color-info` | `#175CD3` | Informational, reservations |
+| `--color-info-soft` | `#EFF8FF` | Info background |
+
+Contrast: `--color-text` on `--color-surface` = 15.8:1; `--color-text-muted` on surface = 5.2:1; accent on white = 9.6:1. All pass WCAG AA.
+
+Status badge colours (semantic, never the only signal — each badge has a text label and an icon):
+
+| Status group | Statuses | Token |
+|---|---|---|
+| Pre-purchase | `DRAFT`, `AWAITING_PURCHASE_APPROVAL`, `PURCHASED`, `AWAITING_ARRIVAL` | `text-subtle` on `surface-muted` |
+| Intake / inspection | `RECEIVED`, `AWAITING_INSPECTION`, `UNDER_INSPECTION` | `info` on `info-soft` |
+| Preparation | `PREPARATION_REQUIRED`, `UNDER_PREPARATION` | `warning` on `warning-soft` |
+| Sellable | `READY_FOR_SALE`, `PUBLISHED` | `success` on `success-soft` |
+| Commercial | `RESERVED` | `info` on `info-soft` (with dot) |
+| Commercial | `SOLD`, `AWAITING_DELIVERY`, `DELIVERED` | `text-muted` on `surface-muted` |
+| Terminal | `ARCHIVED` | `text-subtle` on transparent, dashed border |
+
+### 2.2 Typography
+
+| Token | Value | Use |
+|---|---|---|
+| `--font-sans` | `"Inter var", Inter, system-ui, sans-serif` | Everything |
+| `--font-mono` | `"JetBrains Mono", ui-monospace, monospace` | VRM, VIN, stock id, numeric tables |
+| `--text-xs` | 12px / 16px | Badge, metadata |
+| `--text-sm` | 13px / 20px | Table cells, labels |
+| `--text-base` | 14px / 22px | Body, form inputs |
+| `--text-lg` | 16px / 24px | Card titles |
+| `--text-xl` | 20px / 28px | Page section headings |
+| `--text-2xl` | 24px / 32px | Page title |
+| `--text-3xl` | 30px / 36px | KPI value |
+| Weight | 400 body, 500 labels/emphasis, 600 headings and KPI | |
+
+Numerals use `font-variant-numeric: tabular-nums` in tables and KPI cards.
+
+### 2.3 Spacing, radius, elevation
+
+| Token | Value |
+|---|---|
+| Spacing scale | 4, 8, 12, 16, 20, 24, 32, 40, 48 px (Tailwind default) |
+| `--radius-sm` | 6px (inputs, buttons) |
+| `--radius-md` | 10px (cards) |
+| `--radius-lg` | 14px (dialogs, sheets) |
+| `--shadow-sm` | `0 1px 2px rgb(16 24 40 / 0.06)` |
+| `--shadow-md` | `0 4px 12px rgb(16 24 40 / 0.08)` — dialogs only |
+| Content max width | 1440px with 32px gutters; forms max 720px |
+| Table row height | 48px; group header 40px |
+
+## 3. Application shell
+
+```text
+┌────────────────────────────────────────────────────────────────────────────┐
+│  ☰ Cargem Inventory        [Global search  ⌘K]        🔔 2    Aisha K.  ▾   │  topbar 56px
+├───────────────┬────────────────────────────────────────────────────────────┤
+│ Dashboard     │  Inventory / CGM-2026-000123                               │  breadcrumbs
+│ Inventory  84 │  ────────────────────────────────────────────────────────  │
+│ Purchases     │  Volkswagen Golf 2.0 TDI Style        [PUBLISHED]          │
+│ Suppliers     │  AB12 CDE · 41,250 mi · Diesel · Manual                    │
+│ Reservations 3│                                                           │
+│ Sales         │  ┌────────────┬──────────────┬───────────┐                 │
+│ Reports       │  │ Selling    │ Days in stock│ Landed    │                 │
+│ Audit         │  │ £15,995    │ 60           │ £13,470   │                 │
+│               │  └────────────┴──────────────┴───────────┘                 │
+│ ── Admin ──   │                                                           │
+│ Users         │  [Overview] [Pricing*] [Condition] [Preparation] …         │
+│ Roles         │                                                           │
+│ Settings      │                                                           │
+└───────────────┴────────────────────────────────────────────────────────────┘
+```
+
+| Region | Behaviour |
+|---|---|
+| Sidebar | 248 px expanded, 64 px collapsed (icon-only with tooltips); remembers state in `localStorage`; groups: Operations, Commercial, Insight, Admin. Items are permission-filtered and hidden entirely when the user lacks the route permission. |
+| Topbar | Global search (`/` or `⌘K`), notification bell with unread count, user menu (Profile, Change password, Log out). No tenant switcher. |
+| Breadcrumbs | Always present below the topbar on nested routes; last item is the current page; each ancestor links. |
+| Page header | Title, optional status/badges, primary action on the right, secondary actions in an overflow menu. |
+| Toasts | Bottom-right, 4 s auto-dismiss, `aria-live="polite"`, one at a time for the same action. |
+| Skip link | "Skip to main content" is the first focusable element. |
+
+## 4. Route table (canonical)
+
+Every route is lazy-loaded. `Permission` is the server-enforced capability that also gates the route client-side. `States` lists the specific non-happy states the page must implement beyond the standard set (loading skeleton, empty, error, 403, 404).
+
+| ROUTE | Path | Page | Permission | Layout | States |
+|---|---|---|---|---|---|
+| ROUTE-01 | `/login` | Login | public | auth | invalid credentials, locked, rate-limited, session expired notice |
+| ROUTE-02 | `/forgot-password` | Forgot password | public | auth | submitted (uniform), rate-limited |
+| ROUTE-03 | `/reset-password?token=` | Reset password | public | auth | invalid/expired token, reused password, success |
+| ROUTE-04 | `/accept-invitation?token=` | Accept invitation | public | auth | expired token, weak password |
+| ROUTE-05 | `/dashboard` | Dashboard | `dashboard.view` | app | no data yet, partial permission (no financial cards), stale data (`asOf`) |
+| ROUTE-06 | `/inventory` | Inventory list | `inventory.view` | app | empty stock, no results for filters, archived included |
+| ROUTE-07 | `/inventory/new` | Vehicle intake wizard | `inventory.create` | app (narrow) | duplicate VRM/VIN, step validation failure, unsaved changes guard |
+| ROUTE-08 | `/inventory/:vehicleId` | Vehicle detail | `inventory.view` | app | gated pricing tab absent, restricted documents hidden, sold/archived read-only |
+| ROUTE-09 | `/inventory/:vehicleId/edit` | Edit vehicle | `inventory.update` | app (narrow) | version conflict, archived not editable |
+| ROUTE-10 | `/purchases` | Purchase list | `purchases.view` | app | empty, filter no-results |
+| ROUTE-11 | `/purchases/:purchaseId` | Purchase detail | `purchases.view` | app | pending approval banner, cancelled read-only |
+| ROUTE-12 | `/suppliers` | Supplier list | `suppliers.view` | app | empty |
+| ROUTE-13 | `/suppliers/:supplierId` | Supplier detail | `suppliers.view` | app | no purchases yet |
+| ROUTE-14 | `/customers` | Customer list/search | `customers.view` | app | no results, PII notice |
+| ROUTE-15 | `/customers/:customerId` | Customer detail | `customers.view` | app | no sales yet |
+| ROUTE-16 | `/reservations` | Reservations | `inventory.reserve` | app | none active, expiring soon highlight |
+| ROUTE-17 | `/sales` | Sales list | `inventory.sell` | app | empty, filter no-results |
+| ROUTE-18 | `/sales/:saleId` | Sale detail | `inventory.sell` | app | cancelled banner, gated margin |
+| ROUTE-19 | `/reports` | Report index | `reports.view` | app | no reports permitted |
+| ROUTE-20 | `/reports/:reportKey` | Report runner | per report | app (wide) | too many rows, export disabled without permission, empty result |
+| ROUTE-21 | `/audit` | Audit log | `audit.view` | app (wide) | empty range, redacted fields |
+| ROUTE-22 | `/admin/users` | User list | `users.view` | app | empty, filter no-results |
+| ROUTE-23 | `/admin/users/:userId` | User detail | `users.view` | app | self (role editing disabled), last admin protection |
+| ROUTE-24 | `/admin/roles` | Role list | `roles.view` | app | system role flagged |
+| ROUTE-25 | `/admin/roles/:roleId` | Role permissions | `roles.view` | app | read-only without `roles.manage`, system role immutable |
+| ROUTE-26 | `/admin/settings` | Settings | `settings.view` | app | read-only without `settings.manage`, secret fields write-only |
+| ROUTE-27 | `/profile` | My profile | authenticated | app | — |
+| ROUTE-28 | `/403` | Forbidden | authenticated | app (centred) | — |
+| ROUTE-29 | `*` (unmatched) | Not found | any | app (centred) | — |
+| ROUTE-30 | `/error` | Server error fallback | any | centred | shows request id |
+
+Rules:
+1. Every route in this table appears exactly once in the router; an unmatched path renders ROUTE-29.
+2. Route guards evaluate against `GET /me` permissions. A guard rejection renders ROUTE-28 without a network call to the page API.
+3. A 403 from any API call renders an inline `ErrorState` with a request id and a link to `/dashboard`; it never blanks the shell.
+4. Deep links to protected routes while unauthenticated redirect to `/login?returnTo=<path>` and resume after login, validating `returnTo` is a same-origin relative path.
+5. No modal-only pages: every entity has a URL.
+
+## 5. Page specifications
+
+### 5.1 ROUTE-01 Login
+
+- Layout: centred card (400 px) on canvas; product name, one-line description; no marketing copy.
+- Fields: email, password (with show/hide), "Forgot password?" link.
+- Actions: Sign in (primary, full width, loading state disables and shows a spinner).
+- Errors: inline alert `Invalid email or password` for 401; `Account locked. Try again in 15 minutes.` for 423; `Too many attempts.` for 429 with countdown.
+- Security: CSRF token fetched before the first POST; password field never autocompleted with `current-password` on the reset pages.
+- Accessibility: labels above inputs, `autofocus` on email, error announced via `role="alert"`, form submits on Enter.
+
+### 5.2 ROUTE-05 Dashboard
+
+- Header: "Dashboard", period selector (This month / Last month / Last 90 days / Custom), refresh button showing `asOf`.
+- KPI row 1 (inventory, 4 cards): In stock, Available, Reserved, Ageing. Each card: label, large value, delta vs previous period (only where meaningful and computed server-side), link to the filtered inventory list.
+- KPI row 2 (operational, 4 cards): Under preparation, Awaiting inspection, Added (30 days), Sold (period).
+- KPI row 3 (financial, 4 cards, **rendered only if the corresponding keys are present**): Landed capital, Expected selling value, Potential gross margin, Realised gross profit.
+- Charts grid (2×2 on desktop, 1 column below 1280 px):
+  1. Inventory by status — horizontal bar, ordered by the lifecycle sequence, legend with counts.
+  2. Acquisitions vs sales — grouped bar by month, 12 months.
+  3. Inventory by make — top 8 plus "Other".
+  4. Age distribution — buckets 0–30, 31–60, 61–90, 91–180, 180+ with the threshold line annotated.
+- Widgets: Recently added (5), Requires attention (5, each with the specific reason), Upcoming preparation (5, due date + assignee), My recent activity (5).
+- Every card and chart has a title, a definition tooltip (`?` icon) quoting the PRD definition, and an empty state.
+- If a financial card's key is absent, the card is not rendered and the grid reflows — never a placeholder reading "restricted".
+- Skeletons: card-shaped for KPIs, rectangle for charts.
+
+### 5.3 ROUTE-06 Inventory list
+
+- Header: "Inventory", count badge, primary action "Add vehicle" (`inventory.create`), secondary "Export" (`reports.export`, links to the stock report export).
+- Search bar: single input, placeholder "Search VRM, VIN, stock ID, make or model", 300 ms debounce, `⌘K` from anywhere focuses it.
+- Filter bar (collapsible on mobile, chips on desktop): Status (multi), Make, Model (dependent on Make), Fuel, Transmission, Body, Location, Assigned user, Price range, Mileage range, Year range, Ageing only, Include archived. Active filters appear as removable chips with "Clear all".
+- Table columns: checkbox (bulk not in MVP — omit), Image (40 px thumb), Stock ID (mono), VRM (mono), Vehicle (make model variant), Year, Mileage, Status (badge), Location, Days in stock (with warning dot when ageing), Selling price (right-aligned, only with `inventory.view_cost` or for sellers as retail price), Updated, row actions (`⋯`).
+- Row actions: View, Edit, Publish/Unpublish, Reserve, Sell, Archive — each shown only with its permission and only when the transition is currently allowed (driven by the row's `allowedTransitions` where available, otherwise hidden and validated server-side).
+- Sort: clickable headers for Stock ID, VRM, Vehicle, Year, Mileage, Status, Days in stock, Updated.
+- Pagination: page size selector (25/50/100), page numbers with ellipsis, "Showing 1–25 of 84".
+- URL: all filters, sort and page are query parameters; reload restores state; "share" copies the URL.
+- Empty states: no vehicles at all → "No vehicles yet" + Add vehicle; filtered to nothing → "No vehicles match these filters" + Clear filters.
+- Row click opens detail; checkbox selection is not implemented in MVP (no bulk actions).
+
+### 5.4 ROUTE-07 Vehicle intake wizard
+
+Four steps, one page, stepper at the top, save-as-draft allowed after step 1.
+
+| Step | Fields | Validation |
+|---|---|---|
+| 1 Identification | VRM, VIN, Make, Model, Variant, Year, First registration, Mileage, Fuel, Transmission, Engine cc, Body, Colour, Doors, Seats | At least one of VRM/VIN; uniqueness pre-checked on blur via EP-VEH-006; year/mileage ranges |
+| 2 Sourcing | Supplier, Stock location, Acquisition date, Expected arrival, Assigned user, Purchase invoice number + amount (optional; creates a DRAFT purchase) | Amount ≥ 0; invoice number unique per supplier |
+| 3 Condition | Condition grade, MOT expiry, Service history available, Accident history, Preparation notes, initial inspection template choice | MOT expiry not in the past when grade is GOOD/EXCELLENT (warning, not blocking) |
+| 4 Review | Read-only summary, duplicate warnings, "Create vehicle" | Server validation |
+
+- Unsaved changes prompt if the user navigates away mid-wizard.
+- Duplicate VRM/VIN shows an inline blocking error with a link to the existing vehicle (if visible).
+- On success: navigate to ROUTE-08 with a success toast including the generated stock ID.
+
+### 5.5 ROUTE-08 Vehicle detail
+
+- Header: vehicle title (`Make Model Variant`), status badge, stock ID and VRM in mono, primary action derived from `allowedTransitions` (e.g. Publish, Reserve, Sell), overflow menu (Archive, Delete draft, Copy link).
+- Summary strip: Selling price, Days in stock, Landed cost (gated), Assigned to.
+- Tabs (URL-synced `?tab=`):
+  1. **Overview** — identification table, sourcing, condition summary, current reservation or sale card, notes.
+  2. **Pricing** — hidden entirely without `inventory.view_cost` and `inventory.view_profit`; selling price, minimum price, target margin, landed cost breakdown, expected margin; edit action requires `inventory.update_pricing`; below-minimum warning inline.
+  3. **Condition & Inspection** — inspection history (newest first) with result badges, per-item results, advisories; "Record inspection" with `inventory.manage_inspection`; template selector.
+  4. **Preparation** — task table (title, category, mandatory, assignee, due date, status, actual cost), "Add task", complete action posting cost with confirmation showing the amount that will be added to landed cost.
+  5. **Documents** — document table (category, visibility badge, filename, size, uploaded by, date) with download; restricted rows visible only with `inventory.manage_documents`; upload dialog; category required.
+  6. **Images** — grid with drag-to-reorder, primary radio, caption edit, delete with confirmation; upload dropzone with 30-image limit indicator.
+  7. **History** — status timeline (from → to, actor, reason, timestamp), newest first; paginated.
+- Read-only mode when the vehicle is `SOLD`, `AWAITING_DELIVERY`, `DELIVERED` or `ARCHIVED` (except documents/history).
+- Gated data: `Pricing` tab absent, cost fields absent from the summary strip, restricted documents omitted from the Documents tab.
+
+### 5.6 ROUTE-17 / 18 Sales list and detail
+
+- List columns: Sale number, Vehicle (stock + VRM), Customer, Sale price, Sold date, Payment status, Salesperson, Margin (only with `inventory.view_profit`), Status (live/cancelled/delivered).
+- Filters: date range, sale type, payment status, salesperson, cancelled toggle.
+- Detail: summary card (price, payment, type, salesperson), vehicle card (link), customer card (link), financials card (gated), delivery panel, timeline, actions (Schedule delivery, Deliver, Cancel with reason dialog).
+- Cancellation is destructive: red confirm dialog requiring a reason ≥ 10 characters and showing that the vehicle returns to sale.
+
+### 5.7 ROUTE-20 Report runner
+
+- Left panel: report list with the current selection; each shows its required permission when the user lacks it (and is disabled, not hidden, when they can see the index but not every report — actually hidden; the index lists permitted reports only).
+- Toolbar: date range where applicable, report-specific filters, "Run", "Export CSV", "Export XLSX" (both disabled without `reports.export`, with a tooltip naming the permission).
+- Table: server-paginated, collapsible columns menu (gated columns absent), right-aligned currency, sticky header, totals row when the API returns `totals`.
+- Export: shows a spinner with "Preparing export…", then the browser downloads; concurrent-limit response shows a toast "Another export is running, try again shortly".
+- Empty state includes the period used.
+
+### 5.8 ROUTE-22–25 Admin pages
+
+**Users list** — columns: Name, Email, Roles (chips), Status (badge), Last login, Actions. Filters: search, status, role. Primary "Invite user".
+
+**User detail** — profile form, roles panel with immediate save, status panel with suspend/disable dialogs requiring a reason, "Send password reset", activity tab (audit events for this user, requires `audit.view`). Self-editing shows role controls disabled with an explanatory note.
+
+**Roles list** — role, description, user count, system badge, permission count.
+
+**Role detail** — permission matrix grouped by module with checkbox rows, module select-all, unsaved-changes bar, `SYSTEM_ADMIN` shows read-only with an explanation, "dangerous" permissions carry a warning icon and require confirmation.
+
+**Settings** — sections by category, typed inputs per `value_type`, secret fields show a masked placeholder and a "Replace value" affordance, save bar with optimistic concurrency and a reset action.
+
+### 5.9 ROUTE-21 Audit log
+
+- Filters: actor (searchable user), action (grouped select from the catalogue), entity type, entity id, vehicle (link), outcome, date range.
+- Table: timestamp, actor, action, entity, reason, outcome badge, request id (mono, copyable).
+- Row expands to show the redacted `changes` diff (field, from, to) with a note that sensitive values are redacted.
+- No export in MVP (export of audit is itself audit-sensitive; deferred).
+
+### 5.10 ROUTE-27 Profile
+
+Name, email (read-only, admin-managed), job title, phone, last login, active sessions (device/time/ip) with "Sign out other sessions", change-password form, and a note on the password policy.
+
+## 6. Component inventory
+
+All live in `components/` and are used, not re-implemented, per page.
+
+| Component | Notes |
+|---|---|
+| `AppShell` | Sidebar + topbar + breadcrumbs + content slot |
+| `PageHeader` | Title, description, badges, actions slot, back link |
+| `DataTable` | TanStack Table wrapper: sorting, column visibility, sticky header, row click, empty state, loading skeleton, `aria` grid semantics |
+| `Pagination` | Page size, range label, numbered pages |
+| `FilterBar` / `FilterChip` | Collapsible, chip removal, clear all, URL sync |
+| `SearchInput` | Debounced, clear button, keyboard shortcut binding |
+| `StatusBadge` | Token-driven colour per status group, text label always present |
+| `KpiCard` | Label, value, unit, delta (optional), definition tooltip, link, loading skeleton |
+| `ChartCard` | Title, subtitle, legend, empty state, accessible data table fallback |
+| `MoneyText` | Right-aligned, tabular numerals, GBP, two decimals, `—` when absent |
+| `DetailList` | Label/value pairs, responsive two-column |
+| `Tabs` | URL-synced, keyboard arrow navigation |
+| `Timeline` | Status history with actor and timestamp |
+| `FileUploader` | Dropzone, progress, per-file errors, count limit, accepted types |
+| `ImageGallery` | Reorderable grid, primary selector, caption edit, lightbox |
+| `DocumentList` | Category, visibility badge, size, download, delete |
+| `ConfirmDialog` | Title, consequence text, confirm label matching the action, destructive variant requiring a reason |
+| `Sheet` | Side drawer for quick view and filters on mobile |
+| `FormField` | Label, description, required marker, inline error, `aria-describedby` wiring |
+| `FormSection` | Grouped fields with heading and optional description |
+| `EmptyState` | Icon, title, explanation, primary action |
+| `ErrorState` | Message, request id, retry, link to dashboard |
+| `Skeleton` | Text, card, table-row, chart variants |
+| `Can` | Permission wrapper; renders `null` (never a placeholder) when the permission is absent |
+| `RequirePermission` | Route guard; redirects to `/403` |
+| `Toast` / `useToast` | Success, error, info; auto-dismiss with pause-on-hover |
+
+Rules: no page styles a raw `<table>`, `<input>` or `<button>` directly; a missing component variant is added to the design system, not worked around locally.
+
+## 7. Interaction patterns
+
+| Pattern | Rule |
+|---|---|
+| Destructive action | Always a `ConfirmDialog` naming the object and the consequence; archive/delete/suspend/cancel-sale require a reason where the workflow says so |
+| Save | Inline save bar for forms; button shows spinner and disables; success toast; field errors inline; server 412 shows a conflict banner with "Reload" |
+| Optimistic update | Only for marking notifications read and toggling column visibility; never for money or status |
+| Navigation guard | Unsaved form changes prompt; browser beforeunload used sparingly |
+| Loading | Skeletons matching final layout; no full-page spinners after first load |
+| Errors | Field errors inline; form-level errors in an alert at the top; page-level errors as `ErrorState` |
+| Search | Debounced 300 ms; Enter submits immediately; clearing restores the unfiltered list |
+| Tables | Row click opens detail; interactive controls inside rows stop propagation |
+| Keyboard | `⌘K`/`/` search, `Esc` closes overlays, `Tab` order follows reading order, dialogs trap focus and restore on close |
+| Toast | Never used for validation errors that belong inline |
+| Print | Not optimised in MVP |
+
+## 8. Responsive behaviour
+
+| Breakpoint | Layout | Tables | Sidebar |
+|---|---|---|---|
+| ≥ 1280 px | Full shell, 4-column KPI grid, 2-column charts, detail two-column | Full columns | Expanded, collapsible |
+| 1024–1279 px | 2-column KPI, 1-column charts | Hide secondary columns (colour, updated) | Collapsed by default |
+| 768–1023 px | Single-column KPI, 1-column charts | Horizontal scroll with sticky first column | Drawer |
+| < 768 px | Single column, stacked detail sections | Card list per row: title, VRM, status badge, key metrics; tap opens detail | Drawer |
+
+Mobile is read-and-respond: staff can search, view a vehicle, upload a photo, reserve or mark an inspection. Complex forms (intake wizard) are usable but not optimised below 768 px.
+
+## 9. Accessibility requirements
+
+- Target WCAG 2.2 AA. Every interactive element reachable and operable by keyboard.
+- Visible focus ring (`2px` accent, `2px` offset) on all focusable elements.
+- Form inputs always have a programmatic label; errors linked with `aria-describedby` and announced with `role="alert"`.
+- Status is never conveyed by colour alone: badge text plus icon; charts have a legend and an accessible table alternative.
+- Dialogs use `role="dialog"`, `aria-modal`, labelled by their title, trap focus, close on Esc, restore focus.
+- Tables use proper `thead`/`th scope`, and a caption where the title is not adjacent.
+- Motion respects `prefers-reduced-motion`; no essential animation.
+- Colour contrast verified in CI via axe; any violation fails the build for critical/serious rules.
+- Live regions for toast and async count changes; skip link first in DOM.
+
+## 10. Content and formatting rules
+
+| Item | Rule |
+|---|---|
+| Currency | `£15,995.00` (en-GB), always two decimals in tables and forms; compact form (`£16.0k`) only in chart axes |
+| Negative money | `−£250.00` with a true minus sign and danger colour only when it represents a loss |
+| Missing value | `—` (em dash), never `null`, `N/A` or `0` |
+| Registration | Display grouped (`AB12 CDE`) using stored normalised value; copy button copies the unspaced form |
+| VIN | Mono, uppercase, copy button |
+| Stock ID | Mono, e.g. `CGM-2026-000123`, copy button |
+| Dates | `30 Nov 2026`; timestamps `30 Nov 2026, 10:15` in Europe/London; relative time (`2 days ago`) with an absolute tooltip for activity feeds |
+| Numbers | Thousands separators; mileage `41,250 mi` |
+| Percentages | One decimal place (`15.8%`); margin percentages labelled "margin" |
+| Empty table cell | `—`, left-aligned consistently by column type |
+| Actions | Verb-first labels: "Publish vehicle", "Record sale", not "Submit" |
+| Errors | State what happened and what to do: "This registration is already used by CGM-2026-000098. Open that vehicle." |
+| Confirmation | Describe the consequence, not the mechanics: "Archiving removes this vehicle from inventory and reports." |
+| Permission denial | Explain the missing capability in human terms and who to ask, not the internal code |
+| Language | en-GB spelling (colour, catalogue, organisation); no Americanisms |
+| VAT | Never display a VAT calculation, VAT-inclusive/exclusive toggle, or tax line; the VAT flag appears only as a metadata label in pricing and sale forms |
+
+## 11. UI-level permission matrix
+
+| UI element | Shown when |
+|---|---|
+| Sidebar: Purchases | `purchases.view` |
+| Sidebar: Suppliers | `suppliers.view` |
+| Sidebar: Reservations | `inventory.reserve` |
+| Sidebar: Sales | `inventory.sell` |
+| Sidebar: Reports | `reports.view` |
+| Sidebar: Audit | `audit.view` |
+| Sidebar: Users | `users.view` |
+| Sidebar: Roles | `roles.view` |
+| Sidebar: Settings | `settings.view` |
+| "Add vehicle" | `inventory.create` |
+| Pricing tab and cost fields | `inventory.view_cost` (margin fields also `inventory.view_profit`) |
+| Publish action | `inventory.publish` + guard passes |
+| Reserve action | `inventory.reserve` + status sellable |
+| Sell action | `inventory.sell` + status sellable/reserved |
+| Approval buttons | `inventory.approve` / `purchases.approve` |
+| Upload/delete documents | `inventory.manage_documents` |
+| Restricted document rows | `inventory.manage_documents` or `audit.view` |
+| Export buttons | `reports.export` |
+| Role edit controls | `roles.manage` and not `SYSTEM_ADMIN` |
+| Settings inputs | `settings.manage` |
+| Archive / unarchive action (vehicle detail overflow menu) | `inventory.archive` |
+| Add/edit/cancel preparation task, complete task | `inventory.manage_preparation` |
+| Record inspection, inspection-driven transitions | `inventory.manage_inspection` |
+| "Add purchase", "Add line", "Add cost", "Attach invoice" | `purchases.manage` |
+| Supplier create/edit form | `suppliers.manage` |
+| Customer create/edit form | `customers.manage` |
+| Sidebar: Customers | `customers.view` |
+| "Invite user", status and role controls, "Send password reset" | `users.manage` |
+| Permission matrix checkboxes | `roles.manage` |
+| Purchase approve/reject buttons | `purchases.approve` |
+| "Mark read" / notification actions | authenticated (own notifications only) |
+| "Change password" / "Sign out other sessions" | authenticated (own account only) |
+
+A hidden element must never be the only protection: the corresponding API call is independently authorised.
+
+## 12. Page-to-endpoint map
+
+| Page | Endpoints |
+|---|---|
+| Login | EP-AUTH-001, EP-AUTH-003 |
+| Dashboard | EP-DASH-001…004 |
+| Inventory list | EP-VEH-001, EP-VEH-011 |
+| Intake wizard | EP-VEH-003, EP-VEH-006, EP-VEH-011, EP-PUR-003, EP-PUR-008, EP-SUP-001 |
+| Vehicle detail | EP-VEH-002, EP-VEH-007, EP-VEH-008, EP-VEH-010, EP-VEH-009, EP-INSP-004, EP-PREP-001, EP-FILE-002, EP-FILE-005, EP-COST-001 *(gated)* |
+| Purchase list/detail | EP-PUR-001, EP-PUR-002, EP-PUR-005…010 |
+| Suppliers | EP-SUP-001…004 |
+| Customers | EP-CUS-001…004 |
+| Reservations | EP-RES-001…004 |
+| Sales | EP-SAL-001…006, EP-CUS-001 |
+| Reports | EP-RPT-001…003 |
+| Audit | EP-AUD-001, EP-AUD-002 |
+| Users | EP-USR-001…008, EP-AUTH-009, EP-AUTH-010 |
+| Roles | EP-ROLE-001…005, EP-PERM-001 |
+| Settings | EP-SET-001, EP-SET-002 |
+| Profile | EP-AUTH-004, EP-AUTH-007 |
+
+## 13. Design system governance
+
+1. Tokens are the only source of colour, spacing, type and radius. A raw hex value in a feature folder is a review rejection.
+2. New reusable components go to `components/` with a Storybook-free usage example in the PR description; page-local components stay in the feature folder.
+3. Any visual pattern used twice becomes a component; any component used once is questioned.
+4. Screens are reviewed against this document, not personal preference.
+5. Accessibility is verified per page during development, not only at the end.

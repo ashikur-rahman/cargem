@@ -1,0 +1,52 @@
+# Build artefacts
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+out/
+bin/
+*.class
+
+# Node
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Environment and secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Local tooling
+.tools/
+.commandcode/
+
+# Playwright artefacts
+test-results/
+playwright-report/
+blob-report/
+
+# Legacy reference material: local full-fidelity copies stay out of git;
+# the committed manifest and screen ledgers live under docs/legacy/reference.
+.legacy-assets/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Logs and runtime
+*.log
+logs/
+*.pid
+/npm-debug.log*
+pnpm-debug.log*
+
+# Uploads and backups must never be tracked
+/data/
+/uploads/
+/backups/

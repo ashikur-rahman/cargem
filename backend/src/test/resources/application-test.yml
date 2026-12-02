@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:tc:postgresql:16:///cargem_test
+    hikari:
+      maximum-pool-size: 5
+
+springdoc:
+  api-docs:
+    enabled: false
+
+cargem:
+  bootstrap:
+    admin-email: admin@test.local
+    admin-password: test-password-12345
