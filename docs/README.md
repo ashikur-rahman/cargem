@@ -1,8 +1,8 @@
 # Cargem Platform — Documentation Index
 
 > **Owner:** Technical Lead
-> **Status:** Approved for build
-> **Last updated:** 2026-11-30
+> **Status:** Re-baselined 2026-12-02 (replatform) — see [CHANGELOG.md](./CHANGELOG.md)
+> **Last updated:** 2026-12-02
 
 This is the entry point for the planning set. Read [PROJECT_PLAN.md](./PROJECT_PLAN.md) first, then the document that owns whatever you are changing.
 
@@ -10,20 +10,25 @@ This is the entry point for the planning set. Read [PROJECT_PLAN.md](./PROJECT_P
 
 | Document | Purpose | Owns (canonical) | Audience |
 |---|---|---|---|
-| [PROJECT_PLAN.md](./PROJECT_PLAN.md) | Scope, decisions, development order, first milestone | scope map | Everyone |
+| [PROJECT_PLAN.md](./PROJECT_PLAN.md) | Scope, decisions, delivery model | scope map | Everyone |
+| [legacy/LEGACY_SYSTEM_ANALYSIS.md](./legacy/LEGACY_SYSTEM_ANALYSIS.md) | The FileMaker system we replace | legacy facts, defects, integrations | Product, engineers |
 | [product/PRODUCT_REQUIREMENTS.md](./product/PRODUCT_REQUIREMENTS.md) | What the product must do | `FR-*`, `NFR-*`, business rules, glossary | Product, QA, all engineers |
+| [product/VAT_AND_MARGIN_MODEL.md](./product/VAT_AND_MARGIN_MODEL.md) | Margin vs Standard schemes and profit | `VAT-*`, profit formulas | Product, Finance, engineers |
 | [product/USER_STORIES.md](./product/USER_STORIES.md) | Stories and acceptance criteria | `US-*`, `AC-US-*` | Product, QA, engineers |
 | [product/WORKFLOWS.md](./product/WORKFLOWS.md) | Lifecycle, transitions, business workflows | status enum, `TR-*` matrix | Engineers, Product |
-| [architecture/SYSTEM_ARCHITECTURE.md](./architecture/SYSTEM_ARCHITECTURE.md) | Modules, boundaries, deployment, conventions | module map, topology | Engineers, DevOps |
+| [architecture/SYSTEM_ARCHITECTURE.md](./architecture/SYSTEM_ARCHITECTURE.md) | Modules, module kit, boundaries, deployment | module map, topology | Engineers, DevOps |
 | [architecture/ERD.md](./architecture/ERD.md) | Data model | tables, columns, constraints, indexes, migrations | Backend, DB |
 | [architecture/API_SPECIFICATION.md](./architecture/API_SPECIFICATION.md) | REST contract | `EP-*`, DTOs, error codes | Backend, Frontend, QA |
-| [architecture/SECURITY_DESIGN.md](./architecture/SECURITY_DESIGN.md) | Authentication, RBAC, threats, retention | permission catalog, role grants | All engineers, Security |
+| [architecture/SECURITY_DESIGN.md](./architecture/SECURITY_DESIGN.md) | Privilege sets, capability catalog, threats | privilege sets, grants, gating | All engineers, Security |
 | [architecture/UI_UX_SPECIFICATION.md](./architecture/UI_UX_SPECIFICATION.md) | Design system, routes, pages | `ROUTE-*`, tokens, components | Frontend, Design |
-| [engineering/TESTING_STRATEGY.md](./engineering/TESTING_STRATEGY.md) | Test levels and gates | `TST-*` | QA, engineers |
+| [engineering/TESTING_STRATEGY.md](./engineering/TESTING_STRATEGY.md) | Test levels and gates | `TST-*`, authorization matrix | QA, engineers |
 | [engineering/CICD_STRATEGY.md](./engineering/CICD_STRATEGY.md) | Pipeline, environments, deploy, rollback | pipeline, environments | DevOps, engineers |
-| [engineering/IMPLEMENTATION_ROADMAP.md](./engineering/IMPLEMENTATION_ROADMAP.md) | Delivery sequence | `MS-*` | Product, engineers |
+| [engineering/IMPLEMENTATION_ROADMAP.md](./engineering/IMPLEMENTATION_ROADMAP.md) | Delivery sequence and demo gates | `MS-R*` | Product, engineers |
+| [engineering/PARITY_MATRIX.md](./engineering/PARITY_MATRIX.md) | Legacy-to-new coverage | `PAR-*` | Product, QA |
 | [engineering/DECISIONS.md](./engineering/DECISIONS.md) | Why things are the way they are | `ADR-*`, `OD-*` | Everyone |
 | [engineering/RISK_REGISTER.md](./engineering/RISK_REGISTER.md) | Risks and mitigations | `RISK-*`, `ASM-*` | Product, Technical Lead |
+| [engineering/SESSION_JOURNAL.md](./engineering/SESSION_JOURNAL.md) | Index of working sessions | session records | Everyone |
+| [CHANGELOG.md](./CHANGELOG.md) | Documentation change log | doc history | Everyone |
 | [engineering/MVP_ACCEPTANCE_CHECKLIST.md](./engineering/MVP_ACCEPTANCE_CHECKLIST.md) | Release gate | go/no-go items | Product, QA, Director |
 | [TRACEABILITY_MATRIX.md](./TRACEABILITY_MATRIX.md) | Requirement-to-test mapping | coverage links | QA, engineers |
 | [../AGENTS.md](../AGENTS.md) | Operating rules for anyone (or any agent) writing code | conventions | All contributors |
@@ -53,12 +58,12 @@ This is the entry point for the planning set. Read [PROJECT_PLAN.md](./PROJECT_P
 
 ## 4. Conventions across documents
 
-- **IDs are permanent.** `FR-`, `NFR-`, `US-`, `AC-US-`, `TR-`, `EP-`, `ROUTE-`, `TST-`, `ADR-`, `RISK-`, `OD-`, `ASM-`, `MS-`. Never renumber; retire with a reference instead.
+- **IDs are permanent.** `FR-`, `NFR-`, `US-`, `AC-US-`, `TR-`, `EP-`, `ROUTE-`, `TST-`, `ADR-`, `RISK-`, `OD-`, `ASM-`, `AT-`, `MS-R`, `PAR-`, `VAT-`. Never renumber; retire with a reference instead.
 - **One definition site per ID.** Every other mention is a bare reference.
-- **Canonical ownership.** A fact lives in one document (for example, the permission catalog in SECURITY_DESIGN). If another document states it differently, the owner wins and the other is a defect.
+- **Canonical ownership.** A fact lives in one document (for example, the privilege sets in SECURITY_DESIGN, or the VAT formulas in VAT_AND_MARGIN_MODEL). If another document states it differently, the owner wins and the other is a defect.
 - **Money** is GBP, two decimals, serialised as a string.
 - **Dates** are ISO-8601; storage UTC, display Europe/London.
-- **Statuses and permissions** are written as code in backticks: `PUBLISHED`, `inventory.view_cost`.
+- **Statuses and permissions** are written as code in backticks: `PUBLISHED`, `sales.approve`.
 - **English (en-GB)** spelling throughout.
 - **Mermaid** diagrams use only `graph`, `flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2` or `C4Context`/`C4Container`.
 
@@ -72,13 +77,14 @@ Run it before committing any documentation change. CI runs it on every pull requ
 
 | Area | State |
 |---|---|
-| Product scope and requirements | Approved for build |
-| User stories and acceptance criteria | Approved for build |
-| Lifecycle and workflows | Approved for build — frozen before MS-2 |
-| Security and permissions | Approved for build — frozen before MS-2 |
-| Data model | Approved for build |
-| API contract | Approved for build |
-| UI specification | Approved for build |
-| Testing, CI/CD, roadmap | Approved for build |
-| Open business decisions | 11 recorded, 4 blocking (see DECISIONS §5) |
-| Application code | **Not started** — this phase is planning only |
+| Product scope and requirements | Re-baselined for replatform |
+| Legacy analysis and parity matrix | Established 2026-12-02 |
+| VAT and margin model | Agreed; invoice presentation open (OD-VAT-1) |
+| Privilege model | Runtime-editable design approved; implementation at MS-R1 |
+| Lifecycle and workflows | Vehicle lifecycle frozen; deal/CRM/HR flows to add per milestone |
+| Data model | Legacy-mapped; HR/payroll and new modules to add |
+| API contract | Delivered part unchanged; new groups per milestone |
+| UI specification | Delivered part unchanged; new routes per milestone |
+| Testing, CI/CD, roadmap | Re-planned to 16 weeks with demo gates |
+| Open business decisions | See [DECISIONS §5](./engineering/DECISIONS.md#5-open-decisions) |
+| Application code | MS-0 and MS-1 delivered; resumes at MS-R0 |

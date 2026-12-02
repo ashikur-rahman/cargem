@@ -4,17 +4,32 @@ This file is the entry contract for anyone — human or AI agent — writing cod
 
 Start with [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md). The full planning set is indexed in [docs/README.md](docs/README.md).
 
-**Current state:** planning only. No application code exists yet. The first milestone is MS-0 (walking skeleton) in [docs/engineering/IMPLEMENTATION_ROADMAP.md](docs/engineering/IMPLEMENTATION_ROADMAP.md).
+**Current state:** both delivered foundations (MS-0 walking skeleton, MS-1 identity/RBAC/audit/settings)
+and the full planning set exist. The product is a **replatform of a live FileMaker Pro 12 dealership
+system**, not a greenfield build. Development resumes at MS-R0; see
+[docs/engineering/IMPLEMENTATION_ROADMAP.md](docs/engineering/IMPLEMENTATION_ROADMAP.md).
 
 ---
 
 ## 1. What this product is
 
-An internal inventory management application for Cargem, a UK car dealership. Staff record vehicles from purchase through inspection, preparation, publication, reservation and sale, with cost and margin visible only to authorised roles.
+An internal dealership management application for Cargem (Hiltop Motors Ltd), a UK car dealership.
+Staff record vehicles from purchase through inspection, preparation, publication, reservation and sale,
+with cost and margin visible only to authorised roles — plus CRM, lead generation, workshop, finance,
+integrations and a reduced HR set. It **replaces an existing FileMaker Pro 12 system** described in
+[docs/legacy/LEGACY_SYSTEM_ANALYSIS.md](docs/legacy/LEGACY_SYSTEM_ANALYSIS.md).
 
-**Users:** 5–30 internal staff. **Scale:** 1,000–10,000 vehicles, single site, GBP only. **Deployment:** one VPS, Docker Compose, Caddy.
+**Users:** 5–30 internal staff across ~28 named privilege sets. **Scale:** ~286,000 legacy vehicle
+records, single site, GBP only. **Deployment:** one VPS, Docker Compose, Caddy.
 
-**Explicit non-goals — do not build these:** VAT or invoice calculation, CRM or leads, AI features, WhatsApp, Auto Trader, HR or payroll, e-signature, multi-site, public portal, MFA, saved filters. See [PRODUCT_REQUIREMENTS §3](docs/product/PRODUCT_REQUIREMENTS.md).
+**In scope now (this programme):** inventory, procurement, deals, customers, part-exchange, finance
+and commissions, workshop, CRM/leads, AI document search, integrations, and HR (employees, rota,
+holidays, absence).
+
+**Explicit non-goals — do not build these without a recorded decision:** payroll (deferred, boundary
+reserved), a public customer portal, the mobile app itself (the API contract only), and any AI feature
+that auto-commits a business change. See [PRODUCT_REQUIREMENTS §3](docs/product/PRODUCT_REQUIREMENTS.md)
+and [DECISIONS.md](docs/engineering/DECISIONS.md).
 
 ## 2. Stack
 
@@ -100,7 +115,7 @@ cargem-platform/
 
 ## 5. Backend module boundaries
 
-Modules: `platform`, `identity`, `inventory`, `procurement`, `sales`, `dashboard`, `reporting`, `audit`, `notification`.
+Modules: `platform`, `identity`, `authz`, `inventory`, `procurement`, `sales`, `finance`, `crm`, `leads`, `workshop`, `documents`, `integration`, `ai`, `hr`, `dashboard`, `reporting`, `audit`, `notification`. **Reserved and empty:** `payroll`.
 
 Hard rules, enforced by Spring Modulith `verify()` and ArchUnit in CI:
 
@@ -115,11 +130,11 @@ Hard rules, enforced by Spring Modulith `verify()` and ArchUnit in CI:
 
 ### 6.1 Authorization
 
-- Every endpoint carries an explicit `@PreAuthorize("hasAuthority('…')")`, or is explicitly public (login, forgot/reset password, accept invitation, CSRF bootstrap). The build fails on an unannotated mutating endpoint.
-- Permission codes come **only** from the 31-code catalog in [SECURITY_DESIGN §4.2](docs/architecture/SECURITY_DESIGN.md). Never invent one; never accept one from the client for an authorization decision.
-- Adding a permission or role change is a security change: catalog + grants + migration + API + UI map + permission-matrix tests, in one pull request.
-- **Field gating** is mandatory. Without `inventory.view_cost`, `purchasePrice`, `additionalCosts`, `landedCost`, `minSellingPrice` and cost arrays must be **absent** from the response — not null. Without `inventory.view_profit`, margin fields are absent. Use the single `FieldAccessPolicy` for JSON and export columns.
-- The frontend never enforces security. Hiding a button is UX; the API is the boundary.
+- Every endpoint carries an explicit capability check — `@PreAuthorize("@authz.has('module','ACTION')")` — or is explicitly public (login, forgot/reset password, accept invitation, CSRF bootstrap, token seam). The build fails on an unannotated mutating endpoint.
+- **Capabilities** are defined in module metadata; **grants** live in the database and are editable at runtime by an administrator ([SECURITY_DESIGN](docs/architecture/SECURITY_DESIGN.md), ADR-042). Never hard-code an access decision from a role name; never accept a capability from the client for a decision.
+- A role change is a security change: metadata + migration + API + UI map + the generated authorization-matrix tests, in one pull request. The matrix must pass for all 28 privilege sets.
+- **Field gating** is mandatory. Without the cost capability, `purchasePrice`, `additionalCosts`, `landedCost`, `minSellingPrice` and cost arrays must be **absent** from the response — not null. Without the profit capability, margin fields are absent. Use the single `FieldAccessPolicy` for JSON and export columns.
+- The frontend never enforces security. Hiding a button or menu is UX; the API is the boundary. Anything hidden in the UI must still be refused by the API.
 
 ### 6.2 Vehicle lifecycle
 
@@ -133,6 +148,7 @@ Hard rules, enforced by Spring Modulith `verify()` and ArchUnit in CI:
 ### 6.3 Data and money
 
 - Money is `BigDecimal` scale 2, `NUMERIC(12,2)`, serialised as a **string** (`"15995.00"`). Never `double`, never `float`, never a JSON number.
+- Every vehicle has a **stock scheme** (`MARGIN`, `STANDARD`, `EXEMPT`) and every profit and VAT figure is computed by the formulas in [VAT_AND_MARGIN_MODEL](docs/product/VAT_AND_MARGIN_MODEL.md). Never compute VAT inline in a screen or report; never hard-code the rate.
 - `landed_cost` is derived by query from `vehicle_costs`. Never store it on `vehicles`.
 - Cost rows are written by exactly one source with `UNIQUE (source_type, source_id)`. Posting is idempotent (upsert), never insert-on-complete.
 - Sale snapshots (`sale_price_snapshot`, `landed_cost_snapshot`) are written once and never updated.
@@ -190,15 +206,37 @@ Each fact lives in exactly one document. Change the owning document first, then 
 | You are changing… | Update first |
 |---|---|
 | A requirement | [PRODUCT_REQUIREMENTS](docs/product/PRODUCT_REQUIREMENTS.md) |
+| A VAT rule, stock scheme or margin formula | [VAT_AND_MARGIN_MODEL](docs/product/VAT_AND_MARGIN_MODEL.md) |
 | A status or transition | [WORKFLOWS](docs/product/WORKFLOWS.md) |
-| A permission or role | [SECURITY_DESIGN](docs/architecture/SECURITY_DESIGN.md) |
+| A capability, privilege set or menu rule | [SECURITY_DESIGN](docs/architecture/SECURITY_DESIGN.md) |
 | A table or column | [ERD](docs/architecture/ERD.md) |
 | An endpoint | [API_SPECIFICATION](docs/architecture/API_SPECIFICATION.md) |
 | A screen or route | [UI_UX_SPECIFICATION](docs/architecture/UI_UX_SPECIFICATION.md) |
 | A test approach | [TESTING_STRATEGY](docs/engineering/TESTING_STRATEGY.md) |
 | A decision | [DECISIONS](docs/engineering/DECISIONS.md) — never silently |
+| Legacy behaviour or a supplied reference | [LEGACY_SYSTEM_ANALYSIS](docs/legacy/LEGACY_SYSTEM_ANALYSIS.md) and the parity matrix |
+| Anything supplied by the client | `docs/legacy/reference/` then run `node scripts/ingest-legacy.mjs` |
 
-Run `node scripts/doc-lint.mjs` before committing documentation. It fails on a broken ID, an unknown permission, a mismatched role count, an inconsistent status, or an untraceable requirement.
+Run `node scripts/doc-lint.mjs` before committing documentation. It fails on a broken ID, an unknown
+capability, a mismatched grant, an inconsistent status, or an untraceable requirement.
+
+## 8a. Session protocol (continue every day)
+
+Every working session must leave a durable record so the next one can resume:
+
+1. Write `docs/journal/YYYY-MM-DD-<slug>.md`: goal, decisions, **files changed**, open questions, next step.
+2. Add its row to [SESSION_JOURNAL.md](docs/engineering/SESSION_JOURNAL.md) and an entry to
+   [CHANGELOG.md](docs/CHANGELOG.md).
+3. Commit at the end of the session with a message naming it. Never leave documentation changes
+   uncommitted.
+4. Raw chat transcripts are not committed; the journal entry is the record.
+5. Before any milestone, check `docs/journal/` for the latest entry so context is not lost.
+
+## 8b. Demo gate
+
+A milestone is not complete until it is demonstrable in a browser with a written test guide (ADR-044).
+Provide the URL, the logins for the key privilege sets, and step-by-step expected outcomes; keep the
+guide in `docs/demos/` and assert its key outcomes with a verify script.
 
 ## 9. Definition of done
 

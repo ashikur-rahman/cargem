@@ -36,6 +36,7 @@
 | EP-RPT | Reports and export | US-RPT-001 … 003 | MS-6 |
 | EP-AUD | Audit trail | US-AUD-001 … 002 | MS-7 |
 | EP-SYS | Settings and notifications | US-SYS-001 … 002 | MS-7 |
+| EP-HR | HR records (employees, rota, holidays, absence) | US-HR-001 … 004 | MS-R7 |
 
 ## 3. Story index
 
@@ -101,6 +102,10 @@
 | US-AUD-002 | Rely on the audit trail being tamper-evident | Director, Auditor | FR-AUD-003, FR-AUD-004 | 3 | Must | MS-7 |
 | US-SYS-001 | Configure operational settings | Admin | FR-SYS-001 | 3 | Must | MS-7 |
 | US-SYS-002 | Receive in-app notifications | All staff | FR-SYS-002 | 3 | Should | MS-7 |
+| US-HR-001 | Maintain employee records | HR | FR-HR-001 | 5 | Must | MS-R7 |
+| US-HR-002 | Build and publish a rota | HR, Manager | FR-HR-002 | 5 | Must | MS-R7 |
+| US-HR-003 | Request and approve holidays | Staff, HR | FR-HR-003 | 5 | Must | MS-R7 |
+| US-HR-004 | Record absences | HR, Manager | FR-HR-004 | 3 | Must | MS-R7 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -1201,6 +1206,80 @@ Then the count clears and the state persists on reload
 AC-US-SYS-002-03
 Given a user's notification
 Then no other user can read or mark it
+```
+
+### 4.13 EP-HR
+
+**US-HR-001 — Maintain employee records** (5 pts, MS-R7)
+
+```gherkin
+AC-US-HR-001-01
+Given an actor with hr.manage_employees
+When they create an employment for a user
+Then the employment is listed and linked to exactly one active record per user
+
+AC-US-HR-001-02
+Given a user already has an active employment
+When a second active employment is created
+Then the response is 422 VALIDATION_FAILED and nothing is persisted
+
+AC-US-HR-001-03
+Given an employment edited by a manager
+Then the change appears in the change log with actor, timestamp and before/after values
+```
+
+**US-HR-002 — Build and publish a rota** (5 pts, MS-R7)
+
+```gherkin
+AC-US-HR-002-01
+Given shift patterns and a rota period
+When an actor with hr.manage_rota assigns employees to shifts
+Then the rota shows the assignments and remains in draft until published
+
+AC-US-HR-002-02
+Given an employee already assigned to a shift on a day
+When they are assigned to a second overlapping shift that day
+Then the response is 409 ROTA_CONFLICT
+
+AC-US-HR-002-03
+Given a published rota
+Then affected employees can see it and it is permission-gated from those without hr.view
+```
+
+**US-HR-003 — Request and approve holidays** (5 pts, MS-R7)
+
+```gherkin
+AC-US-HR-003-01
+Given an employee with entitlement in the current holiday year
+When they submit a holiday request within their balance
+Then the request is pending and reserves the days
+
+AC-US-HR-003-02
+Given a pending request within balance
+When approved by an actor with hr.manage_holidays
+Then the balance decreases and the change is logged
+
+AC-US-HR-003-03
+Given a request that would take the balance below zero without approval
+Then it is refused with 422 HOLIDAY_BALANCE_EXCEEDED unless explicitly approved
+```
+
+**US-HR-004 — Record absences** (3 pts, MS-R7)
+
+```gherkin
+AC-US-HR-004-01
+Given an employee
+When an actor with hr.manage_absence records a sickness absence with start and end
+Then the absence is listed and marked for return-to-work
+
+AC-US-HR-004-02
+Given an absence for an employee over a date range
+When another absence overlapping that range is recorded
+Then the response is 409 ABSENCE_OVERLAP
+
+AC-US-HR-004-03
+Given an absence with a restricted reason
+Then the reason is gated from actors without the HR capability and absent from their payload
 ```
 
 ## 5. Permission-denial stories (security regression suite)

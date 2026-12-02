@@ -159,6 +159,15 @@ Rules:
 | FR-SYS-002 | US-SYS-002 | AC-US-SYS-002-01 … -03 | TST-SYS-003 | MS-7 |
 | FR-SYS-003 | — (engineering requirement) | AC-US-RBAC-006-01 (contract surface) | TST-X-004 | MS-2 |
 
+## 13a. HR records (`FR-HR`)
+
+| FR | Story | Acceptance criteria | Tests | MS |
+|---|---|---|---|---|
+| FR-HR-001 | US-HR-001 | AC-US-HR-001-01 … -03 | TST-HR-001 | MS-R7 |
+| FR-HR-002 | US-HR-002 | AC-US-HR-002-01 … -03 | TST-HR-002 | MS-R7 |
+| FR-HR-003 | US-HR-003 | AC-US-HR-003-01 … -03 | TST-HR-003 | MS-R7 |
+| FR-HR-004 | US-HR-004 | AC-US-HR-004-01 … -03 | TST-HR-004 | MS-R7 |
+
 ## 14. Security denial stories
 
 | Story | Acceptance criteria | Enforced by | Tests |

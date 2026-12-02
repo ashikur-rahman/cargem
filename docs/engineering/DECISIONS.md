@@ -46,6 +46,22 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-026 | Forward-only migrations with expand/migrate/contract | Accepted | MS-0 |
 | ADR-027 | No MFA in MVP | Accepted (risk accepted) | MS-1 |
 | ADR-028 | No automated retention purge in MVP | Accepted | MS-7 |
+| ADR-029 | Replatform of the legacy FileMaker system, not greenfield | Accepted | MS-R0 |
+| ADR-030 | VAT-aware profit model by stock scheme | Accepted | MS-R2 |
+| ADR-031 | Object storage behind a provider-independent interface | Accepted | MS-R2 |
+| ADR-032 | Integration gateway with durable outbox | Accepted | MS-R6 |
+| ADR-033 | pgvector with hybrid search; no separate vector database | Accepted | MS-R5 |
+| ADR-034 | AI provider behind a port with PII governance | Accepted | MS-R4 |
+| ADR-035 | Change-history parity: audit events plus field-level log | Superseded by ADR-040 | MS-R1 |
+| ADR-036 | Remote-first performance budgets | Accepted | Continuous |
+| ADR-037 | Legacy migration and parallel-run cutover strategy | Accepted | MS-R0 |
+| ADR-038 | Payroll deferred; boundary reserved | Accepted | Post-cutover |
+| ADR-039 | Metadata-driven module kit for generated CRUD | Accepted | MS-R1 |
+| ADR-040 | Field-level indexed `change_log` for change history | Accepted | MS-R1 |
+| ADR-041 | Mobile is a known future consumer; contract-first now | Accepted | MS-R1 |
+| ADR-042 | Runtime-editable privilege sets (supersedes ADR-014) | Accepted | MS-R1 |
+| ADR-043 | Server-driven menu and landing page | Accepted | MS-R1 |
+| ADR-044 | Per-milestone browser demo and test guide as a delivery gate | Accepted | Continuous |
 
 ## 3. ADR details
 
@@ -105,6 +121,8 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 
 ### ADR-007 — Local volume file storage behind an interface
 
+**Status: Superseded by ADR-031.**
+
 **Decision.** `FileStorage` interface, `LocalVolumeFileStorage` in MVP, files outside the web root, served only by Spring with permission checks.
 
 **Alternatives.** S3/R2 from day one: adds credentials, network dependency and signed-URL design before volume justifies it. Serving files directly from Caddy: rejected — it bypasses authorization and auditing entirely, which is the single most serious data-exposure risk in the system (RISK-001).
@@ -112,6 +130,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 **Consequences.** Simple, auditable file access, no external dependency. A migration to object storage touches one implementation class plus a one-off copy job.
 
 ### ADR-008 — GBP-only, BigDecimal money, VAT as metadata
+
+**Status: Superseded by ADR-030.** The money representation (GBP, `NUMERIC(12,2)`, decimal strings)
+still holds; the "VAT as metadata only" boundary does not.
 
 **Decision.** All money `NUMERIC(12,2)` / `BigDecimal` scale 2 with HALF_UP, serialised as decimal strings. VAT recorded as `vat_flag`/`vat_scheme` only; no VAT calculations, no invoices.
 
@@ -151,6 +172,8 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 
 ### ADR-012 — No message broker or durable outbox
 
+**Status: Superseded by ADR-032.** Real external consumers now exist, so a durable outbox is justified.
+
 **Decision.** Synchronous domain commands; after-commit listeners for email, notifications and cache eviction. No RabbitMQ/Kafka, no transactional outbox table.
 
 **Alternatives.** Outbox + worker: rejected because nothing consumes events in MVP; an unconsumed outbox is pure overhead and unbounded growth. Spring Modulith events are used in-process for structure, not persistence.
@@ -166,6 +189,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 **Consequences.** Historical reporting stays correct; stock histories remain auditable. Archived vehicles remain visible through an explicit filter and are excluded from operational lists.
 
 ### ADR-014 — Code-managed permission catalog (31 codes)
+
+**Status: Superseded by ADR-042.** The fixed 31-code, read-only catalog is replaced by a
+metadata-defined capability set with runtime-editable grants.
 
 **Context.** The planning draft proposed 37 granular codes including `inventory.delete`, `inventory.export` and `permissions.manage`.
 
@@ -291,20 +317,180 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 
 **Consequences.** Data grows; storage is cheap and volumes are small. Manual purges are logged in the runbook and audited.
 
+### ADR-029 — Replatform of the legacy FileMaker system
+
+**Context.** The planning set assumed Cargem had no inventory system. It runs a live FileMaker Pro 12
+dealership system with ~286,000 vehicle records, a 209-field core table and per-field change logging.
+
+**Decision.** The programme is a **replatform plus scope expansion**: reproduce the legacy capability,
+then extend it with CRM, leads, AI, integrations and a reduced HR set. The legacy system is the
+functional baseline ([LEGACY_SYSTEM_ANALYSIS](../legacy/LEGACY_SYSTEM_ANALYSIS.md)) and runs in
+parallel until parity is signed off.
+
+**Alternatives.** Greenfield ignoring the legacy data: rejected, it would discard ~286,000 records and
+the client's operating knowledge. Extending FileMaker: rejected, it is the cause of the denormalised
+model, the remote slowness and the absence of source control.
+
+**Consequences.** Migration and parity become first-class workstreams; every legacy capability gets a
+`PAR-` row.
+
+### ADR-030 — VAT-aware profit model by stock scheme
+
+**Context.** Profit depends on how a vehicle was bought. Margin-scheme stock is bought without
+reclaimable VAT; standard-rated stock is bought with VAT. The two have different arithmetic.
+
+**Decision.** Every vehicle carries a `stock_scheme` (`MARGIN`, `STANDARD`, `EXEMPT`). Profit, VAT and
+landed cost are computed per scheme by the formulas owned by
+[VAT_AND_MARGIN_MODEL](../product/VAT_AND_MARGIN_MODEL.md); the rate is a configurable setting, never a
+literal; sales freeze snapshots at creation. This **supersedes ADR-008**'s "VAT as metadata only".
+
+**Alternatives.** Treating VAT as metadata: rejected, it cannot produce the two different profit
+figures the client relies on. Hard-coding the rate: rejected, it changes by statute.
+
+**Consequences.** One computed view governs every margin figure, so dashboard, deal and export agree.
+
+### ADR-031 — Object storage behind a provider-independent interface
+
+**Decision.** Replace local-volume-only storage with a `FileStorage` abstraction whose production
+implementation is S3-compatible and configured entirely by environment variables; the local volume
+remains the development implementation. Downloads stay proxied and audited. **Supersedes ADR-007.**
+
+**Alternatives.** Keep local volume: rejected, it does not survive the 11.5 GB document volume or a
+future second host. Commit to a specific vendor: rejected, the deployment plan is not approved.
+
+### ADR-032 — Integration gateway with durable outbox
+
+**Decision.** A durable outbox plus an adapter gateway, because real external consumers now exist
+(listings, identity checks, SMS, auctions, finance). Each provider adapter has idempotency keys, retry
+and rate limiting, and a visible sync status. **Supersedes ADR-012.**
+
+**Alternatives.** Synchronous best-effort calls: rejected, a failed listing push silently loses a sale
+opportunity.
+
+### ADR-033 — pgvector with hybrid search, no separate vector database
+
+**Decision.** Store embeddings in the existing PostgreSQL using `pgvector`, and combine vector
+similarity with full-text search. No separate vector store.
+
+**Alternatives.** A dedicated vector database: rejected as another service to run for a dataset that
+already fits in PostgreSQL.
+
+### ADR-034 — AI provider behind a port with PII governance
+
+**Decision.** LLM and embedding calls go through an `AiPort` whose provider is selected by
+environment configuration. No customer personal data is sent to a third party without a recorded
+data-protection assessment. AI output is **suggest-only** and never auto-commits a business change.
+
+### ADR-036 — Remote-first performance budgets
+
+**Decision.** Latency budgets (list, detail, history, search) are NFRs measured from a **remote**
+client at large-data volume, not from localhost. Every list query is paged and indexed, and its
+execution plan is checked in CI.
+
+**Consequences.** The legacy slowness cannot recur by construction.
+
+### ADR-037 — Legacy migration and parallel-run cutover strategy
+
+**Decision.** Extract, cleanse and reconcile legacy data behind a harness before building dependent
+features; run the new and legacy systems in parallel; cut over only after a signed parity acceptance,
+with a rehearsed rollback.
+
+### ADR-038 — Payroll deferred; boundary reserved
+
+**Decision.** This phase delivers employees, rota, holidays and absence only. Payroll (payslips,
+PAYE/NI, pension, RTI) is deferred to post-cutover, with the `payroll` module boundary reserved and
+empty. Statutory rates, when built, are configuration, not code.
+
+### ADR-039 — Metadata-driven module kit
+
+**Context.** One to two developers cannot hand-build ~17 modules in 16 weeks.
+
+**Decision.** Define each entity once as metadata (fields, types, permissions, gates, workflow). A
+generic controller and query service generate list, detail, create/edit, pagination and validation;
+a generic UI renders tables, forms and history from the same descriptor. Custom services are written
+only for genuine business rules (VAT, lifecycle, payroll, AI).
+
+**Alternatives.** Conventional per-module CRUD: rejected as infeasible at this scale. A full
+low-code platform: rejected as an unproven dependency for the core.
+
+**Consequences.** New fields and modules cost configuration, not new CRUD surface — which is also why
+the architecture stays flexible to the client's changing features.
+
+### ADR-040 — Field-level indexed `change_log`
+
+**Context.** The legacy system logged every field change; the client wants to see those changes fast.
+Audit `changes` stored only as JSONB summarises an event but cannot answer "everyone who changed this
+field" quickly.
+
+**Decision.** Keep `audit_logs` append-only for events, and add a `change_log` table storing one row
+per field change, indexed for both per-record and per-field queries. One shared recorder writes both,
+with a single redaction allow-list. **Supersedes ADR-035.**
+
+**Consequences.** Per-record history and cross-record search both stay fast at hundreds of thousands
+of rows.
+
+### ADR-041 — Mobile is a known future consumer; contract-first now
+
+**Context.** The client will add mobile apps later. The web app uses cookie sessions, which a native
+client cannot use.
+
+**Decision.** Keep cookie sessions for the web now, but design the API contract for mobile today:
+resource-oriented, versioned, cursor-paginated, idempotent, field-gated server-side and error-stable.
+Reserve a bearer-token auth path in the specification as an unimplemented placeholder. This amends
+ADR-002's premise (it assumed no third-party client) without changing its web decision.
+
+**Consequences.** The future mobile app is a new client, not an auth or API rewrite. Token issuance,
+refresh and device management are a later ADR.
+
+### ADR-042 — Runtime-editable privilege sets
+
+**Context.** The client requires an administrator to control every module, action, menu and field per
+role, using FileMaker-style privilege sets (~28 named sets). ADR-014 made the catalog fixed and
+read-only.
+
+**Decision.** Capabilities (modules and their actions) are defined in metadata; **grants are stored in
+the database and editable at runtime** from the admin panel, as a module × action matrix plus menu
+visibility. All 28 named privilege sets are seeded as editable. **Supersedes ADR-014.** Protections
+remain: the system set is immutable, an actor cannot grant beyond their own access, the last
+administrator cannot be removed, and every grant change is audited.
+
+**Alternatives.** Keep the fixed catalog: rejected, it cannot meet the requirement. Fully free-form
+permissions: rejected, a typo would silently deny or silently permit.
+
+**Consequences.** The admin panel is now a security surface and needs its own tests; the authorization
+matrix suite is generated from the 28 sets.
+
+### ADR-043 — Server-driven menu and landing page
+
+**Decision.** `GET /me` returns the resolved privilege matrix and the visible menu tree, and the SPA
+renders navigation from it. Each privilege set can set a landing route. Hiding a menu item is a
+usability measure only; the API independently refuses.
+
+### ADR-044 — Per-milestone browser demo and test guide as a delivery gate
+
+**Decision.** A milestone is not complete until it runs from a clean checkout, seeds demo data, is
+demonstrable in a browser, and ships a written test guide whose key outcomes are asserted by a verify
+script. Large-data speed is demonstrated at the demo scale.
+
+**Consequences.** Review is empirical, and regressions in speed or access control surface at the
+milestone boundary rather than at release.
+
 ## 4. Superseded planning assumptions
 
 | Planning draft | Superseded by | Reason |
 |---|---|---|
-| 37 permissions | ADR-014, 31 codes | Removed delete/export/permissions.manage; consolidated |
+| 37 permissions | ADR-014 (31 codes), now ADR-042 | Consolidated, then replaced by runtime grants |
+| 31-code fixed catalog | ADR-042 | Client requires runtime control of every action and menu |
 | `data_scope` ALL/SELLABLE/OWN on roles | ADR-010 | Ambiguous for multi-role users; no requirement |
 | `vehicles.purchase_price` column | ADR-018 | Duplicate source of truth |
 | `sales(vehicle_id)` unique | ADR-024 / ERD §6.3 partial index | Blocked legitimate resale after cancellation |
 | Separate `vehicle_images` + `vehicle_documents` | ADR-016, ADR-023 | Two implementations of the same rules |
 | Materialised dashboard views | ADR-011 | Unnecessary complexity at this scale |
-| Transactional outbox for future integrations | ADR-012 | No consumer exists |
-| `inventory.delete` permission | ADR-013 | Audit and financial integrity |
-| `permissions.manage` | ADR-014 | Privilege-escalation risk |
+| Transactional outbox for future integrations | ADR-032 | Consumers now exist, so it is reinstated |
+| VAT as metadata only | ADR-030 | Two stock schemes need real VAT arithmetic |
+| Local-volume-only file storage | ADR-031 | Volume and future hosting |
 | No customer entity | ADR-017 | A sale needs a buyer |
+| Greenfield delivery | ADR-029 | A live legacy system exists |
 
 ## 5. Open decisions
 
@@ -323,7 +509,16 @@ These require business or owner approval. Each lists the default in force until 
 | OD-009 | Hosting, domain and SMTP provider selection; credentials provisioned | Admin | Provider-independent configuration; env vars only | Before staging |
 | OD-010 | Final permissions for `HR_MANAGER` and `EMPLOYEE` | Director | As seeded (read-only) | Post-MVP |
 | OD-011 | Auto Trader integration timing and account credentials | Director | Not integrated | Post-MVP |
-| OD-012 | Whether customer personal data may be stored at all in MVP, or only held in the finance system | Director / DPO | Store minimal customer records (ADR-017) | MS-5 |
+| OD-012 | Whether customer personal data may be stored at all in MVP, or only held in the finance system | Director / DPO | Store minimal customer records (ADR-017) | MS-R3 |
+| OD-PRIV-1 | The real per-set grants behind the 28 named privilege sets | Director / Admin | Name-derived defaults, flagged provisional | MS-R1 |
+| OD-PRIV-2 | Whether any privilege set needs record-level scoping (e.g. Sales sees only own leads) | Director | Matrix-level only | Post-cutover |
+| OD-VAT-1 | Margin-scheme invoice presentation: VAT on top, or accounted on the margin | Finance / accountant | Both modes available; default VAT on top, `pending_approval` | MS-R3 |
+| OD-VAT-2 | Confirm VAT rate and reclaim treatment per scheme | Finance | 20.00%, flagged `pending_approval` | MS-R2 |
+| OD-MIG-1 | FileMaker extraction method and cutover window | Director / Tech Lead | Harness-driven export; window to be agreed | MS-R0 |
+| OD-AI-1 | AI provider, data residency and PII handling / DPIA | Director / DPO | Provider chosen by env; no PII to third party without DPIA | MS-R4/R5 |
+| OD-INT-1 | Which integrations are active, their accounts and rate limits | Director | Provider-independent adapters; credentials via env | MS-R6 |
+| OD-PAY-1 | Payroll compliance scope (PAYE/NI, pension, RTI, statutory pay) | Director / accountant | Deferred post-cutover | Post-cutover |
+| OD-MOB-1 | Mobile auth model (bearer token vs OAuth2/OIDC) | Director / Tech Lead | Bearer path reserved; not implemented | Post-cutover |
 
 Open decisions are reviewed at the start of every milestone. Any that blocks a milestone is escalated rather than silently defaulted.
 

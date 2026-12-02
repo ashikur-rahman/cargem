@@ -203,6 +203,10 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-X-004 | OpenAPI is valid and the generated client is up to date | NFR-018, FR-SYS-003 |
 | TST-X-005 | A stale session cannot commit a mutation; the request is refused before any write | AC-US-DENY-004-01 |
 | TST-X-006 | The last active administrator cannot be demoted, disabled or deleted | AC-US-DENY-008-01 |
+| TST-HR-001 | Employee records: one active employment per user; edit appears in change log | AC-US-HR-001-01…03 |
+| TST-HR-002 | Rota: assignments persist, draft vs published, overlapping shift rejected | AC-US-HR-002-01…03 |
+| TST-HR-003 | Holidays: request reserves days, approval decrements balance, negative balance refused | AC-US-HR-003-01…03 |
+| TST-HR-004 | Absence: recorded, overlap rejected, restricted reason gated from payload | AC-US-HR-004-01…03 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

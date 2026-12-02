@@ -33,18 +33,16 @@ Explicitly **not** built in this MVP. These are recorded so that scope cannot dr
 
 | # | Not in MVP | Consequence |
 |---|---|---|
-| NG1 | VAT, margin-scheme and invoice **calculations** | VAT is stored as metadata only (`vat_flag`, `vat_scheme`); invoicing remains in Cargem's accounting system (OD-002) |
-| NG2 | Customer-facing portal or public website | Internal staff only |
-| NG3 | CRM, lead management, AI recommendations, RAG over documents | Post-MVP; integration boundary defined in SYSTEM_ARCHITECTURE |
-| NG4 | WhatsApp Business, Auto Trader, finance, HR/payroll, e-signature integrations | Post-MVP |
-| NG5 | Payroll, recruitment, attendance, full HR | Out of scope; `HR_MANAGER` role is seeded but unused |
-| NG6 | Multi-site / branch stock separation, row-level data scoping | Single site; all staff see all stock (ADR-010) |
-| NG7 | MFA, SSO, social login | Accepted risk RISK-006 with compensating controls |
-| NG8 | Public API for third parties, mobile app | None |
-| NG9 | Saved filters, bulk edit, CSV import | Post-MVP; no proven demand |
-| NG10 | Part-exchange valuation, finance quotes, insurance products | Not inventory concerns |
-| NG11 | Automated document retention purge | Retention policy documented, deletion is manual in MVP (OD-006) |
-| NG12 | Real-time dashboards (websockets), push notifications | Dashboard refreshes on navigation and via 60 s cache TTL |
+| NG1 | VAT **invoice generation** | VAT arithmetic is implemented (see [VAT_AND_MARGIN_MODEL](./VAT_AND_MARGIN_MODEL.md)); the customer invoice remains in Cargem's accounting system (OD-VAT-1) |
+| NG2 | Public customer-facing portal or marketing website | Internal staff only |
+| NG3 | Payroll calculations (PAYE/NI, pension, RTI, statutory pay) in this phase | Deferred to post-cutover (ADR-038); HR **records** ship, payroll does not |
+| NG4 | Multi-site / branch stock separation, row-level data scoping | Single site; record-level scoping deferred (OD-PRIV-2) |
+| NG5 | MFA, SSO, social login | Accepted risk RISK-006 with compensating controls |
+| NG6 | The mobile app itself | The API contract is prepared for it (ADR-041); nothing is built |
+| NG7 | Any AI feature that auto-commits a business change | AI output is suggest-only (ADR-034) |
+| NG8 | Bulk edit and CSV import (UI) | Post-MVP convenience, not parity |
+| NG9 | Automated document retention purge | Retention policy documented, deletion is manual (OD-006) |
+| NG10 | Real-time dashboards (websockets), push notifications | Dashboard refreshes on navigation and via cache TTL |
 
 ## 4. Personas
 
@@ -207,9 +205,21 @@ Priorities use MoSCoW. `MS-n` is the milestone that delivers the requirement (se
 
 | ID | Requirement | Priority | Actors / permission | MS |
 |---|---|---|---|---|
-| FR-SYS-001 | System settings cover ageing threshold, minimum publication images, required publication documents, reservation expiry days and discount approval threshold. Secret values are write-only and never returned. | Must | `settings.view` / `settings.manage` | MS-7 |
-| FR-SYS-002 | In-app notifications alert assigned users to preparation due dates, ageing thresholds and reservation expiry; users can mark them read. | Should | Authenticated | MS-7 |
-| FR-SYS-003 | The OpenAPI document is generated and published in non-production environments, and the TypeScript client is generated from it in CI. | Should | Engineering | MS-2 |
+| FR-SYS-001 | System settings cover ageing threshold, minimum publication images, required publication documents, reservation expiry days, discount approval threshold and the VAT rate. Secret values are write-only and never returned. | Must | `settings.view` / `settings.manage` | MS-R1 |
+| FR-SYS-002 | In-app notifications alert assigned users to preparation due dates, ageing thresholds, reservation expiry and approval requests; users can mark them read. | Should | Authenticated | MS-R6 |
+| FR-SYS-003 | The OpenAPI document is generated and published in non-production environments, and the TypeScript client is generated from it in CI. | Should | Engineering | MS-R1 |
+
+### 6.13 HR records (`FR-HR`)
+
+This phase delivers HR **records** only. Payroll calculations are deferred (ADR-038, NG3). Every HR
+entity carries field-level change history like every other module.
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-HR-001 | An authorised user can maintain employee records — a user, contract type, start and end date, department, job title, manager and continuous-service date — with at most one active employment per user. | Must | `hr.view` / `hr.manage_employees` | MS-R7 |
+| FR-HR-002 | An authorised user can define shift patterns and build a rota per period, assigning employees to shifts without double-booking, and publish a draft rota. | Must | `hr.manage_rota` | MS-R7 |
+| FR-HR-003 | An authorised user can set holiday entitlement per employee and year, receive and approve or reject holiday requests, and see remaining balance; balance cannot go negative without approval. | Must | `hr.manage_holidays` | MS-R7 |
+| FR-HR-004 | An authorised user can record absences (sickness, unauthorised, other) with start/end and approval, reject overlapping absences, and flag sickness for return-to-work. | Must | `hr.manage_absence` | MS-R7 |
 
 ## 7. Business rules
 
@@ -219,23 +229,24 @@ Definitions here are normative. Reports, dashboard, API and UI must compute iden
 
 - Currency is GBP only. All monetary columns are `NUMERIC(12,2)`, handled as `BigDecimal` scale 2 with `RoundingMode.HALF_UP`, never floating point.
 - Values are serialised as decimal strings (`"12500.00"`), never JSON numbers, to avoid client rounding.
-- VAT is recorded as metadata (`vehicle_costs.vat_flag`, `sales.vat_scheme`) and is **not** included in, excluded from or computed against any figure in this document.
+- VAT is **computed** by stock scheme, using the formulas owned by [VAT_AND_MARGIN_MODEL](./VAT_AND_MARGIN_MODEL.md). The rate is a configurable setting, never a literal. Screens and reports must never compute VAT themselves.
 - A vehicle is *priced* when `selling_price > 0`; otherwise `pricing_status = UNPRICED`.
 
 ### 7.2 Cost and margin
 
+The authoritative profit formulas are owned by [VAT_AND_MARGIN_MODEL](./VAT_AND_MARGIN_MODEL.md); they
+differ by stock scheme. The ledger rules below apply to both schemes.
+
 ```
 purchase_price      = amount of the vehicle's PURCHASE_LINE cost row (0.00 when none)
 additional_costs    = Σ amount of non-deleted vehicle_costs rows where source_type <> PURCHASE_LINE
-landed_cost         = purchase_price + additional_costs
-                     -- equivalently: Σ amount of all non-deleted vehicle_costs rows
-expected_margin     = selling_price - landed_cost
-expected_margin_pct = expected_margin / selling_price * 100   (0 when selling_price = 0)
-actual_margin       = sale_price - landed_cost_snapshot
+landed_cost         = scheme-adjusted purchase cost + additional_costs   -- see VAT model
+expected_margin     = selling price basis − landed_cost                  -- scheme-dependent
+actual_margin       = sale basis − landed_cost_snapshot                   -- scheme-dependent
 ```
 
 - `landed_cost` is always derived by query; it is never stored on `vehicles`.
-- `sales.landed_cost_snapshot` and `sales.sale_price_snapshot` are written when the sale is created and frozen. Later cost rows never change a completed sale's margin.
+- `sales.landed_cost_snapshot`, `sale_price_snapshot` and `vat_amount_snapshot` are written when the sale is created and frozen. Later cost rows never change a completed sale's margin.
 - A cost row is posted by exactly one source: `source_type ∈ {PURCHASE_LINE, PREPARATION_TASK, MANUAL}`, with `UNIQUE (source_type, source_id)` where `source_id` is not null. Completing a preparation task upserts its row idempotently.
 
 ### 7.3 Stock and ageing

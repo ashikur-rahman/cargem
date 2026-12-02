@@ -28,8 +28,12 @@ const REQUIRED_FILES = [
   "AGENTS.md",
   "docs/README.md",
   "docs/PROJECT_PLAN.md",
+  "docs/CHANGELOG.md",
   "docs/TRACEABILITY_MATRIX.md",
+  "docs/legacy/LEGACY_SYSTEM_ANALYSIS.md",
+  "docs/legacy/reference/README.md",
   "docs/product/PRODUCT_REQUIREMENTS.md",
+  "docs/product/VAT_AND_MARGIN_MODEL.md",
   "docs/product/USER_STORIES.md",
   "docs/product/WORKFLOWS.md",
   "docs/architecture/SYSTEM_ARCHITECTURE.md",
@@ -40,16 +44,16 @@ const REQUIRED_FILES = [
   "docs/engineering/TESTING_STRATEGY.md",
   "docs/engineering/CICD_STRATEGY.md",
   "docs/engineering/IMPLEMENTATION_ROADMAP.md",
+  "docs/engineering/PARITY_MATRIX.md",
+  "docs/engineering/SESSION_JOURNAL.md",
   "docs/engineering/DECISIONS.md",
   "docs/engineering/RISK_REGISTER.md",
   "docs/engineering/MVP_ACCEPTANCE_CHECKLIST.md",
 ];
 
-const ROLE_CODES = [
-  "SYSTEM_ADMIN", "DIRECTOR", "INVENTORY_MANAGER", "STOCK_CONTROLLER",
-  "SALES_MANAGER", "SALES_EXECUTIVE", "FINANCE_OFFICER", "HR_MANAGER", "EMPLOYEE",
-];
-
+// Statuses are read from the vehicle-status table in WORKFLOWS §2, not a global regex: new
+// workflow tables (deals, leads, HR) would otherwise inflate the expected count. Kept only as a
+// fallback for the legacy document set.
 const STATUSES = [
   "DRAFT", "AWAITING_PURCHASE_APPROVAL", "PURCHASED", "AWAITING_ARRIVAL",
   "RECEIVED", "AWAITING_INSPECTION", "UNDER_INSPECTION", "PREPARATION_REQUIRED",
@@ -58,8 +62,9 @@ const STATUSES = [
 ];
 
 const PERMISSION_MODULES = [
-  "inventory", "purchases", "suppliers", "customers", "reports",
-  "users", "roles", "audit", "dashboard", "settings",
+  "inventory", "purchases", "suppliers", "customers", "crm", "leads", "finance",
+  "workshop", "documents", "integrations", "ai", "hr", "payroll", "reports",
+  "users", "roles", "audit", "dashboard", "settings", "sales",
 ];
 
 // Requirements that intentionally have no user story, with the reason.
@@ -126,6 +131,9 @@ const TABLE_ID = {
   TST: /^TST-[A-Z0-9]+-\d{3}$/,
   EP: /^EP-[A-Z]+-\d{3}$/,
   ROUTE: /^ROUTE-\d{2}$/,
+  PAR: /^PAR-\d{3}$/,
+  VAT: /^VAT-\d$/,
+  MSR: /^MS-R\d$/,
 };
 
 const REF = {
@@ -140,6 +148,8 @@ const REF = {
   TST: /\bTST-[A-Z0-9]+-\d{3}\b/g,
   EP: /\bEP-[A-Z]+-\d{3}\b/g,
   ROUTE: /\bROUTE-\d{2}\b/g,
+  PAR: /\bPAR-\d{3}\b/g,
+  VAT: /\bVAT-\d\b/g,
   AC: /\bAC-US-[A-Z]+-\d{3}-\d{2}\b/g,
 };
 
@@ -196,15 +206,23 @@ for (const [kind, re] of Object.entries(REF)) {
 }
 
 // 5. Permission catalog -----------------------------------------------------
+// Counts are read from the document, not asserted as constants: the catalog is expected to grow
+// (ADR-042). The linter checks internal consistency, not a fixed number.
 const catalogSection = security.split("### 4.2 Permission catalog")[1]?.split("### 4.3")[0] ?? "";
 const catalogPerms = new Set(
   [...catalogSection.matchAll(/^\|\s*\d+\s*\|\s*`([a-z_]+\.[a-z_]+)`/gm)].map((m) => m[1]),
 );
 stats.permissions = catalogPerms.size;
-if (catalogPerms.size !== 31) fail("permissions", `expected 31 catalog codes, parsed ${catalogPerms.size}`);
 
 const grantsSection = security.split("### 4.3 Role")[1]?.split("### 4.4")[0] ?? "";
-for (const role of ROLE_CODES) {
+// Role codes are the first backticked code in each grants row.
+const roleCodes = [
+  ...grantsSection.matchAll(/^\|\s*`([A-Z][A-Z0-9_]+)`\s*\|/gm),
+].map((m) => m[1]);
+if (roleCodes.length === 0 && catalogPerms.size > 0) {
+  fail("roles", "no role grants rows parsed from SECURITY_DESIGN 4.3");
+}
+for (const role of roleCodes) {
   const row = grantsSection.split("\n").find((l) => l.includes(`\`${role}\``));
   if (!row) { fail("role-missing", `${role} has no grants row`); continue; }
   const cells = row.split("|").map((c) => c.trim());

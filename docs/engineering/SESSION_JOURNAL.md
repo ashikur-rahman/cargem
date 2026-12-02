@@ -1,0 +1,24 @@
+# Session Journal Index
+
+> **Owner:** Technical Lead
+> **Canonical artefacts:** the ordered index of working sessions and what each changed
+> **Last updated:** 2026-12-02
+> **Related:** [CHANGELOG.md](../CHANGELOG.md) · [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md)
+
+Each working session writes one entry under `docs/journal/` named `YYYY-MM-DD-<slug>.md`. The entry
+records the goal, the decisions taken, the **files changed**, the open questions and the next step.
+The chat transcript itself is not committed (it lives in the Command Code session store); the journal
+entry is the durable record.
+
+## Index
+
+| Date | Entry | Summary | Files changed |
+|---|---|---|---|
+| 2026-12-02 | [rebaseline](./../journal/2026-12-02-rebaseline.md) | Re-baselined the programme from greenfield to replatform; VAT model; parity matrix; session journal; admin RBAC plan | see entry |
+
+## Conventions
+
+1. One file per working day (or per session if two sessions on one day need separate records).
+2. Every entry ends with a commit; the commit message names the session.
+3. Never edit a past entry to disagree with it — supersede it from a new entry.
+4. The "Files changed" list is authoritative: it names every document, script and source file touched.
