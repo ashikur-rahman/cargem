@@ -45,6 +45,14 @@ Modified:
 - `docs/PROJECT_PLAN.md`, `docs/README.md` (replatform premise, new documents, new status)
 - `AGENTS.md` (premise, scope, session protocol)
 - `docs/engineering/DECISIONS.md` (superseded ADRs, new ADRs, open decisions)
+- `docs/engineering/IMPLEMENTATION_ROADMAP.md` (MS-R0…MS-R7, demo gate)
+- `docs/product/PRODUCT_REQUIREMENTS.md` (non-goals, FR-HR, §7 money)
+- `docs/product/USER_STORIES.md` (EP-HR, US-HR, acceptance criteria)
+- `docs/TRACEABILITY_MATRIX.md` (HR coverage)
+- `docs/engineering/TESTING_STRATEGY.md` (TST-HR)
+- `docs/architecture/SYSTEM_ARCHITECTURE.md` (20 modules, base-architecture section)
+- `docs/architecture/ERD.md` (`change_log`, privilege tables)
+- `scripts/doc-lint.mjs` (parameterised counts, new ID families)
 
 Baseline commit: `f7d8a1c` (on branch `docs/rebaseline`), taken before any edit.
 

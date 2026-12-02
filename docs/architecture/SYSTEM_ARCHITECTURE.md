@@ -1,4 +1,4 @@
-# Cargem Inventory — System Architecture
+﻿# Cargem Inventory — System Architecture
 
 > **Owner:** Technical Architecture
 > **Canonical artefacts:** module map, dependency rules, deployment topology, cross-cutting conventions
@@ -64,14 +64,25 @@ Package root: `com.cargem`. Each module is a Gradle subproject and a set of pack
 | Module | Responsibility | Public API package | Allowed dependencies |
 |---|---|---|---|
 | `platform` | Settings, file storage abstraction, error model, security plumbing, request context, numbering sequences, clock, caching | `platform.api` | — (may depend only on libraries) |
-| `identity` | Users, profiles, roles, permissions, sessions, authentication, user administration | `identity.api` | `platform.api` |
-| `inventory` | Vehicles, makes/models, locations, media, documents, inspections, preparation, lifecycle state machine | `inventory.api` | `platform.api` |
+| `identity` | Users, profiles, sessions, authentication, user administration | `identity.api` | `platform.api` |
+| `authz` | Capability catalog from module metadata, privilege-set resolution, menu tree, `AuthorizationEvaluator` | `authz.api` | `platform.api`, `identity.api` |
+| `metadata` | Entity descriptors driving generated query/CRUD and schema-driven UI | `metadata.api` | `platform.api` |
+| `inventory` | Vehicles, stock scheme, makes/models, locations, inspections, preparation, lifecycle state machine | `inventory.api` | `platform.api`, `metadata.api` |
 | `procurement` | Suppliers, purchase headers/lines, cost ledger, landed cost | `procurement.api` | `platform.api`, `inventory.api` |
-| `sales` | Customers, reservations, sales, delivery | `sales.api` | `platform.api`, `inventory.api` |
+| `sales` | Customers, reservations, sales, delivery, part-exchange, declarations | `sales.api` | `platform.api`, `inventory.api` |
+| `finance` | Finance applications, providers, commissions, warranty/add-ons, income/expense, cashflow, overhead | `finance.api` | `platform.api`, `sales.api` |
+| `crm` | Contacts, companies, interactions, tasks, appointments, notes | `crm.api` | `platform.api`, `metadata.api` |
+| `leads` | Lead capture, pipeline, sources, qualification | `leads.api` | `platform.api`, `crm.api`, `ai.api` |
+| `workshop` | Job cards, service invoices/products, parts, expenses, due-in, transport, key-tag | `workshop.api` | `platform.api`, `inventory.api` |
+| `documents` | Object storage, OCR ingest, indexing and retrieval | `documents.api` | `platform.api` |
+| `integration` | Adapter gateway, outbox, webhooks, sync status, credential refs | `integration.api` | `platform.api` |
+| `ai` | Retrieval and generation ports, prompt governance | `ai.api` | `platform.api`, `documents.api` |
+| `hr` | Employees, contracts, rota, holidays, absence | `hr.api` | `platform.api`, `identity.api` |
+| `payroll` | Reserved, empty in this phase (ADR-038) | `payroll.api` | `platform.api`, `hr.api` |
 | `dashboard` | KPI and chart read models | `dashboard.api` | `platform.api` (read-only SQL against views) |
 | `reporting` | Report registry, streaming exports | `reporting.api` | `platform.api` (read-only SQL against views) |
-| `audit` | Audit writer, audit query | `audit.api` | `platform.api` |
-| `notification` | In-app notifications, email dispatch | `notification.api` | `platform.api` |
+| `audit` | Audit writer, field-level change log, audit query | `audit.api` | `platform.api` |
+| `notification` | In-app notifications, email and SMS dispatch | `notification.api` | `platform.api` |
 
 ```mermaid
 graph LR
@@ -113,7 +124,59 @@ com.cargem.<module>
 
 The `domain` layer holds business rules and has no Spring annotations beyond `@Entity`/`@Value`. Services are the transaction boundary; controllers never call repositories directly.
 
-## 4. Frontend architecture
+## 4. The base architecture: module kit, change history, mobile contract
+
+Most module screens are **generated from metadata**, so new features cost configuration rather than a
+new CRUD surface (ADR-039). Three mechanisms make this the flexible base the programme depends on.
+
+### 4.1 Module kit (metadata-driven)
+
+```
+EntityDefinition {
+  key, table, module, sort, landingRoute,
+  fields[ { name, type, required, enum?, gatedBy?, filterable, sortable, searchable, searchWeight } ],
+  permissions { view, create, edit, delete, export, print, approve, assign },
+  workflow?, changeHistory { enabled, redact[] }
+}
+```
+
+- The `metadata` module holds descriptors; a generic query service serves **list, detail and
+  create/edit** with the same keyset pagination, permission checks, field gating and audit path.
+- Modules add **custom services only** for real business rules (deals, VAT, lifecycle, payroll, AI).
+- Spring Modulith and ArchUnit still enforce that generated code stays inside its module package.
+- Frontend `SchemaTable`, `SchemaForm`, `SchemaDetail` render from the same descriptor, so one screen
+  is a route plus an entity key.
+
+### 4.2 Change history (fast and queryable)
+
+Two append-only stores, one writer:
+
+| Store | Purpose | Query |
+|---|---|---|
+| `audit_logs` | Whole events, actor, outcome, request id | Investigation |
+| `change_log` | One row **per field change**: entity, field, old, new, actor, time | Per-record history and cross-record field search |
+
+`change_log` is indexed two ways: `(entity_type, entity_id, changed_at DESC)` for a record timeline and
+`(entity_type, field_name, changed_at DESC)` for "who changed this field", with a BRIN index on time.
+`ChangeRecorder` is the single writer, used by generated CRUD **and** custom services, with one
+redaction allow-list. See [SECURITY_DESIGN §7](./SECURITY_DESIGN.md).
+
+### 4.3 Mobile-ready contract (seam now, build later)
+
+The web client uses cookie sessions; a future native client cannot. Without changing that decision,
+the API is designed so a mobile app is a new client rather than a rewrite (ADR-041): resource-oriented
+and versioned, **cursor-paginated**, **optimistic-concurrency** (`version`/ETag), **idempotency keys**
+on create/command endpoints, **server-side field gating**, and a stable `problem+json` error contract.
+A bearer-token auth path is reserved in the specification as an unimplemented placeholder (OD-MOB-1).
+
+### 4.4 Performance budgets (remote-first)
+
+Latency is an NFR measured from a **remote** client at large data volume (ADR-036): list p95 ≤ 400 ms,
+detail ≤ 300 ms, change history ≤ 300 ms, search ≤ 500 ms. The levers are enforced by review and CI:
+server-side paging everywhere, projection-only list queries, indexes per access pattern, blobs never in
+list queries, and an `EXPLAIN` budget on the top queries.
+
+## 5. Frontend architecture
 
 ```
 apps/web/
@@ -153,7 +216,7 @@ apps/web/
 
 Build: Vite, code splitting per route (`React.lazy`), budget check on the initial bundle (NFR-020). Assets served by Caddy with long cache headers and content hashing; `index.html` is `no-cache`.
 
-## 5. Request lifecycle
+## 6. Request lifecycle
 
 ```mermaid
 sequenceDiagram
@@ -191,7 +254,7 @@ Cross-cutting filters, in order:
 6. `RateLimitFilter` — per-IP and per-user counters.
 7. `ExceptionTranslationFilter` → `@RestControllerAdvice` for problem+json.
 
-## 6. Error model
+## 7. Error model
 
 All non-2xx responses are `application/problem+json` (RFC 9457):
 
@@ -225,7 +288,7 @@ All non-2xx responses are `application/problem+json` (RFC 9457):
 
 Rules: `code` is stable and machine-readable; `detail` is safe to show; validation errors always populate `fieldErrors[]` with `field` and `message`; a `DataIntegrityViolationException` on a known unique index maps to a specific 409, never a 500.
 
-## 7. Persistence and transactions
+## 8. Persistence and transactions
 
 | Concern | Decision |
 |---|---|
@@ -240,7 +303,7 @@ Rules: `code` is stable and machine-readable; `detail` is safe to show; validati
 | Connection pool | HikariCP, 10 connections in MVP (one VPS); report exports use a separate bounded pool or a streamed read with `fetchSize=500` |
 | Views | `v_*` views are the only cross-module read surface for dashboard/reporting |
 
-## 8. Caching
+## 9. Caching
 
 | Cache | Contents | TTL | Invalidation |
 |---|---|---|---|
@@ -253,7 +316,7 @@ Rules: `code` is stable and machine-readable; `detail` is safe to show; validati
 
 Caffeine in-process; no Redis in MVP. Cache keys include the permission signature so a user never receives a payload built for another role.
 
-## 9. Background processing
+## 10. Background processing
 
 Single-instance scheduler (`@Scheduled`, `ShedLock` not required while single-instance, but jobs are written idempotently).
 
@@ -270,7 +333,7 @@ Single-instance scheduler (`@Scheduled`, `ShedLock` not required while single-in
 
 No queue, broker or worker process in MVP (ADR-012). Job failures log with `requestId`-style correlation and emit a `JOB_FAILED` audit row; a failed job never partially mutates state because each vehicle is processed in its own transaction.
 
-## 10. File storage abstraction
+## 11. File storage abstraction
 
 ```java
 public interface FileStorage {
@@ -283,7 +346,7 @@ public interface FileStorage {
 
 Implementations: `LocalVolumeFileStorage` (MVP), `S3FileStorage` (post-MVP). Domain code depends only on the interface; `storage_key` is opaque. Local implementation resolves a key to `uploadsRoot/ab/abcdef…`, validating that the resolved path stays within the root (defence against traversal even though keys are generated).
 
-## 11. Configuration and environments
+## 12. Configuration and environments
 
 | Environment | Purpose | Database | Email | Data |
 |---|---|---|---|---|
@@ -293,7 +356,7 @@ Implementations: `LocalVolumeFileStorage` (MVP), `S3FileStorage` (post-MVP). Dom
 
 Configuration precedence: environment variables > `application-<profile>.yml` > defaults. Every value that differs per environment is an env var documented in CICD_STRATEGY §6. Spring profiles: `local`, `staging`, `prod`. `prod` fails fast if a required secret is absent.
 
-## 12. Observability
+## 13. Observability
 
 | Signal | Implementation |
 |---|---|
@@ -306,7 +369,7 @@ Configuration precedence: environment variables > `application-<profile>.yml` > 
 
 Never logged: request bodies on auth endpoints, passwords, tokens, session ids, customer contact details, file contents. A log-review test asserts the absence of known sensitive field names in captured output.
 
-## 13. Deployment topology
+## 14. Deployment topology
 
 ```
 VPS (Ubuntu LTS, 4 vCPU / 8 GB RAM recommended)
@@ -351,7 +414,7 @@ cargem.example.com {
 
 Note: application-level CSP is applied by Spring on API responses; the HTML document CSP is set here for static assets. Both must permit only `'self'` plus the documented `style-src 'unsafe-inline'`.
 
-## 14. Integration architecture for future modules
+## 15. Integration architecture for future modules
 
 No integrations are implemented in MVP. The boundaries below are declared so that adding them later does not require redesign.
 
@@ -370,7 +433,7 @@ When a real asynchronous requirement appears, introduce a transactional outbox t
 
 **Event names reserved for future use** (domain events already raised internally, with no external publisher): `vehicle.created`, `vehicle.published`, `vehicle.reserved`, `vehicle.sold`, `vehicle.delivered`, `sale.cancelled`, `purchase.approved`.
 
-## 15. Non-functional mapping
+## 16. Non-functional mapping
 
 | NFR | Architectural response |
 |---|---|
@@ -392,7 +455,7 @@ When a real asynchronous requirement appears, introduce a transactional outbox t
 | NFR-019 (migrations) | Small forward-only migrations, tested on seeded data |
 | NFR-020 (bundle budget) | Route-level code splitting, CI budget check |
 
-## 16. Architecture constraints for implementers
+## 17. Architecture constraints for implementers
 
 1. No entity is returned from a controller. Every endpoint has explicit request and response DTOs.
 2. No cross-module repository access. Use `*.api` ports or a view.

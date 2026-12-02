@@ -23,6 +23,15 @@ session/commit process was introduced.
 - `AGENTS.md` — replatform premise, scope, module list, session-journal protocol.
 - `docs/engineering/DECISIONS.md` — superseded ADR-007/008/012/014; added ADR-029…044; extended the
   open-decision table.
+- `docs/engineering/IMPLEMENTATION_ROADMAP.md` — replaced MS-2…MS-8 with MS-R0…MS-R7 and the demo gate.
+- `docs/product/PRODUCT_REQUIREMENTS.md` — non-goals updated; FR-HR-001…004 added; §7 money points at
+  the VAT model.
+- `docs/product/USER_STORIES.md` — EP-HR and US-HR-001…004 with acceptance criteria.
+- `docs/TRACEABILITY_MATRIX.md` — HR coverage rows.
+- `docs/engineering/TESTING_STRATEGY.md` — TST-HR-001…004.
+- `docs/architecture/SYSTEM_ARCHITECTURE.md` — full module map (20 modules), and the base-architecture
+  section: module kit, change history, mobile contract, performance budgets.
+- `docs/architecture/ERD.md` — `change_log` table, privilege-model tables, corrected a cross-reference.
 - `.gitignore` — Playwright artefacts, `.legacy-assets/`.
 
 **Baseline** `f7d8a1c` on branch `docs/rebaseline`.

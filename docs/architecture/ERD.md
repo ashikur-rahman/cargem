@@ -228,6 +228,27 @@ Indexes: `uq_spring_session_id`, `ix_spring_session_principal_name`, `ix_spring_
 | `attribute_name` | VARCHAR(200) | no | PK part |
 | `attribute_bytes` | BYTEA | no | Serialised attribute |
 
+### 3.12 Privilege model (added for ADR-042)
+
+The runtime-editable authorization core. Capabilities are generated from module metadata; **grants**
+are data. The legacy `roles`/`role_permissions`/`user_roles` tables remain during the expand/migrate
+transition and are superseded by these, never dropped in the same release (ADR-026).
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| `modules` | One row per module, from metadata | `key` PK, `name`, `group_name`, `sort_order`, `landing_route`, `is_active` |
+| `module_actions` | The actions a module exposes | `module_key` FK, `action` (`VIEW`…`ASSIGN`), PK (`module_key`,`action`) |
+| `privilege_sets` | The 28 named sets | `id` PK, `code` UNIQUE, `name`, `is_system`, `can_print`, `can_export`, `can_override_validation`, `landing_route`, `version` |
+| `privilege_grants` | The matrix | PK (`privilege_set_id`,`module_key`,`action`), `allowed` BOOLEAN |
+| `menu_items` | Navigable routes, from metadata | `key` PK, `label`, `route`, `module_key`, `parent_key`, `sort_order` |
+| `menu_visibility` | Per-set menu visibility | PK (`privilege_set_id`,`menu_item_key`), `visible` |
+| `user_privilege_sets` | Assignment (replaces `user_roles`) | PK (`user_id`,`privilege_set_id`) |
+
+Constraints: `privilege_sets.code` unique; `privilege_grants` FK to `modules`/`module_actions`;
+`is_system` rows’ grants are immutable in the service. Index: `ix_grants_set (privilege_set_id)`,
+`ix_user_sets_user (user_id)`. A change to any grant bumps `privilege_sets.version`, which invalidates
+the effective-permission cache and the affected sessions.
+
 ## 4. Inventory module (12 tables)
 
 ### 4.1 `vehicle_makes`
@@ -754,7 +775,28 @@ Indexes: `ix_audit_entity (entity_type, entity_id, occurred_at DESC)`, `ix_audit
 Immutability: `REVOKE UPDATE, DELETE ON audit_logs FROM cargem_app;` plus a trigger raising on `UPDATE`/`DELETE`.
 Partitioning by month on `occurred_at` is designed for but not enabled in MVP.
 
-### 7.2 `notifications`
+### 7.2 `change_log`
+
+One row **per field change**, the fast counterpart to `audit_logs` (ADR-040). Written by the single
+`ChangeRecorder` on every mutable-entity write, generated or custom.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | BIGSERIAL | no | PK |
+| `entity_type` | VARCHAR(40) | no | `VEHICLE`, `CUSTOMER`, `EMPLOYEE`, … |
+| `entity_id` | BIGINT | no | Row that changed |
+| `field_name` | VARCHAR(80) | no | Column/field changed |
+| `old_value` | TEXT | yes | Rendered value; secrets never stored (redacted) |
+| `new_value` | TEXT | yes | As above |
+| `changed_by` | BIGINT | yes | FK → `users` ON DELETE SET NULL; null for system |
+| `changed_at` | TIMESTAMPTZ | no | `now()` |
+| `request_id` | UUID | yes | Correlates with the audit event |
+
+Indexes: `ix_change_entity (entity_type, entity_id, changed_at DESC)` (record timeline),
+`ix_change_field (entity_type, field_name, changed_at DESC)` (cross-record field search),
+`ix_change_brin` BRIN (`changed_at`). Append-only: `REVOKE UPDATE, DELETE` plus a raising trigger.
+
+### 7.3 `notifications`
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -875,7 +917,7 @@ Rule of thumb: financial and audit records are append-only; operational records 
 
 ## 10. Read models (views)
 
-Views exist so `dashboard` and `reporting` can read across modules without importing other modules' internals (SYSTEM_ARCHITECTURE §5.3). They are `SECURITY INVOKER`, read-only, and carry no business logic beyond projection.
+Views exist so `dashboard` and `reporting` can read across modules without importing other modules' internals (SYSTEM_ARCHITECTURE §3, rule 4). They are `SECURITY INVOKER`, read-only, and carry no business logic beyond projection.
 
 | View | Purpose | Key columns |
 |---|---|---|
