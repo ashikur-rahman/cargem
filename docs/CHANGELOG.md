@@ -3,6 +3,33 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-02 — Live FileMaker inspection
+
+**Why:** the client asked for the running system to be reviewed directly rather than relying on the
+binary reconstruction. Eight discrepancies were found, two of them material.
+
+**Added**
+- `docs/legacy/LEGACY_TO_NEW_MAPPING.md` — legacy table/field disposition, normalisation decisions.
+- `docs/legacy/reference/MANIFEST.md` + `screens/` — generated index of 7 verified screenshots.
+- `docs/journal/2026-12-02-filemaker-inspection.md`.
+
+**Changed**
+- `docs/legacy/LEGACY_SYSTEM_ANALYSIS.md` — new §9: 80 accounts and ~23 privilege sets, the
+  Records/Layouts/Scripts model, ~100-table map, `Login` table fields, interface structure,
+  unmodelled `Veh Data`/`Leads` fields, per-tab detail, and capabilities N1–N11.
+- `docs/product/VAT_AND_MARGIN_MODEL.md` — §5a: the observed gross→VAT→net arithmetic
+  (`462.45 → 77.08 → 385.38`), which corrects the margin-scheme assumption; buyer's-fee VAT is not
+  reclaimed.
+- `docs/engineering/PARITY_MATRIX.md` — added PAR-009…017, PAR-029/030, PAR-125…127; counts now
+  measured (59 rows), not estimated.
+- `docs/engineering/DECISIONS.md` — OD-PRIV-1 updated with the verified set/account counts.
+- `docs/engineering/SESSION_JOURNAL.md` — index entry.
+
+**Key corrections**
+- Stock funding (USL/Lombard) and WIP parts costing were missing from the plan entirely.
+- Margin-scheme sales are VAT-inclusive with tax on the margin; the earlier example assumed VAT on top.
+- The live system has ~23 privilege sets and 80 accounts, not 28 sets.
+
 ## 2026-12-02 — Programme re-baseline
 
 **Why:** the planning set assumed no existing system; the client runs a FileMaker Pro 12 dealership

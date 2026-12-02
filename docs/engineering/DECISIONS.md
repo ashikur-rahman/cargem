@@ -510,7 +510,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-010 | Final permissions for `HR_MANAGER` and `EMPLOYEE` | Director | As seeded (read-only) | Post-MVP |
 | OD-011 | Auto Trader integration timing and account credentials | Director | Not integrated | Post-MVP |
 | OD-012 | Whether customer personal data may be stored at all in MVP, or only held in the finance system | Director / DPO | Store minimal customer records (ADR-017) | MS-R3 |
-| OD-PRIV-1 | The real per-set grants behind the 28 named privilege sets | Director / Admin | Name-derived defaults, flagged provisional | MS-R1 |
+| OD-PRIV-1 | Confirm the per-set Records/Layouts/Scripts grants for the privilege sets. **Verified 2026-12-02:** the live system has ~23 distinct privilege sets and **80 named accounts**, not 28 sets; `[Full Access]`, `[Read-Only Access]` and `Administrator` confirmed | Director / Admin | Name-derived defaults for the observed sets, flagged provisional | MS-R1 |
 | OD-PRIV-2 | Whether any privilege set needs record-level scoping (e.g. Sales sees only own leads) | Director | Matrix-level only | Post-cutover |
 | OD-VAT-1 | Margin-scheme invoice presentation: VAT on top, or accounted on the margin | Finance / accountant | Both modes available; default VAT on top, `pending_approval` | MS-R3 |
 | OD-VAT-2 | Confirm VAT rate and reclaim treatment per scheme | Finance | 20.00%, flagged `pending_approval` | MS-R2 |

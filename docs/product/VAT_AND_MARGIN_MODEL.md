@@ -79,6 +79,39 @@ tests (`TST-VAT-*`).
 | VAT-6 | Dashboard, reports and exports read the same computed views; no screen recalculates VAT itself. |
 | VAT-7 | A scheme-aware profit is permission-gated: the VAT breakdown and profit are hidden without the relevant capability. |
 
+## 5a. Observed legacy arithmetic (Admin tab, 2026-12-02)
+
+The live system's Admin tab shows, for one BMW bought from Motorway:
+
+| Field | Value |
+|---|---|
+| Price Std | £14,000.00 |
+| Buyers Fee | £728.79 (VAT £145.76) |
+| Net Purchase | £14,000.00 |
+| Total VAT | £145.76 |
+| Grand Total | £14,874.55 |
+| Sold Price | £15,337.00 |
+| **Gross Profit** | **£462.45** |
+| **Net Profit** | **£385.38** |
+| **VAT Due Std** | **£77.08** |
+
+**Derived relationship:** `462.45 − 77.08 = 385.37`, and `77.08 ≈ 462.45 × 0.20 / 1.20`.
+
+**This corrects the earlier worked example.** For margin-scheme stock the system treats the sale price
+as **VAT-inclusive** and accounts VAT on the margin, then reports net profit — it does **not** add VAT
+on top of the agreed price. The client's verbal description ("VAT will add to the customer invoice")
+describes the *invoice presentation* to the customer, not the internal profit computation. Recorded as
+`VAT-4`; `OD-VAT-1` now asks only how the customer invoice *shows* the tax, because the internal
+arithmetic is settled.
+
+**Second finding of equal weight:** the **buyer's fee carries VAT that is not reclaimed** — £728.79 fee
+with £145.76 VAT becomes part of `Grand Total £14,874.55` while `Net Purchase` stays £14,000. So
+"purchase cost" for profit purposes must distinguish the *vehicle* price from *fees*, and a fee's VAT
+treatment decides whether it is recoverable. This is a third VAT dimension alongside the two schemes.
+
+**Third finding:** stock funding cost (Lombard, £507.90 over 119 days) and preparation parts
+(£35.17 net) both sit inside the deal's cost stack. They are ledger rows, not vehicles fields.
+
 ## 6. Effect on the data model
 
 - `vehicles.stock_scheme` and `vehicle_purchase_lines.vat_scheme` (both constrained to the three values).

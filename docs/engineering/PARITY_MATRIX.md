@@ -29,6 +29,15 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-006 | MOT history (10 tests, advisories, mileage, keepers) | 129 | FR-VEH-004, FR-WORK-* | MS-R2 | NEW |
 | PAR-007 | MPI inspection checklist (tyres, lights, fluids) | 129, checklists | FR-LIFE-010 | MS-R2 | NEW |
 | PAR-008 | UKVD enriched vehicle data | feed | FR-INT-* | MS-R6 | NEW |
+| PAR-009 | VED band, tax 12m/6m, luxury tax, ULEZ compliance | Veh Data tab | FR-VEH-* | MS-R2 | NEW |
+| PAR-010 | Performance and dimensions block (power, torque, MPG, weights, dimensions) | Veh Data tab | FR-VEH-* | MS-R2 | NEW |
+| PAR-011 | Service history (12 rows) and MOT mileage-anomaly / odometer-change flags | Veh Data tab | FR-VEH-004, FR-WORK-* | MS-R2 | NEW |
+| PAR-012 | Damage appraisal records (Aptaisal / AptaisalDamage) | appraisal tables | FR-WORK-* | MS-R5 | NEW |
+| PAR-013 | **Stock funding / floorplan (USL)** — provider, advance, on/off dates, duration, cost | Admin tab | FR-PROC-*, FR-FIN-* | MS-R3 | NEW |
+| PAR-014 | Preparation parts costing (WIP) with per-line VAT and net prep cost | Admin tab | FR-LIFE-011 | MS-R2 | NEW |
+| PAR-015 | Price-change history with signed deltas and per-change attribution | Marketing tab | FR-VEH-006, ADR-040 | MS-R2 | NEW |
+| PAR-016 | Equipment matrix and priced optional extras ("price when new inc VAT") | Spec tab | FR-VEH-001 | MS-R2 | NEW |
+| PAR-017 | Retail rating, initial price position %, Autotrader quota | Spec/Marketing | FR-DASH-*, FR-INT-* | MS-R6 | NEW |
 
 ## 3. Deal, customer and finance
 
@@ -43,6 +52,8 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-026 | Sale, SOR contract, courtesy car contract | 129, 135, 136 | FR-SALE-003…005 | MS-R3 | NEW |
 | PAR-027 | Declarations (deposit, SOR, courtesy, appraisal, invoice) with CRA 2015 wording | 129 | FR-SALE-* | MS-R3 | NEW |
 | PAR-028 | Refund vehicle | refund table | FR-SALE-* | MS-R3 | NEW |
+| PAR-029 | Deal builder: warranty/add-on products, PX/deposit, APR, 36/48/60-month terms | Leads tab | FR-FIN-* | MS-R3 | NEW |
+| PAR-030 | Named finance partners (MotoNovo, Close Brothers, Evolution, Blue, Oodle, Tandem, Zopa, Mann Island) | Leads tab | FR-FIN-* | MS-R3 | NEW |
 
 ## 4. CRM and lead generation
 
@@ -92,20 +103,55 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR | Legacy capability | Source | New requirement | Milestone | Status |
 |---|---|---|---|---|---|
 | PAR-120 | Login and per-user change logging | 186, logs | FR-AUTH-*, FR-RBAC-* | Delivered (MS-1) | GREEN |
-| PAR-121 | FileMaker privilege sets (28 named sets) | privilege dialog | FR-RBAC-*, ADR-042 | MS-R1 | NEW |
+| PAR-121 | FileMaker privilege sets (23 observed, 80 accounts) | privilege dialog | FR-RBAC-*, ADR-042 | MS-R1 | NEW |
 | PAR-122 | Menu/interface control per role | privilege sets | FR-ADMIN-*, ADR-043 | MS-R1 | NEW |
 | PAR-123 | Fast change logs (who changed what) | logs | FR-AUD-*, ADR-040 | MS-R1 | NEW |
 | PAR-124 | Remote performance | client report | NFR-001…003 | Continuous | NEW |
+| PAR-125 | Main Menu 24-tile navigation | Main Menu | ROUTE-* | MS-R2 | NEW |
+| PAR-126 | Per-tab attributed change stamps ("by Ishika, 15/10/2026") | tab footers | ADR-040 | MS-R1 | NEW |
+| PAR-127 | Manufacturer logo picker (44 makes) | make picker | FR-VEH-001 | MS-R2 | NEW |
 
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 41 |
+| NEW | 57 |
 | DEFERRED | 1 |
-| **Total** | **43** |
+| **Total** | **59** |
+
+> Counts are measured from this table, not estimated: re-count with the script in §10 before changing
+> them. The earlier figures in this document were estimates and were wrong.
 
 Deferred rows are recorded, not dropped: `PAR-104` (payroll) returns when payroll is scheduled. Any
 new legacy capability discovered from client material is **added** to this matrix with the next `PAR-`
 number, never reusing an existing one.
+
+## 10. Additions from direct system inspection (2026-12-02)
+
+The live system was inspected in FileMaker Pro 26. These rows were added as a result and are the
+authoritative list of what the inspection changed:
+
+- **PAR-009/010/011** — the `Veh Data` tab carries far more specification data than the ERD models.
+- **PAR-013/014** — **stock funding (USL) and WIP parts costing** were entirely unknown to the planning
+  set. Both add real cost to every deal and require new entities.
+- **PAR-015/016/017** — price-change history, the equipment matrix and market-position metrics.
+- **PAR-012** — two damage/appraisal tables (`Aptaisal`, `AptaisalDamage`) were not in the original
+  reconstruction.
+- **PAR-029/030** — the `Leads` tab is a full deal builder with finance partners, not a simple lead list.
+- **PAR-121** — the live system has **23 privilege sets and 80 accounts**, not 28 sets as listed.
+- **PAR-125/126/127** — the 24-tile main menu, per-tab attributed change stamps and the logo picker
+  are interface patterns that must be reproduced.
+
+Also discovered and tracked in the mapping document: the ten-message **SMS template catalogue**, the
+fifteen **diary categories**, and the per-vehicle **key log / transport log**.
+
+Detail: [LEGACY_SYSTEM_ANALYSIS.md §9](../legacy/LEGACY_SYSTEM_ANALYSIS.md).
+
+## 11. Re-counting
+
+```bash
+node -e "const fs=require('fs');const t=fs.readFileSync('docs/engineering/PARITY_MATRIX.md','utf8');\
+const st={};for(const m of t.matchAll(/^\|\s*(PAR-\d{3})\s*\|.*\|\s*(NEW|GREEN|DEFERRED|IN PROGRESS)\s*\|$/gm))\
+st[m[2]]=(st[m[2]]||0)+1;console.log(st);"
+```
