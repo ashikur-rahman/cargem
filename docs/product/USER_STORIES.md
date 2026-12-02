@@ -109,10 +109,10 @@
 | US-HR-004 | Record absences | HR, Manager | FR-HR-004 | 3 | Must | MS-R7 |
 | US-DUE-001 | Add a purchased car to Due-In from its VRM | Buyer | FR-DUE-001, FR-DUE-002, FR-DUE-003 | 8 | Must | MS-R3 |
 | US-DUE-002 | Record the purchase price, vendor, funder and fee lines | Buyer | FR-DUE-004, FR-DUE-005 | 8 | Must | MS-R3 |
-| US-DUE-003 | Capture seller details, collection and bank details | Buyer | FR-DUE-006, FR-DUE-013 | 5 | Must | MS-R3 |
+| US-DUE-003 | Capture seller details, collection and bank details | Buyer | FR-DUE-006, FR-DUE-013, FR-DUE-020 | 5 | Must | MS-R3 |
 | US-DUE-004 | Read the buying invoice into the fee fields | Buyer | FR-DUE-007 | 5 | Should | MS-R3 |
-| US-DUE-005 | Pay the seller and add the car to stock | Buyer | FR-DUE-008, FR-DUE-009, FR-DUE-011 | 8 | Must | MS-R3 |
-| US-DUE-006 | Work the Due-In list and see what is outstanding and overdue | Buyer, Manager | FR-DUE-010, FR-DUE-012, FR-DUE-014 | 5 | Must | MS-R3 |
+| US-DUE-005 | Pay the seller and add the car to stock | Buyer | FR-DUE-008, FR-DUE-009, FR-DUE-011, FR-DUE-019 | 8 | Must | MS-R3 |
+| US-DUE-006 | Work the Due-In list and see what is outstanding and overdue | Buyer, Manager | FR-DUE-010, FR-DUE-012, FR-DUE-014, FR-DUE-015, FR-DUE-016, FR-DUE-017, FR-DUE-018 | 5 | Must | MS-R3 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -1414,6 +1414,22 @@ AC-US-DUE-006-04
 Given a seller with a mobile number
 When an SMS is sent from a named template
 Then the message is dispatched and audited
+
+AC-US-DUE-006-05
+Given a due-in whose purchase is externally funded
+When 120 days pass from funding start
+Then the record is flagged as funding-overdue and appears in the funding-ageing view
+
+AC-US-DUE-006-06
+Given a due-in the user wishes to cancel
+When no cancellation reason is supplied
+Then the status change is refused with 422 REASON_REQUIRED
+
+AC-US-DUE-006-07
+Given a due-in
+Then its status is one of DUE_IN, BOOKED, DELAYED, COMPLETED or CANCELLED
+And paid is a separate flag carrying actor and timestamp
+And marking it paid does not change the status
 ```
 
 ## 5. Permission-denial stories (security regression suite)

@@ -3,6 +3,28 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-02 — Due-In module, second capture (corrections)
+
+**Why:** the client supplied an annotated Due-In screen, the status picker, the funder list, the
+finance-company list, and the Veh Data and Notes tabs.
+
+**Corrected (important)**
+- **Status model.** The real enum is `DUE_IN`, `BOOKED`, `DELAYED`, `COMPLETED`, `CANCELLED`. `PAID` is
+  not a status but an orthogonal flag; promotion to stock is an action. The first-pass state machine
+  was wrong and is retained only as a superseded section.
+- **Colour key 1–9.** Previously recommended dropping as decoration; it is a nine-colour tagging system
+  and now becomes a configurable label.
+- **Performance/dimensions data** is stored and displayed but never required at due-in.
+
+**Added**
+- The **120-day funding rule**: computed deadline for externally funded vehicles, warnings, and a
+  funding-ageing report; own cash (`Cargem`, `Wallet`) exempt.
+- Confirmed funder list and 13-name finance-company list.
+- Mandatory-field save gate, with a proposed hard/soft split (`OD-DUE-11`).
+- Cancel-requires-reason guard; Pay-unlocks-promotion UI contract; attributed notes.
+- `FR-DUE-015…020`, `AC-US-DUE-006-05…07`, `TST-DUE-009/010`, `OD-DUE-11…14`.
+- `docs/journal/2026-12-02-due-in-module-2.md`.
+
 ## 2026-12-02 — Due-In module (first module walkthrough)
 
 **Why:** the client walked through Due-In, the entry point of the system, and supplied five screens.

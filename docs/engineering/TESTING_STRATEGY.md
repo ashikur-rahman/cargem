@@ -215,6 +215,8 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-DUE-006 | Pay guards list every unmet item; promotion is atomic and refuses an unpaid due-in | AC-US-DUE-005-01…05 |
 | TST-DUE-007 | Worklist grouping, overdue flag, balances and cancellation exclusion | AC-US-DUE-006-01…03 |
 | TST-DUE-008 | SMS dispatch from a named template is sent and audited | AC-US-DUE-006-04 |
+| TST-DUE-009 | Status model: five statuses, paid as an orthogonal flag, cancel without reason refused | AC-US-DUE-006-06, FR-DUE-015, FR-DUE-016 |
+| TST-DUE-010 | 120-day funding deadline computed for external funders, own cash excluded, overdue flagged | AC-US-DUE-006-05 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

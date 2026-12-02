@@ -243,6 +243,12 @@ specification, field priorities, business rules and open questions are owned by
 | FR-DUE-012 | A due-in can be cancelled with a reason, including after payment, with the cancellation audited and excluded from balances. | Must | `duein.cancel` | MS-R3 |
 | FR-DUE-013 | Seller bank details are encrypted at rest and readable only with `duein.view_bank`. | Must | Engineering | MS-R3 |
 | FR-DUE-014 | An SMS can be sent to the seller's mobile from the due-in using a named template. | Should | `duein.edit` | MS-R3 |
+| FR-DUE-015 | A due-in has one of five statuses — `DUE_IN`, `BOOKED`, `DELAYED`, `COMPLETED`, `CANCELLED` — and payment is tracked separately as an orthogonal flag with actor and timestamp. | Must | `duein.edit` | MS-R3 |
+| FR-DUE-016 | Setting `CANCELLED` requires a cancellation reason and refuses the change without one. | Must | `duein.cancel` | MS-R3 |
+| FR-DUE-017 | Where the purchase is externally funded, a 120-day funding deadline is computed, surfaced with warnings as it approaches, and reporting flags overdue funding. | Must | `duein.view` | MS-R3 |
+| FR-DUE-018 | A due-in can be tagged with one of nine configurable colour labels, shown and filterable in the worklist. | Should | `duein.edit` | MS-R3 |
+| FR-DUE-019 | Add to Stock is disabled until paid, with the reason for the disabled state stated to the user. | Must | `duein.promote` | MS-R3 |
+| FR-DUE-020 | Notes on a due-in are attributed, timestamped entries, soft-deletable and audited. | Should | `duein.edit` | MS-R3 |
 
 ## 7. Business rules
 

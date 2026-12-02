@@ -1,4 +1,4 @@
-# Module: Due-In (Purchase Intake)
+﻿# Module: Due-In (Purchase Intake)
 
 > **Owner:** Product & Engineering
 > **Canonical artefacts:** Due-In screen specification, field priorities, `DUE-R-*` business rules, `OD-DUE-*` questions
@@ -76,7 +76,7 @@ operation and reporting) · **P3 cosmetic/deferrable**.
 
 | Field | Pri | Note |
 |---|---|---|
-| Status | P1 | `DUE_IN` → `PAID` → promoted |
+| Status | P1 | `DUE_IN`, `BOOKED`, `DELAYED`, `COMPLETED`, `CANCELLED` — see §5 |
 | Invoice (Standard / Margin) | P1 | Decides the VAT scheme (§6) |
 | Vendor | P1 | Motorway, BCA Blackbushe, ALD … |
 | Payment (BACS, Infinit …) | P1 | How the seller is paid |
@@ -135,7 +135,76 @@ operation and reporting) · **P3 cosmetic/deferrable**.
 | Map pin | P3 | Convenience |
 | Traffic-light dot, colour key 1–9 | **P3 — drop** | Decorative; a real tag field is better |
 
-## 5. Business rules
+## 5. Status model
+
+Second capture (annotated) corrects the first pass. **Status and payment are separate facts.**
+
+### 5.1 The status enum (confirmed from the status picker)
+
+| Status | Meaning | Terminal |
+|---|---|---|
+| `DUE_IN` | Present in the system, not yet collected/booked | — |
+| `BOOKED` | Collection arranged | — |
+| `DELAYED` | Collection slipped or failed | — |
+| `COMPLETED` | Collected and settled | ✓ |
+| `CANCELLED` | Abandoned, with a mandatory reason | ✓ |
+
+**Not a status:** `PAID` and "in stock" are not entries in the picker. `PAID` is the result of the Pay
+action, and reaching stock is the result of promotion. The earlier `DUE_IN → PAID → IN_STOCK` model was
+wrong and is superseded.
+
+```mermaid
+stateDiagram-v2
+    [*] --> DUE_IN : create from VRM
+    DUE_IN --> BOOKED : book collection
+    BOOKED --> DELAYED : collection slips
+    DELAYED --> BOOKED : rebook
+    DUE_IN --> DELAYED : collection slips
+    BOOKED --> COMPLETED : collected
+    DUE_IN --> CANCELLED : cancel (reason required)
+    BOOKED --> CANCELLED : cancel (reason required)
+    DELAYED --> CANCELLED : cancel (reason required)
+    COMPLETED --> [*]
+    CANCELLED --> [*]
+```
+
+`paid` is an **orthogonal boolean** with actor and timestamp, not a status value.
+
+### 5.2 The 120-day funding rule (client-stated)
+
+> *"Funding authorities can keep the vehicle 120 days by funder after that need to pay them."*
+
+This is a hard commercial constraint on funded stock, and it is **not** modelled in the first pass:
+
+| ID | Rule |
+|---|---|
+| DUE-R-24 | Where `funded_by` is an external funder, the funding period is 120 days from the funding start date. |
+| DUE-R-25 | The funding deadline is `funding_start_date + 120 days`, computed, never entered. |
+| DUE-R-26 | Remaining days are surfaced in the worklist and on the vehicle, with escalating warnings before the deadline. |
+| DUE-R-27 | Past the deadline, the vehicle is flagged as overdue to the funder and is included in a funding-ageing report. |
+| DUE-R-28 | `Cargem` and `Wallet` are **own cash** and carry no funding deadline. |
+
+This connects to `PAR-013` (stock funding) — the legacy system already shows `Days @ USL` and a funding
+cost. The 120-day limit explains why those fields matter.
+
+### 5.3 Funders (confirmed list)
+
+`Awaiting`, `BCA PF`, `Infinit`, `LE Capital`, `Lombard`, `Motonovo`, `Nextgear`, `Cargem`, `Wallet`.
+
+`Cargem` and `Wallet` are own-cash (`OD-DUE-4` largely answered: `Wallet` is Cargem's own money).
+The rest are external funding authorities subject to §5.2.
+
+### 5.4 Finance companies (confirmed list, from On Finance)
+
+`Carfinance 247 Ltd`, `Close Brothers Motor Finance`, `Evolution Funding Limited`,
+`Mann Island Finance Ltd`, `Motonovo Finance`, `Octane Ltd`, `Oodle Financial Services Ltd`,
+`Tandem Motor Finance`, `Zopa Bank Limited`, `Admiral`, `Advance Car Specialist`, `Advance Finance Ltd`,
+`ALD Automotive`.
+
+When `On Finance` is **Yes**, the settlement amount and the finance company must be recorded, and the
+company is selectable from this list (`OD-DUE-5` is answered as to form; who settles remains open).
+
+## 6. Business rules
 
 | ID | Rule |
 |---|---|
@@ -152,7 +221,7 @@ operation and reporting) · **P3 cosmetic/deferrable**.
 | DUE-R-11 | A cancelled due-in records reason, actor, timestamp; excluded from balances, retained. |
 | DUE-R-12 | Every fee, price, seller-bank and paid-status change is written to the change log with before/after values. |
 
-## 6. VAT and money — the rule that must not be got wrong
+## 7. VAT and money — the rule that must not be got wrong
 
 Confirmed against a real paid record (BCA Blackbushe, Toyota Corolla):
 
@@ -171,7 +240,7 @@ reclaimed**, so it becomes part of the payable total and therefore of landed cos
 
 Open: whether 20% is fixed for all fees (`OD-DUE-2`).
 
-## 7. The 20p VRM lookup — the biggest cost-control decision in the module
+## 8. The 20p VRM lookup — the biggest cost-control decision in the module
 
 At 20p a call, a careless design spends real money on every screen open.
 
@@ -184,7 +253,7 @@ At 20p a call, a careless design spends real money on every screen open.
 | DUE-R-17 | Lookup spend is counted per month and surfaced, so the client sees what the integration costs. |
 | DUE-R-18 | Where a VIN is known it is the durable key; a plate transfer must not trigger a paid re-lookup of the same car. |
 
-## 8. OCR on the buying invoice
+## 9. OCR on the buying invoice
 
 The client's stated purpose is **mistake prevention**, not convenience.
 
@@ -196,21 +265,110 @@ The client's stated purpose is **mistake prevention**, not convenience.
 | DUE-R-22 | Each accepted or corrected value records its source (OCR vs manual), so systematic OCR error is detectable. |
 | DUE-R-23 | The same pass attempts to extract the seller address and collection address, feeding those fields. |
 
-## 9. State machine
+## 10. State machine (superseded)
 
-```mermaid
-stateDiagram-v2
-    [*] --> DUE_IN : create from VRM
-    DUE_IN --> PAID : Pay (guards pass)
-    PAID --> DUE_IN : reverse payment (permissioned)
-    PAID --> IN_STOCK : Add to Stock + Create Purchase Invoice (atomic)
-    DUE_IN --> CANCELLED : cancel with reason
-    PAID --> CANCELLED : cancel with reason
-    IN_STOCK --> [*]
-    CANCELLED --> [*]
-```
+Superseded by §5.1. The authoritative model is status (`DUE_IN`/`BOOKED`/`DELAYED`/`COMPLETED`/
+`CANCELLED`) with an orthogonal `paid` flag. See §5.1 for the diagram.
 
-## 10. Data model (draft)
+## 11. Mandatory fields to save (confirmed from the annotated capture)
+
+The client marked specific fields as required before a record can be saved or progressed. These are the
+**save gate**, and they are a narrower set than the P1 list — P1 includes figures that matter but may be
+filled later.
+
+| Field | Marked | Note |
+|---|---|---|
+| Status | ✓ | Always present |
+| Invoice (scheme) | ✓ | Standard / Margin |
+| Id / Stock No | ✓ | Lookup-returned identifier |
+| Make, Model, Variant | ✓ | Lookup-returned |
+| Colour, Mileage, Reg | ✓ | Lookup-returned |
+| Bid Win Price | ✓ | The purchase price |
+| Purchase Date | ✓ | |
+| Price (Margin) | ✓ | |
+| Buyers Fee, Transport Fee, Assured Fee | ✓ | Each with its VAT checkbox |
+| Grand Total | ✓ | Computed |
+| Buyer | ✓ | Assigned buyer |
+| Negotiator | ✓ | |
+| Driver | ✓ | |
+| Seller Title/First/Last, Mobile, Email | ✓ | |
+| Account Name, Sort Code, Account Number | ✓ | |
+| Booking Confirmed, HPI Checked, On Finance | ✓ | Mandatory tri-state answers |
+
+**Judgement:** the client marked *everything* in the yellow-highlighted panels. Not all of it should
+really block a save — a private seller may have no email, and portal payments have no sort code. I would
+gate **hard** on: scheme, price, the three fees, grand total, buyer, seller name and at least one
+contact, and both tri-states. I would gate **softly** (warn, do not block) on: negotiator, driver,
+engine/VIN detail, and bank account number where the funder pays the seller directly. This needs
+confirmation — see `OD-DUE-11`.
+
+## 12. Cancel requires a reason (confirmed)
+
+> *"If status = cancelled then need to put the cancellation reason."*
+
+Cancelling is refused without a reason. `Cancellation Reason` sits directly beneath `Funded By` and is
+only meaningful when cancelled. This confirms the existing `DUE-R-11` and adds a hard guard:
+
+| ID | Rule |
+|---|---|
+| DUE-R-29 | Setting status `CANCELLED` requires a cancellation reason of at least 10 characters; the save is refused otherwise. |
+| DUE-R-30 | The reason is shown on the record and in the worklist, and is searchable in the change log. |
+
+## 13. Pay unlocks promotion (confirmed)
+
+> *"If click on Pay by adding all the values in the yellow marked fields then Add Stock is available to
+> click and work."*
+
+This confirms `DUE-R-5` and `DUE-R-8`, and adds the UI contract:
+
+| ID | Rule |
+|---|---|
+| DUE-R-31 | `Add to Stock & Create Purchase Invoice` is disabled until `paid = true`. |
+| DUE-R-32 | Pay is disabled until the hard gate in §11 passes, so the user can see which button is available rather than being told after the fact. |
+| DUE-R-33 | Both buttons must state *why* they are disabled on hover, listing the unmet items — a disabled button with no explanation is a support cost. |
+
+## 14. Worklist colour key (re-judged)
+
+I previously recommended dropping the numeric colour key 1–9. The second capture shows it is a **9-colour
+coded tagging system** staff use to mark cars. That is business signal, not decoration.
+
+| ID | Rule |
+|---|---|
+| DUE-R-34 | A due-in carries one optional colour tag (1–9) with a configurable label each, shown in the worklist and filterable. |
+| DUE-R-35 | The tag is renamed in the UI to its configured label, not a number. |
+
+This reverses my earlier judgement; the logic still holds for the traffic-light dot, which remains
+decorative.
+
+## 15. Vehicle data captured at due-in (confirmed)
+
+The `Veh Data` tab at due-in already holds the full specification: engine, Euro status, previous
+keeper, previous VRM, V5 issued date, import flag, VED band, tax 12m/6m, fuel type, transmission, gears,
+doors, body style, seats, model series, CO₂, NOx, driven axle, aspiration, and the performance and
+dimensions block (0–60, power bhp/kW, torque Nm/lb-ft/rpm, max speed, cylinders, displacement, fuel
+delivery/system, urban/extra-urban/combined MPG, fuel tank, kerb/gross weight, length/width/height), plus
+**MOT history with record count, mileage anomaly and odometer change flags**.
+
+| ID | Rule |
+|---|---|
+| DUE-R-36 | The lookup payload is mapped into these fields at creation and is never re-typed by hand. |
+| DUE-R-37 | Mileage anomaly and odometer-change flags are surfaced prominently, not buried in a tab. |
+
+**Judgement:** the performance and dimensions block is **P3 at due-in**. It is lookup data used later for
+listing, not buying. It should be stored and displayed, never required, and never block a purchase.
+
+## 16. Notes (confirmed)
+
+The `Notes` tab is a chronological, attributed list: *"Created By Sadaan 24/11/2026 15:24:44 — driver
+being racist, motorway has been made aware…"*, *"car will be rescheduled"*. Each note is timestamped
+and deletable.
+
+| ID | Rule |
+|---|---|
+| DUE-R-38 | Notes are append-only entries with author and timestamp; deletion is soft and audited. |
+| DUE-R-39 | Notes are visible to anyone with `duein.view`; they may contain sensitive free text, so they are excluded from exports by default and redacted in audit. |
+
+## 17. Data model (draft)
 
 | Entity | Purpose |
 |---|---|
@@ -224,7 +382,7 @@ stateDiagram-v2
 
 Contact shapes reuse `customers`/`suppliers` rather than adding a third contact table; confirmed at MS-R1.
 
-## 11. Judgement: what matters, what does not
+## 18. Judgement: what matters, what does not
 
 **Invest in:** fee/VAT arithmetic · the 20p lookup cache · OCR with review · the HPI/finance gate ·
 seller bank details · collection scheduling · balance-due totals · atomic promotion to stock.
@@ -238,7 +396,7 @@ business data.
 **Move out:** the action row visible after promotion (Cash Income, Add PX, Passout Reset, MPI Reset, PDI
 Reset, Assign Key No., Master Edit) belongs to stock, workshop and finance, not Due-In.
 
-## 12. Permissions (draft)
+## 19. Permissions (draft)
 
 | Capability | Grants |
 |---|---|
@@ -252,7 +410,7 @@ Reset, Assign Key No., Master Edit) belongs to stock, workshop and finance, not 
 | `duein.view_bank` | See seller sort code / account number |
 | `duein.ocr_review` | Accept or correct OCR suggestions |
 
-## 13. Open questions for the client
+## 20. Open questions for the client
 
 | ID | Question | Why it matters |
 |---|---|---|
@@ -266,8 +424,12 @@ Reset, Assign Key No., Master Edit) belongs to stock, workshop and finance, not 
 | OD-DUE-8 | Who may cancel a paid due-in? | Permissions |
 | OD-DUE-9 | Does promotion always create the purchase invoice, or can they differ? | Atomicity |
 | OD-DUE-10 | Retention for the invoice image and OCR payload? | GDPR and storage |
+| OD-DUE-11 | Confirmed on the annotated capture: every yellow field is marked mandatory. Which of these genuinely **blocks a save** versus merely warns? I propose hard-gating scheme, price, the three fees, grand total, buyer, seller name plus one contact, and the two tri-states; soft-gating negotiator, driver and bank details. | Save UX and the private-seller case |
+| OD-DUE-12 | Is the 120-day funding period per funder or uniform? And does the 120 days start at funding drawdown or at collection? | The funding deadline and ageing report |
+| OD-DUE-13 | Does `COMPLETED` mean collected, or collected and paid? | Status semantics and reporting |
+| OD-DUE-14 | Can a `COMPLETED` due-in still be cancelled, or is promotion the only exit? | State model |
 
-## 14. Edge cases
+## 21. Edge cases
 
 1. Bought, paid, then the seller withdraws — need cancel-after-paid with reversible money.
 2. Same VRM entered twice by two buyers concurrently — block, do not merge.
