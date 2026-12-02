@@ -37,6 +37,7 @@
 | EP-AUD | Audit trail | US-AUD-001 … 002 | MS-7 |
 | EP-SYS | Settings and notifications | US-SYS-001 … 002 | MS-7 |
 | EP-HR | HR records (employees, rota, holidays, absence) | US-HR-001 … 004 | MS-R7 |
+| EP-DUE | Due-In purchase intake | US-DUE-001 … 006 | MS-R3 |
 
 ## 3. Story index
 
@@ -106,6 +107,12 @@
 | US-HR-002 | Build and publish a rota | HR, Manager | FR-HR-002 | 5 | Must | MS-R7 |
 | US-HR-003 | Request and approve holidays | Staff, HR | FR-HR-003 | 5 | Must | MS-R7 |
 | US-HR-004 | Record absences | HR, Manager | FR-HR-004 | 3 | Must | MS-R7 |
+| US-DUE-001 | Add a purchased car to Due-In from its VRM | Buyer | FR-DUE-001, FR-DUE-002, FR-DUE-003 | 8 | Must | MS-R3 |
+| US-DUE-002 | Record the purchase price, vendor, funder and fee lines | Buyer | FR-DUE-004, FR-DUE-005 | 8 | Must | MS-R3 |
+| US-DUE-003 | Capture seller details, collection and bank details | Buyer | FR-DUE-006, FR-DUE-013 | 5 | Must | MS-R3 |
+| US-DUE-004 | Read the buying invoice into the fee fields | Buyer | FR-DUE-007 | 5 | Should | MS-R3 |
+| US-DUE-005 | Pay the seller and add the car to stock | Buyer | FR-DUE-008, FR-DUE-009, FR-DUE-011 | 8 | Must | MS-R3 |
+| US-DUE-006 | Work the Due-In list and see what is outstanding and overdue | Buyer, Manager | FR-DUE-010, FR-DUE-012, FR-DUE-014 | 5 | Must | MS-R3 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -1280,6 +1287,133 @@ Then the response is 409 ABSENCE_OVERLAP
 AC-US-HR-004-03
 Given an absence with a restricted reason
 Then the reason is gated from actors without the HR capability and absent from their payload
+```
+
+### 4.14 EP-DUE
+
+**US-DUE-001 — Add a purchased car to Due-In from its VRM** (8 pts, MS-R3)
+
+```gherkin
+AC-US-DUE-001-01
+Given a buyer entering a VRM never looked up before
+When they confirm the lookup
+Then the provider is called once and the full payload is stored against that VRM
+
+AC-US-DUE-001-02
+Given a VRM that already has a stored lookup
+When the buyer enters it again
+Then the stored payload is reused and the provider is not called again
+
+AC-US-DUE-001-03
+Given a stored lookup
+When a buyer with duein.lookup requests a refresh
+Then the cost is shown before confirmation and the spend total increases by that cost
+
+AC-US-DUE-001-04
+Given a due-in with neither a VRM nor a VIN
+Then it is refused with 422 VALIDATION_FAILED
+```
+
+**US-DUE-002 — Record the purchase price, vendor, funder and fee lines** (8 pts, MS-R3)
+
+```gherkin
+AC-US-DUE-002-01
+Given a price of 14050.00, buyer fee 492.00 (no VAT), transport 91.33 (VAT), assured 49.80 (no VAT)
+Then total VAT is 18.27 and grand total is 14701.40
+
+AC-US-DUE-002-02
+Given a fee whose amount exceeds the grand total
+Then the fee is refused with 422 VALIDATION_FAILED
+
+AC-US-DUE-002-03
+Given a computed total VAT or grand total
+Then the field is read-only and a request to set it directly is refused
+
+AC-US-DUE-002-04
+Given the scheme is switched between Margin and Standard
+Then the change is recorded in the change log with the previous value
+```
+
+**US-DUE-003 — Capture seller details, collection and bank details** (5 pts, MS-R3)
+
+```gherkin
+AC-US-DUE-003-01
+Given seller bank details
+Then they are stored encrypted and absent from the payload unless the actor holds duein.view_bank
+
+AC-US-DUE-003-02
+Given a collection address and a different alternative address
+Then both are stored and the alternative is shown as the collection point
+
+AC-US-DUE-003-03
+Given on-site drop-off is selected
+Then the collection route is marked and no transport is implied
+```
+
+**US-DUE-004 — Read the buying invoice into the fee fields** (5 pts, MS-R3)
+
+```gherkin
+AC-US-DUE-004-01
+Given an invoice image
+When OCR completes
+Then fee and VAT values are returned as suggestions with a confidence, and nothing is persisted
+
+AC-US-DUE-004-02
+Given a low-confidence suggestion
+When the buyer accepts it unchanged
+Then the stored value records its source as OCR
+
+AC-US-DUE-004-03
+Given a corrected suggestion
+Then the stored value records its source as manual and the original suggestion is retained
+```
+
+**US-DUE-005 — Pay the seller and add the car to stock** (8 pts, MS-R3)
+
+```gherkin
+AC-US-DUE-005-01
+Given an incomplete seller payment detail or HPI not checked
+When Pay is requested
+Then it is refused with every unmet item listed
+
+AC-US-DUE-005-02
+Given a complete due-in
+When Pay is confirmed
+Then status is PAID with actor and timestamp
+
+AC-US-DUE-005-03
+Given a paid due-in
+When Add to Stock and Create Purchase Invoice is invoked
+Then the vehicle, purchase invoice, fee cost rows and link exist together
+
+AC-US-DUE-005-04
+Given a failure part-way through promotion
+Then no vehicle, invoice or cost row is committed
+
+AC-US-DUE-005-05
+Given an unpaid due-in
+Then promotion is refused with 409
+```
+
+**US-DUE-006 — Work the Due-In list** (5 pts, MS-R3)
+
+```gherkin
+AC-US-DUE-006-01
+Given outstanding due-ins
+Then the list groups by collection date and shows per-row, per-group and total balance due
+
+AC-US-DUE-006-02
+Given a collection date in the past
+Then the row is flagged overdue and remains visible
+
+AC-US-DUE-006-03
+Given a cancelled due-in
+Then it is excluded from balances and retained with its reason
+
+AC-US-DUE-006-04
+Given a seller with a mobile number
+When an SMS is sent from a named template
+Then the message is dispatched and audited
 ```
 
 ## 5. Permission-denial stories (security regression suite)

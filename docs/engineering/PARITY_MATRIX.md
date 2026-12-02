@@ -8,6 +8,15 @@
 
 ---
 
+## 0. Module walkthroughs
+
+Captured one module at a time with the client (2026-12-02 onward). Each module gets its own
+specification under `docs/product/modules/` and its own `PAR-` block here.
+
+| Module | Specification | Parity rows | State |
+|---|---|---|---|
+| Due-In (purchase intake) | [M-DUE_IN](../product/modules/M-DUE_IN.md) | PAR-130…137 | Walkthrough complete |
+
 ## 1. Rule
 
 A legacy capability is **not** considered replaced until its `PAR-` row is green, meaning the new
@@ -98,7 +107,20 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-103 | Absence management | personnel/roster | FR-HR-004 | MS-R7 | NEW |
 | PAR-104 | Payroll | 184 | FR-PAY-* | Post-cutover | DEFERRED |
 
-## 8. Access, change history and platform
+## 8. Due-In purchase intake
+
+| PAR | Legacy capability | Source | New requirement | Milestone | Status |
+|---|---|---|---|---|---|
+| PAR-130 | Due-In worklist grouped by collection date with balances and days-to-collection | Due In | FR-DUE-010 | MS-R3 | NEW |
+| PAR-131 | Create a purchase from a VRM with paid lookup and data reuse | Due In, VRM Lookup | FR-DUE-001, FR-DUE-002 | MS-R3 | NEW |
+| PAR-132 | Purchase price, scheme, vendor, funder, method and fee lines with VAT flags | Due In | FR-DUE-004, FR-DUE-005 | MS-R3 | NEW |
+| PAR-133 | Seller details, collection address, alternative address, Invoice To, bank details | Due In | FR-DUE-006, FR-DUE-013 | MS-R3 | NEW |
+| PAR-134 | Pay gate and paid stamp; atomic Add to Stock and Create Purchase Invoice | Due In | FR-DUE-008, FR-DUE-009 | MS-R3 | NEW |
+| PAR-135 | HPI-checked and on-finance compliance flags | Due In | FR-DUE-011 | MS-R3 | NEW |
+| PAR-136 | SMS to the seller from a named template | Due In, Twilio | FR-DUE-014 | MS-R3 | NEW |
+| PAR-137 | OCR of the buying invoice to populate fees and addresses (new capability) | new | FR-DUE-007 | MS-R3 | NEW |
+
+## 9. Access, change history and platform
 
 | PAR | Legacy capability | Source | New requirement | Milestone | Status |
 |---|---|---|---|---|---|
@@ -116,9 +138,9 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 57 |
+| NEW | 65 |
 | DEFERRED | 1 |
-| **Total** | **59** |
+| **Total** | **67** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

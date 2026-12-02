@@ -66,6 +66,24 @@ The legacy vehicle record is a single wide entity with ~209 fields spread across
 | `sms_templates` | The ten named SMS messages, held as data. |
 | `lead_attribution` | Advert source and sale-conversion flag on a lead. |
 
+## 3a. Due-In module disposition
+
+The `Due In` table group maps to `purchase_due_ins` and its children. Full field priorities are owned
+by [the Due-In module specification](../product/modules/M-DUE_IN.md).
+
+| Legacy | New | Disposition |
+|---|---|---|
+| `Due In` (one row per purchase) | `purchase_due_ins` | `KEEP` — status, scheme, price, vendor, funder, seller reference |
+| `Due In Notes`, `Due In Notes 2` | `notes` linked to the due-in | `SPLIT` |
+| Buyer's fee / VAT, transport fee / VAT, assured fee / VAT, total VAT, grand total | `due_in_fees` + computed | `SPLIT`; totals become `DERIVE` |
+| Seller name, address, phone, email | `customers` (seller role) | `SPLIT` — reuse the contact shape |
+| Seller sort code / account number | `seller_bank_details` | `SPLIT`, encrypted at rest |
+| Collection date, time from/to, on-site drop-off | `due_in_collection` | `KEEP` |
+| Vendor, funder | `vendors`, `funders` | `SPLIT` to reference data |
+| VRM lookup result (previously transient) | `vehicle_lookups` | `NEW` persistence — the 20p cache |
+| Buying invoice image | `due_in_documents` | `NEW` — OCR input |
+| Colour key 1–9, traffic-light dot | — | `DROP` (layout artefacts) |
+
 ## 4. Fields deliberately not carried across
 
 | Legacy field | Reason |

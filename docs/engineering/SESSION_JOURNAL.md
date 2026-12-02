@@ -16,6 +16,7 @@ entry is the durable record.
 |---|---|---|---|
 | 2026-12-02 | [rebaseline](./../journal/2026-12-02-rebaseline.md) | Re-baselined the programme from greenfield to replatform; VAT model; parity matrix; session journal; admin RBAC plan | see entry |
 | 2026-12-02 | [filemaker-inspection](./../journal/2026-12-02-filemaker-inspection.md) | Opened the live FileMaker system read-only and verified/corrected the reconstruction; found stock funding, WIP costing and the real VAT arithmetic | see entry |
+| 2026-12-02 | [due-in-module](./../journal/2026-12-02-due-in-module.md) | First module walkthrough: Due-In specified — field priorities, money rules, 20p lookup reuse, OCR review, atomic promotion | see entry |
 
 ## Conventions
 

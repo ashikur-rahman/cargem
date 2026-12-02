@@ -221,6 +221,29 @@ entity carries field-level change history like every other module.
 | FR-HR-003 | An authorised user can set holiday entitlement per employee and year, receive and approve or reject holiday requests, and see remaining balance; balance cannot go negative without approval. | Must | `hr.manage_holidays` | MS-R7 |
 | FR-HR-004 | An authorised user can record absences (sickness, unauthorised, other) with start/end and approval, reject overlapping absences, and flag sickness for return-to-work. | Must | `hr.manage_absence` | MS-R7 |
 
+### 6.14 Due-In purchase intake (`FR-DUE`)
+
+Due-In is the **entry point of the system**: every vehicle reaches stock through it. The full
+specification, field priorities, business rules and open questions are owned by
+[modules/M-DUE_IN.md](./modules/M-DUE_IN.md). Requirements here are the traceable summary.
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-DUE-001 | An authorised user can create a due-in by entering a VRM and, optionally, a VIN; a due-in requires at least one of them. | Must | `duein.create` | MS-R3 |
+| FR-DUE-002 | Entering a known VRM populates vehicle data from the paid lookup provider, and the full provider payload is persisted so the same VRM is never paid for twice. | Must | `duein.create` | MS-R3 |
+| FR-DUE-003 | A paid lookup refresh is an explicit, permissioned action that shows the cost before confirming, and month-to-date lookup spend is visible. | Must | `duein.lookup` | MS-R3 |
+| FR-DUE-004 | An authorised user can record the purchase price, scheme (Margin or Standard), vendor, funder, payment method and the fee lines (Buyers, Transport, Assured), each with a VAT flag. | Must | `duein.edit` | MS-R3 |
+| FR-DUE-005 | Total VAT and Grand Total are computed from the price and flagged fees and are never editable. | Must | Engineering | MS-R3 |
+| FR-DUE-006 | An authorised user can record seller contact details, collection address (with an optional alternative address), on-site drop-off, collection date and window, the Invoice To block, and the seller's bank details. | Must | `duein.edit` | MS-R3 |
+| FR-DUE-007 | An invoice image can be uploaded and OCR extracts the fee and VAT amounts and the addresses as suggestions, each with a confidence, requiring human confirmation before anything is stored. | Should | `duein.ocr_review` | MS-R3 |
+| FR-DUE-008 | Pay marks a due-in `PAID`, recording actor and timestamp, and is refused unless the completeness guards pass, listing every unmet item. | Must | `duein.pay` | MS-R3 |
+| FR-DUE-009 | Add to Stock and Create Purchase Invoice creates the vehicle, the purchase invoice, the fee cost rows and the link atomically; either all commit or none. | Must | `duein.promote` | MS-R3 |
+| FR-DUE-010 | The due-in worklist groups purchases by collection date, shows days to collection and flags overdue, and shows balance due per row, per group and in total. | Must | `duein.view` | MS-R3 |
+| FR-DUE-011 | HPI-checked and on-finance status are recorded and gate payment when unresolved. | Must | `duein.edit` | MS-R3 |
+| FR-DUE-012 | A due-in can be cancelled with a reason, including after payment, with the cancellation audited and excluded from balances. | Must | `duein.cancel` | MS-R3 |
+| FR-DUE-013 | Seller bank details are encrypted at rest and readable only with `duein.view_bank`. | Must | Engineering | MS-R3 |
+| FR-DUE-014 | An SMS can be sent to the seller's mobile from the due-in using a named template. | Should | `duein.edit` | MS-R3 |
+
 ## 7. Business rules
 
 Definitions here are normative. Reports, dashboard, API and UI must compute identically.

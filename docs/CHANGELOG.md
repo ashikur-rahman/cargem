@@ -3,6 +3,32 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-02 — Due-In module (first module walkthrough)
+
+**Why:** the client walked through Due-In, the entry point of the system, and supplied five screens.
+
+**Added**
+- `docs/product/modules/M-DUE_IN.md` — module specification: field inventory with P1/P2/P3 business
+  priorities, business rules `DUE-R-1…23`, the 20p lookup-reuse requirements, OCR-with-review
+  requirements, state machine, draft data model, judgement on what to keep/drop, edge cases,
+  permissions, and ten open questions.
+- `docs/journal/2026-12-02-due-in-module.md`.
+
+**Changed**
+- `PRODUCT_REQUIREMENTS.md` — `FR-DUE-001…014` (§6.14).
+- `USER_STORIES.md` — `EP-DUE`, `US-DUE-001…006`, acceptance criteria.
+- `TRACEABILITY_MATRIX.md`, `TESTING_STRATEGY.md` — coverage and `TST-DUE-001…008`.
+- `PARITY_MATRIX.md` — `PAR-130…137`.
+- `DECISIONS.md` — `OD-DUE-1…10`.
+- `LEGACY_TO_NEW_MAPPING.md` — §3a Due-In disposition.
+- `SESSION_JOURNAL.md`.
+
+**Key requirements captured**
+- Total VAT and Grand Total are computed from price plus flagged fees; verified against a real record
+  (£14,050 + £492 + £91.33 + £49.80 + £18.27 = £14,701.40).
+- The 20p VRM lookup is persisted and reused, refresh is permissioned and cost-visible.
+- OCR produces suggestions with confidence and never commits without human confirmation.
+
 ## 2026-12-02 — Live FileMaker inspection
 
 **Why:** the client asked for the running system to be reviewed directly rather than relying on the

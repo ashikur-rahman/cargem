@@ -519,6 +519,16 @@ These require business or owner approval. Each lists the default in force until 
 | OD-INT-1 | Which integrations are active, their accounts and rate limits | Director | Provider-independent adapters; credentials via env | MS-R6 |
 | OD-PAY-1 | Payroll compliance scope (PAYE/NI, pension, RTI, statutory pay) | Director / accountant | Deferred post-cutover | Post-cutover |
 | OD-MOB-1 | Mobile auth model (bearer token vs OAuth2/OIDC) | Director / Tech Lead | Bearer path reserved; not implemented | Post-cutover |
+| OD-DUE-1 | Is the 20p lookup provider UKVD, and does one call return MOT and spec data too? | Buyer team lead | Cache everything returned; one paid call per VRM/VIN | MS-R3 |
+| OD-DUE-2 | Is VAT on purchase fees always 20%, or does it vary by fee type? | Finance | 20% where the fee's VAT flag is set, `pending_approval` | MS-R3 |
+| OD-DUE-3 | What exactly is the "Assured Fee"? | Buyer team lead | Treat as a named fee line with a VAT flag | MS-R3 |
+| OD-DUE-4 | Does `Wallet` mean Cargem's own cash, and what distinguishes LE Capital / Infinit? | Director / Finance | Funders modelled as a reference list with a `is_own_cash` flag | MS-R3 |
+| OD-DUE-5 | When `On Finance` is Yes, may the purchase proceed and who settles the finance? | Director | Blocks promotion until recorded as settled | MS-R3 |
+| OD-DUE-6 | Is there an approval threshold on a payment amount? | Director | No threshold; every payment audited | MS-R3 |
+| OD-DUE-7 | Are the alternative address and Invoice To independent or always paired? | Buyer team lead | Independent, both optional | MS-R3 |
+| OD-DUE-8 | Who may cancel a paid due-in? | Director | `duein.cancel` holders, audited | MS-R3 |
+| OD-DUE-9 | Does promotion always create the purchase invoice, or can they differ? | Finance | Always created together (atomic) | MS-R3 |
+| OD-DUE-10 | Retention for invoice images and OCR payloads | Director / DPO | Life of vehicle + 1 year, per retention policy | Before release |
 
 Open decisions are reviewed at the start of every milestone. Any that blocks a milestone is escalated rather than silently defaulted.
 

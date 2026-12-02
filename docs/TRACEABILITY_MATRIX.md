@@ -168,6 +168,25 @@ Rules:
 | FR-HR-003 | US-HR-003 | AC-US-HR-003-01 … -03 | TST-HR-003 | MS-R7 |
 | FR-HR-004 | US-HR-004 | AC-US-HR-004-01 … -03 | TST-HR-004 | MS-R7 |
 
+## 13b. Due-In purchase intake (`FR-DUE`)
+
+| FR | Story | Acceptance criteria | Tests | MS |
+|---|---|---|---|---|
+| FR-DUE-001 | US-DUE-001 | AC-US-DUE-001-04 | TST-DUE-001 | MS-R3 |
+| FR-DUE-002 | US-DUE-001 | AC-US-DUE-001-01, -02 | TST-DUE-001 | MS-R3 |
+| FR-DUE-003 | US-DUE-001 | AC-US-DUE-001-03 | TST-DUE-002 | MS-R3 |
+| FR-DUE-004 | US-DUE-002 | AC-US-DUE-002-02, -04 | TST-DUE-003 | MS-R3 |
+| FR-DUE-005 | US-DUE-002 | AC-US-DUE-002-01, -03 | TST-DUE-003 | MS-R3 |
+| FR-DUE-006 | US-DUE-003 | AC-US-DUE-003-02, -03 | TST-DUE-004 | MS-R3 |
+| FR-DUE-007 | US-DUE-004 | AC-US-DUE-004-01 … -03 | TST-DUE-005 | MS-R3 |
+| FR-DUE-008 | US-DUE-005 | AC-US-DUE-005-01, -02 | TST-DUE-006 | MS-R3 |
+| FR-DUE-009 | US-DUE-005 | AC-US-DUE-005-03, -04, -05 | TST-DUE-006 | MS-R3 |
+| FR-DUE-010 | US-DUE-006 | AC-US-DUE-006-01, -02 | TST-DUE-007 | MS-R3 |
+| FR-DUE-011 | US-DUE-005 | AC-US-DUE-005-01 | TST-DUE-006 | MS-R3 |
+| FR-DUE-012 | US-DUE-006 | AC-US-DUE-006-03 | TST-DUE-007 | MS-R3 |
+| FR-DUE-013 | US-DUE-003 | AC-US-DUE-003-01 | TST-DUE-004 | MS-R3 |
+| FR-DUE-014 | US-DUE-006 | AC-US-DUE-006-04 | TST-DUE-008 | MS-R3 |
+
 ## 14. Security denial stories
 
 | Story | Acceptance criteria | Enforced by | Tests |

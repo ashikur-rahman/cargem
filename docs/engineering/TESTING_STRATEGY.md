@@ -207,6 +207,14 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-HR-002 | Rota: assignments persist, draft vs published, overlapping shift rejected | AC-US-HR-002-01…03 |
 | TST-HR-003 | Holidays: request reserves days, approval decrements balance, negative balance refused | AC-US-HR-003-01…03 |
 | TST-HR-004 | Absence: recorded, overlap rejected, restricted reason gated from payload | AC-US-HR-004-01…03 |
+| TST-DUE-001 | VRM lookup is persisted once and reused; no second provider call for the same VRM | AC-US-DUE-001-01, -02 |
+| TST-DUE-002 | Paid refresh requires permission, shows cost, and increments month-to-date spend | AC-US-DUE-001-03 |
+| TST-DUE-003 | Due-in money: Total VAT and Grand Total computed from flagged fees; direct set refused | AC-US-DUE-002-01…03 |
+| TST-DUE-004 | Seller bank details encrypted and gated; alternative collection address stored | AC-US-DUE-003-01…03 |
+| TST-DUE-005 | OCR returns suggestions with confidence; nothing persisted until accepted | AC-US-DUE-004-01…03 |
+| TST-DUE-006 | Pay guards list every unmet item; promotion is atomic and refuses an unpaid due-in | AC-US-DUE-005-01…05 |
+| TST-DUE-007 | Worklist grouping, overdue flag, balances and cancellation exclusion | AC-US-DUE-006-01…03 |
+| TST-DUE-008 | SMS dispatch from a named template is sent and audited | AC-US-DUE-006-04 |
 
 ### 4.9 End-to-end journeys (Playwright)
 
