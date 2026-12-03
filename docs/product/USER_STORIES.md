@@ -113,14 +113,16 @@
 | US-DUE-003 | Capture seller details, collection and bank details | Buyer | FR-DUE-006, FR-DUE-013, FR-DUE-020 | 5 | Must | MS-R3 |
 | US-DUE-004 | Read the buying invoice into the fee fields | Buyer | FR-DUE-007 | 5 | Should | MS-R3 |
 | US-DUE-005 | Pay the seller and add the car to stock | Buyer | FR-DUE-008, FR-DUE-009, FR-DUE-011, FR-DUE-019 | 8 | Must | MS-R3 |
-| US-DUE-006 | Work the Due-In list and see what is outstanding and overdue | Buyer, Manager | FR-DUE-010, FR-DUE-012, FR-DUE-014, FR-DUE-015, FR-DUE-016, FR-DUE-017, FR-DUE-018, FR-DUE-021, FR-DUE-022, FR-DUE-023 | 5 | Must | MS-R3 |
+| US-DUE-006 | Work the Due-In list and see what is outstanding and overdue | Buyer, Manager | FR-DUE-010, FR-DUE-012, FR-DUE-014, FR-DUE-015, FR-DUE-016, FR-DUE-017, FR-DUE-018, FR-DUE-021, FR-DUE-022, FR-DUE-023, FR-DUE-024 | 5 | Must | MS-R3 |
 | US-NEWIN-001 | Find a car by brand and model family | All staff | FR-NEWIN-004, FR-NEWIN-005, FR-NEWIN-006 | 5 | Must | MS-R3 |
 | US-NEWIN-002 | Record a car's arrival and see delivery performance | Admin | FR-NEWIN-001, FR-NEWIN-002, FR-NEWIN-003, FR-NEWIN-008, FR-NEWIN-009 | 5 | Must | MS-R3 |
 | US-NEWIN-003 | Work the New In list by location | Stock, Admin | FR-NEWIN-016 | 5 | Must | MS-R3 |
 | US-NEWIN-004 | Attach and find vehicle paperwork | Admin | FR-NEWIN-007, FR-NEWIN-021, FR-NEWIN-022, FR-NEWIN-023 | 5 | Must | MS-R3 |
 | US-NEWIN-005 | Build and print a deal quote for a customer | Sales | FR-NEWIN-010, FR-NEWIN-011, FR-NEWIN-012 | 8 | Must | MS-R3 |
 | US-NEWIN-006 | Complete MPI and Health Check from the tablet | Technician | FR-NEWIN-013, FR-NEWIN-014, FR-NEWIN-015, FR-NEWIN-017, FR-NEWIN-018 | 8 | Must | MS-R3 |
-| US-NEWIN-007 | Keep service history and raise preparation tasks | Admin, Technician | FR-NEWIN-019, FR-NEWIN-020 | 5 | Must | MS-R3 |
+| US-NEWIN-007 | Keep service history and raise preparation tasks | Admin, Technician | FR-NEWIN-019, FR-NEWIN-020, FR-NEWIN-033 | 5 | Must | MS-R3 |
+| US-NEWIN-008 | Record faults, sign off the work and gate the workshop visit on parts | Service Manager, Workshop Manager | FR-NEWIN-024, FR-NEWIN-025, FR-NEWIN-026, FR-NEWIN-027, FR-NEWIN-028, FR-NEWIN-029 | 13 | Must | MS-R3 |
+| US-NEWIN-009 | Know when a car is ready for stock and how long it took | Director, Stock Manager | FR-NEWIN-030, FR-NEWIN-031, FR-NEWIN-032 | 5 | Must | MS-R3 |
 | US-LOG-001 | See where every car is and what it is waiting for | Dispatcher, Admin | FR-LOG-001, FR-LOG-002, FR-LOG-006 | 8 | Must | MS-R6 |
 | US-LOG-002 | Change a car's location manually | Driver, Dispatcher | FR-LOG-004, FR-LOG-005 | 5 | Must | MS-R6 |
 | US-LOG-003 | Prioritise and sequence cars for movement | Dispatcher | FR-LOG-003, FR-LOG-013, FR-LOG-014 | 5 | Must | MS-R6 |
@@ -1610,6 +1612,65 @@ Then the same task appears on the admin vehicle screen with status Pending
 AC-US-NEWIN-007-03
 Given a completed task
 Then it is excluded from the pending filter and records the actor and timestamp
+```
+
+**US-NEWIN-008 — Record faults, sign off the work and gate the workshop visit on parts** (13 pts, MS-R3)
+
+```gherkin
+AC-US-NEWIN-008-01
+Given a health check finding
+When the technician records it
+Then a fault entry is written to the vehicle log with actor and timestamp
+And any task is derived from that fault rather than re-typed
+
+AC-US-NEWIN-008-02
+Given recorded faults
+When the service manager marks each required or not required and signs off
+Then the sign-off records actor and timestamp and no parts may yet be ordered
+And ordering is refused before sign-off
+
+AC-US-NEWIN-008-03
+Given a signed-off task needing parts
+When the workshop manager orders them
+Then each part line is linked to its task and carries its own state
+
+AC-US-NEWIN-008-04
+Given a task whose parts have not all arrived
+Then the vehicle is not workshop-ready and logistics refuses the move to the workshop
+And the refusal names the tasks still awaiting parts
+
+AC-US-NEWIN-008-05
+Given every part for every signed-off task received
+Then the vehicle is workshop-ready and logistics may move it
+
+AC-US-NEWIN-008-06
+Given a workshop-ready gate
+When a dispatcher overrides it with a reason
+Then the move is allowed, the override is recorded and audited, and it appears in reporting
+```
+
+**US-NEWIN-009 — Know when a car is ready for stock and how long it took** (5 pts, MS-R3)
+
+```gherkin
+AC-US-NEWIN-009-01
+Given MPI complete, health check complete and every signed-off task complete
+Then the vehicle is ready for stock
+
+AC-US-NEWIN-009-02
+Given an open signed-off task
+Then the vehicle is not ready for stock and readiness cannot be set by hand
+
+AC-US-NEWIN-009-03
+Given a vehicle becoming ready for stock for the first time
+Then the on-site date is set automatically and cannot be edited
+
+AC-US-NEWIN-009-04
+Given a purchase date and an on-site date
+Then total cycle time in days is reported and excludes vehicles missing either date
+
+AC-US-NEWIN-009-05
+Given a car bought on Friday and keyed into the system on Monday
+Then its purchase date is the Friday and its cycle time is not understated
 ```
 
 ### 4.16 EP-LOG

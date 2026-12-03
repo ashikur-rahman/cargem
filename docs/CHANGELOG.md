@@ -3,6 +3,33 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — Fault report, parts-arrival gate, and the two anchor dates
+
+**Why:** the client described the workshop process end to end and added the purchase and on-site dates.
+
+**Added**
+- `M-NEW_IN.md` §8b — `NEWIN-R-62…83`: faults recorded in the car log, service-manager sign-off of the
+  task list, parts ordered against signed-off tasks with per-line states, workshop logging parts arrival,
+  and the **parts-arrival gate** that stops a car travelling to the workshop until its parts are in.
+- `M-NEW_IN.md` §8c — `NEWIN-R-84…88`: the two anchor dates.
+- `M-DUE_IN.md` §15.2 — `DUE-R-46…49`: purchase date, which may predate entry into the system.
+- `FR-DUE-024`, `FR-NEWIN-024…033`, `US-NEWIN-008/009`, matching acceptance criteria,
+  `TST-DUE-013`, `TST-NEWIN-015…019`, `OD-NEWIN-15…19`.
+
+**Judgements recorded**
+- **Faults are recorded once and tasks derived from them.** The capture shows the same fault typed twice,
+  which is how a workshop does a job twice.
+- **The gate has an attributed override.** A hard gate with no escape gets bypassed by staff faking parts
+  receipts; an override that reports is safer and yields the bypass rate.
+- **Sign-off is the control point** — the moment someone owns the scope of work on that car.
+- **"On site" means prepared, not arrived.** Two separate fields: `arrived_on_forecourt` drives the MPI
+  clock, `on_site_date` drives cycle time. Conflating them would start the MPI deadline when the car is
+  finished.
+
+**Flow document** — `END_TO_END_FLOW.md` updated to **v1.1** in the same session, per the rule in
+`AGENTS.md` §8.1: three new stages, a ready-for-stock stage, §6a on the anchor dates, and one dangling
+diagram reference fixed.
+
 ## 2026-12-03 — Handoff, standing rules, count correction
 
 **Why:** make the project resumable from a cold start, and make the client's flow-document instruction

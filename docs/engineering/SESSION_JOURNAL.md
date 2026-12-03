@@ -25,6 +25,7 @@ entry is the durable record.
 | 2026-12-03 | [logistics-trips](./../journal/2026-12-03-logistics-trips.md) | Confirmed **no continuous tracking** and **transporters carry several cars**: remodelled tracking around a trip with a vehicle manifest and per-stop unloading | see entry |
 | 2026-12-03 | [end-to-end-flow](./../journal/2026-12-03-end-to-end-flow.md) | Created the living end-to-end flow document: whole-flow diagram, 20 stages, four sites, five status layers, maintenance rule | see entry |
 | 2026-12-03 | [handoff-and-rules](./../journal/2026-12-03-handoff-and-rules.md) | **HANDOFF.md** for cold-start resumption; the flow-update rule moved into AGENTS.md; parity count corrected 79 → 88 | see entry |
+| 2026-12-03 | [faults-parts-gate-dates](./../journal/2026-12-03-faults-parts-gate-dates.md) | Fault log → service-manager sign-off → parts ordering → **parts-arrival gate** before the workshop visit; the two anchor dates; flow document v1.1 | see entry |
 
 ## Conventions
 

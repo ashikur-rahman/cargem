@@ -302,6 +302,156 @@ Two practical consequences for the design:
 | NEWIN-R-60 | The pack is locked read-only once the vehicle is delivered. |
 | NEWIN-R-61 | A missing expected document (e.g. no V5C) is recorded as an explicit gap, not merely absent, so the omission is visible. |
 
+## 8b. Fault report, sign-off and the parts-arrival gate (client-confirmed 2026-12-03)
+
+This is the sequence the client described, and it is the most important control added to this module.
+
+```
+Health check completed
+        ↓
+Faults written into the car log
+        ↓
+Service Manager decides which tasks are required and which are optional
+        ↓
+Service Manager signs off the task list
+        ↓
+Workshop Manager orders the parts for those tasks
+        ↓
+Parts arrive at the workshop  ──►  Workshop LOGS the arrival
+        ↓
+Logistics can see "parts arrived" and may move the car to the workshop
+        ↓
+All tasks completed in one workshop visit
+        ↓
+MPI done + health check done + all tasks done  ──►  READY FOR STOCK
+```
+
+### 8b.1 Why the client wants it
+
+> *"currently they do some work and some left and car need to take back again to the workshop"*
+
+That is the problem being solved. Today a car goes to the workshop, some work is possible, the rest is
+blocked on parts, and the car returns later — one wasted journey, one extra movement, and a car that sits
+half-finished. The client wants a **gate**: the car does not travel to the workshop until the parts for its
+agreed tasks have arrived.
+
+**Judgement:** this is the single highest-value process change in the module. Each workshop round trip
+costs a driver, a slot on the transporter, and days of stock ageing. If the gate holds, a prepared car
+turns around in one visit instead of two or three. It is worth more than most of the UI detail combined.
+
+### 8b.2 Faults are recorded in the car log
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-62 | The health check produces **free-text fault entries in the vehicle's log**, one per finding, attributed to the technician and timestamped. |
+| NEWIN-R-63 | A fault entry captures the description verbatim (e.g. *"REQUIRES NEW BOOT LATCH AS LATCH IS NOT LOCKING"*) and may carry images. |
+| NEWIN-R-64 | Fault entries are never edited away; a corrected finding is a new entry that supersedes the previous one. |
+
+**Judgement:** the captured example is telling — *"REAR BOOT LATCH NEEDED AS IT IS NOT LOCKING"* appears both
+in the notes text area and again as a task description. That duplication is how a workshop ends up doing
+the same job twice. The fault entry should be recorded **once** and the task **derived from** it, carrying
+a reference back, rather than copied.
+
+### 8b.3 The service manager decides and signs off
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-65 | A service manager reviews the fault list and marks each fault as **required** or **not required**, with a reason for the latter. |
+| NEWIN-R-66 | The service manager **signs off** the resulting task list; sign-off records actor and timestamp and is a distinct, auditable event. |
+| NEWIN-R-67 | No parts may be ordered and no workshop movement may be authorised until the task list is signed off. |
+| NEWIN-R-68 | Sign-off can be withdrawn before parts are ordered, with a reason; after ordering it requires an explicit cancellation path. |
+
+**Why sign-off matters commercially:** it is the moment someone accepts responsibility for the scope of
+work on that car. Without it, the workshop decides what to fix, the buyer's margin is unknown until the
+invoice arrives, and nobody can be asked why a £400 job was done on a car that only needed valeting.
+
+### 8b.4 The workshop manager orders parts
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-69 | The workshop manager orders parts against **signed-off tasks**, and each order line names the task it serves. |
+| NEWIN-R-70 | A task may require zero parts (labour only) and must be distinguishable from a task still awaiting parts. |
+| NEWIN-R-71 | Parts have their own states: `TO_ORDER`, `ORDERED`, `PART_RECEIVED`, `NOT_REQUIRED`, `CANCELLED`. |
+
+### 8b.5 The parts-arrival gate — the point of the whole feature
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-72 | The workshop **logs parts arrival** per task, with actor and timestamp. |
+| NEWIN-R-73 | A task is **workshop-ready** only when every part it needs is received, or it needs no parts. |
+| NEWIN-R-74 | A vehicle is **workshop-ready** only when all its signed-off tasks are workshop-ready. |
+| NEWIN-R-75 | Logistics shows `parts arrived` on the vehicle row, and **may move the car to the workshop only when it is workshop-ready**. |
+| NEWIN-R-76 | An attempted move before the gate passes is refused with a specific error naming the tasks still awaiting parts — not a generic "not allowed". |
+| NEWIN-R-77 | A dispatcher may **override** the gate with a reason, recorded and audited, because parts occasionally arrive unrecorded or a car needs to move for space. The override is visible in reporting so it can be challenged. |
+
+**Judgement on `NEWIN-R-77`:** a hard gate with no escape hatch gets bypassed by staff inventing workarounds
+— "receiving" parts that are not there, just to move the car. An explicit, attributed override is safer
+than a gate people lie to. It also gives you the number that matters: *how often is the gate overridden,
+and why*.
+
+### 8b.6 Completion and readiness for stock
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-78 | A task is completed in the workshop with actor, timestamp and, where relevant, images. |
+| NEWIN-R-79 | A vehicle is **ready for stock** only when MPI is complete, the health check is complete, and every signed-off task is complete. |
+| NEWIN-R-80 | Readiness is **derived from those facts**, never set by hand, so a car cannot be marked ready with an open task. |
+| NEWIN-R-81 | Moving a car to the sales site before readiness is refused, unless overridden with a reason (`OD-NEWIN-15`). |
+
+That is the client's sentence made into a rule: *"in one go car will be ready for the stock module. As all
+done MPI, health check and tasks are done."*
+
+### 8b.7 Quick-create task buttons (from the capture)
+
+The Tasks tab offers shortcut buttons: **Create New Task**, **Front Pads**, **Rear Pads**, **Front + Rear
+Pads**, **Disc + Pads**, **Create Service A**, **Create Service B**.
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-82 | Quick-create buttons instantiate a pre-defined task template rather than free text, so job types stay reportable. |
+| NEWIN-R-83 | A template carries its default category, description, and whether it typically needs parts. |
+
+**Judgement:** these buttons are the workshop's real vocabulary — pad and disc jobs and service schedules.
+Modelling them as templates means you can later answer "how many brake jobs did we do last quarter, and
+what did they cost", which free-text tasks can never tell you.
+
+## 8c. The two anchor dates (client-confirmed 2026-12-03)
+
+> *"date of purchase the car from auction, and date of onsite… Date of purchase will be on due in and date
+> of onsite will be the date when all the MPI and health check is done and all the repair works are done."*
+
+Two dates bracket the whole intake process, and both are **derived from events**, never typed.
+
+| Date | Set at | Definition |
+|---|---|---|
+| **Purchase date** | Due-In | The date the car was bought at auction or from the seller |
+| **On-site date** | New In | The date the car is **fully prepared and on site for sale** — MPI complete, health check complete, and every signed-off task complete |
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-84 | `purchase_date` is captured at due-in and carried onto the vehicle unchanged. |
+| NEWIN-R-85 | `on_site_date` is **set automatically** at the moment the vehicle becomes ready for stock (§8b.6) — the first time that condition is met, not the latest. |
+| NEWIN-R-86 | `on_site_date` is never entered by hand and never overwritten by a later readiness recalculation. |
+| NEWIN-R-87 | The interval `purchase_date → on_site_date` is a reportable metric: total days from buying a car to having it sale-ready. |
+| NEWIN-R-88 | Both dates are immutable once set; a correction is an audited amendment with a reason, not an edit. |
+
+**Judgement — and a caution worth flagging.** The client's definition of "on site" is *"prepared and ready
+for sale"*, not *"physically arrived"*, even though the name suggests arrival. Both meanings are needed, so
+they must be **two separate fields**:
+
+| Field | Meaning | Example |
+|---|---|---|
+| `arrived_on_forecourt` | Physically landed at Beckton | Used for the MPI 48-hour clock and delivery performance |
+| `on_site_date` | Fully prepared and sale-ready | Used for total cycle time |
+
+Conflating them would break both metrics: the MPI deadline would start when the car is *finished*, and the
+cycle-time report would be measuring transport rather than preparation. Raised as `OD-NEWIN-16` so the
+naming can be confirmed with the client — the field is right, the label may confuse staff.
+
+**Why these two dates matter more than most fields:** together they measure the thing the business
+actually cares about — **how long cash is tied up in a car before it can be sold**. Purchase date starts
+that clock; on-site date stops it. Every day between is capital that cannot be turned over.
+
 ## 9. Worklist — New In Cars
 Columns: Days In Stock (computed), Status, VRM, Make, Model, Variant, Colour, Mileage, Price, ETA,
 Location, Key No. Grouped by **location** (Beckton 20, Prep Centre 1, Rainham 2) with counts and a total.
@@ -465,3 +615,8 @@ Capabilities use the `newin` namespace; the future Stock module will use its own
 | OD-NEWIN-12 | Are the amber/red thresholds for tyre tread and brake pads fixed, or set by the workshop? | They drive the indicator colour and repair decisions |
 | OD-NEWIN-13 | Does an `Attention Required` item automatically create a task in the matching category? The captures show both, separately. | Whether inspection and task are one action or two |
 | OD-NEWIN-14 | Are `Front Pads` / `Rear Pads` millimetre readings mandatory, or can a technician only mark the colour? | Falls back to a colour-only model if optional |
+| OD-NEWIN-15 | May a car move to the sales site before every signed-off task is complete, with an override, or is readiness a hard gate? | Whether the client's "one go" rule is absolute |
+| OD-NEWIN-16 | The client calls the prepared-and-ready date "date of onsite", but a car is physically on site weeks earlier. Should the label be "date ready for stock"? | Field naming; the field is right either way |
+| OD-NEWIN-17 | Who holds sign-off authority for the task list — the service manager only, or also the workshop manager? | Permission model for `NEWIN-R-66` |
+| OD-NEWIN-18 | If parts are ordered and a task is later cancelled, is the part cost absorbed, returned, or recharged? | Cost ledger behaviour |
+| OD-NEWIN-19 | Are the quick-create task templates (`Front Pads`, `Service A/B`, etc.) a fixed set, or editable reference data? | Whether workshops can add their own |

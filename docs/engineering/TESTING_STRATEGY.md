@@ -219,6 +219,7 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-DUE-010 | 120-day funding deadline computed for external funders, own cash excluded, overdue flagged | AC-US-DUE-006-05 |
 | TST-DUE-011 | MOT history stored from lookup, retained independently, and an appended test coexists by source | AC-US-DUE-006-08, -09 |
 | TST-DUE-012 | MOT expiry derives from the most recent test and cannot be set independently | AC-US-DUE-006-10 |
+| TST-DUE-013 | Purchase date may predate entry, is refused in the future, and carries unchanged to the vehicle | AC-US-NEWIN-009-05, FR-DUE-024 |
 | TST-NEWIN-001 | Promotion creates vehicle and Valeting task; Auction In sets arrival and location atomically | AC-US-NEWIN-002-01, -02, -04 |
 | TST-NEWIN-002 | Purchase-to-arrival days derived; missing dates excluded from the average | AC-US-NEWIN-002-03 |
 | TST-NEWIN-003 | Brand grid and model-family grouping come from reference data, not a hard-coded list | AC-US-NEWIN-001-01, -02 |
@@ -233,6 +234,11 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-NEWIN-012 | Service history ordered and a decreasing mileage entry refused | AC-US-NEWIN-007-01 |
 | TST-NEWIN-013 | Task categories from department-grouped reference data; tablet and admin see the same tasks | AC-US-NEWIN-007-02, -03 |
 | TST-NEWIN-014 | Purchase document pack: categories ordered, read-only after delivery, missing document recorded as a gap | AC-US-NEWIN-004-04…06 |
+| TST-NEWIN-015 | Fault entries attributed; task derived from fault not duplicated; parts ordering refused before sign-off | AC-US-NEWIN-008-01, -02 |
+| TST-NEWIN-016 | Part lines linked to tasks with own states; workshop-ready only when all parts received or none needed | AC-US-NEWIN-008-03, -04, -05 |
+| TST-NEWIN-017 | Move to workshop refused before the parts gate, naming outstanding tasks; override recorded, audited and reportable | AC-US-NEWIN-008-04, -06 |
+| TST-NEWIN-018 | Ready for stock derived from MPI + HC + all signed-off tasks; on-site date set once and immutable | AC-US-NEWIN-009-01, -02, -03 |
+| TST-NEWIN-019 | Purchase-to-on-site cycle time reported in days, excluding vehicles missing either date | AC-US-NEWIN-009-04, -05 |
 | TST-LOG-001 | Worklist groups by location then status; indicators derived from inspection records; API refused without permission | AC-US-LOG-001-01…03 |
 | TST-LOG-002 | Logistics status and vehicle lifecycle status are independent | AC-US-LOG-003-01 |
 | TST-LOG-003 | Manual move records from/to/actor/time and appends history; Move To never moves the car; new routes need no code change | AC-US-LOG-002-01…03 |

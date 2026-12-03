@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.0 · **Last updated:** 2026-12-03
+> **Version:** 1.1 · **Last updated:** 2026-12-03
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -47,17 +47,21 @@ flowchart TD
         DOCS["Docs Log<br/>purchase document pack"]
         MPI["MPI<br/>48 working hours, tablet only"]
         HC["Health check<br/>ramp, tablet only"]
-        WORK{"Workshop work<br/>needed?"}
-        PREP["Prep Centre<br/>repairs, parts, bodywork"]
+        FAULT["Faults written to the car log"]
+        SIGN["Service manager decides and<br/>signs off the task list"]
+        PARTS["Workshop manager orders parts"]
+        ARRIVED{"All parts<br/>arrived?"}
+        WORK["Workshop completes every task<br/>in one visit"]
         VALET["Valeting and<br/>final preparation"]
         PRICE["Pricing and approval"]
-        TRANSIT --> ARRIVE --> ADMIN --> DOCS --> MPI --> HC --> WORK
-        WORK -- "yes" --> PREP --> VALET
-        WORK -- "no" --> VALET
-        VALET --> PRICE
+        READY["Ready for stock<br/>on-site date set"]
+        TRANSIT --> ARRIVE --> ADMIN --> DOCS --> MPI --> HC --> FAULT --> SIGN --> PARTS --> ARRIVED
+        ARRIVED -- "no, awaiting parts" --> PARTS
+        ARRIVED -- "yes" --> WORK
+        WORK --> VALET --> PRICE --> READY
     end
 
-    PRICE --> INSTOCK
+    READY --> INSTOCK
 
     subgraph SSALES["STOCK — saleable"]
         INSTOCK["In Stock at Rainham<br/>available for sale"]
@@ -75,7 +79,7 @@ flowchart TD
     end
 
     TRANSIT -.-> SITES
-    PREP -.-> SITES
+    WORK -.-> SITES
     INSTOCK -.-> SITES
 ```
 
@@ -86,7 +90,7 @@ same four sites are involved at several stages — not that logistics happens on
 
 | # | Stage | Module | Enters when | Leaves when | Key records | Status after |
 |---|---|---|---|---|---|---|
-| 1 | Identify vehicle | Due-In | A car is bought | VRM and lookup data captured | Vehicle lookup payload, MOT history | `DUE_IN` |
+| 1 | Identify vehicle | Due-In | A car is bought | VRM and lookup data captured | Vehicle lookup payload, MOT history, **purchase date** | `DUE_IN` |
 | 2 | Capture the deal | Due-In | Vehicle identified | Price, fees and VAT flags complete | Fee lines with VAT flags, computed grand total | `DUE_IN` |
 | 3 | Seller and collection | Due-In | Deal captured | Bank details and collection set | Seller contact, collection, bank details | `DUE_IN` or `BOOKED` |
 | 4 | Pay seller | Due-In | HPI clear, finance settled, details complete | Payment recorded | Paid flag with actor and time | unchanged (`DUE_IN`/`BOOKED`) |
@@ -97,15 +101,18 @@ same four sites are involved at several stages — not that logistics happens on
 | 9 | Docs Log | New In | Vehicle on site | Pack captured | Documents, service history, V5C, missing-document gaps | `New In` |
 | 10 | MPI | New In | Vehicle at Beckton | Inspection completed on tablet | Inspection record, line items, tyre map | `New In` (MPI done) |
 | 11 | Health check | New In | Vehicle at Prep Centre | Completed on tablet | Health check record and priority | `New In` (HC done) |
-| 12 | Workshop work | New In / Workshop | Defects found | Tasks completed | Tasks by category, parts, costs | `New In` |
-| 13 | Valeting | New In | Repairs finished | Valet complete | Valeting task completed | `New In` |
-| 14 | Pricing and approval | New In | Car is clean | Price and minimum set | Selling price, minimum, price history | `In Stock` on move |
-| 15 | Move to Rainham | Logistics | Priced and ready | Arrival recorded | Movement, location | `In Stock` |
-| 16 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
-| 17 | Viewing and quotes | Stock / Sales | Enquiry received | Deal agreed | Leads, versioned Deal Builder quote | `In Stock` |
-| 18 | Reserved | Stock / Sales | Deposit taken | Sale or release | Reservation, deposit, expiry | `Reserved` |
-| 19 | Sold | Stock / Sales | Deal signed | Delivered | Sale, frozen cost and price snapshots | `Sold` |
-| 20 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
+| 12 | Fault log and sign-off | New In | Health check complete | Service manager signs off the task list | Fault entries in the car log, required / not-required decisions, signed-off tasks | `New In` |
+| 13 | Parts ordering | New In / Workshop | Task list signed off | Every part received or not needed | Part lines per task with states, parts-arrived log | `New In` |
+| 14 | Workshop visit | New In / Workshop | Parts gate passed | All signed-off tasks complete | Task completions, labour and part costs | `New In` |
+| 15 | Valeting | New In | Repairs finished | Valet complete | Valeting task completed | `New In` |
+| 16 | Pricing and approval | New In | Car is clean | Price and minimum set | Selling price, minimum, price history | `New In` |
+| 17 | Ready for stock | New In | MPI + HC + all tasks done | Readiness derived | **On-site date** set automatically | Ready |
+| 18 | Move to Rainham | Logistics | Priced and ready | Arrival recorded | Movement, location | `In Stock` |
+| 19 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
+| 20 | Viewing and quotes | Stock / Sales | Enquiry received | Deal agreed | Leads, versioned Deal Builder quote | `In Stock` |
+| 21 | Reserved | Stock / Sales | Deposit taken | Sale or release | Reservation, deposit, expiry | `Reserved` |
+| 22 | Sold | Stock / Sales | Deal signed | Delivered | Sale, frozen cost and price snapshots | `Sold` |
+| 23 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
 
 ## 3. The four sites and what happens at each
 
@@ -173,12 +180,34 @@ diagram above.
 
 | Ref | Uncertainty | Effect on this flow |
 |---|---|---|
-| `OD-NEWIN-1` | The real vehicle status list and order — does `In Stock` mean "available" or "prepared"? | Boxes 14–16 could collapse or gain a step |
+| `OD-NEWIN-1` | The real vehicle status list and order — does `In Stock` mean "available" or "prepared"? | Boxes 17–19 could collapse or gain a step |
 | `OD-NEWIN-10` | Do MPI and health check run in sequence or in parallel? | Stage 10→11 could become two parallel branches |
+| `OD-NEWIN-15` | May a car move to the sales site before every signed-off task is complete? | Decides whether stage 17 is a hard gate |
 | `OD-LOG-5` | Is Thames ever worked on? | If yes, Thames becomes a working site in §3, not storage |
-| `OD-LOG-7` | Can a car with open repair tasks move to Rainham? | Decides whether stage 13 is a hard gate |
-| `OD-LOG-1` | Is geo-fenced tracking in this phase? | Decides whether stages 6 and 15 update themselves |
+| `OD-LOG-7` | Can a car with open repair tasks move to Rainham? | Decides whether stage 15 is a hard gate |
+| `OD-LOG-1` | Is geo-fenced tracking in this phase? | Decides whether stages 6 and 18 update themselves |
 | `OD-DUE-5` | May a purchase proceed with outstanding finance? | Decides whether stage 4 can be reached at all |
+
+## 6a. The two anchor dates
+
+Two dates bracket the whole intake, and every day between them is cash tied up in a car that cannot be
+sold. Both are **derived, never typed**.
+
+```mermaid
+flowchart LR
+    BUY["Purchase date<br/>set at Due-In<br/>auction or seller"] --> GAP["days tied up<br/>the capital clock"]
+    GAP --> ONSITE["On-site date<br/>set automatically when<br/>MPI + health check + all tasks done"]
+```
+
+| Date | Set at | Definition | Used for |
+|---|---|---|---|
+| **Purchase date** | Due-In (stage 1) | The day the car was bought — may predate entry into the system | Start of the capital clock |
+| **On-site date** | New In (stage 17) | The first moment the car is fully prepared and sale-ready | End of the capital clock |
+
+**Caution:** the name "on site" suggests physical arrival, but the client defines it as *prepared and ready
+for sale*. Physical arrival is a separate field, `arrived_on_forecourt`, which drives the MPI 48-hour
+clock. Keeping them apart is essential: conflating them would start the MPI deadline when the car is
+finished. See `OD-NEWIN-16` on the label.
 
 ## 7. How this document is kept current
 
@@ -201,6 +230,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.1 | 2026-12-03 | Added the fault → sign-off → parts → workshop gate (stages 12–14), the ready-for-stock stage (17), the two anchor dates (§6a), and renumbered later stages | Fault report, sign-off and parts gate |
 | 1.0 | 2026-12-03 | First version: Due-In, New In, Logistics, the four sites, five status layers, coverage | End-to-end flow created |
 
 ## 9. Notes on earlier draft flows

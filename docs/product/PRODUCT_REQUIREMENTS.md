@@ -252,6 +252,7 @@ specification, field priorities, business rules and open questions are owned by
 | FR-DUE-021 | MOT history is populated from the lookup at due-in, retained independently of the lookup payload, and is the single source read by every downstream screen. | Must | `duein.create` | MS-R3 |
 | FR-DUE-022 | A new MOT test can be appended with date, mileage, result, expiry and test station, recorded with an actor, without overwriting a lookup-sourced test. | Must | `newin.edit` | MS-R3 |
 | FR-DUE-023 | The vehicle's MOT expiry is derived from the most recent test record and cannot be edited independently of it. | Must | Engineering | MS-R3 |
+| FR-DUE-024 | A due-in records the purchase date, which may predate entry into the system, may not be in the future, and is carried unchanged onto the vehicle at promotion. | Must | `duein.edit` | MS-R3 |
 
 ### 6.15 New In vehicle record and preparation (`FR-NEWIN`)
 
@@ -285,6 +286,16 @@ and field detail are owned by [modules/M-NEW_IN.md](./modules/M-NEW_IN.md).
 | FR-NEWIN-021 | Docs Log holds the purchase document pack that arrived with the vehicle — V5/V5C, service records, MOT certificates, purchase invoice — categorised, with service history and V5 sorted first. | Must | `newin.documents` | MS-R3 |
 | FR-NEWIN-022 | The purchase document pack becomes read-only once the vehicle is delivered and survives the sale. | Must | `newin.documents` | MS-R3 |
 | FR-NEWIN-023 | A missing expected purchase document is recorded as an explicit gap rather than simply absent. | Should | `newin.documents` | MS-R3 |
+| FR-NEWIN-024 | Health check findings are recorded as attributed fault entries in the vehicle log; a task is derived from a fault rather than duplicated as free text. | Must | `newin.task.create` | MS-R3 |
+| FR-NEWIN-025 | A service manager marks each fault required or not required, and signs off the resulting task list before any part is ordered or movement authorised. | Must | `newin.task.signoff` | MS-R3 |
+| FR-NEWIN-026 | Parts are ordered against signed-off tasks, and each part line carries its own state (to order, ordered, received, not required, cancelled). | Must | `newin.parts.order` | MS-R3 |
+| FR-NEWIN-027 | The workshop logs parts arrival per task, and a task is workshop-ready only when every part it needs is received or it needs none. | Must | `newin.parts.receive` | MS-R3 |
+| FR-NEWIN-028 | Logistics shows parts-arrived on the vehicle row and refuses a move to the workshop unless the vehicle is workshop-ready, naming the tasks still awaiting parts. | Must | `logistics.move` | MS-R3 |
+| FR-NEWIN-029 | The gate may be overridden with a recorded reason, and overrides are visible in reporting. | Should | `newin.gate.override` | MS-R3 |
+| FR-NEWIN-030 | A vehicle is ready for stock only when MPI, health check and every signed-off task are complete; readiness is derived, never set by hand. | Must | Engineering | MS-R3 |
+| FR-NEWIN-031 | The on-site date is set automatically the first time the vehicle becomes ready for stock, is never hand-entered, and is immutable. | Must | Engineering | MS-R3 |
+| FR-NEWIN-032 | Purchase date to on-site date is reported as total cycle time in days. | Must | `reports.view` | MS-R3 |
+| FR-NEWIN-033 | Quick-create task templates instantiate pre-defined tasks, keeping job types reportable. | Should | `newin.task.create` | MS-R3 |
 
 ### 6.16 Logistics and vehicle movement (`FR-LOG`)
 

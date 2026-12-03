@@ -376,6 +376,25 @@ MOT history therefore **originates at Due-In from the paid lookup**, not at insp
 marketing data. Two consequences follow: it must be retained even if the lookup payload is later
 pruned, and an appended test needs an actor so "who said this car passed on this date" has an answer.
 
+### 15.2 The purchase date, and why it is load-bearing (client-confirmed 2026-12-03)
+
+> *"date of purchase the car from auction"*
+
+`purchase_date` is captured here and is the **start of the capital clock**: the day the business began
+holding cash in this car. It is not a bookkeeping nicety — the interval from purchase to sale-ready is the
+headline efficiency number for the buying and preparation teams.
+
+| ID | Rule |
+|---|---|
+| DUE-R-46 | A due-in records `purchase_date` — the date the car was bought, which may differ from the date it was entered into the system. |
+| DUE-R-47 | `purchase_date` defaults to today but may be set earlier for a car entered late; it may never be in the future. |
+| DUE-R-48 | It is carried onto the vehicle at promotion, unchanged, and is immutable thereafter except by audited amendment. |
+| DUE-R-49 | The date entered matters more than the moment entered: a car bought on Friday and keyed on Monday still starts its clock on Friday. |
+
+**Judgement:** systems routinely conflate *when the record was created* with *when the event happened*.
+Here they differ by days — auction on Friday, paperwork on Monday — and using the record-creation timestamp
+would quietly understate every delivery metric by a weekend.
+
 ## 16. Notes (confirmed)
 
 The `Notes` tab is a chronological, attributed list: *"Created By Sadaan 24/11/2026 15:24:44 — driver
