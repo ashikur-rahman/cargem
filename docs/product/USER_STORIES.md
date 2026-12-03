@@ -113,11 +113,11 @@
 | US-DUE-003 | Capture seller details, collection and bank details | Buyer | FR-DUE-006, FR-DUE-013, FR-DUE-020 | 5 | Must | MS-R3 |
 | US-DUE-004 | Read the buying invoice into the fee fields | Buyer | FR-DUE-007 | 5 | Should | MS-R3 |
 | US-DUE-005 | Pay the seller and add the car to stock | Buyer | FR-DUE-008, FR-DUE-009, FR-DUE-011, FR-DUE-019 | 8 | Must | MS-R3 |
-| US-DUE-006 | Work the Due-In list and see what is outstanding and overdue | Buyer, Manager | FR-DUE-010, FR-DUE-012, FR-DUE-014, FR-DUE-015, FR-DUE-016, FR-DUE-017, FR-DUE-018 | 5 | Must | MS-R3 |
+| US-DUE-006 | Work the Due-In list and see what is outstanding and overdue | Buyer, Manager | FR-DUE-010, FR-DUE-012, FR-DUE-014, FR-DUE-015, FR-DUE-016, FR-DUE-017, FR-DUE-018, FR-DUE-021, FR-DUE-022, FR-DUE-023 | 5 | Must | MS-R3 |
 | US-NEWIN-001 | Find a car by brand and model family | All staff | FR-NEWIN-004, FR-NEWIN-005, FR-NEWIN-006 | 5 | Must | MS-R3 |
 | US-NEWIN-002 | Record a car's arrival and see delivery performance | Admin | FR-NEWIN-001, FR-NEWIN-002, FR-NEWIN-003, FR-NEWIN-008, FR-NEWIN-009 | 5 | Must | MS-R3 |
 | US-NEWIN-003 | Work the New In list by location | Stock, Admin | FR-NEWIN-016 | 5 | Must | MS-R3 |
-| US-NEWIN-004 | Attach and find vehicle paperwork | Admin | FR-NEWIN-007 | 5 | Must | MS-R3 |
+| US-NEWIN-004 | Attach and find vehicle paperwork | Admin | FR-NEWIN-007, FR-NEWIN-021, FR-NEWIN-022, FR-NEWIN-023 | 5 | Must | MS-R3 |
 | US-NEWIN-005 | Build and print a deal quote for a customer | Sales | FR-NEWIN-010, FR-NEWIN-011, FR-NEWIN-012 | 8 | Must | MS-R3 |
 | US-NEWIN-006 | Complete MPI and Health Check from the tablet | Technician | FR-NEWIN-013, FR-NEWIN-014, FR-NEWIN-015, FR-NEWIN-017, FR-NEWIN-018 | 8 | Must | MS-R3 |
 | US-NEWIN-007 | Keep service history and raise preparation tasks | Admin, Technician | FR-NEWIN-019, FR-NEWIN-020 | 5 | Must | MS-R3 |
@@ -1438,6 +1438,19 @@ Given a due-in
 Then its status is one of DUE_IN, BOOKED, DELAYED, COMPLETED or CANCELLED
 And paid is a separate flag carrying actor and timestamp
 And marking it paid does not change the status
+
+AC-US-DUE-006-08
+Given a lookup returning MOT history with a mileage anomaly flag
+Then the test records and flags are stored against the vehicle and surfaced prominently
+
+AC-US-DUE-006-09
+Given a vehicle with lookup-sourced MOT tests
+When a new test is appended with date, mileage, result and station
+Then both the original and the appended test exist, distinguished by source
+
+AC-US-DUE-006-10
+Given MOT test records
+Then the vehicle MOT expiry equals the expiry of the most recent test and cannot be set independently
 ```
 
 ### 4.15 EP-NEWIN
@@ -1507,6 +1520,18 @@ Then an unauthorised user is refused and the download is audited
 AC-US-NEWIN-004-03
 Given a vehicle is sold
 Then its documents remain attached to the vehicle
+
+AC-US-NEWIN-004-04
+Given a vehicle arriving with a V5C, service records and MOT certificates
+Then each is stored in the purchase document pack with service history and V5 sorted first
+
+AC-US-NEWIN-004-05
+Given a delivered vehicle
+Then its document pack is read-only and no document can be added or removed
+
+AC-US-NEWIN-004-06
+Given a vehicle with no V5C in the pack
+Then the missing document is recorded as an explicit gap
 ```
 
 **US-NEWIN-005 — Build and print a deal quote for a customer** (8 pts, MS-R3)

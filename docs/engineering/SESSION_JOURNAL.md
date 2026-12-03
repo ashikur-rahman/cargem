@@ -20,6 +20,7 @@ entry is the durable record.
 | 2026-12-02 | [due-in-module-2](./../journal/2026-12-02-due-in-module-2.md) | Second Due-In capture: **corrected** the status model, reversed the colour-key judgement, added the 120-day funding rule | see entry |
 | 2026-12-03 | [stock-module](./../journal/2026-12-03-stock-module.md) | Stock specified: brand navigation, tabbed record, Invoice modification log, Deal Builder, arrival metric and the 48-hour MPI rule | see entry |
 | 2026-12-03 | [new-in-rename-and-inspection](./../journal/2026-12-03-new-in-rename-and-inspection.md) | **Renamed the module to New In** (Stock is later); added the full inspection taxonomy, tyre map, service history and task categories | see entry |
+| 2026-12-03 | [mot-and-docs-log](./../journal/2026-12-03-mot-and-docs-log.md) | **MOT originates at Due-In** from the lookup with an append path; **Docs Log** is the purchase document pack, read-only after handover | see entry |
 
 ## Conventions
 

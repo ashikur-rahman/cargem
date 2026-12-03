@@ -217,6 +217,8 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-DUE-008 | SMS dispatch from a named template is sent and audited | AC-US-DUE-006-04 |
 | TST-DUE-009 | Status model: five statuses, paid as an orthogonal flag, cancel without reason refused | AC-US-DUE-006-06, FR-DUE-015, FR-DUE-016 |
 | TST-DUE-010 | 120-day funding deadline computed for external funders, own cash excluded, overdue flagged | AC-US-DUE-006-05 |
+| TST-DUE-011 | MOT history stored from lookup, retained independently, and an appended test coexists by source | AC-US-DUE-006-08, -09 |
+| TST-DUE-012 | MOT expiry derives from the most recent test and cannot be set independently | AC-US-DUE-006-10 |
 | TST-NEWIN-001 | Promotion creates vehicle and Valeting task; Auction In sets arrival and location atomically | AC-US-NEWIN-002-01, -02, -04 |
 | TST-NEWIN-002 | Purchase-to-arrival days derived; missing dates excluded from the average | AC-US-NEWIN-002-03 |
 | TST-NEWIN-003 | Brand grid and model-family grouping come from reference data, not a hard-coded list | AC-US-NEWIN-001-01, -02 |
@@ -230,6 +232,7 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-NEWIN-011 | Tyre map: four corners x three thirds in mm, independent run-flat flags, separate front/rear sizes | AC-US-NEWIN-006-03, FR-NEWIN-018 |
 | TST-NEWIN-012 | Service history ordered and a decreasing mileage entry refused | AC-US-NEWIN-007-01 |
 | TST-NEWIN-013 | Task categories from department-grouped reference data; tablet and admin see the same tasks | AC-US-NEWIN-007-02, -03 |
+| TST-NEWIN-014 | Purchase document pack: categories ordered, read-only after delivery, missing document recorded as a gap | AC-US-NEWIN-004-04…06 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

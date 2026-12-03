@@ -357,6 +357,25 @@ delivery/system, urban/extra-urban/combined MPG, fuel tank, kerb/gross weight, l
 **Judgement:** the performance and dimensions block is **P3 at due-in**. It is lookup data used later for
 listing, not buying. It should be stored and displayed, never required, and never block a purchase.
 
+### 15.1 MOT data ownership (client-confirmed 2026-12-03)
+
+> *"MOT data is retrieved during the Due-In phase and if some new MOT is done can add them in the data."*
+
+MOT history therefore **originates at Due-In from the paid lookup**, not at inspection:
+
+| ID | Rule |
+|---|---|
+| DUE-R-40 | The MOT history — test records, mileage at test, result, expiry, advisory and failure notices, and the mileage-anomaly / odometer-change flags — is populated from the lookup payload at due-in. |
+| DUE-R-41 | MOT history is **not** re-entered at New In or anywhere downstream; downstream screens read the same records. |
+| DUE-R-42 | A **new MOT test can be appended** later, recording date, mileage, result, expiry, and the test station, with actor and timestamp. |
+| DUE-R-43 | An appended test never overwrites a lookup-sourced test; both coexist, distinguished by source (`LOOKUP` vs `MANUAL`). |
+| DUE-R-44 | The vehicle's `mot_expiry` is derived from the **most recent** test record, not typed separately, so it cannot disagree with the history. |
+| DUE-R-45 | Mileage-anomaly and odometer-change flags are surfaced prominently rather than buried, because they affect both pricing and the customer declaration. |
+
+**Judgement:** MOT is one of the few places where the lookup answer is a **legal record** rather than
+marketing data. Two consequences follow: it must be retained even if the lookup payload is later
+pruned, and an appended test needs an actor so "who said this car passed on this date" has an answer.
+
 ## 16. Notes (confirmed)
 
 The `Notes` tab is a chronological, attributed list: *"Created By Sadaan 24/11/2026 15:24:44 — driver

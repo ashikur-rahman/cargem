@@ -3,6 +3,26 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — MOT ownership and the Docs Log tab
+
+**Why:** two clarifications — MOT data is retrieved at Due-In with a later append path, and the Docs Log
+tab is the purchase document pack.
+
+**Added**
+- `M-DUE_IN.md` §15.1 — MOT data ownership: `DUE-R-40…45`. MOT history originates from the paid lookup at
+  due-in, is retained independently of the lookup payload, can be appended to but never overwritten, and
+  `mot_expiry` derives from the most recent test.
+- `M-NEW_IN.md` §8a — Docs Log as the purchase document pack: `NEWIN-R-54…61`, including read-only after
+  handover and explicit recording of a missing expected document.
+- `FR-DUE-021…023`, `FR-NEWIN-021…023`, matching acceptance criteria, `TST-DUE-011/012`,
+  `TST-NEWIN-014`.
+
+**Rationale recorded**
+- MOT is the one lookup value that is a **legal record**, not marketing data; pruning the lookup cache
+  must not destroy it.
+- The digital document pack is the **only lasting evidence** once physical paperwork is handed to the
+  customer, so it is captured at arrival and locked at handover.
+
 ## 2026-12-03 — Module renamed to New In; inspection detail added
 
 **Why:** the client clarified that this module is **New In** — the vehicle is not prepared for the

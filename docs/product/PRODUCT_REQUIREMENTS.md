@@ -249,6 +249,9 @@ specification, field priorities, business rules and open questions are owned by
 | FR-DUE-018 | A due-in can be tagged with one of nine configurable colour labels, shown and filterable in the worklist. | Should | `duein.edit` | MS-R3 |
 | FR-DUE-019 | Add to Stock is disabled until paid, with the reason for the disabled state stated to the user. | Must | `duein.promote` | MS-R3 |
 | FR-DUE-020 | Notes on a due-in are attributed, timestamped entries, soft-deletable and audited. | Should | `duein.edit` | MS-R3 |
+| FR-DUE-021 | MOT history is populated from the lookup at due-in, retained independently of the lookup payload, and is the single source read by every downstream screen. | Must | `duein.create` | MS-R3 |
+| FR-DUE-022 | A new MOT test can be appended with date, mileage, result, expiry and test station, recorded with an actor, without overwriting a lookup-sourced test. | Must | `newin.edit` | MS-R3 |
+| FR-DUE-023 | The vehicle's MOT expiry is derived from the most recent test record and cannot be edited independently of it. | Must | Engineering | MS-R3 |
 
 ### 6.15 New In vehicle record and preparation (`FR-NEWIN`)
 
@@ -279,6 +282,9 @@ and field detail are owned by [modules/M-NEW_IN.md](./modules/M-NEW_IN.md).
 | FR-NEWIN-018 | Tyre tread is captured per corner per third in millimetres, with an independent run-flat flag per corner and separate front and rear sizes. | Must | `newin.mpi.complete` | MS-R3 |
 | FR-NEWIN-019 | Service history is an ordered list of mileage, date and a controlled provider type, with mileage non-decreasing. | Should | `newin.edit` | MS-R3 |
 | FR-NEWIN-020 | Tasks carry a category from department-grouped reference data, up to four images and a description, and appear identically on tablet and admin. | Must | `newin.task.create` | MS-R3 |
+| FR-NEWIN-021 | Docs Log holds the purchase document pack that arrived with the vehicle — V5/V5C, service records, MOT certificates, purchase invoice — categorised, with service history and V5 sorted first. | Must | `newin.documents` | MS-R3 |
+| FR-NEWIN-022 | The purchase document pack becomes read-only once the vehicle is delivered and survives the sale. | Must | `newin.documents` | MS-R3 |
+| FR-NEWIN-023 | A missing expected purchase document is recorded as an explicit gap rather than simply absent. | Should | `newin.documents` | MS-R3 |
 
 ## 7. Business rules
 

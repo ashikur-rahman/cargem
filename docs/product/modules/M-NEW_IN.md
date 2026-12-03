@@ -82,7 +82,7 @@ assignable per role from the back end.
 | 6 | Leads | Per-vehicle enquiries | Shared with M-DUE_IN |
 | 7 | Notes | Attributed notes | M-DUE_IN §16 |
 | 8 | T/K Log | Transport and key logs | Inspection §9.7 |
-| 9 | Docs Log | Document events | To specify |
+| 9 | Docs Log | The purchase document pack for the vehicle | Specified (§8a) |
 | 10 | Marketing | Price history, days metrics, vendor | Inspection §9.7 |
 | 11 | Admin | Dealer/tax, profit, WIP, actions | Inspection §9.7 |
 
@@ -268,8 +268,41 @@ Mon–Thu. The exact expected deadline must be pinned in a unit test before buil
 This is a genuine control and staff will test it in week one. Enforcement must be in the **API**, with a
 denial test.
 
-## 9. Worklist — New In Cars
+## 8a. Docs Log tab (client-confirmed 2026-12-03)
 
+> *"Docs log tab will be included some docs or images that a vehicle have during the purchase of the
+> vehicle like log and service docs etc."*
+
+This is the **purchase document pack** — the paperwork that came with the car — not an audit trail of
+document events and not the sale paperwork.
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-54 | Docs Log holds the documents and images that arrived with the vehicle at purchase: V5/V5C (log book), service records, MOT certificates, service history, purchase invoice and similar. |
+| NEWIN-R-55 | Each document records category, source (`PURCHASE_PACK` vs upload), captured date, page count, and who attached it. |
+| NEWIN-R-56 | The pack is distinct from the **sale** documents; sale paperwork belongs to the sale, not the vehicle. |
+| NEWIN-R-57 | Documents are viewable in-app by authorised users through the audited file endpoint; downloads carry the standard headers and are audited. |
+| NEWIN-R-58 | Service history and V5 sort first, because they are the two the customer asks about and the two that affect price. |
+| NEWIN-R-59 | The original physical paperwork is handed to the customer on sale, so the digital pack is the retained record — it must survive the sale and must not be deleted with it. |
+
+**Judgement — this is where the legacy system's weakest control lives.** The client has already noted
+that *"original paperwork is eventually handed to the customer"*, which makes the digital copy the only
+lasting evidence. In a dealership that is a **consumer-protection** matter: if a customer later claims
+the car was sold with a stamped service book it does not have, the retained scan is the defence.
+
+Two practical consequences for the design:
+
+1. **Capture at arrival, not at sale.** The pack is photographed when the car lands, while it is still
+   complete. Anything captured later is already incomplete.
+2. **Immutability after handover.** Once the vehicle is delivered, the pack becomes read-only — a
+   document cannot be quietly added or removed afterwards.
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-60 | The pack is locked read-only once the vehicle is delivered. |
+| NEWIN-R-61 | A missing expected document (e.g. no V5C) is recorded as an explicit gap, not merely absent, so the omission is visible. |
+
+## 9. Worklist — New In Cars
 Columns: Days In Stock (computed), Status, VRM, Make, Model, Variant, Colour, Mileage, Price, ETA,
 Location, Key No. Grouped by **location** (Beckton 20, Prep Centre 1, Rainham 2) with counts and a total.
 
