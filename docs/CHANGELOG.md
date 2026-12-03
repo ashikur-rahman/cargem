@@ -3,6 +3,26 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — End-to-end operational flow (living document)
+
+**Why:** the client built a hand-drawn flow and asked for a Markdown version that will be maintained as
+each module is walked through, to give them and the client the bigger picture.
+
+**Added**
+- `docs/product/END_TO_END_FLOW.md` v1.0 — the whole-flow Mermaid diagram (Due-In → New In → Stock, with
+  logistics overlaid), a 20-row stage reference, a four-sites diagram and table, five separate status
+  layers, a coverage table, a table of flow-shaping uncertainties, a maintenance rule, and a change log.
+
+**Three deliberate differences from the client's draft**
+- The single `STOCK – NEW IN` box is **split**: New In means "we own it", Stock means "ready to sell".
+- **Site movement is shown**, because a car can pass through Beckton, Thames, Prep Centre and Rainham
+  and can go out for MOT.
+- The linear chain carries **dotted logistics links**, since the physical journey and the system stages
+  interleave rather than run in parallel.
+
+**Scope respected:** no existing module, requirement, story, decision or architecture document was
+changed. `docs/README.md` was also left untouched, so the flow document is not yet in the index.
+
 ## 2026-12-03 — Logistics: trips and boundary-only tracking
 
 **Why:** two client confirmations — no continuous tracking is wanted, and a driver can move several cars

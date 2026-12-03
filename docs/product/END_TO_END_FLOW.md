@@ -1,0 +1,214 @@
+# Cargem — End-to-End Operational Flow (living document)
+
+> **Owner:** Technical Lead
+> **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
+> client and the delivery team.
+> **Status:** Living document — **update this at the end of every module walkthrough**
+> **Version:** 1.0 · **Last updated:** 2026-12-03
+> **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
+
+---
+
+## 1. The whole flow on one page
+
+```mermaid
+flowchart TD
+    START["Auction or private purchase"] --> DUEIN
+
+    subgraph SDUE["DUE-IN — purchase intake (entry point)"]
+        DUEIN["Identify vehicle<br/>VRM lookup 20p, payload reused"]
+        DEAL["Capture the deal<br/>price, fees, VAT flags per fee"]
+        SELLER["Seller, collection and bank details"]
+        HPI{"HPI clear and<br/>finance settled?"}
+        PAY["Pay seller<br/>paid flag set"]
+        DUEIN --> DEAL --> SELLER --> HPI
+        HPI -- "no" --> DUEIN
+        HPI -- "yes" --> PAY
+    end
+
+    PAY --> PROMOTE
+
+    subgraph SPROMOTE["PROMOTION — one atomic action"]
+        PROMOTE["Add to Stock and<br/>Create Purchase Invoice"]
+        VEH["Vehicle record<br/>status New In"]
+        INV["Purchase invoice<br/>fees become cost rows"]
+        VAL["Default Valeting task"]
+        PROMOTE --> VEH
+        PROMOTE --> INV
+        PROMOTE --> VAL
+    end
+
+    VEH --> TRANSIT
+
+    subgraph SNEWIN["NEW IN — not yet ready for sale"]
+        TRANSIT["In transit<br/>purchased, not delivered"]
+        ARRIVE["Arrives Beckton<br/>Auction In records date and location"]
+        ADMIN["Admin paperwork<br/>Vehicle Data Entry Completed"]
+        DOCS["Docs Log<br/>purchase document pack"]
+        MPI["MPI<br/>48 working hours, tablet only"]
+        HC["Health check<br/>ramp, tablet only"]
+        WORK{"Workshop work<br/>needed?"}
+        PREP["Prep Centre<br/>repairs, parts, bodywork"]
+        VALET["Valeting and<br/>final preparation"]
+        PRICE["Pricing and approval"]
+        TRANSIT --> ARRIVE --> ADMIN --> DOCS --> MPI --> HC --> WORK
+        WORK -- "yes" --> PREP --> VALET
+        WORK -- "no" --> VALET
+        VALET --> PRICE
+    end
+
+    PRICE --> INSTOCK
+
+    subgraph SSALES["STOCK — saleable"]
+        INSTOCK["In Stock at Rainham<br/>available for sale"]
+        VIEW["Viewing and leads<br/>Deal Builder quote"]
+        RESERVE["Reserved<br/>deposit held"]
+        SOLD["Sold"]
+        DELIVER["Delivery and handover"]
+        INSTOCK --> VIEW --> RESERVE --> SOLD --> DELIVER
+    end
+
+    subgraph SLOG["LOGISTICS — moves cars between sites throughout"]
+        SITES["Beckton intake<br/>Canning Town / Prep Centre workshop<br/>Rainham sales<br/>Thames overflow storage"]
+        MOT["Movement for MOT"]
+        SITES --- MOT
+    end
+
+    TRANSIT -.-> SITES
+    PREP -.-> SITES
+    INSTOCK -.-> SITES
+```
+
+**Reading the diagram.** The vertical path is one vehicle's life. The dotted links to LOGISTICS mean the
+same four sites are involved at several stages — not that logistics happens once, at the end.
+
+## 2. Stage reference
+
+| # | Stage | Module | Enters when | Leaves when | Key records | Status after |
+|---|---|---|---|---|---|---|
+| 1 | Identify vehicle | Due-In | A car is bought | VRM and lookup data captured | Vehicle lookup payload, MOT history | `DUE_IN` |
+| 2 | Capture the deal | Due-In | Vehicle identified | Price, fees and VAT flags complete | Fee lines with VAT flags, computed grand total | `DUE_IN` |
+| 3 | Seller and collection | Due-In | Deal captured | Bank details and collection set | Seller contact, collection, bank details | `DUE_IN` or `BOOKED` |
+| 4 | Pay seller | Due-In | HPI clear, finance settled, details complete | Payment recorded | Paid flag with actor and time | unchanged (`DUE_IN`/`BOOKED`) |
+| 5 | Promote to stock | Due-In → New In | Vehicle is paid | Atomic transaction commits | Vehicle, purchase invoice, Valeting task | `New In` |
+| 6 | In transit | New In / Logistics | Vehicle promoted | Vehicle physically arrives | Movement record, expected arrival | `New In` |
+| 7 | Arrival at Beckton | New In | Vehicle lands | `Auction In` recorded | Arrived on Forecourt date, location | `New In` |
+| 8 | Admin paperwork | New In | Vehicle on site | Vehicle Data Entry Completed | Paperwork fields, attributed stamp | `New In` |
+| 9 | Docs Log | New In | Vehicle on site | Pack captured | Documents, service history, V5C, missing-document gaps | `New In` |
+| 10 | MPI | New In | Vehicle at Beckton | Inspection completed on tablet | Inspection record, line items, tyre map | `New In` (MPI done) |
+| 11 | Health check | New In | Vehicle at Prep Centre | Completed on tablet | Health check record and priority | `New In` (HC done) |
+| 12 | Workshop work | New In / Workshop | Defects found | Tasks completed | Tasks by category, parts, costs | `New In` |
+| 13 | Valeting | New In | Repairs finished | Valet complete | Valeting task completed | `New In` |
+| 14 | Pricing and approval | New In | Car is clean | Price and minimum set | Selling price, minimum, price history | `In Stock` on move |
+| 15 | Move to Rainham | Logistics | Priced and ready | Arrival recorded | Movement, location | `In Stock` |
+| 16 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
+| 17 | Viewing and quotes | Stock / Sales | Enquiry received | Deal agreed | Leads, versioned Deal Builder quote | `In Stock` |
+| 18 | Reserved | Stock / Sales | Deposit taken | Sale or release | Reservation, deposit, expiry | `Reserved` |
+| 19 | Sold | Stock / Sales | Deal signed | Delivered | Sale, frozen cost and price snapshots | `Sold` |
+| 20 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
+
+## 3. The four sites and what happens at each
+
+```mermaid
+flowchart LR
+    AUCTION["Auction /<br/>private purchase"] --> BECKTON
+    BECKTON["BECKTON<br/>intake, admin, MPI"]
+    THAMES["THAMES<br/>overflow storage only<br/>no work done"]
+    PREP["CANNING TOWN<br/>Prep Centre<br/>workshop, health check"]
+    RAINHAM["RAINHAM<br/>sales centre<br/>prepared and priced"]
+    MOTSTOP["MOT station"]
+
+    BECKTON -- "overflow when full" --> THAMES
+    THAMES -- "space frees up" --> BECKTON
+    BECKTON -- "workshop work" --> PREP
+    THAMES -- "workshop work" --> PREP
+    PREP -- "prepared" --> RAINHAM
+    BECKTON -- "prepared, no workshop needed" --> RAINHAM
+    RAINHAM -- "MOT due" --> MOTSTOP
+    MOTSTOP -- "return" --> RAINHAM
+```
+
+| Site | Role | Every car? | What happens | Why it matters to the flow |
+|---|---|---|---|---|
+| **Beckton** | Intake | **Always** — every car lands here first | Admin paperwork, Docs Log, MPI | The clock starts here: MPI has 48 working hours from arrival |
+| **Canning Town / Prep Centre** | Workshop | Only if work is needed | Health check, repairs, parts, bodywork | A car here is being worked on; time is productive |
+| **Rainham** | Sales | Always, once prepared | Saleable stock, viewings, handover | A car here is available to sell |
+| **Thames** | Overflow | Only when Beckton is full | Nothing — storage | A car here is ageing and costing money while producing nothing |
+
+## 4. Status layers — five separate things that look like "status"
+
+The system deliberately keeps these apart. Mixing them is the most common way a dealership system becomes
+unreportable.
+
+| Layer | Values | Applies to | Changed by |
+|---|---|---|---|
+| **Due-In status** | `DUE_IN`, `BOOKED`, `DELAYED`, `COMPLETED`, `CANCELLED` | the purchase record | Due-In actions |
+| **Paid** | true / false — *not a status* | the purchase record | Pay action |
+| **Logistics status** | `Priority`, `Next`, `Handover`, `Delivery`, `Viewing`, `In Que` | movement priority | driver or dispatcher |
+| **Vehicle lifecycle status** | `New In`, `In Stock`, `Reserved`, `Sold`, `Delivered`, plus the balance of the recorded enum | the vehicle | lifecycle commands only |
+| **Inspection** | MPI done / not; health check pending / done | the vehicle | tablet workflow only |
+
+**Rule of thumb for readers of this document:** a car can be `In Stock` *and* `Priority`, or `Reserved`
+*and* `Viewing`. Those are not contradictions; they are different questions.
+
+## 5. What is specified today, and what is not
+
+| Area | Specification | State |
+|---|---|---|
+| Due-In (stages 1–5) | [M-DUE_IN](modules/M-DUE_IN.md) | Walkthrough complete |
+| New In (stages 6–14) | [M-NEW_IN](modules/M-NEW_IN.md) | Walkthrough in progress |
+| Logistics (site movement) | [M-LOGISTICS](modules/M-LOGISTICS.md) | Walkthrough in progress |
+| Stock / sales (stages 15–20) | not yet walked through | **Not specified** |
+| Workshop detail (job cards, parts) | not yet walked through | **Not specified** |
+| CRM and leads | not yet walked through | **Not specified** |
+| Finance, commissions, part-exchange | not yet walked through | **Not specified** |
+| Documents and AI search | not yet walked through | **Not specified** |
+| HR | not yet walked through | **Not specified** |
+| Payroll | deferred | Out of this phase |
+
+## 6. Where the flow is genuinely uncertain
+
+These are recorded as open decisions, not glossed over, because each one could change the shape of the
+diagram above.
+
+| Ref | Uncertainty | Effect on this flow |
+|---|---|---|
+| `OD-NEWIN-1` | The real vehicle status list and order — does `In Stock` mean "available" or "prepared"? | Boxes 14–16 could collapse or gain a step |
+| `OD-NEWIN-10` | Do MPI and health check run in sequence or in parallel? | Stage 10→11 could become two parallel branches |
+| `OD-LOG-5` | Is Thames ever worked on? | If yes, Thames becomes a working site in §3, not storage |
+| `OD-LOG-7` | Can a car with open repair tasks move to Rainham? | Decides whether stage 13 is a hard gate |
+| `OD-LOG-1` | Is geo-fenced tracking in this phase? | Decides whether stages 6 and 15 update themselves |
+| `OD-DUE-5` | May a purchase proceed with outstanding finance? | Decides whether stage 4 can be reached at all |
+
+## 7. How this document is kept current
+
+This document is part of the delivery process, not an afterthought.
+
+1. **Every module walkthrough ends here.** After a module's specification is written, update:
+   - §1 the diagram (add or refine boxes),
+   - §2 the stage table (add rows, keep numbering),
+   - §3 if a site or movement changed,
+   - §5 the coverage table,
+   - §8 the change log below.
+2. **Stage numbers are stable.** Never renumber a stage; append the next number.
+3. **Never delete a box to simplify the picture.** If a stage is removed, mark it superseded with the
+   date, so the client can still see what was agreed and what changed.
+4. **The diagram must agree with the module docs.** Where they disagree, the module doc wins and this
+   document is corrected — it is a view, not a source of truth.
+5. **Bump the version line** at the top on every update.
+
+## 8. Change log of this document
+
+| Version | Date | Change | Session |
+|---|---|---|---|
+| 1.0 | 2026-12-03 | First version: Due-In, New In, Logistics, the four sites, five status layers, coverage | End-to-end flow created |
+
+## 9. Notes on earlier draft flows
+
+An earlier hand-drawn flow showed a single box reading **"STOCK – NEW IN"**. That has been split here,
+because the client has confirmed they are two different things: **New In** means the company owns the car
+but it is not ready for the forecourt or a customer; **Stock** comes later, once the car is prepared and
+priced. Keeping them as one box hides the most important distinction in the whole process.
+
+The earlier flow also showed no movement between sites. In reality a car can pass through Beckton, Thames,
+Prep Centre and Rainham, and can go out for MOT — which is why §3 exists.
