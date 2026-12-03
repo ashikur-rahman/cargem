@@ -171,9 +171,9 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 77 |
+| NEW | 86 |
 | DEFERRED | 1 |
-| **Total** | **79** |
+| **Total** | **88** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

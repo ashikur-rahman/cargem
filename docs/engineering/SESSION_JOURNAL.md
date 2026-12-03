@@ -24,6 +24,7 @@ entry is the durable record.
 | 2026-12-03 | [logistics-module](./../journal/2026-12-03-logistics-module.md) | Logistics specified: four sites, separate logistics status, in-transit/stall rules, and the geo-fencing design with its mobile dependency and privacy constraints | see entry |
 | 2026-12-03 | [logistics-trips](./../journal/2026-12-03-logistics-trips.md) | Confirmed **no continuous tracking** and **transporters carry several cars**: remodelled tracking around a trip with a vehicle manifest and per-stop unloading | see entry |
 | 2026-12-03 | [end-to-end-flow](./../journal/2026-12-03-end-to-end-flow.md) | Created the living end-to-end flow document: whole-flow diagram, 20 stages, four sites, five status layers, maintenance rule | see entry |
+| 2026-12-03 | [handoff-and-rules](./../journal/2026-12-03-handoff-and-rules.md) | **HANDOFF.md** for cold-start resumption; the flow-update rule moved into AGENTS.md; parity count corrected 79 → 88 | see entry |
 
 ## Conventions
 

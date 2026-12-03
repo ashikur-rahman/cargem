@@ -3,6 +3,28 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — Handoff, standing rules, count correction
+
+**Why:** make the project resumable from a cold start, and make the client's flow-document instruction
+permanent rather than chat-only.
+
+**Added**
+- `docs/engineering/HANDOFF.md` — where the project stands, what is specified, the repeatable
+  walkthrough procedure, the blocking decisions, the traps learned so far, and what to do if context is
+  lost mid-walkthrough.
+
+**Changed**
+- `AGENTS.md` §8.1 — **the flow document is a living document and part of the definition of done**: every
+  module walkthrough updates its diagram, stage table, coverage and change log, in the same session.
+- `AGENTS.md` §8.2 — resumption order for a session with no context: HANDOFF → journals → flow §5 →
+  parity §0.
+- `AGENTS.md` ownership table — `END_TO_END_FLOW` added.
+
+**Corrected**
+- `PARITY_MATRIX.md` §9 claimed 79 rows; the table held **88**. Nine logistics rows had been added across
+  two sessions without updating the summary. This is the second count error in that document, and the
+  lesson is now recorded in HANDOFF §7: measure, never estimate.
+
 ## 2026-12-03 — End-to-end operational flow (living document)
 
 **Why:** the client built a hand-drawn flow and asked for a Markdown version that will be maintained as

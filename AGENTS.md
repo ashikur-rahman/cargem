@@ -216,6 +216,34 @@ Each fact lives in exactly one document. Change the owning document first, then 
 | A decision | [DECISIONS](docs/engineering/DECISIONS.md) — never silently |
 | Legacy behaviour or a supplied reference | [LEGACY_SYSTEM_ANALYSIS](docs/legacy/LEGACY_SYSTEM_ANALYSIS.md) and the parity matrix |
 | Anything supplied by the client | `docs/legacy/reference/` then run `node scripts/ingest-legacy.mjs` |
+| The end-to-end process picture | [END_TO_END_FLOW](docs/product/END_TO_END_FLOW.md) |
+
+### 8.1 The flow document is mandatory, every time
+
+`docs/product/END_TO_END_FLOW.md` is a **living document** and part of the definition of done. Whenever a
+module or feature is walked through with the client:
+
+1. Update §1 the whole-flow diagram and §2 the stage table (append stages, never renumber).
+2. Update §3 if a site, route or handover step changed.
+3. Update §5 the coverage table and §8 the change log, and bump the version line.
+4. Commit it in the same session as the module change — never in a later one.
+
+Never delete a stage to simplify the picture; mark it superseded with a date. Where the flow document and
+a module document disagree, the module document wins and the flow is corrected — it is a view, not a
+source of truth.
+
+### 8.2 Resuming after lost context
+
+If a session loses its context, starts fresh, or the earlier conversation is unavailable, do not guess at
+progress. Read, in this order:
+
+1. `docs/engineering/HANDOFF.md` — current position, what is specified, what is next.
+2. The latest entries in `docs/journal/` (newest first) — decisions and corrections per session.
+3. `docs/product/END_TO_END_FLOW.md` §5 — what is specified versus not yet walked through.
+4. `docs/engineering/PARITY_MATRIX.md` §0 — the module walkthrough register.
+
+Then continue from the "Next step" in the latest journal entry. Do not re-walk a module that is already
+specified unless the client supplies new screens or corrections.
 
 Run `node scripts/doc-lint.mjs` before committing documentation. It fails on a broken ID, an unknown
 capability, a mismatched grant, an inconsistent status, or an untraceable requirement.
