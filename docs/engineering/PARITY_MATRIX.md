@@ -1,4 +1,4 @@
-# Parity Matrix — Legacy Capability to New Requirement
+﻿# Parity Matrix — Legacy Capability to New Requirement
 
 > **Owner:** Product & Engineering
 > **Canonical artefacts:** `PAR-*` rows, parity status, milestone mapping
@@ -16,7 +16,7 @@ specification under `docs/product/modules/` and its own `PAR-` block here.
 | Module | Specification | Parity rows | State |
 |---|---|---|---|
 | Due-In (purchase intake) | [M-DUE_IN](../product/modules/M-DUE_IN.md) | PAR-130…137 | Walkthrough complete |
-| Stock (record, arrival, preparation) | [M-STOCK](../product/modules/M-STOCK.md) | PAR-140…151 | Walkthrough complete |
+| New In (record, arrival, preparation) | [M-NEW_IN](../product/modules/M-NEW_IN.md) | PAR-140…151 | Walkthrough in progress |
 
 ## 1. Rule
 
@@ -121,22 +121,22 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-136 | SMS to the seller from a named template | Due In, Twilio | FR-DUE-014 | MS-R3 | NEW |
 | PAR-137 | OCR of the buying invoice to populate fees and addresses (new capability) | new | FR-DUE-007 | MS-R3 | NEW |
 
-## 8a. Stock record and preparation
+## 8a. New In record and preparation
 
 | PAR | Legacy capability | Source | New requirement | Milestone | Status |
 |---|---|---|---|---|---|
-| PAR-140 | Brand grid and model-family stock list | Stock | FR-STK-004 | MS-R3 | NEW |
-| PAR-141 | Stock-In creates vehicle + Valeting task at `New In` | New In | FR-STK-001 | MS-R3 | NEW |
-| PAR-142 | Arrival action, Auction In, Arrived on Forecourt date | New In | FR-STK-002 | MS-R3 | NEW |
-| PAR-143 | Purchase-to-arrival delivery metric | reporting need | FR-STK-003 | MS-R3 | NEW |
-| PAR-144 | Eleven-tab vehicle record with role-based tab visibility | vehicle record | FR-STK-005, FR-STK-006 | MS-R3 | NEW |
-| PAR-145 | Document attachment with service history prioritised | document pack | FR-STK-007 | MS-R3 | NEW |
-| PAR-146 | Registration on trade / Live on Trade | Info tab | FR-STK-008 | MS-R3 | NEW |
-| PAR-147 | Invoice modification log (super admin / assigned person) | Invoice tab | FR-STK-009 | MS-R3 | NEW |
-| PAR-148 | Deal Builder with add-ons, deposit, finance and printable quote | DB tab | FR-STK-010, FR-STK-011, FR-STK-012 | MS-R3 | NEW |
-| PAR-149 | MPI 48-working-hour deadline and overdue view | MPI | FR-STK-013 | MS-R3 | NEW |
-| PAR-150 | Tablet-only MPI and Health Check completion | MPI iPad | FR-STK-014, FR-STK-015 | MS-R3 | NEW |
-| PAR-151 | New In worklist grouped by location | New In Cars | FR-STK-016 | MS-R3 | NEW |
+| PAR-140 | Brand grid and model-family stock list | Stock | FR-NEWIN-004 | MS-R3 | NEW |
+| PAR-141 | Stock-In creates vehicle + Valeting task at `New In` | New In | FR-NEWIN-001 | MS-R3 | NEW |
+| PAR-142 | Arrival action, Auction In, Arrived on Forecourt date | New In | FR-NEWIN-002 | MS-R3 | NEW |
+| PAR-143 | Purchase-to-arrival delivery metric | reporting need | FR-NEWIN-003 | MS-R3 | NEW |
+| PAR-144 | Eleven-tab vehicle record with role-based tab visibility | vehicle record | FR-NEWIN-005, FR-NEWIN-006 | MS-R3 | NEW |
+| PAR-145 | Document attachment with service history prioritised | document pack | FR-NEWIN-007 | MS-R3 | NEW |
+| PAR-146 | Registration on trade / Live on Trade | Info tab | FR-NEWIN-008 | MS-R3 | NEW |
+| PAR-147 | Invoice modification log (super admin / assigned person) | Invoice tab | FR-NEWIN-009 | MS-R3 | NEW |
+| PAR-148 | Deal Builder with add-ons, deposit, finance and printable quote | DB tab | FR-NEWIN-010, FR-NEWIN-011, FR-NEWIN-012 | MS-R3 | NEW |
+| PAR-149 | MPI 48-working-hour deadline and overdue view | MPI | FR-NEWIN-013 | MS-R3 | NEW |
+| PAR-150 | Tablet-only MPI and Health Check completion | MPI iPad | FR-NEWIN-014, FR-NEWIN-015 | MS-R3 | NEW |
+| PAR-151 | New In worklist grouped by location | New In Cars | FR-NEWIN-016 | MS-R3 | NEW |
 
 ## 9. Access, change history and platform
 

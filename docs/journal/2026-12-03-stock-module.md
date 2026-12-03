@@ -1,4 +1,4 @@
-# Session 2026-12-03 — Stock module walkthrough
+﻿# Session 2026-12-03 — Stock module walkthrough
 
 > **Goal:** capture the Stock module — brand navigation, the tabbed vehicle record, Info, Invoice, the
 > Deal Builder, and the arrival/preparation workflow — into a reviewed specification.
@@ -55,31 +55,31 @@ The live statuses (`New In`, `In Stock`, `Reserved`, `Prep Centre`, `Cancelled`)
 onto the 16-status enum in `WORKFLOWS §2`, which starts at `DRAFT`/`AWAITING_PURCHASE_APPROVAL` and
 reaches `RECEIVED`. In particular `In Stock` may mean "displayed" rather than "prepared".
 
-I recorded the legacy statuses as operational truth and raised **OD-STK-1** instead of inventing a
+I recorded the legacy statuses as operational truth and raised **OD-NEWIN-1** instead of inventing a
 mapping. The lifecycle is the backbone of every report, so guessing here would corrupt numbers quietly.
 
 ## 4. Files changed
 
 Added:
-- `docs/product/modules/M-STOCK.md`
+- `docs/product/modules/M-NEW_IN.md`
 - `docs/journal/2026-12-03-stock-module.md`
 
 Modified:
-- `docs/product/PRODUCT_REQUIREMENTS.md` — `FR-STK-001…016` (§6.15)
-- `docs/product/USER_STORIES.md` — `EP-STK`, `US-STK-001…006`, `AC-US-STK-*`
+- `docs/product/PRODUCT_REQUIREMENTS.md` — `FR-NEWIN-001…016` (§6.15)
+- `docs/product/USER_STORIES.md` — `EP-NEWIN`, `US-NEWIN-001…006`, `AC-US-NEWIN-*`
 - `docs/TRACEABILITY_MATRIX.md` — §13c
-- `docs/engineering/TESTING_STRATEGY.md` — `TST-STK-001…010`
+- `docs/engineering/TESTING_STRATEGY.md` — `TST-NEWIN-001…010`
 - `docs/engineering/PARITY_MATRIX.md` — `PAR-140…151`; counts recalculated (79 rows)
-- `docs/engineering/DECISIONS.md` — `OD-STK-1…10`
+- `docs/engineering/DECISIONS.md` — `OD-NEWIN-1…10`
 - `docs/legacy/LEGACY_TO_NEW_MAPPING.md` — §3b Stock disposition
 - `docs/engineering/SESSION_JOURNAL.md`, `docs/CHANGELOG.md`
 
 ## 5. Open questions raised
 
-Ten, as `OD-STK-1…10`. The two that block build:
+Ten, as `OD-NEWIN-1…10`. The two that block build:
 
-- **OD-STK-1** — the real status list and order; what `In Stock` actually means.
-- **OD-STK-3** — whether 48 hours means 48 elapsed working hours or 48 clock hours counted on working
+- **OD-NEWIN-1** — the real status list and order; what `In Stock` actually means.
+- **OD-NEWIN-3** — whether 48 hours means 48 elapsed working hours or 48 clock hours counted on working
   days. My reading of the Friday-12:00 example is the latter, but it changes the deadline by days.
 
 The remainder are surface and policy questions (tab grouping, what `Live on Trade` means, whether a

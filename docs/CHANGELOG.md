@@ -1,7 +1,31 @@
-# Documentation Changelog
+﻿# Documentation Changelog
 
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
+
+## 2026-12-03 — Module renamed to New In; inspection detail added
+
+**Why:** the client clarified that this module is **New In** — the vehicle is not prepared for the
+forecourt or the customer — and that **Stock is a separate, later module**. Six further inspection and
+task captures followed.
+
+**Renamed (a recorded one-time exception to "IDs are permanent")**
+- `FR-STK-*` → `FR-NEWIN-*`, `US-STK-*` → `US-NEWIN-*`, `TST-STK-*` → `TST-NEWIN-*`,
+  `STK-R-*` → `NEWIN-R-*`, `OD-STK-*` → `OD-NEWIN-*`, `EP-STK` → `EP-NEWIN`, and
+  `M-STOCK.md` → `docs/product/modules/M-NEW_IN.md`.
+- Reason: a `STK-` prefix would collide with the future Stock module and silently mean two different
+  things. Recorded in the module doc and the traceability matrix.
+
+**Added**
+- The **complete inspection taxonomy**: Interior, Exterior/Boot and Inspection sections, every line
+  item named.
+- **Item types**: not everything is a colour — brake pads store millimetres, and three items are free
+  text. Each item now declares `TRISTATE`, `MEASUREMENT`, `BOOLEAN` or `FREE_TEXT`.
+- The **tyre map**: four corners × outer/centre/inner in millimetres, independent run-flat flags,
+  separate front and rear sizes.
+- **Service history** as an ordered list with a monotonic-mileage rule.
+- **Task categories** with department grouping (Workshop, Valet Bay, Bodyshop) and status filters.
+- `FR-NEWIN-017…020`, `US-NEWIN-007`, `AC-US-NEWIN-007-*`, `TST-NEWIN-011…013`, `OD-NEWIN-11…14`.
 
 ## 2026-12-03 — Stock module (second walkthrough)
 
@@ -9,23 +33,23 @@ This is the quick "what changed since last time" view; the full narrative is in 
 the Deal Builder, the New In worklist, the MPI tablet layout — and supplied a written workflow.
 
 **Added**
-- `docs/product/modules/M-STOCK.md` — `STK-R-1…39`: stock-in effects, three location stages, the
+- `docs/product/modules/M-NEW_IN.md` — `NEWIN-R-1…39`: stock-in effects, three location stages, the
   purchase-to-arrival metric, tab configuration, document storage, the Invoice modification log, the
   Deal Builder and its versioned quote, MPI/Health Check, the 48-working-hour deadline, the no-bypass
   rule, the tablet inspection model, and the worklist.
 - `docs/journal/2026-12-03-stock-module.md`.
 
 **Changed**
-- `PRODUCT_REQUIREMENTS.md` — `FR-STK-001…016` (§6.15).
-- `USER_STORIES.md` — `EP-STK`, `US-STK-001…006`, acceptance criteria.
-- `TRACEABILITY_MATRIX.md`, `TESTING_STRATEGY.md` — §13c and `TST-STK-001…010`.
+- `PRODUCT_REQUIREMENTS.md` — `FR-NEWIN-001…016` (§6.15).
+- `USER_STORIES.md` — `EP-NEWIN`, `US-NEWIN-001…006`, acceptance criteria.
+- `TRACEABILITY_MATRIX.md`, `TESTING_STRATEGY.md` — §13c and `TST-NEWIN-001…010`.
 - `PARITY_MATRIX.md` — `PAR-140…151`; counts recalculated to 79 measured rows.
-- `DECISIONS.md` — `OD-STK-1…10`.
+- `DECISIONS.md` — `OD-NEWIN-1…10`.
 - `LEGACY_TO_NEW_MAPPING.md` — §3b Stock disposition.
 
 **Flagged, not guessed**
 - The live statuses (`New In`, `In Stock`, `Reserved`, `Prep Centre`) do not map cleanly onto the
-  16-status enum in `WORKFLOWS §2`. Recorded as `OD-STK-1` rather than inventing a mapping, because
+  16-status enum in `WORKFLOWS §2`. Recorded as `OD-NEWIN-1` rather than inventing a mapping, because
   the lifecycle underpins every report.
 
 ## 2026-12-02 — Due-In module, second capture (corrections)

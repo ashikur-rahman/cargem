@@ -1,4 +1,4 @@
-# Legacy to New Mapping
+﻿# Legacy to New Mapping
 
 > **Owner:** Database Architecture
 > **Canonical artefacts:** legacy table/field disposition, normalisation decisions
@@ -84,14 +84,15 @@ by [the Due-In module specification](../product/modules/M-DUE_IN.md).
 | Buying invoice image | `due_in_documents` | `NEW` — OCR input |
 | Colour key 1–9, traffic-light dot | — | `DROP` (layout artefacts) |
 
-## 3b. Stock module disposition
+## 3b. New In module disposition
 
-Specification owned by [M-STOCK](../product/modules/M-STOCK.md).
+Specification owned by [M-NEW_IN](../product/modules/M-NEW_IN.md). Covers the vehicle from arrival to
+forecourt-readiness; **Stock is a separate, later module**.
 
 | Legacy | New | Disposition |
 |---|---|---|
 | Stock brand grid and brand list | derived from `vehicle_makes` / `vehicle_models` | `DERIVE` — a filter, not a data set |
-| `New In` status | legacy status name retained (mapping pending `OD-STK-1`) | `KEEP` with caution |
+| `New In` status | legacy status name retained (mapping pending `OD-NEWIN-1`) | `KEEP` with caution |
 | Vehicle Location, arrival date | `vehicles.stock_location_id`, `arrived_on_forecourt` | `KEEP` |
 | 11 tabs on one record | `vehicle_tabs` config + section grouping | `DERIVE` layout from configuration |
 | Modification log | `change_log` filtered by entity | `REUSE` — no new store |
