@@ -286,6 +286,30 @@ and field detail are owned by [modules/M-NEW_IN.md](./modules/M-NEW_IN.md).
 | FR-NEWIN-022 | The purchase document pack becomes read-only once the vehicle is delivered and survives the sale. | Must | `newin.documents` | MS-R3 |
 | FR-NEWIN-023 | A missing expected purchase document is recorded as an explicit gap rather than simply absent. | Should | `newin.documents` | MS-R3 |
 
+### 6.16 Logistics and vehicle movement (`FR-LOG`)
+
+Logistics moves vehicles between the four sites (Beckton intake, Canning Town prep, Rainham sales,
+Thames overflow storage) and records where every car is. Full specification and geo-fencing design are
+owned by [modules/M-LOGISTICS.md](./modules/M-LOGISTICS.md).
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-LOG-001 | Sites are reference data with a purpose type (intake, workshop, sales, storage, MOT) and an optional geo boundary. | Must | `logistics.view` | MS-R6 |
+| FR-LOG-002 | The worklist groups by current location and then by logistics status, with counts, and rows are actionable in place. | Must | `logistics.view` | MS-R6 |
+| FR-LOG-003 | Logistics status (`Priority`, `Next`, `Handover`, `Delivery`, `Viewing`, `In Que`) is a separate field from vehicle lifecycle status and changing one never changes the other. | Must | `logistics.set_status` | MS-R6 |
+| FR-LOG-004 | Current location is a fact set only by a recorded movement; Move To is an intention and never implies movement. | Must | `logistics.move` | MS-R6 |
+| FR-LOG-005 | A manual location change records from, to, actor, timestamp and reason, appends history, and supports configured routes rather than hard-coded buttons. | Must | `logistics.move` | MS-R6 |
+| FR-LOG-006 | MPI-done and health-check-done indicators are derived from the inspection records, not stored display flags. | Must | `logistics.view` | MS-R6 |
+| FR-LOG-007 | A vehicle between sites is `IN_TRANSIT` with origin, intended destination, driver and departure time, and is visible in the worklist. | Must | `logistics.move` | MS-R6 |
+| FR-LOG-008 | A vehicle in transit beyond a configured maximum is flagged as stalled and listed for a dispatcher. | Must | `logistics.view` | MS-R6 |
+| FR-LOG-009 | A tracked movement requires an explicit driver-to-vehicle assignment for its duration. | Should | `logistics.assign_driver` | MS-R6 |
+| FR-LOG-010 | Departure and arrival are recognised only after a configurable dwell period outside or inside a boundary, and only from fixes within a configured accuracy. | Should | `logistics.move` | MS-R6 |
+| FR-LOG-011 | Automatic location changes record their source and evidence so a disputed update can be explained. | Must | Engineering | MS-R6 |
+| FR-LOG-012 | Location is collected only while an assignment is active; raw trails are not retained, only boundary events and dwell evidence. | Must | Engineering | MS-R6 |
+| FR-LOG-013 | MOT expiry renders with a configured warning threshold and distinguishes lapsed from soon-to-expire. | Should | `logistics.view` | MS-R6 |
+| FR-LOG-014 | The logistics row shows the vehicle's open tasks so a car with known faults is not dispatched to sales unseen. | Should | `logistics.view` | MS-R6 |
+| FR-LOG-015 | A vehicle can be moved for MOT and returned, recorded like any other movement, and a completed test can be appended from the flow. | Must | `logistics.move` | MS-R6 |
+
 ## 7. Business rules
 
 Definitions here are normative. Reports, dashboard, API and UI must compute identically.

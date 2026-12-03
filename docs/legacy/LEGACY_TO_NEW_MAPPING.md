@@ -104,6 +104,24 @@ forecourt-readiness; **Stock is a separate, later module**.
 | Transportation buttons | `transport_log` entries / actions | `SPLIT` |
 | Live on Trade | `vehicles.live_on_trade` | `KEEP`, distinct from publication |
 
+## 3c. Logistics module disposition
+
+Specification owned by [M-LOGISTICS](../product/modules/M-LOGISTICS.md).
+
+| Legacy | New | Disposition |
+|---|---|---|
+| Site list (Beckton, Canning Town/Prep, Rainham, Thames) | `sites` with a purpose type and geo boundary | `KEEP`, promoted to reference data |
+| Logistics worklist grouping | derived from `current_location_id` + logistics status | `DERIVE` |
+| Logistics status (Priority, Next, Handover, Delivery, Viewing, In Que) | `logistics_status` reference data, separate field | `KEEP` — explicitly not merged into vehicle status |
+| Current Location | `vehicles.current_location_id` | `KEEP` |
+| Move To | `move_to_site_id` (intention) | `KEEP`, distinct from current location |
+| Location Change route buttons | configured routes + `vehicle_movements` | `SPLIT` to data |
+| MPI / HC indicator squares | derived from inspection records | `DERIVE` — never a stored display flag |
+| MOT expiry colour | configured threshold on `mot_expiry` | `KEEP` |
+| Task indicator | derived from open tasks | `DERIVE` |
+| Manual driver location change | `vehicle_location_history` + audit | `KEEP` |
+| Geo-fenced automatic tracking | `location_events`, `driver_vehicle_assignments` | `NEW` — no legacy equivalent |
+
 ## 4. Fields deliberately not carried across
 
 | Legacy field | Reason |

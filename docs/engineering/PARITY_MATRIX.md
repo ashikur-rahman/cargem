@@ -17,6 +17,7 @@ specification under `docs/product/modules/` and its own `PAR-` block here.
 |---|---|---|---|
 | Due-In (purchase intake) | [M-DUE_IN](../product/modules/M-DUE_IN.md) | PAR-130…137 | Walkthrough complete |
 | New In (record, arrival, preparation) | [M-NEW_IN](../product/modules/M-NEW_IN.md) | PAR-140…151 | Walkthrough in progress |
+| Logistics (movement between sites) | [M-LOGISTICS](../product/modules/M-LOGISTICS.md) | PAR-160…168 | Walkthrough in progress |
 
 ## 1. Rule
 
@@ -137,6 +138,20 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-149 | MPI 48-working-hour deadline and overdue view | MPI | FR-NEWIN-013 | MS-R3 | NEW |
 | PAR-150 | Tablet-only MPI and Health Check completion | MPI iPad | FR-NEWIN-014, FR-NEWIN-015 | MS-R3 | NEW |
 | PAR-151 | New In worklist grouped by location | New In Cars | FR-NEWIN-016 | MS-R3 | NEW |
+
+## 8b. Logistics and vehicle movement
+
+| PAR | Legacy capability | Source | New requirement | Milestone | Status |
+|---|---|---|---|---|---|
+| PAR-160 | Logistics worklist by location with priority groups and counts | Logistics | FR-LOG-001, FR-LOG-002 | MS-R6 | NEW |
+| PAR-161 | Logistics status separate from vehicle status | Logistics | FR-LOG-003 | MS-R6 | NEW |
+| PAR-162 | Current location vs Move To | Logistics | FR-LOG-004 | MS-R6 | NEW |
+| PAR-163 | Manual location change by route button, colour-coded | Logistics | FR-LOG-005 | MS-R6 | NEW |
+| PAR-164 | MPI and health-check indicators on the worklist | Logistics | FR-LOG-006 | MS-R6 | NEW |
+| PAR-165 | MOT expiry colour warning and open-task indicator | Logistics | FR-LOG-013, FR-LOG-014 | MS-R6 | NEW |
+| PAR-166 | Movement for MOT | Logistics | FR-LOG-015 | MS-R6 | NEW |
+| PAR-167 | **Geo-fenced automatic departure and arrival** (no legacy equivalent) | new | FR-LOG-009, FR-LOG-010, FR-LOG-011, FR-LOG-012 | MS-R6 | NEW |
+| PAR-168 | In-transit state and stalled-movement alert | new | FR-LOG-007, FR-LOG-008 | MS-R6 | NEW |
 
 ## 9. Access, change history and platform
 

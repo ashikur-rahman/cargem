@@ -21,6 +21,7 @@ entry is the durable record.
 | 2026-12-03 | [stock-module](./../journal/2026-12-03-stock-module.md) | Stock specified: brand navigation, tabbed record, Invoice modification log, Deal Builder, arrival metric and the 48-hour MPI rule | see entry |
 | 2026-12-03 | [new-in-rename-and-inspection](./../journal/2026-12-03-new-in-rename-and-inspection.md) | **Renamed the module to New In** (Stock is later); added the full inspection taxonomy, tyre map, service history and task categories | see entry |
 | 2026-12-03 | [mot-and-docs-log](./../journal/2026-12-03-mot-and-docs-log.md) | **MOT originates at Due-In** from the lookup with an append path; **Docs Log** is the purchase document pack, read-only after handover | see entry |
+| 2026-12-03 | [logistics-module](./../journal/2026-12-03-logistics-module.md) | Logistics specified: four sites, separate logistics status, in-transit/stall rules, and the geo-fencing design with its mobile dependency and privacy constraints | see entry |
 
 ## Conventions
 

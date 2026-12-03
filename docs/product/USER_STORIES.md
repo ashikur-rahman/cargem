@@ -121,6 +121,11 @@
 | US-NEWIN-005 | Build and print a deal quote for a customer | Sales | FR-NEWIN-010, FR-NEWIN-011, FR-NEWIN-012 | 8 | Must | MS-R3 |
 | US-NEWIN-006 | Complete MPI and Health Check from the tablet | Technician | FR-NEWIN-013, FR-NEWIN-014, FR-NEWIN-015, FR-NEWIN-017, FR-NEWIN-018 | 8 | Must | MS-R3 |
 | US-NEWIN-007 | Keep service history and raise preparation tasks | Admin, Technician | FR-NEWIN-019, FR-NEWIN-020 | 5 | Must | MS-R3 |
+| US-LOG-001 | See where every car is and what it is waiting for | Dispatcher, Admin | FR-LOG-001, FR-LOG-002, FR-LOG-006 | 8 | Must | MS-R6 |
+| US-LOG-002 | Change a car's location manually | Driver, Dispatcher | FR-LOG-004, FR-LOG-005 | 5 | Must | MS-R6 |
+| US-LOG-003 | Prioritise and sequence cars for movement | Dispatcher | FR-LOG-003, FR-LOG-013, FR-LOG-014 | 5 | Must | MS-R6 |
+| US-LOG-004 | Know when a car is in transit and when it has stalled | Dispatcher | FR-LOG-007, FR-LOG-008, FR-LOG-015 | 5 | Must | MS-R6 |
+| US-LOG-005 | Have location update automatically from the driver's device | Driver, Dispatcher | FR-LOG-009, FR-LOG-010, FR-LOG-011, FR-LOG-012 | 13 | Should | MS-R6 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -1604,6 +1609,98 @@ Then the same task appears on the admin vehicle screen with status Pending
 AC-US-NEWIN-007-03
 Given a completed task
 Then it is excluded from the pending filter and records the actor and timestamp
+```
+
+### 4.16 EP-LOG
+
+**US-LOG-001 — See where every car is and what it is waiting for** (8 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-001-01
+Given vehicles at several sites
+Then the worklist groups by current location, then by logistics status, with a count per group
+
+AC-US-LOG-001-02
+Given a vehicle whose MPI and health check are both complete
+Then both indicators are shown as derived from the inspection records
+
+AC-US-LOG-001-03
+Given a role without logistics.view
+Then the worklist and its API are both refused
+```
+
+**US-LOG-002 — Change a car's location manually** (5 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-002-01
+Given a vehicle at Beckton
+When a driver records a move to Prep Centre
+Then the movement records from, to, actor and timestamp, and location history is appended
+
+AC-US-LOG-002-02
+Given a vehicle with an intended destination of Rainham
+Then setting Move To does not change its current location
+
+AC-US-LOG-002-03
+Given a new site added to reference data
+Then a route to it is available without a code change
+```
+
+**US-LOG-003 — Prioritise and sequence cars for movement** (5 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-003-01
+Given a vehicle with lifecycle status In Stock
+When the dispatcher sets logistics status Priority
+Then the lifecycle status remains In Stock
+
+AC-US-LOG-003-02
+Given a vehicle with an MOT expiry inside the warning threshold
+Then it is shown in the warning state, distinct from a lapsed MOT
+
+AC-US-LOG-003-03
+Given a vehicle with an open Repairs task
+Then the task is visible on the logistics row
+```
+
+**US-LOG-004 — Know when a car is in transit and when it has stalled** (5 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-004-01
+Given a vehicle that has departed a site
+Then it is In Transit with origin, destination, driver and departure time
+
+AC-US-LOG-004-02
+Given a vehicle In Transit beyond the configured maximum
+Then it is flagged stalled and listed for a dispatcher
+
+AC-US-LOG-004-03
+Given a vehicle moved for MOT
+Then the movement is recorded and its return can be recorded the same way
+```
+
+**US-LOG-005 — Have location update automatically from the driver's device** (13 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-005-01
+Given no driver assignment for a vehicle
+Then no automatic location change is accepted for it
+
+AC-US-LOG-005-02
+Given a device leaving a boundary and returning within the dwell period
+Then no departure or arrival is recorded
+
+AC-US-LOG-005-03
+Given a device inside a target boundary for longer than the dwell period with sufficient accuracy
+Then the vehicle's current location updates to that site
+
+AC-US-LOG-005-04
+Given a GPS fix below the configured accuracy
+Then it is ignored for boundary decisions
+
+AC-US-LOG-005-05
+Given an automatic location change
+Then its source and evidence are stored and no raw location trail is retained
 ```
 
 ## 5. Permission-denial stories (security regression suite)

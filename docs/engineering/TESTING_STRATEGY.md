@@ -233,6 +233,15 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-NEWIN-012 | Service history ordered and a decreasing mileage entry refused | AC-US-NEWIN-007-01 |
 | TST-NEWIN-013 | Task categories from department-grouped reference data; tablet and admin see the same tasks | AC-US-NEWIN-007-02, -03 |
 | TST-NEWIN-014 | Purchase document pack: categories ordered, read-only after delivery, missing document recorded as a gap | AC-US-NEWIN-004-04…06 |
+| TST-LOG-001 | Worklist groups by location then status; indicators derived from inspection records; API refused without permission | AC-US-LOG-001-01…03 |
+| TST-LOG-002 | Logistics status and vehicle lifecycle status are independent | AC-US-LOG-003-01 |
+| TST-LOG-003 | Manual move records from/to/actor/time and appends history; Move To never moves the car; new routes need no code change | AC-US-LOG-002-01…03 |
+| TST-LOG-004 | In Transit carries origin, destination, driver and departure; stalled beyond the configured maximum | AC-US-LOG-004-01, -02 |
+| TST-LOG-005 | No driver assignment means no automatic location change is accepted | AC-US-LOG-005-01 |
+| TST-LOG-006 | Dwell period suppresses brief excursions; accuracy floor rejects poor fixes; source and evidence stored | AC-US-LOG-005-02…05 |
+| TST-LOG-007 | Only boundary events are retained; no raw location trail is persisted | AC-US-LOG-005-05 |
+| TST-LOG-008 | MOT expiry threshold is configured and lapsed differs from soon-to-expire; open tasks visible on the row | AC-US-LOG-003-02, -03 |
+| TST-LOG-009 | MOT movement records departure and return, and a completed test can be appended | AC-US-LOG-004-03 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

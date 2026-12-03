@@ -3,6 +3,32 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — Logistics module
+
+**Why:** the client described the four sites (Beckton intake, Canning Town prep, Rainham sales, Thames
+overflow storage) and asked for geo-fenced automatic tracking, which is new — the legacy system only
+supports manual location changes.
+
+**Added**
+- `docs/product/modules/M-LOGISTICS.md` — `LOG-R-1…43`: the four sites with purpose types, the
+  worklist, logistics status kept separate from vehicle status, Current Location vs Move To, manual
+  movement by configured route, the `IN_TRANSIT` state with a stall alert, MOT movements, and the
+  geo-fencing design.
+- `FR-LOG-001…015`, `EP-LOG`, `US-LOG-001…005` with acceptance criteria, `TST-LOG-001…009`,
+  `PAR-160…168`, `OD-LOG-1…10`.
+
+**Key judgements recorded**
+- **Thames is pure storage** — a car there ages while producing nothing, so time at Thames is reported
+  as idle rather than blended with working sites.
+- **Logistics status is not vehicle status.** Merging the six values into the lifecycle would corrupt
+  every report; they stay separate fields.
+- **Geo-fencing needs dwell time and an accuracy floor.** A naive boundary test records every car that
+  drives past Thames. Departure and arrival require a dwell period; poor fixes are ignored.
+- **Geo-fencing is not a web-app feature.** Reliable background location needs a mobile client, which is
+  deferred (ADR-041). The module ships fully on manual movement and geo-fencing is additive.
+- **No raw location trails.** Only boundary events and dwell evidence are stored — the requirement is
+  "in transit" and "arrived", not a record of everywhere a driver stopped.
+
 ## 2026-12-03 — MOT ownership and the Docs Log tab
 
 **Why:** two clarifications — MOT data is retrieved at Due-In with a later append path, and the Docs Log

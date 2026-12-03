@@ -539,6 +539,16 @@ These require business or owner approval. Each lists the default in force until 
 | OD-NEWIN-8 | When `Reserved`, does the car leave the default stock list? | Sales Manager | Remains listed with a Reserved tag | MS-R3 |
 | OD-NEWIN-9 | Is the Valeting task assigned to a role or a person? | Valet Manager | Assigned to a role queue | MS-R3 |
 | OD-NEWIN-10 | Do MPI and Health Check run in parallel or strictly in sequence? | Workshop Manager | Sequential, MPI gating HC | MS-R3 |
+| OD-LOG-1 | Is geo-fenced tracking required in the 16-week delivery, or can it land with the mobile app later? | Director / Tech Lead | Manual movement ships first; geo-fencing lands with the mobile client | MS-R6 |
+| OD-LOG-2 | Is there a device already in each van, and does it stay with the driver? | Director | Device model assumed; no hardware purchased | MS-R6 |
+| OD-LOG-3 | Can a driver hold several cars at once (a transporter), or one at a time? | Logistics Controller | One active assignment per vehicle; several vehicles per driver allowed | MS-R6 |
+| OD-LOG-4 | Confirm the site geography: radius circles or polygons, and at what size? | Logistics Controller | Radius circles, size per site, configurable | MS-R6 |
+| OD-LOG-5 | Is Thames really never worked on, or is minor work sometimes done there? | Director | Pure storage: time there counts as idle | MS-R6 |
+| OD-LOG-6 | What are the real MOT warning thresholds (days, or by band)? | Logistics Controller | 30 days, configurable | MS-R6 |
+| OD-LOG-7 | Should a car with open `Repairs` tasks be blocked from moving to Rainham, or only warned? | Workshop Manager | Warn, do not block | MS-R6 |
+| OD-LOG-8 | Who dispatches — is `Move To` set centrally or by the delivery driver? | Logistics Controller | Both permitted; every change audited | MS-R6 |
+| OD-LOG-9 | Is there a maximum time in `IN_TRANSIT` to alert on, and who is alerted? | Logistics Controller | 8 hours; dispatcher alerted | MS-R6 |
+| OD-LOG-10 | Do drivers consent to location tracking, and is there a policy or union constraint? | Director / DPO | Collect only during an active assignment; no raw trail retained | Before MS-R6 |
 
 Open decisions are reviewed at the start of every milestone. Any that blocks a milestone is escalated rather than silently defaulted.
 
