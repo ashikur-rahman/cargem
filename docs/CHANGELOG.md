@@ -3,6 +3,31 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — Stock module (second walkthrough)
+
+**Why:** the client walked through Stock — brand navigation, the 11-tab vehicle record, Info, Invoice,
+the Deal Builder, the New In worklist, the MPI tablet layout — and supplied a written workflow.
+
+**Added**
+- `docs/product/modules/M-STOCK.md` — `STK-R-1…39`: stock-in effects, three location stages, the
+  purchase-to-arrival metric, tab configuration, document storage, the Invoice modification log, the
+  Deal Builder and its versioned quote, MPI/Health Check, the 48-working-hour deadline, the no-bypass
+  rule, the tablet inspection model, and the worklist.
+- `docs/journal/2026-12-03-stock-module.md`.
+
+**Changed**
+- `PRODUCT_REQUIREMENTS.md` — `FR-STK-001…016` (§6.15).
+- `USER_STORIES.md` — `EP-STK`, `US-STK-001…006`, acceptance criteria.
+- `TRACEABILITY_MATRIX.md`, `TESTING_STRATEGY.md` — §13c and `TST-STK-001…010`.
+- `PARITY_MATRIX.md` — `PAR-140…151`; counts recalculated to 79 measured rows.
+- `DECISIONS.md` — `OD-STK-1…10`.
+- `LEGACY_TO_NEW_MAPPING.md` — §3b Stock disposition.
+
+**Flagged, not guessed**
+- The live statuses (`New In`, `In Stock`, `Reserved`, `Prep Centre`) do not map cleanly onto the
+  16-status enum in `WORKFLOWS §2`. Recorded as `OD-STK-1` rather than inventing a mapping, because
+  the lifecycle underpins every report.
+
 ## 2026-12-02 — Due-In module, second capture (corrections)
 
 **Why:** the client supplied an annotated Due-In screen, the status picker, the funder list, the

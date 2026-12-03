@@ -18,6 +18,7 @@ entry is the durable record.
 | 2026-12-02 | [filemaker-inspection](./../journal/2026-12-02-filemaker-inspection.md) | Opened the live FileMaker system read-only and verified/corrected the reconstruction; found stock funding, WIP costing and the real VAT arithmetic | see entry |
 | 2026-12-02 | [due-in-module](./../journal/2026-12-02-due-in-module.md) | First module walkthrough: Due-In specified — field priorities, money rules, 20p lookup reuse, OCR review, atomic promotion | see entry |
 | 2026-12-02 | [due-in-module-2](./../journal/2026-12-02-due-in-module-2.md) | Second Due-In capture: **corrected** the status model, reversed the colour-key judgement, added the 120-day funding rule | see entry |
+| 2026-12-03 | [stock-module](./../journal/2026-12-03-stock-module.md) | Stock specified: brand navigation, tabbed record, Invoice modification log, Deal Builder, arrival metric and the 48-hour MPI rule | see entry |
 
 ## Conventions
 

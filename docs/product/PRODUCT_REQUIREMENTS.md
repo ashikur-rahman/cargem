@@ -250,6 +250,31 @@ specification, field priorities, business rules and open questions are owned by
 | FR-DUE-019 | Add to Stock is disabled until paid, with the reason for the disabled state stated to the user. | Must | `duein.promote` | MS-R3 |
 | FR-DUE-020 | Notes on a due-in are attributed, timestamped entries, soft-deletable and audited. | Should | `duein.edit` | MS-R3 |
 
+### 6.15 Stock vehicle record and preparation (`FR-STK`)
+
+Stock is everything after Due-In. A vehicle can be in stock while at auction, in transit or mid-inspection;
+`New In` means "we own it", not "we can sell it". Full specification, tab registry and field detail are
+owned by [modules/M-STOCK.md](./modules/M-STOCK.md).
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-STK-001 | Add to Stock creates the vehicle, sets status `New In`, and creates one default Valeting task, all atomically. | Must | `duein.promote` | MS-R3 |
+| FR-STK-002 | Arrival is recorded by an `Auction In` action that sets the Arrived on Forecourt date and the location in one transaction. | Must | `stock.arrival` | MS-R3 |
+| FR-STK-003 | Days from purchase to arrival is derived by query and reported as average delivery time with monthly comparison. | Must | `reports.view` | MS-R3 |
+| FR-STK-004 | Stock can be browsed by manufacturer tile, then listed by model family with status tag, price and location. | Must | `stock.view` | MS-R3 |
+| FR-STK-005 | The vehicle record is a tabbed shell whose tab set and order are configurable per privilege set without a deploy. | Must | `stock.tab.configure` | MS-R3 |
+| FR-STK-006 | A hidden tab is also refused by its API; hiding is UX, not security. | Must | Engineering | MS-R3 |
+| FR-STK-007 | Multiple documents and photographs per vehicle, multiple pages each, with service history as a first-class category. | Must | `stock.documents` | MS-R3 |
+| FR-STK-008 | A registration-on-trade action records date and actor and sets a Live on Trade flag distinct from publication. | Should | `stock.edit` | MS-R3 |
+| FR-STK-009 | The Invoice tab shows an in-place modification log with field, old value, new value, actor and timestamp. | Must | `invoice.view_modification_log` | MS-R3 |
+| FR-STK-010 | The Deal Builder produces a printable, non-binding quote with add-ons, deposit and finance payments, carrying a disclaimer. | Must | `stock.deal_builder` | MS-R3 |
+| FR-STK-011 | A saved quote is versioned and re-printable, and records the prices used at the time. | Must | `stock.deal_builder` | MS-R3 |
+| FR-STK-012 | Monthly payments are computed server-side by one shared finance calculation; APR and terms are settings. | Must | Engineering | MS-R3 |
+| FR-STK-013 | MPI has a deadline of 48 working hours from actual arrival, weekends excluded, computed and surfaced with an overdue view. | Must | `stock.mpi.complete` | MS-R3 |
+| FR-STK-014 | MPI and Health Check can be completed only through the technician tablet workflow; a direct write from the admin screen is refused. | Must | `stock.mpi.complete` / `stock.hc.complete` | MS-R3 |
+| FR-STK-015 | Each inspection line item stores Ok, Attention Required or Not OK, plus an optional note. | Must | `stock.mpi.complete` | MS-R3 |
+| FR-STK-016 | The new-in worklist groups by location with days in stock, status, ETA and key number, and locations come from configured reference data. | Must | `stock.view` | MS-R3 |
+
 ## 7. Business rules
 
 Definitions here are normative. Reports, dashboard, API and UI must compute identically.

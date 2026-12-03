@@ -217,6 +217,16 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-DUE-008 | SMS dispatch from a named template is sent and audited | AC-US-DUE-006-04 |
 | TST-DUE-009 | Status model: five statuses, paid as an orthogonal flag, cancel without reason refused | AC-US-DUE-006-06, FR-DUE-015, FR-DUE-016 |
 | TST-DUE-010 | 120-day funding deadline computed for external funders, own cash excluded, overdue flagged | AC-US-DUE-006-05 |
+| TST-STK-001 | Promotion creates vehicle and Valeting task; Auction In sets arrival and location atomically | AC-US-STK-002-01, -02, -04 |
+| TST-STK-002 | Purchase-to-arrival days derived; missing dates excluded from the average | AC-US-STK-002-03 |
+| TST-STK-003 | Brand grid and model-family grouping come from reference data, not a hard-coded list | AC-US-STK-001-01, -02 |
+| TST-STK-004 | Tab visibility is privilege-driven and a hidden tab's API is refused | AC-US-STK-001-03 |
+| TST-STK-005 | Multi-page document upload, category ordering, gated download, survives sale | AC-US-STK-004-01…03 |
+| TST-STK-006 | Modification log shows field, old, new, actor and timestamp | AC-US-STK-002-01 |
+| TST-STK-007 | Deal quote arithmetic: 15697 @ 11.90% gives 515.62 / 407.59 / 343.38; versioned and disclaimer-bearing | AC-US-STK-005-01…05 |
+| TST-STK-008 | MPI deadline is 48 working hours excluding weekends from actual arrival | AC-US-STK-006-01, -02 |
+| TST-STK-009 | Inspection completion refused outside the tablet workflow; immutable; separate odometer | AC-US-STK-006-03…06 |
+| TST-STK-010 | New In grouping by location with counts; free-text location rejected | AC-US-STK-003-01, -02 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

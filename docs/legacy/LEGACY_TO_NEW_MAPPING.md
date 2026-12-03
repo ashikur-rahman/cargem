@@ -84,6 +84,25 @@ by [the Due-In module specification](../product/modules/M-DUE_IN.md).
 | Buying invoice image | `due_in_documents` | `NEW` — OCR input |
 | Colour key 1–9, traffic-light dot | — | `DROP` (layout artefacts) |
 
+## 3b. Stock module disposition
+
+Specification owned by [M-STOCK](../product/modules/M-STOCK.md).
+
+| Legacy | New | Disposition |
+|---|---|---|
+| Stock brand grid and brand list | derived from `vehicle_makes` / `vehicle_models` | `DERIVE` — a filter, not a data set |
+| `New In` status | legacy status name retained (mapping pending `OD-STK-1`) | `KEEP` with caution |
+| Vehicle Location, arrival date | `vehicles.stock_location_id`, `arrived_on_forecourt` | `KEEP` |
+| 11 tabs on one record | `vehicle_tabs` config + section grouping | `DERIVE` layout from configuration |
+| Modification log | `change_log` filtered by entity | `REUSE` — no new store |
+| Deal Builder fields (add-ons, PX, finance, APR, terms) | `deal_quotes` + `quote_lines` | `SPLIT`, versioned |
+| Printed quote | generated document from `deal_quotes` | `NEW` as a first-class artefact |
+| MPI / HC fields on vehicle | `vehicle_inspections` with typed inspection kind | `SPLIT` to records, referenced by fields |
+| MPI line-item RAG states | `inspection_items` (3-state + note) | `KEEP` structurally |
+| Document pack | `vehicle_documents` with categories | `KEEP`, service history first |
+| Transportation buttons | `transport_log` entries / actions | `SPLIT` |
+| Live on Trade | `vehicles.live_on_trade` | `KEEP`, distinct from publication |
+
 ## 4. Fields deliberately not carried across
 
 | Legacy field | Reason |

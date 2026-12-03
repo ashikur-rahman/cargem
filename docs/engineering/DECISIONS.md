@@ -529,6 +529,16 @@ These require business or owner approval. Each lists the default in force until 
 | OD-DUE-8 | Who may cancel a paid due-in? | Director | `duein.cancel` holders, audited | MS-R3 |
 | OD-DUE-9 | Does promotion always create the purchase invoice, or can they differ? | Finance | Always created together (atomic) | MS-R3 |
 | OD-DUE-10 | Retention for invoice images and OCR payloads | Director / DPO | Life of vehicle + 1 year, per retention policy | Before release |
+| OD-STK-1 | Confirm the real vehicle status list and order. Does `In Stock` mean available or prepared? | Director / Stock Manager | Legacy names retained; mapping to the 16-status enum is **not** assumed | MS-R3 |
+| OD-STK-2 | Beyond weekends, are bank holidays excluded from the 48 MPI working hours? | Workshop Manager | Weekends only | MS-R3 |
+| OD-STK-3 | Does "48 hours" mean 48 elapsed working hours or 48 clock hours counted on working days? | Workshop Manager | 48 clock hours counted on working days | MS-R3 |
+| OD-STK-4 | Keep all 11 tabs, or group into identity / paperwork / money / selling / history? | Director | Keep the 11 labels, grouped into 4 sections | MS-R3 |
+| OD-STK-5 | Should the deal-builder quote be versioned and re-printable, or always live? | Sales Manager | Versioned and re-printable | MS-R3 |
+| OD-STK-6 | Who may see the Invoice modification log besides super admin? | Director | A dedicated capability, not generic admin | MS-R3 |
+| OD-STK-7 | Is `Live on Trade` a consumer listing state or a trade-only flag? | Sales Manager | Trade-only, distinct from publication | MS-R3 |
+| OD-STK-8 | When `Reserved`, does the car leave the default stock list? | Sales Manager | Remains listed with a Reserved tag | MS-R3 |
+| OD-STK-9 | Is the Valeting task assigned to a role or a person? | Valet Manager | Assigned to a role queue | MS-R3 |
+| OD-STK-10 | Do MPI and Health Check run in parallel or strictly in sequence? | Workshop Manager | Sequential, MPI gating HC | MS-R3 |
 
 Open decisions are reviewed at the start of every milestone. Any that blocks a milestone is escalated rather than silently defaulted.
 

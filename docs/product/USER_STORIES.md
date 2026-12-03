@@ -38,6 +38,7 @@
 | EP-SYS | Settings and notifications | US-SYS-001 … 002 | MS-7 |
 | EP-HR | HR records (employees, rota, holidays, absence) | US-HR-001 … 004 | MS-R7 |
 | EP-DUE | Due-In purchase intake | US-DUE-001 … 006 | MS-R3 |
+| EP-STK | Stock record, arrival and preparation | US-STK-001 … 006 | MS-R3 |
 
 ## 3. Story index
 
@@ -113,6 +114,12 @@
 | US-DUE-004 | Read the buying invoice into the fee fields | Buyer | FR-DUE-007 | 5 | Should | MS-R3 |
 | US-DUE-005 | Pay the seller and add the car to stock | Buyer | FR-DUE-008, FR-DUE-009, FR-DUE-011, FR-DUE-019 | 8 | Must | MS-R3 |
 | US-DUE-006 | Work the Due-In list and see what is outstanding and overdue | Buyer, Manager | FR-DUE-010, FR-DUE-012, FR-DUE-014, FR-DUE-015, FR-DUE-016, FR-DUE-017, FR-DUE-018 | 5 | Must | MS-R3 |
+| US-STK-001 | Find a car by brand and model family | All staff | FR-STK-004, FR-STK-005, FR-STK-006 | 5 | Must | MS-R3 |
+| US-STK-002 | Record a car's arrival and see delivery performance | Admin | FR-STK-001, FR-STK-002, FR-STK-003, FR-STK-008, FR-STK-009 | 5 | Must | MS-R3 |
+| US-STK-003 | Work the New In list by location | Stock, Admin | FR-STK-016 | 5 | Must | MS-R3 |
+| US-STK-004 | Attach and find vehicle paperwork | Admin | FR-STK-007 | 5 | Must | MS-R3 |
+| US-STK-005 | Build and print a deal quote for a customer | Sales | FR-STK-010, FR-STK-011, FR-STK-012 | 8 | Must | MS-R3 |
+| US-STK-006 | Complete MPI and Health Check from the tablet | Technician | FR-STK-013, FR-STK-014, FR-STK-015 | 8 | Must | MS-R3 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -1430,6 +1437,130 @@ Given a due-in
 Then its status is one of DUE_IN, BOOKED, DELAYED, COMPLETED or CANCELLED
 And paid is a separate flag carrying actor and timestamp
 And marking it paid does not change the status
+```
+
+### 4.15 EP-STK
+
+**US-STK-001 — Find a car by brand and model family** (5 pts, MS-R3)
+
+```gherkin
+AC-US-STK-001-01
+Given stock exists across several makes
+When the user opens the brand grid
+Then one tile appears per make present in the reference data, not a hard-coded list
+
+AC-US-STK-001-02
+Given a make is chosen
+Then vehicles are grouped by model family and each row shows status tag, VRM, price and location
+
+AC-US-STK-001-03
+Given a user without stock.view
+Then the stock list and its API are both refused
+```
+
+**US-STK-002 — Record a car's arrival and see delivery performance** (5 pts, MS-R3)
+
+```gherkin
+AC-US-STK-002-01
+Given a due-in is promoted
+Then the vehicle exists with status New In and exactly one Valeting task
+
+AC-US-STK-002-02
+Given a vehicle in transit
+When Auction In is recorded
+Then the Arrived on Forecourt date is set and the location becomes the arrival site in one transaction
+
+AC-US-STK-002-03
+Given a purchase date and an arrival date
+Then days purchase-to-arrival is derived and averages exclude vehicles missing either date
+
+AC-US-STK-002-04
+Given an arrival date earlier than the purchase date
+Then the action is refused
+```
+
+**US-STK-003 — Work the New In list by location** (5 pts, MS-R3)
+
+```gherkin
+AC-US-STK-003-01
+Given vehicles at several locations
+Then the list is grouped by location with a count per group and a total
+
+AC-US-STK-003-02
+Given a location value not present in reference data
+Then it cannot be entered, so grouping cannot fragment
+```
+
+**US-STK-004 — Attach and find vehicle paperwork** (5 pts, MS-R3)
+
+```gherkin
+AC-US-STK-004-01
+Given a vehicle
+When several multi-page documents are uploaded
+Then each is stored against the vehicle and listed by category with service history first
+
+AC-US-STK-004-02
+Given a restricted document
+Then an unauthorised user is refused and the download is audited
+
+AC-US-STK-004-03
+Given a vehicle is sold
+Then its documents remain attached to the vehicle
+```
+
+**US-STK-005 — Build and print a deal quote for a customer** (8 pts, MS-R3)
+
+```gherkin
+AC-US-STK-005-01
+Given a vehicle price and a set of add-ons
+Then the total cash price equals price plus selected add-ons
+
+AC-US-STK-005-02
+Given amount to finance 15697.00, APR 11.90 and terms 36, 48 and 60 months
+Then the monthly payments are 515.62, 407.59 and 343.38 respectively
+
+AC-US-STK-005-03
+Given a saved quote
+When the vehicle price later changes
+Then re-printing the saved quote shows the original prices
+
+AC-US-STK-005-04
+Given any printed quote
+Then it carries the illustration disclaimer
+
+AC-US-STK-005-05
+Given a quote is printed
+Then no sale, reservation or financial obligation is created
+```
+
+**US-STK-006 — Complete MPI and Health Check from the tablet** (8 pts, MS-R3)
+
+```gherkin
+AC-US-STK-006-01
+Given a vehicle arrived Friday at 12:00
+Then its MPI deadline is 48 working hours later, excluding Saturday and Sunday
+
+AC-US-STK-006-02
+Given the MPI deadline has passed and MPI is incomplete
+Then the vehicle is flagged overdue and appears in the MPI overdue view
+
+AC-US-STK-006-03
+Given a technician on the tablet
+When each line item is marked Ok, Attention Required or Not OK
+Then the states are stored with the inspection
+
+AC-US-STK-006-04
+Given an administrative user on the vehicle screen
+When they attempt to set MPI or Health Check completed directly
+Then the API refuses the write
+
+AC-US-STK-006-05
+Given a completed inspection
+Then it is immutable and a re-inspection creates a new record preserving the first
+
+AC-US-STK-006-06
+Given an MPI completion
+Then the odometer reading recorded may differ from the stock mileage and both are kept
 ```
 
 ## 5. Permission-denial stories (security regression suite)
