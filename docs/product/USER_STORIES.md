@@ -129,6 +129,14 @@
 | US-LOG-004 | Know when a car is in transit and when it has stalled | Dispatcher | FR-LOG-007, FR-LOG-008, FR-LOG-015 | 5 | Must | MS-R6 |
 | US-LOG-005 | Have location update automatically from the driver's device | Driver, Dispatcher | FR-LOG-009, FR-LOG-010, FR-LOG-011, FR-LOG-012, FR-LOG-012a, FR-LOG-012b | 13 | Should | MS-R6 |
 | US-LOG-006 | Load several cars on one transporter and track the trip | Dispatcher, Driver | FR-LOG-009, FR-LOG-012a, FR-LOG-012b | 8 | Must | MS-R6 |
+| US-LOG-007 | Create and dispatch a job for one car | Dispatcher | FR-LOG-009, FR-LOG-016, FR-LOG-025 | 8 | Must | MS-R6 |
+| US-LOG-008 | Run a job as a driver and have it tracked | Driver | FR-LOG-017, FR-LOG-024 | 8 | Must | MS-R6 |
+| US-LOG-009 | See whether a driver is on time against the map estimate | Dispatcher, Manager | FR-LOG-018 | 5 | Must | MS-R6 |
+| US-LOG-010 | Appraise an arriving car and mark damage | Marshal, QC | FR-LOG-019 | 8 | Must | MS-R6 |
+| US-LOG-011 | Find a car in the yard by its row and section | Yard, Stock | FR-LOG-020 | 5 | Should | MS-R6 |
+| US-LOG-012 | Send a car to a bodywork provider and approve the price | Manager | FR-LOG-021 | 5 | Should | MS-R6 |
+| US-LOG-013 | Plan driver shifts and see hours | Manager | FR-LOG-022 | 5 | Should | MS-R6 |
+| US-LOG-014 | Give a driver app access and preview the app as them | Admin | FR-LOG-023, FR-LOG-026 | 5 | Should | MS-R6 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -1818,6 +1826,99 @@ AC-US-LOG-006-05
 Given a vehicle loaded in error
 When it is removed from the manifest before departure
 Then the removal is accepted; after departure it requires a reason
+```
+
+**US-LOG-007 — Create and dispatch a job for one car** (8 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-007-01
+Given a dispatcher entering a run
+When they add several jobs with the same driver, date and destination
+Then those selections are retained between additions
+And a job may be created with no driver yet and shown as No driver yet
+
+AC-US-LOG-007-02
+Given a job
+Then it records one vehicle, one direction, a destination and any drop-offs
+And the driver records the odometer and a damage check at start and a photo at arrival
+```
+
+**US-LOG-008 — Run a job as a driver and have it tracked** (8 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-008-01
+Given a driver starting a job
+When they tap start, leave the yard and arrive
+Then each action is timestamped and the job state follows those events
+And the job is not moved by boundary geometry alone
+
+AC-US-LOG-008-02
+Given a driver's last reading is old
+Then the screen shows the reading's age and the likely cause
+And that stale reading is never used to change a vehicle's location
+```
+
+**US-LOG-009 — See whether a driver is on time against the map estimate** (5 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-009-01
+Given a job and a map estimate of 30 minutes with an allowance of +20% and +10 minutes
+Then the allowance is 46 minutes
+And driver-logged stops are excluded from driving time
+And driving beyond the allowance is recorded as overtime, not failure
+```
+
+**US-LOG-010 — Appraise an arriving car and mark damage** (8 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-010-01
+Given a vehicle arriving at a site
+Then it joins that site's appraisal queue with wait time, bay and driver
+When the marshal appraises it
+Then the outcome is accepted, with issues or rejected, and damages are marked individually
+```
+
+**US-LOG-011 — Find a car in the yard by its row and section** (5 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-011-01
+Given a vehicle in the yard
+When searched by registration
+Then its row, section, status, arrival photo and origin are shown
+And the yard log shows how it got there, including the previous position
+And a stock check records physical confirmation distinct from a movement
+```
+
+**US-LOG-012 — Send a car to a bodywork provider and approve the price** (5 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-012-01
+Given a car needing bodywork
+When it is sent to a provider and priced
+Then the price requires approval before work starts
+And the per-vehicle history records sent, priced and approved with actors and times
+```
+
+**US-LOG-013 — Plan driver shifts and see hours** (5 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-013-01
+Given a week of shifts
+Then hours are totalled per driver
+And the previous week can be copied and the rota printed
+```
+
+**US-LOG-014 — Give a driver app access and preview the app as them** (5 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-014-01
+Given an admin creating a driver login
+Then an app-access role is assigned and a first-sign-in code issued
+And the admin may preview the app as that role without changing their own permissions
+
+AC-US-LOG-014-02
+Given media older than the configured age
+Then that media is deleted on schedule while job, time and report data is retained
 ```
 
 ## 5. Permission-denial stories (security regression suite)

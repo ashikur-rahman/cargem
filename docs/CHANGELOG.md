@@ -3,6 +3,41 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — A working logistics application already exists
+
+**Why:** the client supplied screenshots of "Cargem Logistics" — a separate, working application with live
+driver tracking, jobs, a driver app, a yard map and bodywork management. This is the largest correction to
+the planning set so far.
+
+**Corrected**
+- **Geo-fencing is not new.** It already works, driven by driver events (`Tapped Start`, `Left yard`,
+  `Arrived`), not by passive boundary geometry.
+- **The unit is a job, not a trip.** One vehicle, `DELIVERY` or `PICKUP`, an optional driver and any
+  number of drop-offs. A transporter load is several jobs, not one object.
+- `FR-LOG-009/012/012a/012b` corrected; the superseded trip sections are retained and marked, per the
+  client's instruction not to delete.
+
+**Added**
+- `docs/legacy/EXISTING_LOGISTICS_APP.md` — full capability inventory as a **parity target**: jobs, live
+  map, driver workflow, driving-time allowance, route replay, vehicle appraisal, yard map, bodywork
+  kanban, driver rota, app-access roles, site geo-radius, media retention.
+- `FR-LOG-016…026`, `US-LOG-007…014`, `TST-LOG-011…018`, `PAR-169…178`.
+- `M-LOGISTICS.md` §14 (corrected job model, `LOG-R-44…73`) and §15 (rewritten questions).
+
+**Three ideas worth copying deliberately**
+- **Location freshness stated honestly** — *"Last location 14 min ago — phone locked or app in
+  background"*. Stale data is shown with its age and cause instead of pretending to be live.
+- **Driving time separated from working time** — stops the driver logs are excluded, and excess against
+  the map estimate plus allowance is recorded as overtime, not failure.
+- **The yard log** — position is an append-only attributed history, not a single field.
+
+**The question this raises:** `OD-LOGAPP-3` — does the new platform replace this application, integrate
+with it, or leave it alone? That single answer changes the logistics scope by a large multiple, and
+logistics specification work is speculative until it is answered.
+
+**Flow document** — **v1.3**: logistics now shows a job, the driver events, the arrival appraisal and the
+yard position.
+
 ## 2026-12-03 — Readiness gate, sign-off authority, and parts cost policy
 
 **Why:** the client answered three open decisions and corrected a judgement of mine.

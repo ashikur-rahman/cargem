@@ -2,20 +2,38 @@
 
 > **Owner:** Product & Engineering
 > **Canonical artefacts:** Logistics module specification, site/geo model, `LOG-R-*` rules, `OD-LOG-*` questions
-> **Status:** Draft for client review — second capture (2026-12-03)
-> **Related:** [M-NEW_IN](./M-NEW_IN.md) · [M-DUE_IN](./M-DUE_IN.md) · [PRODUCT_REQUIREMENTS §6.16](../PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../../engineering/PARITY_MATRIX.md)
+> **Status:** **Corrected 2026-12-03** — an existing working logistics application was discovered. See §0.
+> **Related:** [M-NEW_IN](./M-NEW_IN.md) · [M-DUE_IN](./M-DUE_IN.md) · [EXISTING_LOGISTICS_APP](../../legacy/EXISTING_LOGISTICS_APP.md) · [PRODUCT_REQUIREMENTS §6.16](../PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../../engineering/PARITY_MATRIX.md)
 
 ---
+
+## 0. Correction: a working logistics application already exists
+
+**Read [EXISTING_LOGISTICS_APP.md](../../legacy/EXISTING_LOGISTICS_APP.md) before this document.**
+
+The client already runs a separate, working "Cargem Logistics" web application with live driver
+tracking, job dispatch, a driver app with clock-in, a yard map, bodywork management, vehicle appraisals,
+driver rota and settings. It is far ahead of what this document had specified.
+
+**Three things in this document are wrong as a result:**
+
+| Written here | Reality |
+|---|---|
+| Geo-fencing is new and depends on a future mobile app (§7.4) | It **already works**, driven by driver app events: `Tapped Start`, `Left yard`, `Arrived` |
+| The unit of tracking is a **trip** with a vehicle manifest (§7.1) | The existing unit is a **job** — one vehicle, delivery or pickup, with optional drop-offs |
+| `IN_TRANSIT` is derived from boundary crossings | Status comes from **explicit driver actions**, which is simpler and already proven |
+
+§§7.1–7.4 below are retained because the client has asked for nothing to be deleted, but they are
+**superseded**. The corrected model is in §14.
 
 ## 1. What Logistics is
 
 Logistics moves vehicles between sites and records where every car is. It sits across the whole life of
 a stock vehicle: after arrival at Beckton, out to prep, back, out to sales, and to MOT.
 
-Today this is **tracked manually and in the system** — a driver changes the location by clicking a
-button. The client now wants the system to **know automatically** when a car leaves a site and arrives
-at another. That is the one part of this module with no legacy equivalent, and it carries the design
-risk (§7).
+Today this is **tracked manually in the FileMaker system** — a driver changes the location by clicking a
+button — **and in the separate logistics application**, which already provides live tracking and job
+dispatch. The new platform must reach parity with that application and can then extend it.
 
 ## 2. The four sites (confirmed)
 
@@ -296,19 +314,128 @@ is its membership.
 `logistics.view` · `logistics.move` · `logistics.trip.create` · `logistics.trip.dispatch` ·
 `logistics.set_status` · `logistics.geofence.override` · `logistics.report`
 
-## 13. Open questions
+## 14. The corrected model — jobs, not trips (2026-12-03)
+
+This section supersedes §7.1–7.4 and is the model to build.
+
+### 14.1 The unit is a job
+
+| Concept | Definition |
+|---|---|
+| **Job** | One movement of **one vehicle** — `DELIVERY` or `PICKUP` — assigned to a driver and a date |
+| **Drop-off** | An optional stop on the way, with place, name, purpose and tolerance |
+| **Event** | A driver action with a timestamp: `Tapped Start`, `Left yard`, `Arrived` |
+
+A transporter load is therefore **several jobs sharing a driver and a time window**, not one object. The
+existing application already works this way and the drivers already understand it.
+
+| ID | Rule |
+|---|---|
+| LOG-R-44 | A job is one vehicle, one direction (`DELIVERY` or `PICKUP`), one date, an optional driver and a destination. |
+| LOG-R-45 | A job may carry any number of **drop-offs**, each with place, name, purpose and a distance tolerance. |
+| LOG-R-46 | Jobs are created with the driver, date and destination retained across additions, so a dispatcher can enter a run in one pass. |
+| LOG-R-47 | A job may be created with **no driver yet** (`Assign later`) and assigned afterwards; the worklist shows it as `No driver yet`. |
+| LOG-R-48 | Job states: `Waiting`, `Planned`, `No driver yet`, `On the road`, `Done`, `Over time`. |
+| LOG-R-49 | The driver's actions — start, leave yard, arrive — set the state and stamp the timeline. Boundary geometry is **not** the primary signal. |
+
+### 14.2 Tracking is event-driven, not passive
+
+The existing app records **`Tapped Start` → `Left Beckton yard` → `Arrived`**, each with a timestamp, and
+shows a live map position while the job runs.
+
+| ID | Rule |
+|---|---|
+| LOG-R-50 | A driver starts a job in the app; the start records the odometer and a damage check. |
+| LOG-R-51 | Leaving the origin yard starts the **driving clock**; stops the driver logs are excluded. |
+| LOG-R-52 | Arrival records the site, bay and an optional photo, and closes the job. |
+| LOG-R-53 | The live map shows driver positions during active jobs, as the existing application does. |
+
+**What remains from my earlier design:** the **accuracy and dwell** ideas are still useful for detecting
+arrival automatically as a convenience, but they are no longer the mechanism. The driver's tap is
+authoritative; geometry is a helper.
+
+### 14.3 Driving time, stops and overtime
+
+This is the existing app's most thoughtful rule and should be copied exactly:
+
+> *"The app asks Google Maps how long it should take with current traffic. **Driving time** is the whole
+> journey minus the stops the driver logs (fuel, dropping someone off, drop-offs, breaks). Driving time
+> over the allowance counts as **overtime**."*
+
+Allowance = Google's estimate **+ extra % + fixed minutes** (observed default: +20% and +10 minutes, so
+*Google says 30 min → 46 min allowed*).
+
+| ID | Rule |
+|---|---|
+| LOG-R-54 | Each job compares actual driving time against an allowance derived from the map estimate plus configured percentage and fixed minutes. |
+| LOG-R-55 | Driver-logged stops are excluded from driving time, so a fuel stop is not penalised as lateness. |
+| LOG-R-56 | Excess over the allowance is recorded as **overtime** on the job and in reports, not as a failure. |
+| LOG-R-57 | The allowance is configuration with a change history, because it is a policy the client will tune. |
+
+**Judgement:** this is the difference between a tracking tool and a surveillance tool. By separating
+driving from working and tolerating stops, it measures what the business cares about — time on the road —
+without punishing a driver for stopping to refuel or help at a drop-off. Any redesign must preserve it.
+
+### 14.4 Capabilities added by this discovery
+
+| Capability | Why it matters |
+|---|---|
+| **Vehicle appraisal at check-in** | A car is not simply "arrived"; it is checked in, inspected for damage, and accepted, flagged or rejected (`CHECKED IN 48 / ACCEPTED 37 / WITH ISSUES 11 / REJECTED 0 / DAMAGES MARKED 86`) |
+| **Yard map with rows and sections** | Finding a specific car among 242 in a yard is a real daily problem; the plan view plus reg search solves it |
+| **Arrival photo** | Evidence of condition at handover between sites |
+| **Bodywork kanban by provider** | Price approval, jobs per provider, and a history per vehicle (`Sent in` → `Priced` → `Approve`) |
+| **Driver rota with hours and fuel cards** | Weekly shifts per driver, total hours, `Copy last week`, `Print` |
+| **App-access roles** | `Admin`, `Manager`, `Marshal`, `QC`, `Stock`, `Driver`, `Yard`, `Yard link`, `Bodyshop`, with a first-sign-in 4-digit code |
+| **"View as" role switcher** | Lets an admin see the app as another role — worth copying as a support and training tool |
+| **Site arrival radius** | 250 m / 150 m circles, clock-in enabled per site, per-site bay numbering |
+| **Media retention policy** | Delete media older than N days while keeping every job, time and report figure |
+
+### 14.5 New requirements from the discovery
+
+| ID | Requirement |
+|---|---|
+| LOG-R-58 | A job records odometer and a damage check at start, and a photo at arrival. |
+| LOG-R-59 | Arriving vehicles enter an **appraisal queue** per site with wait time, bay and driver. |
+| LOG-R-60 | An appraisal outcome is `ACCEPTED`, `WITH_ISSUES` or `REJECTED`, with damages marked individually. |
+| LOG-R-61 | A yard plan records row and section per vehicle, searchable by registration, showing arrival photo and origin. |
+| LOG-R-62 | Bodywork jobs are held per external provider with price, status and a per-vehicle history, and require price approval before work starts. |
+| LOG-R-63 | Driver shifts are planned weekly with hours totalled, copied from the previous week and printable. |
+| LOG-R-64 | App-access roles are assigned per user with a first-sign-in code, distinct from the platform privilege sets. |
+| LOG-R-65 | An admin may preview the application as another role without changing their own permissions. |
+| LOG-R-66 | Media older than a configured age is deleted on a schedule; job, time and report data is never deleted by that job. |
+
+### 14.6 The question this raises
+
+`OD-LOGAPP-3` is now the most important open question in the programme: **does the new platform replace
+this application, integrate with it, or leave it alone?**
+
+- **Replace:** our logistics module must reach parity with everything in §2–§11, which is a much larger
+  scope than previously estimated.
+- **Integrate:** the new platform exchanges jobs and arrivals with it, and we build far less.
+- **Leave alone:** logistics stays a separate system, and the new platform only records locations.
+
+That decision changes the size of this module by a large multiple, and it should be answered before any
+logistics code is written.
+
+## 15. Open questions
 
 | ID | Question | Why it matters |
 |---|---|---|
-| OD-LOG-1 | Is geo-fenced tracking required for the 16-week delivery, or can it land with the mobile app later? | Decides whether a mobile build is in scope now |
+| OD-LOG-1 | Is geo-fenced tracking required for the 16-week delivery, or can it land with the mobile app later? | **Superseded by `OD-LOGAPP-3`** — it already exists |
 | OD-LOG-2 | Is there a tablet or phone already in each van we could use, and does it stay with the driver? | The whole tracking model depends on the device |
-| OD-LOG-4 | Confirm the site geomap: do we use radius circles or polygons, and at what size? | False arrivals vs missed departures |
+| OD-LOG-4 | Confirm the site geomap: do we use radius circles or polygons, and at what size? | Existing app uses radius circles (250 m / 150 m) |
 | OD-LOG-5 | Is Thames really never worked on, or is minor work sometimes done there? | Whether time-at-Thames is idle time |
 | OD-LOG-6 | What are the real MOT warning thresholds (30 days? by band?) | The colour coding |
 | OD-LOG-7 | Should a car with open `Repairs` tasks be blocked from moving to Rainham, or only warned? | Whether logistics can override the workshop |
 | OD-LOG-8 | Who dispatches — is `Move To` set centrally or by the delivery driver? You said both. | Permission model |
-| OD-LOG-9 | Is there a maximum time in `IN_TRANSIT` we should alert on, and who is alerted? | The stall rule |
-| OD-LOG-10 | Do drivers consent to location tracking, and is there a union or policy constraint? | Lawful basis for §7.5 |
-| OD-LOG-11 | How many cars does the largest transporter carry, and is capacity fixed or per-vehicle-type? | The manifest capacity rule |
-| OD-LOG-12 | When a transporter is part-loaded and returns to the origin with a car still aboard, should that car's location revert silently or require confirmation? | The `LOG-R-20e` flag |
-| OD-LOG-13 | Can one driver hand a trip to another mid-route (shift change), and if so who is tracked? | Trip ownership and the device model |
+| OD-LOG-9 | Is there a maximum time in transit we should alert on, and who is alerted? | The stall rule |
+| OD-LOG-10 | Do drivers consent to location tracking, and is there a policy or union constraint? | Lawful basis |
+| OD-LOG-11 | How many cars does the largest transporter carry, and is capacity fixed or per vehicle type? | **Likely moot** — jobs are per vehicle |
+| OD-LOG-12 | When a partly loaded transporter returns with a car still aboard, should that car's location revert silently or require confirmation? | **Likely moot** — see above |
+| OD-LOG-13 | Can one driver hand a trip to another mid-route, and if so who is tracked? | Becomes "can a job be reassigned mid-run" |
+| OD-LOGAPP-1 | Is the logistics app live in production, or a demo? | Determines whether it is a parity target or a prototype |
+| OD-LOGAPP-2 | Does it write to FileMaker, or is it a standalone silo? | Integration shape |
+| OD-LOGAPP-3 | Replace, integrate, or leave alone? | **Changes this module's scope by a large multiple** |
+| OD-LOGAPP-4 | Is the source code available to the delivery team? | Reuse versus rebuild |
+| OD-LOGAPP-5 | Are the drivers' devices already provisioned? | Removes the hardware question |
+| OD-LOGAPP-6 | Who built it, and does any agreement constrain reuse? | Licensing and continuity |

@@ -251,6 +251,14 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-LOG-008 | MOT expiry threshold is configured and lapsed differs from soon-to-expire; open tasks visible on the row | AC-US-LOG-003-02, -03 |
 | TST-LOG-009 | MOT movement records departure and return, and a completed test can be appended | AC-US-LOG-004-03 |
 | TST-LOG-010 | Transporter manifest: capacity enforced, one active trip per vehicle, per-stop unloading resolves each car, removal after departure needs a reason | AC-US-LOG-006-01…05 |
+| TST-LOG-011 | Job created with one vehicle, direction, destination and drop-offs; driver/date retained; no-driver jobs listed; odometer and damage at start, photo at arrival | AC-US-LOG-007-01, -02 |
+| TST-LOG-012 | Job state follows driver events only; a stale reading shows its age and never moves a vehicle | AC-US-LOG-008-01, -02 |
+| TST-LOG-013 | Driving-time allowance = estimate + % + fixed minutes; stops excluded; excess recorded as overtime | AC-US-LOG-009-01 |
+| TST-LOG-014 | Arrival joins the site appraisal queue; outcome accepted/with issues/rejected with individual damages | AC-US-LOG-010-01 |
+| TST-LOG-015 | Yard position is an append-only attributed log; previous position retained; stock check distinct from a move | AC-US-LOG-011-01 |
+| TST-LOG-016 | Bodywork price requires approval before work; per-vehicle history records sent, priced, approved | AC-US-LOG-012-01 |
+| TST-LOG-017 | Weekly shifts total hours per driver; copy-previous-week and print produce the same figures | AC-US-LOG-013-01 |
+| TST-LOG-018 | App-access role and first-sign-in code issued; admin can preview as a role without changing own permissions; media retention deletes media only | AC-US-LOG-014-01, -02 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

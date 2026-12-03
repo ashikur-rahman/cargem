@@ -17,7 +17,8 @@ specification under `docs/product/modules/` and its own `PAR-` block here.
 |---|---|---|---|
 | Due-In (purchase intake) | [M-DUE_IN](../product/modules/M-DUE_IN.md) | PAR-130…137 | Walkthrough complete |
 | New In (record, arrival, preparation) | [M-NEW_IN](../product/modules/M-NEW_IN.md) | PAR-140…151 | Walkthrough in progress |
-| Logistics (movement between sites) | [M-LOGISTICS](../product/modules/M-LOGISTICS.md) | PAR-160…168 | Walkthrough in progress |
+| Logistics (movement between sites) | [M-LOGISTICS](../product/modules/M-LOGISTICS.md) | PAR-160…178 | Walkthrough in progress |
+| **Existing logistics application** | [EXISTING_LOGISTICS_APP](../legacy/EXISTING_LOGISTICS_APP.md) | PAR-170…178 | **Parity target — already working** |
 
 ## 1. Rule
 
@@ -152,6 +153,16 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-166 | Movement for MOT | Logistics | FR-LOG-015 | MS-R6 | NEW |
 | PAR-167 | **Geo-fenced automatic departure and arrival** (no legacy equivalent) | new | FR-LOG-009, FR-LOG-010, FR-LOG-011, FR-LOG-012 | MS-R6 | NEW |
 | PAR-168 | In-transit state and stalled-movement alert | new | FR-LOG-007, FR-LOG-008 | MS-R6 | NEW |
+| PAR-169 | **Job-based dispatch** — delivery or pickup per vehicle, with drop-offs (replaces trip model) | existing logistics app | FR-LOG-009, FR-LOG-016, FR-LOG-012a, FR-LOG-012b | MS-R6 | NEW |
+| PAR-170 | **Live driver tracking on a map** with per-driver status | existing logistics app | FR-LOG-017, FR-LOG-024 | MS-R6 | NEW |
+| PAR-171 | **Driver app workflow** — start, leave yard, arrive, with odometer and damage check | existing logistics app | FR-LOG-017, FR-LOG-025 | MS-R6 | NEW |
+| PAR-172 | **Driving-time allowance vs Google estimate**, stops excluded, excess as overtime | existing logistics app | FR-LOG-018 | MS-R6 | NEW |
+| PAR-173 | **Route replay** of the actual path taken | existing logistics app | FR-LOG-017 | MS-R6 | NEW |
+| PAR-174 | **Vehicle appraisal queue** — accepted / with issues / rejected, damages marked | existing logistics app | FR-LOG-019 | MS-R6 | NEW |
+| PAR-175 | **Yard map** with rows, sections and reg search | existing logistics app | FR-LOG-020 | MS-R6 | NEW |
+| PAR-176 | **Bodywork kanban** by provider with price approval and history | existing logistics app | FR-LOG-021 | MS-R6 | NEW |
+| PAR-177 | **Driver shifts and rota** with hours, fuel cards, copy last week | existing logistics app | FR-LOG-022 | MS-R6 | NEW |
+| PAR-178 | **App-access roles** with first-sign-in code and view-as preview | existing logistics app | FR-LOG-023 | MS-R6 | NEW |
 
 ## 9. Access, change history and platform
 
@@ -171,9 +182,9 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 86 |
+| NEW | 96 |
 | DEFERRED | 1 |
-| **Total** | **88** |
+| **Total** | **98** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

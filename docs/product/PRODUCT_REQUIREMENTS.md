@@ -304,8 +304,11 @@ and field detail are owned by [modules/M-NEW_IN.md](./modules/M-NEW_IN.md).
 ### 6.16 Logistics and vehicle movement (`FR-LOG`)
 
 Logistics moves vehicles between the four sites (Beckton intake, Canning Town prep, Rainham sales,
-Thames overflow storage) and records where every car is. Full specification and geo-fencing design are
-owned by [modules/M-LOGISTICS.md](./modules/M-LOGISTICS.md).
+Thames overflow storage) and records where every car is. **A working "Cargem Logistics" application
+already exists** with live tracking, jobs, a driver app, a yard map and bodywork management — see
+[legacy/EXISTING_LOGISTICS_APP.md](../legacy/EXISTING_LOGISTICS_APP.md). The new platform must reach
+parity with it before extending it. Full specification is owned by
+[modules/M-LOGISTICS.md](./modules/M-LOGISTICS.md).
 
 | ID | Requirement | Priority | Actors / permission | MS |
 |---|---|---|---|---|
@@ -317,15 +320,26 @@ owned by [modules/M-LOGISTICS.md](./modules/M-LOGISTICS.md).
 | FR-LOG-006 | MPI-done and health-check-done indicators are derived from the inspection records, not stored display flags. | Must | `logistics.view` | MS-R6 |
 | FR-LOG-007 | A vehicle between sites is `IN_TRANSIT` with origin, intended destination, driver and departure time, and is visible in the worklist. | Must | `logistics.move` | MS-R6 |
 | FR-LOG-008 | A vehicle in transit beyond a configured maximum is flagged as stalled and listed for a dispatcher. | Must | `logistics.view` | MS-R6 |
-| FR-LOG-009 | A tracked movement is a trip: one driver, one device, a manifest of one or many vehicles, and ordered stops. | Should | `logistics.trip.create` | MS-R6 |
+| FR-LOG-009 | A tracked movement is a job: one vehicle, one direction, an optional driver, a destination and any number of drop-offs. | Should | `logistics.job.create` | MS-R6 |
 | FR-LOG-010 | Departure and arrival are recognised only after a configurable dwell period outside or inside a boundary, and only from fixes within a configured accuracy. | Should | `logistics.move` | MS-R6 |
 | FR-LOG-011 | Automatic location changes record their source and evidence so a disputed update can be explained. | Must | Engineering | MS-R6 |
-| FR-LOG-012 | Location is collected only while a trip is active, and only as inside/outside boundary facts; no continuous position is transmitted or retained. | Must | Engineering | MS-R6 |
-| FR-LOG-012a | Each vehicle on a trip resolves its location independently at the stop where it was unloaded, so a partly unloaded transporter leaves the remainder still aboard. | Must | `logistics.trip.dispatch` | MS-R6 |
-| FR-LOG-012b | A vehicle may be on at most one active trip, and a trip may not exceed its recorded capacity. | Must | `logistics.trip.dispatch` | MS-R6 |
+| FR-LOG-012 | Location is collected only while a job is active, from the driver's own start, leave and arrival events; no continuous position is retained beyond the active job. | Must | Engineering | MS-R6 |
+| FR-LOG-012a | Each vehicle on a run resolves its location at the point it is unloaded, so a partly unloaded transporter leaves the remainder still aboard. | Must | `logistics.job.dispatch` | MS-R6 |
+| FR-LOG-012b | A vehicle may be on at most one active job at a time, and a job may carry any number of drop-offs. | Must | `logistics.job.dispatch` | MS-R6 |
 | FR-LOG-013 | MOT expiry renders with a configured warning threshold and distinguishes lapsed from soon-to-expire. | Should | `logistics.view` | MS-R6 |
 | FR-LOG-014 | The logistics row shows the vehicle's open tasks so a car with known faults is not dispatched to sales unseen. | Should | `logistics.view` | MS-R6 |
 | FR-LOG-015 | A vehicle can be moved for MOT and returned, recorded like any other movement, and a completed test can be appended from the flow. | Must | `logistics.move` | MS-R6 |
+| FR-LOG-016 | A job moves one vehicle as a delivery or pickup, with an optional driver, a destination and any number of drop-offs. | Must | `logistics.job.create` | MS-R6 |
+| FR-LOG-017 | A job's state is driven by explicit driver actions — start, leave yard, arrive — each timestamped, not by boundary geometry. | Must | `logistics.job.drive` | MS-R6 |
+| FR-LOG-018 | A job compares actual driving time against an allowance derived from the map estimate plus configured percentage and fixed minutes; driver-logged stops are excluded and excess is recorded as overtime. | Must | Engineering | MS-R6 |
+| FR-LOG-019 | Arriving vehicles enter a per-site appraisal queue with wait time, bay and driver; the outcome is accepted, with issues or rejected, with damages marked individually. | Must | `logistics.appraise` | MS-R6 |
+| FR-LOG-020 | A yard plan records row and section per vehicle, searchable by registration, showing arrival photo and origin. | Should | `logistics.view` | MS-R6 |
+| FR-LOG-021 | Bodywork jobs are held per external provider with price and status, require price approval before work starts, and keep a per-vehicle history. | Should | `logistics.bodywork` | MS-R6 |
+| FR-LOG-022 | Driver shifts are planned weekly with hours totalled, copyable from the previous week and printable. | Should | `logistics.rota` | MS-R6 |
+| FR-LOG-023 | App-access roles are assigned per user with a first-sign-in code, and an admin may preview the application as another role. | Should | `users.manage` | MS-R6 |
+| FR-LOG-024 | Every location reading shows its age and, when stale, the likely cause; stale data never triggers an automatic change. | Must | Engineering | MS-R6 |
+| FR-LOG-025 | A job records odometer and a damage check at start, and an arrival photo at completion. | Should | `logistics.job.drive` | MS-R6 |
+| FR-LOG-026 | Media older than a configured age is deleted on a schedule; job, time and report data is never deleted by that job. | Should | `settings.manage` | MS-R6 |
 
 ## 7. Business rules
 

@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.2 · **Last updated:** 2026-12-03
+> **Version:** 1.3 · **Last updated:** 2026-12-03
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -77,15 +77,19 @@ flowchart TD
         INSTOCK --> VIEW --> RESERVE --> SOLD --> DELIVER
     end
 
-    subgraph SLOG["LOGISTICS — moves cars between sites throughout"]
+    subgraph SLOG["LOGISTICS — jobs and moves between sites"]
         SITES["Beckton intake<br/>Canning Town / Prep Centre workshop<br/>Rainham sales<br/>Thames overflow storage"]
-        MOT["Movement for MOT"]
-        SITES --- MOT
+        JOB["Job: one car, delivery or pickup<br/>driver assigned or later"]
+        DRIVE["Driver runs the job<br/>start, leave yard, arrive"]
+        APPRAISE["Arrival appraisal<br/>accepted, issues, or rejected"]
+        YARD["Yard position<br/>row and section, with history"]
+        SITES --- JOB
+        JOB --> DRIVE --> APPRAISE --> YARD
     end
 
-    TRANSIT -.-> SITES
-    WORK -.-> SITES
-    INSTOCK -.-> SITES
+    TRANSIT -.-> JOB
+    WORK -.-> JOB
+    INSTOCK -.-> JOB
 ```
 
 **Reading the diagram.** The vertical path is one vehicle's life. The dotted links to LOGISTICS mean the
@@ -168,9 +172,10 @@ unreportable.
 | Area | Specification | State |
 |---|---|---|
 | Due-In (stages 1–5) | [M-DUE_IN](modules/M-DUE_IN.md) | Walkthrough complete |
-| New In (stages 6–14) | [M-NEW_IN](modules/M-NEW_IN.md) | Walkthrough in progress |
-| Logistics (site movement) | [M-LOGISTICS](modules/M-LOGISTICS.md) | Walkthrough in progress |
-| Stock / sales (stages 15–20) | not yet walked through | **Not specified** |
+| New In (stages 6–17) | [M-NEW_IN](modules/M-NEW_IN.md) | Walkthrough in progress |
+| Logistics (site movement, jobs) | [M-LOGISTICS](modules/M-LOGISTICS.md) | Walkthrough in progress |
+| **Existing logistics application** | [EXISTING_LOGISTICS_APP](../legacy/EXISTING_LOGISTICS_APP.md) | **Already working — a parity target, not a design** |
+| Stock / sales (stages 18–23) | not yet walked through | **Not specified** |
 | Workshop detail (job cards, parts) | not yet walked through | **Not specified** |
 | CRM and leads | not yet walked through | **Not specified** |
 | Finance, commissions, part-exchange | not yet walked through | **Not specified** |
@@ -191,6 +196,7 @@ diagram above.
 | `OD-LOG-7` | Can a car with open repair tasks move to Rainham? | Decides whether stage 15 is a hard gate |
 | `OD-LOG-1` | Is geo-fenced tracking in this phase? | Decides whether stages 6 and 18 update themselves |
 | `OD-DUE-5` | May a purchase proceed with outstanding finance? | Decides whether stage 4 can be reached at all |
+| `OD-LOGAPP-3` | **Does the new platform replace the existing logistics application, integrate with it, or leave it alone?** | Changes the logistics scope by a large multiple |
 
 ## 6a. The two anchor dates
 
@@ -234,6 +240,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.3 | 2026-12-03 | Logistics expanded to **jobs**: a job moves one car as delivery or pickup, driven by driver events, followed by arrival appraisal and a yard position; the existing logistics application added as a parity target | Existing logistics app discovered |
 | 1.2 | 2026-12-03 | Readiness gate made a decision with an authorised override path; fault notes and tasks separated by author (service man observes, workshop manager decides); both managers may sign off | Answers to OD-NEWIN-15/17/18 |
 | 1.1 | 2026-12-03 | Added the fault → sign-off → parts → workshop gate (stages 12–14), the ready-for-stock stage (17), the two anchor dates (§6a), and renumbered later stages | Fault report, sign-off and parts gate |
 | 1.0 | 2026-12-03 | First version: Due-In, New In, Logistics, the four sites, five status layers, coverage | End-to-end flow created |
