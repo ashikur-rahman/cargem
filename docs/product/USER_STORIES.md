@@ -1619,15 +1619,16 @@ Then it is excluded from the pending filter and records the actor and timestamp
 ```gherkin
 AC-US-NEWIN-008-01
 Given a health check finding
-When the technician records it
-Then a fault entry is written to the vehicle log with actor and timestamp
-And any task is derived from that fault rather than re-typed
+When the service man records it
+Then a fault note is written to the vehicle log with actor and timestamp
+And the workshop manager creates any task separately, optionally referencing that note
+And a note and a task are never the same record
 
 AC-US-NEWIN-008-02
-Given recorded faults
-When the service manager marks each required or not required and signs off
-Then the sign-off records actor and timestamp and no parts may yet be ordered
-And ordering is refused before sign-off
+Given recorded fault notes
+When a Service Manager or Workshop Manager marks each required or not required and signs off
+Then the sign-off records the individual and the timestamp
+And parts may not be ordered before sign-off
 
 AC-US-NEWIN-008-03
 Given a signed-off task needing parts
@@ -1647,6 +1648,16 @@ AC-US-NEWIN-008-06
 Given a workshop-ready gate
 When a dispatcher overrides it with a reason
 Then the move is allowed, the override is recorded and audited, and it appears in reporting
+
+AC-US-NEWIN-008-07
+Given a task with parts ordered and received
+When the task is cancelled and the parts returned with a supplier credit
+Then the cost line shows ordered, returned and credited, and the net cost is zero
+
+AC-US-NEWIN-008-08
+Given a task with non-returnable parts
+When the task is cancelled
+Then the parts cost is not deleted or zeroed, remains against the vehicle as unrecovered, and appears in the wasted-spend report
 ```
 
 **US-NEWIN-009 — Know when a car is ready for stock and how long it took** (5 pts, MS-R3)
@@ -1671,6 +1682,22 @@ Then total cycle time in days is reported and excludes vehicles missing either d
 AC-US-NEWIN-009-05
 Given a car bought on Friday and keyed into the system on Monday
 Then its purchase date is the Friday and its cycle time is not understated
+
+AC-US-NEWIN-009-06
+Given an unprepared vehicle
+When a user attempts to move it into In Stock
+Then the move is refused because readiness is false
+
+AC-US-NEWIN-009-07
+Given an unprepared vehicle and an authorised manager
+When the manager overrides readiness with a written business reason
+Then the vehicle may enter In Stock
+And it is marked as live-before-ready in the worklist and in reports
+And the override records actor, approver, reason and timestamp
+
+AC-US-NEWIN-009-08
+Given an override attempted without a stated reason
+Then it is refused
 ```
 
 ### 4.16 EP-LOG

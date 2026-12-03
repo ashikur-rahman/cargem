@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.1 · **Last updated:** 2026-12-03
+> **Version:** 1.2 · **Last updated:** 2026-12-03
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -47,21 +47,26 @@ flowchart TD
         DOCS["Docs Log<br/>purchase document pack"]
         MPI["MPI<br/>48 working hours, tablet only"]
         HC["Health check<br/>ramp, tablet only"]
-        FAULT["Faults written to the car log"]
-        SIGN["Service manager decides and<br/>signs off the task list"]
+        FAULT["Service man writes fault notes<br/>in the vehicle log"]
+        SIGN["Workshop manager creates tasks<br/>Service or Workshop Manager signs off"]
         PARTS["Workshop manager orders parts"]
         ARRIVED{"All parts<br/>arrived?"}
         WORK["Workshop completes every task<br/>in one visit"]
         VALET["Valeting and<br/>final preparation"]
         PRICE["Pricing and approval"]
-        READY["Ready for stock<br/>on-site date set"]
+        READY{"Ready?<br/>MPI + HC + all tasks"}
+        ONSITE["Ready for stock<br/>on-site date set"]
+        OVERRIDE["Override by authorised manager<br/>reason recorded, vehicle marked"]
         TRANSIT --> ARRIVE --> ADMIN --> DOCS --> MPI --> HC --> FAULT --> SIGN --> PARTS --> ARRIVED
         ARRIVED -- "no, awaiting parts" --> PARTS
         ARRIVED -- "yes" --> WORK
         WORK --> VALET --> PRICE --> READY
+        READY -- "yes" --> ONSITE
+        READY -- "no, exceptional" --> OVERRIDE
+        OVERRIDE --> ONSITE
     end
 
-    READY --> INSTOCK
+    ONSITE --> INSTOCK
 
     subgraph SSALES["STOCK — saleable"]
         INSTOCK["In Stock at Rainham<br/>available for sale"]
@@ -101,12 +106,12 @@ same four sites are involved at several stages — not that logistics happens on
 | 9 | Docs Log | New In | Vehicle on site | Pack captured | Documents, service history, V5C, missing-document gaps | `New In` |
 | 10 | MPI | New In | Vehicle at Beckton | Inspection completed on tablet | Inspection record, line items, tyre map | `New In` (MPI done) |
 | 11 | Health check | New In | Vehicle at Prep Centre | Completed on tablet | Health check record and priority | `New In` (HC done) |
-| 12 | Fault log and sign-off | New In | Health check complete | Service manager signs off the task list | Fault entries in the car log, required / not-required decisions, signed-off tasks | `New In` |
+| 12 | Fault notes and task creation | New In | Health check complete | Tasks created and the list signed off | Service man's fault notes; workshop manager's tasks referencing them; sign-off by either manager | `New In` |
 | 13 | Parts ordering | New In / Workshop | Task list signed off | Every part received or not needed | Part lines per task with states, parts-arrived log | `New In` |
 | 14 | Workshop visit | New In / Workshop | Parts gate passed | All signed-off tasks complete | Task completions, labour and part costs | `New In` |
 | 15 | Valeting | New In | Repairs finished | Valet complete | Valeting task completed | `New In` |
 | 16 | Pricing and approval | New In | Car is clean | Price and minimum set | Selling price, minimum, price history | `New In` |
-| 17 | Ready for stock | New In | MPI + HC + all tasks done | Readiness derived | **On-site date** set automatically | Ready |
+| 17 | Ready for stock | New In | MPI + HC + all tasks done | Readiness derived, or overridden by an authorised manager | **On-site date** set automatically; override reason and approver if used | Ready, or `Ready (overridden)` |
 | 18 | Move to Rainham | Logistics | Priced and ready | Arrival recorded | Movement, location | `In Stock` |
 | 19 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
 | 20 | Viewing and quotes | Stock / Sales | Enquiry received | Deal agreed | Leads, versioned Deal Builder quote | `In Stock` |
@@ -182,7 +187,6 @@ diagram above.
 |---|---|---|
 | `OD-NEWIN-1` | The real vehicle status list and order — does `In Stock` mean "available" or "prepared"? | Boxes 17–19 could collapse or gain a step |
 | `OD-NEWIN-10` | Do MPI and health check run in sequence or in parallel? | Stage 10→11 could become two parallel branches |
-| `OD-NEWIN-15` | May a car move to the sales site before every signed-off task is complete? | Decides whether stage 17 is a hard gate |
 | `OD-LOG-5` | Is Thames ever worked on? | If yes, Thames becomes a working site in §3, not storage |
 | `OD-LOG-7` | Can a car with open repair tasks move to Rainham? | Decides whether stage 15 is a hard gate |
 | `OD-LOG-1` | Is geo-fenced tracking in this phase? | Decides whether stages 6 and 18 update themselves |
@@ -230,6 +234,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.2 | 2026-12-03 | Readiness gate made a decision with an authorised override path; fault notes and tasks separated by author (service man observes, workshop manager decides); both managers may sign off | Answers to OD-NEWIN-15/17/18 |
 | 1.1 | 2026-12-03 | Added the fault → sign-off → parts → workshop gate (stages 12–14), the ready-for-stock stage (17), the two anchor dates (§6a), and renumbered later stages | Fault report, sign-off and parts gate |
 | 1.0 | 2026-12-03 | First version: Due-In, New In, Logistics, the four sites, five status layers, coverage | End-to-end flow created |
 

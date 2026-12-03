@@ -3,6 +3,33 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — Readiness gate, sign-off authority, and parts cost policy
+
+**Why:** the client answered three open decisions and corrected a judgement of mine.
+
+**Corrected (my error)**
+- I had called the Notes-vs-Tasks duplication a defect. It is **separation of duties**: the service man who
+  inspects writes the fault note; the workshop manager decides what work is done. Different authors,
+  different records. `NEWIN-R-62…64`, `FR-NEWIN-024`. A task should still *reference* the note rather than
+  restate it, so the two cannot drift.
+
+**Answered**
+- `OD-NEWIN-15` — readiness is a **hard gate** on entering In Stock, with an authorised manager override
+  for exceptional circumstances such as publishing to AutoTrader early. The overridden vehicle is visibly
+  marked and reported. `NEWIN-R-81…81d`, `FR-NEWIN-030a/030b`.
+- `OD-NEWIN-17` — **either** the Service Manager or the Workshop Manager may sign off, recording the
+  individual. A self-approval by the inspector is allowed but visible. `NEWIN-R-66a`, `68a`.
+- `OD-NEWIN-18` — parts cost tracked per vehicle and task; returns and supplier credits recorded on the
+  same line; non-returnable or restocking costs stay as **unrecovered** cost; cancelling a task never
+  deletes or writes off cost; the four part states are reported separately. `NEWIN-R-71a…71f`.
+  A worked example is pinned for the test suite.
+
+**Flow document** — `END_TO_END_FLOW.md` **v1.2**: readiness is now a decision with a visible override
+path, and the fault/creation stage names both authors.
+
+**New questions** — `OD-NEWIN-20` (who may grant the override) and `OD-NEWIN-21` (may an overridden,
+unprepared vehicle be visible to customers, and does it need a disclaimer).
+
 ## 2026-12-03 — Fault report, parts-arrival gate, and the two anchor dates
 
 **Why:** the client described the workshop process end to end and added the purchase and on-site dates.

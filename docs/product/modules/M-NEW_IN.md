@@ -339,27 +339,45 @@ agreed tasks have arrived.
 costs a driver, a slot on the transporter, and days of stock ageing. If the gate holds, a prepared car
 turns around in one visit instead of two or three. It is worth more than most of the UI detail combined.
 
-### 8b.2 Faults are recorded in the car log
+### 8b.2 Faults are recorded in the car log — by the service man
+
+> *"Notes will be written by service man who checked the car and found serious faults to be resolved, and
+> Task will be created by the workshop manager who will decided what need to be done as tasks."*
+
+Two different people, two different records. This resolves the duplication concern I raised:
+
+| Record | Written by | Purpose | Nature |
+|---|---|---|---|
+| **Notes** | Service man (technician who inspected the car) | Describe the serious fault found | Observation, free text, attributed |
+| **Tasks** | Workshop manager | Decide what work is to be done | Instruction, categorised, costed, assigned |
 
 | ID | Rule |
 |---|---|
-| NEWIN-R-62 | The health check produces **free-text fault entries in the vehicle's log**, one per finding, attributed to the technician and timestamped. |
-| NEWIN-R-63 | A fault entry captures the description verbatim (e.g. *"REQUIRES NEW BOOT LATCH AS LATCH IS NOT LOCKING"*) and may carry images. |
-| NEWIN-R-64 | Fault entries are never edited away; a corrected finding is a new entry that supersedes the previous one. |
+| NEWIN-R-62 | The service man records fault **notes** against the vehicle: free text, attributed and timestamped, one note per finding. |
+| NEWIN-R-63 | A fault note captures the description verbatim (e.g. *"REQUIRES NEW BOOT LATCH AS LATCH IS NOT LOCKING"*) and may carry images. |
+| NEWIN-R-63a | **Notes and tasks are distinct records with different authors.** A note is a finding; a task is a decision to act. They are never the same record. |
+| NEWIN-R-63b | A task may **reference** the note that prompted it, and the reference is optional — the workshop manager may create work with no preceding note. |
+| NEWIN-R-64 | Notes are never edited away; a corrected finding is a new note that supersedes the previous one. |
 
-**Judgement:** the captured example is telling — *"REAR BOOT LATCH NEEDED AS IT IS NOT LOCKING"* appears both
-in the notes text area and again as a task description. That duplication is how a workshop ends up doing
-the same job twice. The fault entry should be recorded **once** and the task **derived from** it, carrying
-a reference back, rather than copied.
+**Judgement — my earlier caution is now resolved.** I had flagged that the captured example showed the
+same fault typed twice (in notes and again as a task description) and treated it as duplication. The
+client has clarified that this is **by design**: the service man observes, the workshop manager decides.
+That is a separation of duties, not duplication — the person who finds a fault is not the person who
+commits the company to paying for it.
+
+What still needs to hold: the task should **reference** the note rather than restate it. Otherwise the two
+records drift, and nobody can tell whether the workshop did what the inspection found.
 
 ### 8b.3 The service manager decides and signs off
 
 | ID | Rule |
 |---|---|
-| NEWIN-R-65 | A service manager reviews the fault list and marks each fault as **required** or **not required**, with a reason for the latter. |
-| NEWIN-R-66 | The service manager **signs off** the resulting task list; sign-off records actor and timestamp and is a distinct, auditable event. |
+| NEWIN-R-65 | A service manager reviews the fault notes and marks each as **required** or **not required**, with a reason for the latter. |
+| NEWIN-R-66 | The task list is **signed off** before parts are ordered; sign-off records actor and timestamp and is a distinct, auditable event. |
+| NEWIN-R-66a | **Sign-off authority rests with either the Service Manager or the Workshop Manager**, subject to their assigned permissions. The individual who gives the final sign-off is recorded, so the audit trail names a person rather than a role. |
 | NEWIN-R-67 | No parts may be ordered and no workshop movement may be authorised until the task list is signed off. |
 | NEWIN-R-68 | Sign-off can be withdrawn before parts are ordered, with a reason; after ordering it requires an explicit cancellation path. |
+| NEWIN-R-68a | A manager may sign off a car they inspected, but the record shows both the inspector and the signer so a self-approval is visible. |
 
 **Why sign-off matters commercially:** it is the moment someone accepts responsibility for the scope of
 work on that car. Without it, the workshop decides what to fix, the buyer's margin is unknown until the
@@ -371,7 +389,38 @@ invoice arrives, and nobody can be asked why a £400 job was done on a car that 
 |---|---|
 | NEWIN-R-69 | The workshop manager orders parts against **signed-off tasks**, and each order line names the task it serves. |
 | NEWIN-R-70 | A task may require zero parts (labour only) and must be distinguishable from a task still awaiting parts. |
-| NEWIN-R-71 | Parts have their own states: `TO_ORDER`, `ORDERED`, `PART_RECEIVED`, `NOT_REQUIRED`, `CANCELLED`. |
+| NEWIN-R-71 | Parts have their own states: `TO_ORDER`, `ORDERED`, `RECEIVED`, `RETURNED`, `CONSUMED`, `NOT_REQUIRED`, `CANCELLED`. |
+
+### 8b.4a Cancelled tasks and parts costs (client-confirmed 2026-12-03)
+
+> *"If a task is cancelled, the system must not automatically remove or write off any associated costs…
+> maintain a clear distinction between ordered, received, returned and consumed parts so management can see
+> the actual financial impact."*
+
+| ID | Rule |
+|---|---|
+| NEWIN-R-71a | Parts cost is tracked against the **vehicle and the task** it was ordered for, not in a single anonymous pot. |
+| NEWIN-R-71b | If parts can be returned, the **return and any supplier credit** are recorded against the same line; the credit reduces the cost, it does not delete the line. |
+| NEWIN-R-71c | If parts are non-returnable, or a restocking charge applies, the **unrecovered cost stays against the vehicle** and is visible as a cost. |
+| NEWIN-R-71d | **Cancelling a task never deletes, zeroes or writes off its costs.** The task is cancelled; the money already spent remains accounted. |
+| NEWIN-R-71e | The four states `ORDERED`, `RECEIVED`, `RETURNED`, `CONSUMED` are reportable separately, so management can see committed, held, recovered and spent money at any moment. |
+| NEWIN-R-71f | A cancelled task with unrecovered cost appears in a "wasted spend" report, because that is how a process problem becomes visible. |
+
+**Judgement:** this is the difference between a costing system and a spreadsheet. If cancelling a task made
+its parts cost vanish, every abandoned repair would look free, and the workshop could quietly burn money by
+ordering optimistically. Keeping the cost and reporting it as unrecovered turns a hidden loss into a
+measured one — and the supplier credit being recorded on the same line means the ledger tells the whole
+story rather than showing a mystery reduction.
+
+**Worked example for the test suite:**
+
+| Step | Vehicle cost impact |
+|---|---|
+| Order pads £120 | committed £120, not yet spent |
+| Receive pads | spent £120, held in stock against the task |
+| Task cancelled, pads returned, supplier credits £120 | £0 net; line shows ordered, returned, credited |
+| Task cancelled, pads non-returnable | **£120 unrecovered**, stays on the vehicle, appears in wasted spend |
+| Task cancelled, 20% restocking fee | **£24 unrecovered**, £96 credited |
 
 ### 8b.5 The parts-arrival gate — the point of the whole feature
 
@@ -396,10 +445,21 @@ and why*.
 | NEWIN-R-78 | A task is completed in the workshop with actor, timestamp and, where relevant, images. |
 | NEWIN-R-79 | A vehicle is **ready for stock** only when MPI is complete, the health check is complete, and every signed-off task is complete. |
 | NEWIN-R-80 | Readiness is **derived from those facts**, never set by hand, so a car cannot be marked ready with an open task. |
-| NEWIN-R-81 | Moving a car to the sales site before readiness is refused, unless overridden with a reason (`OD-NEWIN-15`). |
+| NEWIN-R-81 | Moving a vehicle into the official **In Stock / Available for Sale** status is **refused** unless readiness is true. This is a hard gate, not a warning. |
+| NEWIN-R-81a | An **authorised override** exists for exceptional business circumstances — for example publishing a vehicle to AutoTrader before preparation is complete, because a wanted-model car needs to be visible to the market. |
+| NEWIN-R-81b | The override requires an approving manager, a written reason, and a named business circumstance; it records actor, approver and timestamp. |
+| NEWIN-R-81c | An overridden vehicle is **visibly marked** as "live before ready" in the worklist, the flow and reports — it must never look like a normally prepared car. |
+| NEWIN-R-81d | Overrides are listed in reporting with who granted them and why, and an override without a stated reason is refused. |
 
 That is the client's sentence made into a rule: *"in one go car will be ready for the stock module. As all
 done MPI, health check and tasks are done."*
+
+**Judgement on the override.** The client gave a concrete and legitimate case: *"if we need to make a
+vehicle live on AutoTrader before all preparation work is completed"*. That is a real commercial need — a
+scarce model should be marketable while it is being prepared. But an override that looks identical to
+normal readiness destroys the meaning of the gate. So the rule is: **the pipeline can be bypassed, the
+record cannot be disguised.** An overridden car is always identifiable, always attributed, and always
+reported. If the override count climbs, the gate is wrong and should be fixed — not quietly ignored.
 
 ### 8b.7 Quick-create task buttons (from the capture)
 
@@ -615,8 +675,10 @@ Capabilities use the `newin` namespace; the future Stock module will use its own
 | OD-NEWIN-12 | Are the amber/red thresholds for tyre tread and brake pads fixed, or set by the workshop? | They drive the indicator colour and repair decisions |
 | OD-NEWIN-13 | Does an `Attention Required` item automatically create a task in the matching category? The captures show both, separately. | Whether inspection and task are one action or two |
 | OD-NEWIN-14 | Are `Front Pads` / `Rear Pads` millimetre readings mandatory, or can a technician only mark the colour? | Falls back to a colour-only model if optional |
-| OD-NEWIN-15 | May a car move to the sales site before every signed-off task is complete, with an override, or is readiness a hard gate? | Whether the client's "one go" rule is absolute |
+| OD-NEWIN-15 | **Answered 2026-12-03:** readiness is a **hard gate** on entering In Stock, with an authorised manager override for exceptional circumstances (e.g. publishing to AutoTrader early). The overridden vehicle is marked and reported. See `NEWIN-R-81…81d`. | Closed |
 | OD-NEWIN-16 | The client calls the prepared-and-ready date "date of onsite", but a car is physically on site weeks earlier. Should the label be "date ready for stock"? | Field naming; the field is right either way |
-| OD-NEWIN-17 | Who holds sign-off authority for the task list — the service manager only, or also the workshop manager? | Permission model for `NEWIN-R-66` |
-| OD-NEWIN-18 | If parts are ordered and a task is later cancelled, is the part cost absorbed, returned, or recharged? | Cost ledger behaviour |
+| OD-NEWIN-17 | **Answered 2026-12-03:** both the Service Manager and the Workshop Manager may approve readiness, subject to permissions, and the individual is recorded. See `NEWIN-R-66a`. | Closed |
+| OD-NEWIN-18 | **Answered 2026-12-03:** parts cost is tracked against vehicle and task; returns and supplier credits are recorded; non-returnable or restocking charges stay as unrecovered cost; cancelling a task never removes cost. See `NEWIN-R-71a…71f`. | Closed |
 | OD-NEWIN-19 | Are the quick-create task templates (`Front Pads`, `Service A/B`, etc.) a fixed set, or editable reference data? | Whether workshops can add their own |
+| OD-NEWIN-20 | Who may grant the readiness override — only the director, or any manager with the permission? | Permission scope for `NEWIN-R-81b` |
+| OD-NEWIN-21 | Should an overridden vehicle be visible to customers (published) while preparation is incomplete, and does it need a disclaimer? | Customer-facing accuracy and legal risk |

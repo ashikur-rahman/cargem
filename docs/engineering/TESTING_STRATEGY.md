@@ -239,6 +239,8 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-NEWIN-017 | Move to workshop refused before the parts gate, naming outstanding tasks; override recorded, audited and reportable | AC-US-NEWIN-008-04, -06 |
 | TST-NEWIN-018 | Ready for stock derived from MPI + HC + all signed-off tasks; on-site date set once and immutable | AC-US-NEWIN-009-01, -02, -03 |
 | TST-NEWIN-019 | Purchase-to-on-site cycle time reported in days, excluding vehicles missing either date | AC-US-NEWIN-009-04, -05 |
+| TST-NEWIN-020 | Parts cost per vehicle and task; return with supplier credit nets to zero; non-returnable cost stays as unrecovered; cancelling never deletes cost | AC-US-NEWIN-008-07, -08 |
+| TST-NEWIN-021 | Readiness is a hard gate on In Stock; override requires approving manager and written reason; overridden vehicle marked and reported | AC-US-NEWIN-009-06…08 |
 | TST-LOG-001 | Worklist groups by location then status; indicators derived from inspection records; API refused without permission | AC-US-LOG-001-01…03 |
 | TST-LOG-002 | Logistics status and vehicle lifecycle status are independent | AC-US-LOG-003-01 |
 | TST-LOG-003 | Manual move records from/to/actor/time and appends history; Move To never moves the car; new routes need no code change | AC-US-LOG-002-01…03 |
