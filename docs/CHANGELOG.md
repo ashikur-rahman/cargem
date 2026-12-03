@@ -3,6 +3,25 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — Close of day
+
+**Why:** end-of-session record and the agenda for the next session.
+
+**Added**
+- `docs/journal/2026-12-03-session-close-and-tomorrow.md` — the day's seven commits, what is now
+  specified, the three corrections made today, and tomorrow's agenda.
+
+**Tomorrow's two architectural topics, flagged now**
+- **Diary and booking** — to be specified; the meaning of each must be confirmed first (the 15-tab diary
+  seen on the vehicle record vs customer appointments vs resource bookings).
+- **Marketing to other dealers** — turns the product from an internal system into a **multi-tenant
+  commercial product**. Tenancy, isolation, branding, billing, onboarding and support all change. Needs its
+  own ADR before further module work, because it can change the data model everywhere.
+- **Multiple sites** — the docs currently assume single site in `OD-007`, `ADR-010`, `ASM-001` and
+  `AGENTS.md` §1. The distinction that matters: extra **locations** within Cargem (already handled — there
+  are four) versus separate **dealerships** (a different thing entirely). `OD-007` is already past its
+  "Before MS-2" due date.
+
 ## 2026-12-03 — A working logistics application already exists
 
 **Why:** the client supplied screenshots of "Cargem Logistics" — a separate, working application with live
