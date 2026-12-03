@@ -242,6 +242,7 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-LOG-007 | Only boundary events are retained; no raw location trail is persisted | AC-US-LOG-005-05 |
 | TST-LOG-008 | MOT expiry threshold is configured and lapsed differs from soon-to-expire; open tasks visible on the row | AC-US-LOG-003-02, -03 |
 | TST-LOG-009 | MOT movement records departure and return, and a completed test can be appended | AC-US-LOG-004-03 |
+| TST-LOG-010 | Transporter manifest: capacity enforced, one active trip per vehicle, per-stop unloading resolves each car, removal after departure needs a reason | AC-US-LOG-006-01…05 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

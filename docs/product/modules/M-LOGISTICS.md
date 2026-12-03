@@ -133,22 +133,46 @@ This is a real capability, and a real design problem. Stated plainly:
 
 ### 7.1 What is actually being tracked
 
-**The phone is not the car.** The car has no tracker. So the system infers vehicle location from the
-**driver's device**, which means the driver must be **assigned to the vehicle** for the duration of the
-movement. Without that assignment, a phone at Rainham says nothing about any particular car.
+**The phone is not the car.** The car has no tracker, so the system infers vehicle location from the
+**driver's device**. That device must be attached to a **trip**, and the trip carries the cars.
+
+**A driver moves several cars on one transporter** (client-confirmed 2026-12-03). That changes the
+model: the unit of tracking is the **trip**, not the vehicle. One trip has one driver, one device, one
+route, and **many vehicles**.
 
 | ID | Rule |
 |---|---|
-| LOG-R-18 | A tracked movement requires an explicit **driver-to-vehicle assignment** for its duration. |
-| LOG-R-19 | The assignment records driver, vehicle, start time, and end time; it is closed by arrival or by the driver. |
-| LOG-R-20 | A driver may hold at most a configured number of concurrent vehicle assignments (`OD-LOG-3`). |
+| LOG-R-18 | A tracked movement is a **trip**: one driver, one origin, one intended destination, a manifest of vehicles, and a start time. |
+| LOG-R-19 | A trip's manifest may hold **one or many vehicles** — the transporter case is first class, not an exception. |
+| LOG-R-20 | Each vehicle on a trip is `IN_TRANSIT` individually and resolves to the destination individually, because a transporter can be partially unloaded. |
+| LOG-R-20a | A vehicle may be on at most one active trip at a time; a second attempt is refused with a conflict. |
+| LOG-R-20b | A vehicle may be **removed from a manifest before departure** (it was loaded in error); after departure, removal requires an explicit reason. |
+| LOG-R-20c | A trip records its capacity so a dispatcher cannot list eleven cars on a five-car transporter. |
+
+**Judgement — why per-vehicle assignment would have been wrong.** With one assignment per car, a
+transporter moving six cars means six devices or six assignments on one device, and a single arrival
+event would have to fan out to six vehicles anyway. Making the **trip** the aggregate gets the reality
+right: one movement, one set of boundary events, a manifest of affected cars. It also gives the client
+something genuinely useful — a **trip record** showing what was moved where, by whom, and when, which
+is exactly what a dispatcher needs when a car is missing.
+
+The partial-unload case is why `LOG-R-20` resolves **per vehicle**. A transporter may drop two cars at
+Prep, three at Rainham, and return to Beckton with one. The trip has several **stops**, and each
+vehicle's location resolves against the stop where it left the vehicle.
+
+| ID | Rule |
+|---|---|
+| LOG-R-20d | A trip may have multiple **stops**; each vehicle is resolved to the site of the stop at which it was unloaded. |
+| LOG-R-20e | A vehicle still aboard at the final stop is resolved to that final site and flagged, because it was expected elsewhere. |
 
 ### 7.2 The three events
 
+The client confirmed the requirement is only **in transit** and **arrived** — not continuous tracking.
+
 | Event | Trigger | Effect |
 |---|---|---|
-| **Departure** | Device leaves the boundary of its `current_location` site and **dwells outside** for a configured time | Vehicle shows `In Transit` |
-| **Arrival** | Device enters the boundary of a designated site and **dwells inside** for a configured time | `current_location` updates to that site |
+| **Departure** | Device leaves the boundary of the trip's origin site and **dwells outside** for a configured time | Every vehicle on the manifest shows `In Transit` |
+| **Arrival** | Device enters the boundary of a designated site and **dwells inside** for a configured time | Vehicles unloaded at that stop resolve to that site |
 | **No change** | Movement inside a boundary, or a brief excursion | Nothing recorded |
 
 | ID | Rule |
@@ -159,6 +183,7 @@ movement. Without that assignment, a phone at Rainham says nothing about any par
 | LOG-R-24 | Boundary radius per site is configuration, because Beckton and Thames are not the same size. |
 | LOG-R-25 | A boundary crossing never overwrites a `current_location` that was set manually and more recently, unless the crossing has higher confidence. |
 | LOG-R-26 | Every automatic change is recorded with `source = GEOFENCE`, the device accuracy, and the dwell evidence, so a disputed update can be explained. |
+| LOG-R-26a | **No continuous position is requested, stored or derived.** The device reports only whether it is inside or outside each boundary — the facts the requirement needs and nothing more. |
 
 **Judgement — why dwell time and accuracy matter.** A car driving past Thames on the A13 must not be
 recorded as delivered to Thames. GPS in a vehicle in an urban area wanders by tens of metres; a naive
@@ -199,20 +224,23 @@ behaviour lands when a mobile client does. Raised as `OD-LOG-1` for a decision, 
 
 ### 7.5 Privacy and legal position
 
-Continuously tracking a member of staff's location is **personal data processing**, and in the UK needs
-a lawful basis and a transparent policy.
+Tracking a member of staff's location is **personal data processing**, and in the UK needs a lawful
+basis and a transparent policy. The client confirmed the requirement is only **in transit** and
+**arrived**, which makes the compliant design the easy one.
 
 | ID | Rule |
 |---|---|
-| LOG-R-32 | Location is collected **only while a vehicle assignment is active**, not continuously through the shift. |
-| LOG-R-33 | Raw location trails are **not retained**. The system stores boundary-crossing events and dwell evidence, not a track of where a driver went. |
-| LOG-R-34 | Drivers are informed in the application and in policy; the tracking state is visible to them at all times. |
+| LOG-R-32 | Location is collected **only while a trip is active**, from departure to final arrival, never through the shift. |
+| LOG-R-32a | The device reports **inside/outside boundary facts only** — no continuous position is transmitted, stored or reconstructed (`LOG-R-26a`). |
+| LOG-R-33 | Raw location trails are **not retained**. The system stores boundary-crossing events, the stop at which vehicles were unloaded, and dwell evidence. |
+| LOG-R-34 | The driver sees the trip state and that tracking is active, in the application. |
 | LOG-R-35 | Location data is not used for performance monitoring, and that restriction is recorded. |
 | LOG-R-36 | Location events are retained per the retention policy and are subject to a data-subject request like any other personal data. |
 
-**Judgement:** storing raw GPS trails is easy to build and hard to defend. Storing only the boundary
-events achieves everything the client asked for — "in transit" and "arrived" — without holding a record
-of every place a driver stopped. It is less data, less risk, and less to explain to a regulator.
+**Judgement — the client's narrower requirement removed the risk.** Continuous tracking would have needed
+a policy conversation, an impact assessment and a much harder argument about proportionality. "In
+transit" and "arrived" need only boundary facts. That is less data, less risk, and it is genuinely all
+the business needs — nobody has asked where the driver stopped for lunch.
 
 ## 8. MOT expiry indicator (confirmed)
 
@@ -252,18 +280,21 @@ workshop's list.
 |---|---|
 | `sites` | Code, name, purpose, address, geo centre and radius, active |
 | `site_boundaries` | Optional polygon override where a radius is too crude |
-| `vehicle_movements` | From, to, driver, departed_at, arrived_at, source, status, evidence |
+| `trips` | One transporter movement: driver, origin, intended destination, capacity, started_at, ended_at, status |
+| `trip_stops` | Ordered stops on a trip: sequence, site, arrived_at |
+| `trip_vehicles` | Manifest: trip, vehicle, loaded_at, unloaded_at, unloaded_at_stop, removed_reason |
 | `vehicle_location_history` | Append-only location changes with source and actor |
-| `driver_vehicle_assignments` | Which driver holds which car, from when to when |
 | `logistics_status` | The six priorities, ordered, as reference data |
-| `location_events` | Boundary crossing events with accuracy and dwell, no raw trail |
+| `location_events` | Boundary crossing per trip with accuracy and dwell, no raw trail |
 
-`vehicles.current_location_id` remains the denormalised current fact, written only by a movement.
+`vehicles.current_location_id` remains the denormalised current fact, written only by a movement or a
+trip unload. There is **no per-vehicle assignment table**: the trip is the aggregate, and the manifest
+is its membership.
 
 ## 12. Permissions (draft)
 
-`logistics.view` · `logistics.move` · `logistics.assign_driver` · `logistics.set_status` ·
-`logistics.geofence.override` · `logistics.report`
+`logistics.view` · `logistics.move` · `logistics.trip.create` · `logistics.trip.dispatch` ·
+`logistics.set_status` · `logistics.geofence.override` · `logistics.report`
 
 ## 13. Open questions
 
@@ -271,7 +302,6 @@ workshop's list.
 |---|---|---|
 | OD-LOG-1 | Is geo-fenced tracking required for the 16-week delivery, or can it land with the mobile app later? | Decides whether a mobile build is in scope now |
 | OD-LOG-2 | Is there a tablet or phone already in each van we could use, and does it stay with the driver? | The whole tracking model depends on the device |
-| OD-LOG-3 | Can a driver hold several cars at once (a transporter moving three), or one at a time? | Assignment model and conflict rules |
 | OD-LOG-4 | Confirm the site geomap: do we use radius circles or polygons, and at what size? | False arrivals vs missed departures |
 | OD-LOG-5 | Is Thames really never worked on, or is minor work sometimes done there? | Whether time-at-Thames is idle time |
 | OD-LOG-6 | What are the real MOT warning thresholds (30 days? by band?) | The colour coding |
@@ -279,3 +309,6 @@ workshop's list.
 | OD-LOG-8 | Who dispatches — is `Move To` set centrally or by the delivery driver? You said both. | Permission model |
 | OD-LOG-9 | Is there a maximum time in `IN_TRANSIT` we should alert on, and who is alerted? | The stall rule |
 | OD-LOG-10 | Do drivers consent to location tracking, and is there a union or policy constraint? | Lawful basis for §7.5 |
+| OD-LOG-11 | How many cars does the largest transporter carry, and is capacity fixed or per-vehicle-type? | The manifest capacity rule |
+| OD-LOG-12 | When a transporter is part-loaded and returns to the origin with a car still aboard, should that car's location revert silently or require confirmation? | The `LOG-R-20e` flag |
+| OD-LOG-13 | Can one driver hand a trip to another mid-route (shift change), and if so who is tracked? | Trip ownership and the device model |

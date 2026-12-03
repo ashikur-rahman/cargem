@@ -125,7 +125,8 @@
 | US-LOG-002 | Change a car's location manually | Driver, Dispatcher | FR-LOG-004, FR-LOG-005 | 5 | Must | MS-R6 |
 | US-LOG-003 | Prioritise and sequence cars for movement | Dispatcher | FR-LOG-003, FR-LOG-013, FR-LOG-014 | 5 | Must | MS-R6 |
 | US-LOG-004 | Know when a car is in transit and when it has stalled | Dispatcher | FR-LOG-007, FR-LOG-008, FR-LOG-015 | 5 | Must | MS-R6 |
-| US-LOG-005 | Have location update automatically from the driver's device | Driver, Dispatcher | FR-LOG-009, FR-LOG-010, FR-LOG-011, FR-LOG-012 | 13 | Should | MS-R6 |
+| US-LOG-005 | Have location update automatically from the driver's device | Driver, Dispatcher | FR-LOG-009, FR-LOG-010, FR-LOG-011, FR-LOG-012, FR-LOG-012a, FR-LOG-012b | 13 | Should | MS-R6 |
+| US-LOG-006 | Load several cars on one transporter and track the trip | Dispatcher, Driver | FR-LOG-009, FR-LOG-012a, FR-LOG-012b | 8 | Must | MS-R6 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -1701,6 +1702,34 @@ Then it is ignored for boundary decisions
 AC-US-LOG-005-05
 Given an automatic location change
 Then its source and evidence are stored and no raw location trail is retained
+```
+
+**US-LOG-006 — Load several cars on one transporter and track the trip** (8 pts, MS-R6)
+
+```gherkin
+AC-US-LOG-006-01
+Given a transporter with a capacity of five
+When six vehicles are added to the manifest
+Then the sixth is refused
+
+AC-US-LOG-006-02
+Given a vehicle already on an active trip
+When it is added to another trip
+Then the addition is refused with a conflict
+
+AC-US-LOG-006-03
+Given a trip with several stops
+When the transporter unloads two cars at Prep and three at Rainham
+Then each vehicle's location resolves to the site where it was unloaded
+
+AC-US-LOG-006-04
+Given a vehicle still aboard at the final stop
+Then it is resolved to the final site and flagged as unexpected
+
+AC-US-LOG-006-05
+Given a vehicle loaded in error
+When it is removed from the manifest before departure
+Then the removal is accepted; after departure it requires a reason
 ```
 
 ## 5. Permission-denial stories (security regression suite)

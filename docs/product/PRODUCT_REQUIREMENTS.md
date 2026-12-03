@@ -302,10 +302,12 @@ owned by [modules/M-LOGISTICS.md](./modules/M-LOGISTICS.md).
 | FR-LOG-006 | MPI-done and health-check-done indicators are derived from the inspection records, not stored display flags. | Must | `logistics.view` | MS-R6 |
 | FR-LOG-007 | A vehicle between sites is `IN_TRANSIT` with origin, intended destination, driver and departure time, and is visible in the worklist. | Must | `logistics.move` | MS-R6 |
 | FR-LOG-008 | A vehicle in transit beyond a configured maximum is flagged as stalled and listed for a dispatcher. | Must | `logistics.view` | MS-R6 |
-| FR-LOG-009 | A tracked movement requires an explicit driver-to-vehicle assignment for its duration. | Should | `logistics.assign_driver` | MS-R6 |
+| FR-LOG-009 | A tracked movement is a trip: one driver, one device, a manifest of one or many vehicles, and ordered stops. | Should | `logistics.trip.create` | MS-R6 |
 | FR-LOG-010 | Departure and arrival are recognised only after a configurable dwell period outside or inside a boundary, and only from fixes within a configured accuracy. | Should | `logistics.move` | MS-R6 |
 | FR-LOG-011 | Automatic location changes record their source and evidence so a disputed update can be explained. | Must | Engineering | MS-R6 |
-| FR-LOG-012 | Location is collected only while an assignment is active; raw trails are not retained, only boundary events and dwell evidence. | Must | Engineering | MS-R6 |
+| FR-LOG-012 | Location is collected only while a trip is active, and only as inside/outside boundary facts; no continuous position is transmitted or retained. | Must | Engineering | MS-R6 |
+| FR-LOG-012a | Each vehicle on a trip resolves its location independently at the stop where it was unloaded, so a partly unloaded transporter leaves the remainder still aboard. | Must | `logistics.trip.dispatch` | MS-R6 |
+| FR-LOG-012b | A vehicle may be on at most one active trip, and a trip may not exceed its recorded capacity. | Must | `logistics.trip.dispatch` | MS-R6 |
 | FR-LOG-013 | MOT expiry renders with a configured warning threshold and distinguishes lapsed from soon-to-expire. | Should | `logistics.view` | MS-R6 |
 | FR-LOG-014 | The logistics row shows the vehicle's open tasks so a car with known faults is not dispatched to sales unseen. | Should | `logistics.view` | MS-R6 |
 | FR-LOG-015 | A vehicle can be moved for MOT and returned, recorded like any other movement, and a completed test can be appended from the flow. | Must | `logistics.move` | MS-R6 |

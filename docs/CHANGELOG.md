@@ -3,6 +3,29 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-03 — Logistics: trips and boundary-only tracking
+
+**Why:** two client confirmations — no continuous tracking is wanted, and a driver can move several cars
+on one transporter.
+
+**Changed (material)**
+- **Tracking is now modelled as a trip**, not a per-vehicle assignment. A trip has one driver and device,
+  a manifest of one or many vehicles, and ordered stops. A six-car transporter was six assignments in
+  the first draft and one trip now.
+- **Per-stop unloading.** Each vehicle resolves its location independently at the stop where it was
+  unloaded, because transporters are routinely part-loaded.
+- New rules `LOG-R-18…20e`, `FR-LOG-009/012a/012b`: manifest capacity, one active trip per vehicle,
+  removal-after-departure requiring a reason, and a flag for a car still aboard at the final stop.
+
+**Clarified (privacy)**
+- `LOG-R-26a` and `LOG-R-32a`: the device reports **inside/outside boundary facts only**. No continuous
+  position is transmitted, stored or reconstructed. The requirement is "in transit" and "arrived", so
+  the compliant design is also the simple one.
+
+**Decisions**
+- `OD-LOG-3` resolved. Added `OD-LOG-11…13` (transporter capacity, car left aboard at the final stop,
+  mid-route driver handover).
+
 ## 2026-12-03 — Logistics module
 
 **Why:** the client described the four sites (Beckton intake, Canning Town prep, Rainham sales, Thames
