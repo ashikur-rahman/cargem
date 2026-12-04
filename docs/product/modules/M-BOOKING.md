@@ -55,7 +55,7 @@ This is the first place in the programme where **money and a state change happen
 | BOOK-R-2 | The amount and the hold duration are **configuration**, not literals. |
 | BOOK-R-3 | A reservation booking holds the vehicle through the **existing reservation mechanism**, so `RESERVED`, the expiry job and the release path are reused, not duplicated. |
 | BOOK-R-4 | If the booking is cancelled or the customer does not attend, the reservation is released and the £99 follows `OD-BOOK-1`. |
-| BOOK-R-5 | If the booking converts to a sale, the £99 is **recorded against the deal**; its treatment follows `OD-BOOK-1`. |
+| BOOK-R-5 | If the booking converts to a sale, the £99 is **deducted from the final price** — not merely recorded. **Confirmed 2026-12-05** (`M-PAYMENT` `PAY-R-9`). |
 
 **Judgement — reuse the reservation, do not invent a "booked" status.** The vehicle already has `RESERVED`
 with expiry, a release path and a concurrency guard (`ux_reservation_active_vehicle`). A booking is a
@@ -281,7 +281,7 @@ PX taken into stock without a cost row would show as pure profit.
 
 | ID | Question | Why it matters |
 |---|---|---|
-| OD-BOOK-1 | Is the £99 a **refundable deposit** deducted from the sale, or a **non-refundable booking fee**? | Money, and the customer conversation at the desk |
+| OD-BOOK-1 | **Answered 2026-12-05:** the £99 is a **deductible deposit**, not a fee — *"the 99 gbp for reservation if have will also be deducted from the final price."* Deducted once, and only if one was actually taken (`PAY-R-9`). Refundability on cancellation remains `BD-004`. | **Closed** |
 | OD-BOOK-2 | The hold is **2 days** but `OD-003` records a **7-day** default. Two hold types, or is 2 days the new default? | Two settings or one; affects the expiry job |
 | OD-BOOK-3 | Is a booking required before any viewing, or can staff record a walk-in without taking £99? | Whether the £99 is universal |
 | OD-BOOK-4 | Who may take the £99 and who may approve a PX final value? | Permissions and financial control |

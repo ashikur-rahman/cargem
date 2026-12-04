@@ -296,6 +296,13 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-MET-002 | Gross profit from the VAT model differs from a subtraction; cash tile labelled; money tiles absent without capability | AC-US-MET-002-01, AC-US-MET-002-02, AC-US-MET-002-03 |
 | TST-MET-003 | Drill-through count equals the tile; export honours field gating | AC-US-MET-003-01, AC-US-MET-003-02 |
 | TST-MET-004 | Today live, history from the summary with a refresh time; no-data distinct from zero; one slow metric does not block the board | AC-US-MET-004-01, AC-US-MET-004-02, AC-US-MET-004-03 |
+| TST-PAY-001 | Balance shows every deduction as a line; PX uses its agreed value; unapproved discount keeps the invoice blocked; no £99 line without a deposit | AC-US-PAY-001-01, AC-US-PAY-001-02, AC-US-PAY-001-03, AC-US-PAY-001-04 |
+| TST-PAY-002 | Cash and transfer on one deal reach zero; transfer without a reference cannot settle; overpayment recorded not refused | AC-US-PAY-002-01, AC-US-PAY-002-02, AC-US-PAY-002-03 |
+| TST-PAY-003 | Invoice refused with 422 naming the outstanding amount; issued at zero; permitted on overpayment with the excess noted | AC-US-PAY-003-01, AC-US-PAY-003-02, AC-US-PAY-003-03 |
+| TST-PAY-004 | Second PX refused; deposit deducted once; issued invoice immutable | AC-US-PAY-004-01, AC-US-PAY-004-02, AC-US-PAY-004-03 |
+| TST-PAY-005 | Sold car with an outstanding balance appears on the un-invoiced worklist | AC-US-PAY-005-01 |
+| TST-JOB-007 | Viewing creates an immediate job to the configured viewing site; no job when already there; follows configuration not a name | AC-US-JOB-007-01, AC-US-JOB-007-02, AC-US-JOB-007-03 |
+| TST-NEWIN-010 | Parts order refused without the capability; initiator recorded; order without an initiator refused | AC-US-NEWIN-010-01, AC-US-NEWIN-010-02, AC-US-NEWIN-010-03 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

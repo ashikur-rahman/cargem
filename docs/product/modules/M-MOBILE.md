@@ -29,6 +29,8 @@ workshop tablet.
 | MOB-R-2 | Both consume **the same public API** as the web app. No mobile-only endpoint exists. |
 | MOB-R-3 | A mobile capability is the same capability in the privilege model; there is no separate mobile permission. |
 | MOB-R-4 | Sign-in is per person, never a shared device account. A workshop tablet may remember one session at a time. |
+| MOB-R-4a | **Confirmed 2026-12-05:** drivers use **company phones on a business line**. Devices are enrolled and managed by Cargem, so background location is a policy decision the business owns rather than a personal-privacy negotiation. |
+| MOB-R-4b | Because the device is company-owned, location history is a business record, not personal data about a private phone — but it is still limited to job events and the retention window (`MOB-R-17…20`). |
 
 ## 2. Why this is cheap now, and expensive later
 
@@ -206,7 +208,7 @@ Already promised by `ADR-041`; this module confirms what must be true.
 
 | ID | Question | Why it matters |
 |---|---|---|
-| OD-MOB-1 | How many drivers, and are their phones supplied by Cargem or personal? | Determines whether MDM and background-location consent are needed |
+| OD-MOB-1 | **Answered 2026-12-05:** company phones on a **business line**. Devices are managed by Cargem, so background-location consent and MDM are straightforward. | **Closed** |
 | OD-MOB-2 | How many workshop tablets, shared or per-bay? | Session model and whether a shared-device mode is required |
 | OD-MOB-3 | Must the driver app work in areas of poor signal — Beckton yard, Thames? | Confirms how much offline support is required |
 | OD-MOB-4 | Do drivers use company SIMs, and is there a data allowance limit? | Photo upload sizing |

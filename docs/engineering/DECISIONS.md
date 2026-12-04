@@ -77,6 +77,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-057 | Two native mobile apps (driver, workshop) consuming the same public API | Accepted (proposed) | MS-R5 |
 | ADR-058 | Business deadlines create jobs automatically; one open job per vehicle per destination | Accepted (proposed) | MS-R5 |
 | ADR-059 | Metrics are defined once server-side, drillable, and never computed in the browser | Accepted (proposed) | MS-R5 |
+| ADR-060 | The invoice is issued only when the balance due is zero | Accepted (proposed) | MS-R3 |
 
 ## 3. ADR details
 
@@ -754,6 +755,31 @@ slow one.
 **Consequences.** Gross profit must come from the VAT model rather than a subtraction, which is a real
 constraint on implementers. The cash figure is labelled as *recorded in the system* until `OD-MET-1`
 decides otherwise, because the platform does not hold the bank balance.
+
+### ADR-060 — The invoice is issued only when the balance due is zero
+
+**Context.** The client stated: *"both cash and bank transfer will be used, also PX balance will be deducted,
+any discount will be deducted, the £99 for reservation if have will also be deducted from the final price.
+And until the due become 0 the invoice will not be created."*
+
+This reverses the usual order. Most dealerships invoice on agreement and collect afterwards; Cargem collects
+first and invoices when settled.
+
+**Decision.** A deal carries a **balance due** built from a fixed stack — vehicle price, plus charges, less
+part-exchange balance, less discount, less any reservation deposit already taken — then less payments
+received. The invoice command **refuses** while the balance is greater than zero, with
+`422 BALANCE_OUTSTANDING` naming the amount. An overpayment does **not** block issue; it is surfaced for
+resolution. The invoice records the payment transactions that settled it and carries an explicit **tax point
+date**.
+
+**Alternatives.** Invoice on agreement with a payment-due date: rejected — it is not what the business does,
+and a system that fights the process gets worked around. Allow an invoice with a manager override: rejected
+because it makes the gate advisory, and the client was explicit that it is not.
+
+**Consequences.** The tax point moves to the date of final payment rather than the date of sale, which is why
+the tax point is stored explicitly and `OD-PAY-1` requires the accountant's confirmation. A car can sit
+`sold but not invoiced` while a balance is outstanding, so that state needs its own worklist or cars will
+quietly accumulate in it.
 
 ## 4. Superseded planning assumptions
 

@@ -1,0 +1,119 @@
+# Module: Deal Settlement and Invoice Issue
+
+> **Owner:** Product & Engineering
+> **Canonical artefacts:** the payment methods, the deduction stack, the zero-balance invoice gate
+> **Status:** Draft for client review — answers given 2026-12-05
+> **Related:** [M-BOOKING](./M-BOOKING.md) · [M-CRM](./M-CRM.md) · [VAT_AND_MARGIN_MODEL](../VAT_AND_MARGIN_MODEL.md) · [WORKFLOWS](../WORKFLOWS.md) · [ADR-060](../../engineering/DECISIONS.md)
+
+---
+
+## 1. The rule the client stated
+
+> *"Both cash and bank transfer will be used, also PX balance will be deducted, any discount will be deducted,
+> the £99 for reservation if have will also be deducted from the final price. And until the due become 0 the
+> invoice will not be created."*
+
+This is unusual and deliberate: **the invoice is issued after the balance is settled, not before.** Most
+dealerships invoice first and collect later. Cargem invoices when the money is in.
+
+| ID | Rule |
+|---|---|
+| PAY-R-1 | A deal has a **balance due**, computed as the final price less every deduction and payment applied to it. |
+| PAY-R-2 | **No invoice is created while the balance due is greater than zero.** This is a hard gate, not a warning. |
+| PAY-R-3 | Single-car sale invoice, one deal, one balance. |
+| PAY-R-4 | A zero balance is the only condition under which the invoice command succeeds. |
+| PAY-R-5 | The gate is enforced server-side; the UI may show the state but cannot bypass it. |
+
+## 2. The deduction stack
+
+Order matters for display and for the VAT model, so it is fixed rather than left to each screen.
+
+```
+   Vehicle price (base retail price, read from inventory — never typed)
+ + Additional charges the business applies (admin fee, warranty, add-ons)
+ − Part-exchange balance
+ − Discount (including any approved below-minimum reduction)
+ − Reservation deposit already taken (£99)
+ ─────────────────────────────────────────────
+ = Balance due
+ − Payments received (cash, bank transfer, finance settlement)
+ ─────────────────────────────────────────────
+ = Outstanding
+```
+
+| ID | Rule |
+|---|---|
+| PAY-R-6 | The vehicle price is read from inventory and is **not** an input (`FR-RSV-034`). |
+| PAY-R-7 | **PX balance** is deducted at its agreed final value, taken from the accepted PX record — never re-keyed. |
+| PAY-R-8 | **Discount** is deducted, and any discount below the minimum price requires the existing approval before it may be applied. |
+| PAY-R-9 | The **£99 reservation deposit** is deducted once, and only if one was actually taken. It is not deducted twice if the deal also carries a booking record. |
+| PAY-R-10 | Every deduction is a **line**, not an adjustment to a total. The customer must be able to see what was taken off. |
+| PAY-R-11 | Adding the same deduction twice is refused — one accepted PX, one discount, one reservation deposit per deal. |
+
+**Judgement — `PAY-R-10` is a trust rule.** A total that silently arrives net of a part-exchange cannot be
+explained at the desk, and once a customer doubts the arithmetic every later number is suspect. The stack is
+displayed, line by line, even where the arithmetic is simple.
+
+## 3. Payment methods
+
+| ID | Rule |
+|---|---|
+| PAY-R-12 | Two settled methods at launch: **cash** and **bank transfer**. Card and finance exist in the wider model and are added by configuration, not by rebuilding the screen. |
+| PAY-R-13 | A deal may take **several payments** of different methods; each is its own transaction with its own reference. |
+| PAY-R-14 | The sum of payments may exceed the balance, because an overpayment happens; the excess is recorded, not silently absorbed and not refused. |
+| PAY-R-15 | A payment is a `payment_transactions` row with direction `IN`, append-only (`04-DATABASE-DESIGN` §2.3). |
+| PAY-R-16 | Cash payments record the receiving user and the amount tendered; a change figure is derived, never entered. |
+| PAY-R-17 | A bank-transfer payment cannot be marked settled without a reference from the bank statement. |
+
+`PAY-R-14` matters: refusing an overpayment would push a cashier into recording a wrong figure to close a
+deal, and a wrong figure is worse than an honest excess that the accounts team refunds.
+
+## 4. The invoice gate in practice
+
+| State | Balance | Invoice button | What the screen says |
+|---|---|---|---|
+| Deposits and PX applied, money outstanding | > 0 | **Disabled** | "£3,400 outstanding. The invoice is issued when the balance is zero." |
+| Exactly settled | 0 | **Enabled** | "Balance settled. The invoice can be issued." |
+| Overpaid | < 0 | **Enabled**, with a note | "Overpaid by £150 — record the excess or refund it." |
+| Not yet a deal | n/a | **Disabled** | "No deal exists on this vehicle yet." |
+
+| ID | Rule |
+|---|---|
+| PAY-R-18 | The invoice endpoint refuses with `422 BALANCE_OUTSTANDING` naming the amount, and the refusal is not a 500 and not a silent no-op. |
+| PAY-R-19 | An overpayment does not block the invoice; it is surfaced so it is resolved deliberately. |
+| PAY-R-20 | Once issued, the invoice is **immutable**; a correction is a credit note or a new invoice, never an edit. |
+| PAY-R-21 | The invoice records the payment transactions that settled it, so the money behind the document is traceable. |
+
+## 5. The question this raises, which must be answered
+
+Issuing an invoice only after payment changes **when the tax point occurs**. The live system has a
+*Date/Tax Point* field on the Admin tab, so the concept already exists in the business — but the rule above
+determines that the tax point is effectively the date of final payment, not the date of sale.
+
+| ID | Issue |
+|---|---|
+| PAY-R-22 | The invoice carries a **tax point date**, recorded and visible, because it is now driven by settlement rather than by the sale. |
+| PAY-R-23 | The platform does **not** decide the tax treatment; it records the date and the VAT model computes from it. `OD-PAY-1` asks the accountant to confirm. |
+
+**`OD-PAY-1` is not a technicality.** If the sale is agreed in one VAT period and paid in the next, the tax
+point moved. The system must record both dates so the accountant can reconcile — which is why `PAY-R-22`
+stores the tax point explicitly rather than deriving it from either date.
+
+## 6. Interaction with the rest of the flow
+
+| Situation | Behaviour |
+|---|---|
+| PX not yet physically inspected | The PX value is provisional; the deal shows it as provisional and the balance is provisional (`M-BOOKING`) |
+| Reservation deposit taken | Deducted automatically; if the reservation is later refunded, the deal no longer has it to deduct |
+| Discount applied above the threshold | Held until approved; the balance shows the *proposed* figure and the invoice stays blocked until approval |
+| Finance instead of cash | Out of scope of this module — a finance settlement arrives as a payment when the lender pays |
+
+## 7. Open questions
+
+| ID | Question | Why it matters |
+|---|---|---|
+| OD-PAY-1 | Is the tax point the date of final payment under this rule, and does the accountant agree? | VAT period attribution |
+| OD-PAY-2 | What is the treatment of an overpayment — refund, credit against another vehicle, or hold? | `PAY-R-19` |
+| OD-PAY-3 | May a deal be part-paid and the invoice withheld indefinitely, or does it expire? | How long a car sits in "sold, not invoiced" |
+| OD-PAY-4 | Must cash payments above a threshold require a second signatory? | Cash handling control |
+| OD-PAY-5 | Is the admin fee a `PAY-R-6` charge (added) or part of the vehicle price? | Where it appears in the stack |

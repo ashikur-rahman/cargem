@@ -35,10 +35,11 @@ lives in someone's head; this module turns it into a job with an owner and a due
 
 | ID | Rule |
 |---|---|
-| JOB-R-5 | When a viewing or reservation is created for a vehicle that is **not at the sales site**, a move job is created. |
+| JOB-R-5 | **Confirmed 2026-12-05:** Rainham is the **only viewing location**. When a viewing is recorded and the vehicle is not at Rainham, a move job to Rainham is created immediately. |
+| JOB-R-5a | The viewing site is configuration, not a constant — one site is designated for viewings, and the rule reads it rather than naming Rainham in code (`ADR-046`). |
 | JOB-R-6 | The job's due date is the **day before** the appointment, at a configured cutoff time — the car must be on the forecourt before the customer arrives. |
 | JOB-R-7 | The job's reason reads: *"Viewing booked 12 Dec 11:00 — car must be at Rainham by 11 Dec 17:00."* |
-| JOB-R-8 | If the vehicle is already at the sales site, no job is created. |
+| JOB-R-8 | If the vehicle is already at the viewing site, no job is created. |
 | JOB-R-9 | If the appointment is moved, the job's due date moves with it; if the appointment is cancelled, the job is cancelled with a reason. |
 
 **Judgement — the day-before rule, not the same day.** A car that arrives at 09:00 for an 11:00 viewing has

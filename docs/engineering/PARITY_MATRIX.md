@@ -24,6 +24,7 @@ specification under `docs/product/modules/` and its own `PAR-` block here.
 | **Automatic jobs** | [M-JOBS](../product/modules/M-JOBS.md) | PAR-212…215 | Specified |
 | **Mobile apps** | [M-MOBILE](../product/modules/M-MOBILE.md) | PAR-207…211 | Specified |
 | **Admin metrics** | [M-METRICS](../product/modules/M-METRICS.md) | PAR-216 | Specified |
+| **Deal settlement and invoice** | [M-PAYMENT](../product/modules/M-PAYMENT.md) | PAR-217…219 | Specified |
 
 ## 1. Rule
 
@@ -233,15 +234,20 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-214 | One open job per vehicle per destination | new | FR-JOB-005, FR-JOB-006 | MS-R5 | NEW |
 | PAR-215 | Job at-risk and overdue escalation | new | FR-JOB-008, FR-JOB-009 | MS-R5 | NEW |
 | PAR-216 | Admin metrics: washes, cash, sales, stock ageing | Admin tab, marketing stats | FR-MET-001…008 | MS-R5 | NEW |
+| PAR-217 | Deal deductions: PX balance, discount, reservation deposit | Invoice tab | FR-PAY-004…006 | MS-R3 | NEW |
+| PAR-218 | Cash and bank transfer on one deal | Invoice tab payments | FR-PAY-003 | MS-R3 | NEW |
+| PAR-219 | Invoice issued only at zero balance | new | FR-PAY-002 | MS-R3 | NEW |
+| PAR-220 | Parts purchase initiated by a manager or supervisor | workshop | FR-NEWIN-090 | MS-R5 | NEW |
+| PAR-221 | Viewing site fixed to Rainham, a job for every car not there | booking | FR-JOB-010 | MS-R5 | NEW |
 
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 133 |
+| NEW | 138 |
 | DEFERRED | 1 |
-| **Total** | **135** |
+| **Total** | **140** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

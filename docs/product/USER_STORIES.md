@@ -45,6 +45,7 @@
 | EP-JOB | Automatic job creation | US-JOB-001 … 006 | MS-R5 |
 | EP-MOB | Driver and workshop mobile apps | US-MOB-001 … 006 | MS-R5 |
 | EP-MET | Admin metrics board | US-MET-001 … 004 | MS-R5 |
+| EP-PAY | Deal settlement and invoice issue | US-PAY-001 … 005 | MS-R3 |
 
 ## 3. Story index
 
@@ -179,6 +180,13 @@
 | US-MET-002 | See money and sales figures I trust | Admin, Director | FR-MET-003, FR-MET-004, FR-MET-005 | 8 | Must | MS-R5 |
 | US-MET-003 | Open the rows behind a number | Admin, Manager | FR-MET-002 | 5 | Must | MS-R5 |
 | US-MET-004 | See a figure that is current and honestly blank | Admin | FR-MET-006, FR-MET-007, FR-MET-008 | 5 | Must | MS-R5 |
+| US-PAY-001 | See the balance built from every deduction | Sales, Finance | FR-PAY-001, FR-PAY-004, FR-PAY-005, FR-PAY-006 | 8 | Must | MS-R3 |
+| US-PAY-002 | Take cash and bank transfer on one deal | Sales, Finance | FR-PAY-003, FR-PAY-009, FR-PAY-010 | 8 | Must | MS-R3 |
+| US-PAY-003 | Be refused an invoice until the balance is zero | Sales, Finance | FR-PAY-002, FR-PAY-007 | 8 | Must | MS-R3 |
+| US-PAY-004 | Trust that a deduction cannot be counted twice | Finance | FR-PAY-008, FR-PAY-011, FR-PAY-012 | 5 | Must | MS-R3 |
+| US-PAY-005 | Find a sold car that was never invoiced | Manager, Finance | FR-PAY-013 | 3 | Must | MS-R3 |
+| US-JOB-007 | Have the car brought to Rainham for every viewing | Sales, Controller | FR-JOB-010 | 5 | Must | MS-R5 |
+| US-NEWIN-010 | Have parts ordered only by a manager or supervisor | Workshop Manager | FR-NEWIN-090 | 5 | Must | MS-R5 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -2609,6 +2617,120 @@ Then it shows "no data" distinctly from zero
 AC-US-MET-004-03
 Given one slow metric
 Then the rest of the board still loads
+```
+
+### 4.22 EP-PAY
+
+**US-PAY-001 — See the balance built from every deduction** (8 pts, MS-R3)
+
+```gherkin
+AC-US-PAY-001-01
+Given a vehicle priced at £10,652 with an accepted PX of £3,500, a £200 discount and a £99 reservation deposit
+Then the balance shows each deduction as its own line and the resulting total
+
+AC-US-PAY-001-02
+Given an accepted PX record
+Then the deduction uses its agreed value and cannot be typed over
+
+AC-US-PAY-001-03
+Given a discount below the minimum price
+Then the balance shows the proposed figure and the invoice stays blocked until approval
+
+AC-US-PAY-001-04
+Given no reservation deposit was taken
+Then no £99 line appears
+```
+
+**US-PAY-002 — Take cash and bank transfer on one deal** (8 pts, MS-R3)
+
+```gherkin
+AC-US-PAY-002-01
+Given a deal with a balance of £4,000
+When £1,000 cash and £3,000 bank transfer are recorded
+Then both are separate transactions and the balance reaches zero
+
+AC-US-PAY-002-02
+Given a bank-transfer payment with no statement reference
+Then it cannot be marked settled
+
+AC-US-PAY-002-03
+Given payments totalling more than the balance
+Then the overpayment is recorded and surfaced, not refused
+```
+
+**US-PAY-003 — Be refused an invoice until the balance is zero** (8 pts, MS-R3)
+
+```gherkin
+AC-US-PAY-003-01
+Given a balance of £3,400 outstanding
+When the invoice is requested
+Then the response is 422 BALANCE_OUTSTANDING naming £3,400 and no invoice is created
+
+AC-US-PAY-003-02
+Given a balance of exactly zero
+Then the invoice is created and records the transactions that settled it
+
+AC-US-PAY-003-03
+Given an overpayment
+Then the invoice is permitted and the excess is noted
+```
+
+**US-PAY-004 — Trust that a deduction cannot be counted twice** (5 pts, MS-R3)
+
+```gherkin
+AC-US-PAY-004-01
+Given an accepted PX already deducted
+When a second PX is added to the same deal
+Then it is refused
+
+AC-US-PAY-004-02
+Given the same reservation deposit present on both the booking and the deal
+Then it is deducted once
+
+AC-US-PAY-004-03
+Given an issued invoice
+Then it cannot be edited; a correction is a credit note or a new invoice
+```
+
+**US-PAY-005 — Find a sold car that was never invoiced** (3 pts, MS-R3)
+
+```gherkin
+AC-US-PAY-005-01
+Given a vehicle sold with a balance outstanding
+Then it appears on the un-invoiced worklist with the amount outstanding
+```
+
+**US-JOB-007 — Have the car brought to Rainham for every viewing** (5 pts, MS-R5)
+
+```gherkin
+AC-US-JOB-007-01
+Given a viewing recorded for a vehicle at Canning Town
+Then a move job to Rainham is created immediately
+
+AC-US-JOB-007-02
+Given a vehicle already at Rainham
+Then no job is created
+
+AC-US-JOB-007-03
+Given the viewing site is changed in configuration
+Then the rule follows the configured site, not a hard-coded name
+```
+
+**US-NEWIN-010 — Have parts ordered only by a manager or supervisor** (5 pts, MS-R5)
+
+```gherkin
+AC-US-NEWIN-010-01
+Given a technician without the parts-order capability
+When parts are ordered
+Then the request is refused
+
+AC-US-NEWIN-010-02
+Given a manager placing a parts order
+Then the initiator and timestamp are recorded on the order
+
+AC-US-NEWIN-010-03
+Given an order with no identified initiator
+Then it is refused
 ```
 
 ## 6. Traceability rule

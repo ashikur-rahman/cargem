@@ -3,6 +3,39 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-05 — Settlement, the zero-balance invoice gate, and four answers
+
+**Why:** the client answered five open questions, one of which reverses the usual invoicing order.
+
+**The rule that changes the model** — *"until the due become 0 the invoice will not be created."* Most
+dealerships invoice on agreement and collect afterwards; Cargem collects first and invoices when settled.
+
+- `M-PAYMENT.md` — the fixed deduction stack: vehicle price, plus charges, less **PX balance**, less
+  **discount**, less **the £99 reservation deposit**, less payments. Every deduction is a **line**, never a
+  net total (`PAY-R-10`).
+- The invoice command refuses at any balance above zero with `422 BALANCE_OUTSTANDING` naming the amount.
+- **Cash and bank transfer** both accepted; several payments per deal; a transfer needs a statement reference
+  before it can be marked settled; an overpayment is recorded and surfaced, not refused.
+- `ADR-060` records the decision, including the consequence: the **tax point moves to the date of final
+  payment**, so it is stored explicitly and `OD-PAY-1` requires the accountant's confirmation.
+
+**Answers closed**
+- `OD-JOB-2` — any viewing for a car not at Rainham creates a job immediately; **Rainham is the only viewing
+  location**, held as configuration not a hard-coded name (`JOB-R-5/5a`).
+- Parts purchase is **initiated by a manager or supervisor**, recorded with initiator and timestamp
+  (`NEWIN-R-69a/69b`).
+- `OD-MOB-1` — **company phones on a business line**, so background location is a business policy decision.
+- `OD-BOOK-1` — the £99 is a **deductible deposit**, not a fee.
+
+**Requirements** — `FR-PAY-001…013`, `FR-JOB-010`, `FR-NEWIN-090`; `EP-PAY`, `US-PAY-001…005`,
+`US-JOB-007`, `US-NEWIN-010`; 18 acceptance criteria; `TST-PAY-*`, `TST-JOB-007`, `TST-NEWIN-010`.
+
+**Flow v1.9** — stages 24b (settle the balance) and 24c (invoice only at zero).
+
+**Parity** — `PAR-217…221`; **140 rows, measured** (138 NEW, 1 GREEN, 1 DEFERRED).
+
+**`doc-lint` passes** — 252 FRs, 136 stories, 428 criteria, 221 tests. No code, no schema.
+
 ## 2026-12-05 — Mobile apps, automatic jobs, metrics, and build sequencing
 
 **Why:** the client described two mobile apps, automatic job creation from business deadlines, an admin

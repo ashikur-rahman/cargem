@@ -34,6 +34,7 @@ entry is the durable record.
 | 2026-12-05 | [crm-module](./../journal/2026-12-05-crm-module.md) | **CRM and leads**: intake from every channel, round-robin weighted per source, customer profile from lead, conversation store with advisory AI, funded-stock settlement queue. Booking **corrected** into viewing vs reservation | see entry |
 | 2026-12-05 | [crm-reservation-package](./../journal/2026-12-05-crm-reservation-package.md) | **Ten-document CRM/reservation package**: internal customer identity, duplicate detection, multiple reservations per vehicle (one PRIMARY + many SECONDARY — reverses the unique index), deposits as a real ledger, link vs transfer, refunds with provider confirmation. 10 `BD-*` decisions open | see entry |
 | 2026-12-05 | [mobile-jobs-metrics](./../journal/2026-12-05-mobile-jobs-metrics.md) | **Mobile apps, automatic jobs, admin metrics** — and a **sequencing change**: build starts with inventory and CRM. Two apps (driver, workshop); a deadline creates a job with a reason and a due time; metrics defined once server-side, drillable | see entry |
+| 2026-12-05 | [settlement-and-invoice-gate](./../journal/2026-12-05-settlement-and-invoice-gate.md) | **Invoice only at zero balance** (`ADR-060`): PX, discount and the £99 deducted as lines, cash and bank transfer. Also closed the viewing-trigger rule, parts initiated by a supervisor, company phones, and the £99 as a deductible deposit | see entry |
 
 ## Conventions
 

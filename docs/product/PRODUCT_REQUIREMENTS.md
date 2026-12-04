@@ -430,6 +430,26 @@ a booking that may become stock. Full specification is owned by
 | FR-MET-007 | A slow metric degrades its own tile, not the board. | Should | Engineering | MS-R5 |
 | FR-MET-008 | A metric with no data shows zero or "no data" distinctly, never a blank. | Must | Engineering | MS-R5 |
 
+## 6c. Deal settlement and invoice issue
+
+| ID | Requirement | Priority | Permissions | Milestone |
+|---|---|---|---|---|
+| FR-PAY-001 | A deal has a balance due, computed from a fixed stack: vehicle price, plus charges, less PX balance, less discount, less any reservation deposit, less payments received. | Must | `invoice.create` | MS-R3 |
+| FR-PAY-002 | The invoice is refused while the balance due is greater than zero, with `422 BALANCE_OUTSTANDING` naming the amount. | Must | Engineering | MS-R3 |
+| FR-PAY-003 | Cash and bank transfer are both accepted; a deal may carry several payments of different methods. | Must | `payment.record` | MS-R3 |
+| FR-PAY-004 | The part-exchange balance is deducted at its agreed value, taken from the accepted PX record and never re-keyed. | Must | Engineering | MS-R3 |
+| FR-PAY-005 | A discount is deducted as its own line; a discount below the minimum price requires approval before it applies. | Must | `sales.discount` | MS-R3 |
+| FR-PAY-006 | The £99 reservation deposit is deducted once, and only when one was actually taken. | Must | Engineering | MS-R3 |
+| FR-PAY-007 | Every deduction is a displayed line; a total is never silently net of an adjustment. | Must | Engineering | MS-R3 |
+| FR-PAY-008 | Adding the same deduction twice is refused. | Must | Engineering | MS-R3 |
+| FR-PAY-009 | Payments are append-only transactions; an overpayment is recorded and surfaced, not refused and not absorbed. | Must | Engineering | MS-R3 |
+| FR-PAY-010 | A bank-transfer payment cannot be marked settled without a statement reference. | Must | `payment.record` | MS-R3 |
+| FR-PAY-011 | The invoice records the transactions that settled it and carries an explicit tax point date. | Must | Engineering | MS-R3 |
+| FR-PAY-012 | An issued invoice is immutable; corrections are a credit note or a new invoice. | Must | Engineering | MS-R3 |
+| FR-PAY-013 | Vehicles sold with a balance outstanding appear on a worklist, so none is forgotten un-invoiced. | Must | `sales.view` | MS-R3 |
+| FR-JOB-010 | Rainham is the only viewing location, held as configuration; a viewing recorded for a vehicle elsewhere creates a move job to it immediately. | Must | system | MS-R5 |
+| FR-NEWIN-090 | The parts purchase is initiated by a manager or supervisor, recorded with the initiator and timestamp; an order without one is refused. | Must | `workshop.parts.order` | MS-R5 |
+
 ## 7. Business rules
 
 Definitions here are normative. Reports, dashboard, API and UI must compute identically.

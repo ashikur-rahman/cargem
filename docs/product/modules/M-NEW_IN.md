@@ -388,6 +388,8 @@ invoice arrives, and nobody can be asked why a £400 job was done on a car that 
 | ID | Rule |
 |---|---|
 | NEWIN-R-69 | The workshop manager orders parts against **signed-off tasks**, and each order line names the task it serves. |
+| NEWIN-R-69a | **Confirmed 2026-12-05:** the parts purchase is **initiated by a manager or supervisor** — a named, permissioned act, not an incidental side effect of a technician starting work. |
+| NEWIN-R-69b | The initiating manager or supervisor is recorded on the order with the timestamp; an order without an identified initiator is refused. |
 | NEWIN-R-70 | A task may require zero parts (labour only) and must be distinguishable from a task still awaiting parts. |
 | NEWIN-R-71 | Parts have their own states: `TO_ORDER`, `ORDERED`, `RECEIVED`, `RETURNED`, `CONSUMED`, `NOT_REQUIRED`, `CANCELLED`. |
 

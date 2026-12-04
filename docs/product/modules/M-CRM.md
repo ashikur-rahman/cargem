@@ -133,8 +133,10 @@ disagree.
 |---|---|
 | CRM-R-23 | Raising an invoice selects an **existing customer profile**, or creates one, without re-typing details the lead already captured. |
 | CRM-R-24 | The invoice records which lead or leads it originated from, so a sale is attributable to a channel. |
-| CRM-R-25 | Part-exchange details already recorded on the booking or PX record are **carried into the invoice automatically**, not re-entered. |
+| CRM-R-25 | Part-exchange details already recorded on the booking or PX record are **deducted from the final price** at their agreed value, not re-entered. **Confirmed 2026-12-05** (`M-PAYMENT` `PAY-R-7`). |
 | CRM-R-26 | A customer profile created from a lead is the same record used by sales, invoicing and after-sales — there is one customer table. |
+| CRM-R-26a | Any discount applied to a deal is **deducted from the final price** and shown as its own line (`PAY-R-8`). |
+| CRM-R-26b | Both **cash and bank transfer** are accepted payment methods; a deal may use several payments of different methods (`PAY-R-12/13`). |
 
 ## 5. Conversations, AI assist and summarisation
 
