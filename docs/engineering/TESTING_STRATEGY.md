@@ -280,6 +280,22 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-CRM-011 | Price change records old, new, delta, actor and timestamp with derived total; over-threshold reduction held pending | AC-US-CRM-011-01, AC-US-CRM-011-02 |
 | TST-CRM-012 | Sold funded car appears as a settlement above other rows; warning at threshold and overdue past 120 days; settlement creates no vehicle or purchase | AC-US-CRM-012-01, AC-US-CRM-012-02, AC-US-CRM-012-03 |
 | TST-CRM-013 | Channel stale flag raised when last successful fetch exceeds the configured interval | AC-US-CRM-013-01 |
+| TST-JOB-001 | Viewing creates a job due the day before with a derived reason; no job when already at the sales site; due date follows a moved appointment | AC-US-JOB-001-01, AC-US-JOB-001-02, AC-US-JOB-001-03 |
+| TST-JOB-002 | Parts gate creates a workshop job; no job when already at the workshop; MOT creates a job before its slot | AC-US-JOB-002-01, AC-US-JOB-002-02, AC-US-JOB-002-03 |
+| TST-JOB-003 | One open job per vehicle per destination; a second trigger updates rather than duplicates; concurrent triggers yield one | AC-US-JOB-003-01, AC-US-JOB-003-02, AC-US-JOB-003-03 |
+| TST-JOB-004 | At risk before the warning point, overdue past due, salesperson notified for a viewing job | AC-US-JOB-004-01, AC-US-JOB-004-02, AC-US-JOB-004-03 |
+| TST-JOB-005 | Cancellation keeps the job in history; a started job becomes abandoned requiring a decision | AC-US-JOB-005-01, AC-US-JOB-005-02 |
+| TST-JOB-006 | Job reason is derived from the trigger and cannot be typed | AC-US-JOB-006-01 |
+| TST-MOB-001 | Job list in time order; offline cached list; queued event sent once on reconnect | AC-US-MOB-001-01, AC-US-MOB-001-02, AC-US-MOB-001-03 |
+| TST-MOB-002 | Queued never shown as sent; stale queued event raises a conflict instead of overwriting | AC-US-MOB-002-01, AC-US-MOB-002-02 |
+| TST-MOB-003 | Manual location correction attributed with both locations; recorded as manual not boundary; no capture without an active job | AC-US-MOB-003-01, AC-US-MOB-003-02, AC-US-MOB-003-03 |
+| TST-MOB-004 | Parts-ready task can start; partial parts blocks with count; fault creates a note not a task | AC-US-MOB-004-01, AC-US-MOB-004-02, AC-US-MOB-004-03 |
+| TST-MOB-005 | All four MPI item kinds usable; tyre colours derived not stored; API refuses without the capability | AC-US-MOB-005-01, AC-US-MOB-005-02, AC-US-MOB-005-03 |
+| TST-MOB-006 | Failed push does not block; muted type sends nothing | AC-US-MOB-006-01, AC-US-MOB-006-02 |
+| TST-MET-001 | Operations tiles shown with period; identical figures on a repeat request | AC-US-MET-001-01, AC-US-MET-001-02 |
+| TST-MET-002 | Gross profit from the VAT model differs from a subtraction; cash tile labelled; money tiles absent without capability | AC-US-MET-002-01, AC-US-MET-002-02, AC-US-MET-002-03 |
+| TST-MET-003 | Drill-through count equals the tile; export honours field gating | AC-US-MET-003-01, AC-US-MET-003-02 |
+| TST-MET-004 | Today live, history from the summary with a refresh time; no-data distinct from zero; one slow metric does not block the board | AC-US-MET-004-01, AC-US-MET-004-02, AC-US-MET-004-03 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

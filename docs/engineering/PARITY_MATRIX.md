@@ -21,6 +21,9 @@ specification under `docs/product/modules/` and its own `PAR-` block here.
 | **Existing logistics application** | [EXISTING_LOGISTICS_APP](../legacy/EXISTING_LOGISTICS_APP.md) | PAR-170…178 | **Parity target — already working** |
 | Booking, diary and part exchange | [M-BOOKING](../product/modules/M-BOOKING.md) | PAR-180…190 | Walkthrough complete |
 | **CRM, leads and routing** | [M-CRM](../product/modules/M-CRM.md) | PAR-191…206 | Walkthrough complete |
+| **Automatic jobs** | [M-JOBS](../product/modules/M-JOBS.md) | PAR-212…215 | Specified |
+| **Mobile apps** | [M-MOBILE](../product/modules/M-MOBILE.md) | PAR-207…211 | Specified |
+| **Admin metrics** | [M-METRICS](../product/modules/M-METRICS.md) | PAR-216 | Specified |
 
 ## 1. Rule
 
@@ -216,14 +219,29 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-205 | Admin tab: tax point, sundries, USL funding, profit/loss, WIP list | Admin tab | FR-CRM-* | MS-R4 | NEW |
 | PAR-206 | Multiple viewings per vehicle, one hold per reservation | booking | FR-BOOK-019 | MS-R3 | NEW |
 
+## 8c. Automatic jobs, mobile apps and metrics
+
+| PAR | Legacy capability | Source | New requirement | Milestone | Status |
+|---|---|---|---|---|---|
+| PAR-207 | Driver app with jobs and checkpoint taps | driver app | FR-MOB-001, FR-MOB-002 | MS-R5 | NEW |
+| PAR-208 | Offline queueing with honest sent/queued state | driver app | FR-MOB-003 | MS-R5 | NEW |
+| PAR-209 | Manual location correction by a driver | driver app | FR-MOB-005 | MS-R5 | NEW |
+| PAR-210 | Workshop task list with parts readiness | workshop | FR-MOB-006 | MS-R5 | NEW |
+| PAR-211 | MPI and health check on a tablet | tablet | FR-MOB-008 | MS-R5 | NEW |
+| PAR-212 | Automatic job when a viewing deadline requires a move | new | FR-JOB-001 | MS-R5 | NEW |
+| PAR-213 | Automatic job when parts arrive | new | FR-JOB-002 | MS-R5 | NEW |
+| PAR-214 | One open job per vehicle per destination | new | FR-JOB-005, FR-JOB-006 | MS-R5 | NEW |
+| PAR-215 | Job at-risk and overdue escalation | new | FR-JOB-008, FR-JOB-009 | MS-R5 | NEW |
+| PAR-216 | Admin metrics: washes, cash, sales, stock ageing | Admin tab, marketing stats | FR-MET-001…008 | MS-R5 | NEW |
+
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 123 |
+| NEW | 133 |
 | DEFERRED | 1 |
-| **Total** | **125** |
+| **Total** | **135** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

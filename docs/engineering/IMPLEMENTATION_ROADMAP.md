@@ -34,16 +34,23 @@ programme. They are not renumbered and never reused.
 |---|---|---|---|---|
 | **MS-R0** | 1–2 | Re-baseline, migration harness, legacy intake | Baseline commit; `doc-lint` parameterised; legacy extraction and reconciliation harness; `scripts/ingest-legacy.mjs`; persistent dev DB | 100% of legacy rows extracted with zero unexplained deltas; every supplied reference indexed |
 | **MS-R1** | 3-4 | Module kit, change history, authorization core, **tenancy foundation** | Entity descriptors and generated CRUD; `change_log` engine; schema-driven UI; runtime-editable privilege sets and menu tree; mobile-ready contract; **`tenants` + `tenant_id` + RLS on every business table; `sites` and site membership; module catalogue and tenant entitlement; tenant- and site-scoped authorisation; isolation test suite** | A generated module screen with instant per-record and cross-field change search; all 28 privilege sets enforced by a generated matrix test; **tenant A provably cannot reach tenant B on every endpoint** |
-| **MS-R2** | 5–6 | Inventory and pricing parity | Vehicles, stock scheme, cost ledger, VAT profit engine, MOT/MPI, documents | Intake, price and sell-view with margin correct for Margin and Standard schemes |
-| **MS-R3** | 7–8 | Deal and commercial parity | Customers, part-exchange, finance, commissions, warranty/add-ons, reservations, sales, declarations, SOR, courtesy car, refunds | A multi-scenario deal end-to-end; commission totals reconcile |
-| **MS-R4** | 9–10 | CRM and lead generation | Contacts, interactions, tasks, appointments, notes, lead pipeline, AI-assisted qualification | Lead-to-sale funnel works; AI suggestions are explainable and never auto-commit |
-| **MS-R5** | 11–12 | Workshop, logistics, AI document search | Repairs, service invoices, parts, expenses, due-in/transport, key-tag, OCR and hybrid search | Find a document by description; a job card prices into landed cost |
+| **MS-R2** | 5–6 | **Inventory and pricing parity** (client-prioritised first) | Vehicles, stock scheme, cost ledger, VAT profit engine, MOT/MPI, documents | Intake, price and sell-view with margin correct for Margin and Standard schemes |
+| **MS-R3** | 7–8 | **CRM, leads and customer identity** (client-prioritised second) | Customer identity and contacts, duplicate detection, lead pipeline and weighted routing, conversations, AI-assisted qualification, reservation and deposit core | Lead-to-sale funnel works; a returning customer is recognised by phone; duplicate profiles prevented |
+| **MS-R4** | 9–10 | Deal and commercial parity | Part-exchange, finance, commissions, warranty/add-ons, sales, declarations, SOR, courtesy car, refunds | A multi-scenario deal end-to-end; commission totals reconcile |
+| **MS-R5** | 11–12 | Workshop, logistics, automatic jobs, **mobile apps**, metrics | Repairs, parts, due-in/transport, key-tag, **automatic job creation** (`M-JOBS`), **driver and workshop apps** (`M-MOBILE`), **admin metrics board** (`M-METRICS`), OCR and hybrid search | A booking creates a driver job; a technician sees parts readiness; the board shows washes, cash and sales |
 | **MS-R6** | 13 | Integrations and finance admin | Gateway and outbox; listings, identity check, SMS, auctions; cashflow and overhead | Listing publish and identity check proven; cashflow matches the ledger |
 | **MS-R7** | 14–16 | HR and hardening | Employees, rota, holidays, absence; performance pass, UAT, cutover rehearsal | Rota, holiday and absence end-to-end; parity signed off; rollback drilled |
 | **MS-R8** | Post-cutover | **Platform administration** | Tenant lifecycle, subscription plans, module catalogue and entitlements, support access grants, platform health | A second dealership can be created, entitled and isolated from Cargem |
 
-Payroll, full HR depth, the mobile app itself and non-priority integration adapters are **post-cutover**
-(§7).
+**Sequencing changed 2026-12-05 at the client's direction:** the programme now **starts with inventory and
+CRM**. Inventory was already MS-R2; CRM moved from MS-R4 to MS-R3 and the deal module moved to MS-R4. The
+reason the client gave is sound — inventory and CRM are the modules that produce revenue, and they are the
+two the staff touch most. The dependency order is unaffected: CRM needs sellable vehicles, and the deal module
+needs both.
+
+Payroll, full HR depth, non-priority integration adapters and deeper HR reporting remain **post-cutover**.
+**Mobile apps are now in scope at MS-R5**, not post-cutover, because the client named drivers and workshop
+staff as launch users.
 
 **MS-R1 is the critical milestone.** It now carries tenancy as well as the module kit and authorisation
 core, because every later table inherits the tenant scope. Building MS-R2 onward without it and

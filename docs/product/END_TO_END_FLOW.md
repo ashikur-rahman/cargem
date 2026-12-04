@@ -4,8 +4,8 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.7 · **Last updated:** 2026-12-05
-> **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
+> **Version:** 1.8 · **Last updated:** 2026-12-05
+> **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
 
@@ -140,6 +140,22 @@ flowchart TD
         JOB --> DRIVE --> APPRAISE --> YARD
     end
 
+    subgraph SAUTO["AUTOMATIC JOBS — a deadline creates a move"]
+        TRIG1["Viewing or reservation booked<br/>car must be at Rainham by the day before"]
+        TRIG2["All parts arrived<br/>car may now go to the workshop"]
+        TRIG3["MOT or photography booked"]
+        AUTOJOB["Job created with a reason<br/>and a derived due time"]
+        RISK["At risk, then overdue<br/>escalates to the controller"]
+        TRIG1 --> AUTOJOB
+        TRIG2 --> AUTOJOB
+        TRIG3 --> AUTOJOB
+        AUTOJOB --> RISK
+    end
+
+    AUTOJOB -.-> JOB
+    VIEWING -.-> TRIG1
+    RESERVE -.-> TRIG1
+
     TRANSIT -.-> JOB
     WORK -.-> JOB
     INSTOCK -.-> JOB
@@ -182,6 +198,23 @@ same four sites are involved at several stages — not that logistics happens on
 | 24 | Sold | Stock / Sales | Deal signed | Delivered | Sale, frozen cost and price snapshots; **funded car enters the Due-In settlement queue at top priority** | `Sold` |
 | 24a | **Other reservations assessed** *(RSV)* | Sales / Finance | One customer bought the car | Every other reservation classified; eligible deposits become refund tasks | `refunds`; provider confirmation required | unchanged |
 | 25 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
+| — | **Admin metrics board** *(MET)* | Dashboard | Always available | Period chosen | Washes, cash recorded, Due-In, cars sold and value, stock ageing, refunds failed — each drillable to its rows | unchanged |
+
+**The board is not a stage.** It reads every stage rather than sitting between two of them, which is why it
+carries no number. Its definitions live in [M-METRICS](modules/M-METRICS.md).
+
+## 2a. Who sees what, on which device
+
+| Role | Web | Driver app | Workshop app |
+|---|---|---|---|
+| Sales, manager, controller | Leads, reservations, deals | — | — |
+| Driver | Nearest-equivalent job list | **Jobs, events, offline queue** | — |
+| Technician | Full vehicle record | — | **Tasks, parts readiness, MPI, health check** |
+| Marketing | Price, publication, metrics | — | — |
+| Finance | Deposits, refunds, settlements | — | — |
+| Admin | Everything permitted, plus the metrics board | — | — |
+
+Both apps consume the same API and the same capabilities (`ADR-057`); there is no mobile-only permission.
 
 ## 3. The four sites and what happens at each
 
@@ -236,6 +269,9 @@ unreportable.
 | Logistics (site movement, jobs) | [M-LOGISTICS](modules/M-LOGISTICS.md) | Walkthrough in progress |
 | **Booking, diary, part exchange** | [M-BOOKING](modules/M-BOOKING.md) | Walkthrough complete |
 | **CRM, leads and routing** | [M-CRM](modules/M-CRM.md) | Walkthrough complete — booking amended to two kinds |
+| **Automatic jobs** | [M-JOBS](modules/M-JOBS.md) | Specified — triggers, de-duplication, escalation |
+| **Mobile apps** | [M-MOBILE](modules/M-MOBILE.md) | Specified — driver and workshop apps |
+| **Admin metrics** | [M-METRICS](modules/M-METRICS.md) | Specified — metric catalogue and board |
 | **Existing logistics application** | [EXISTING_LOGISTICS_APP](../legacy/EXISTING_LOGISTICS_APP.md) | **Already working — a parity target, not a design** |
 | Stock / sales (stages 18–25) | partly covered by Booking and CRM; deal/sale detail not yet walked through | **In progress** |
 | Workshop detail (job cards, parts) | not yet walked through | **Not specified** |
@@ -301,6 +337,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.8 | 2026-12-05 | **Automatic jobs**: a booking, a parts gate or an MOT creates a movement with a reason and a due time (§ automatic-jobs lane). **Admin metrics board** added as a non-stage stage, with the device/role matrix (§2a) for the two mobile apps | Mobile, automatic jobs and metrics |
 | 1.7 | 2026-12-05 | **Reservations** expanded to three stages: multiple reservations against one car (20a), a reservation held by one person and bought by another (20b), and assessment of the other reservations when one buys (24a). Detail in [crm-reservation](./crm-reservation/README.md) | CRM/reservation package |
 | 1.6 | 2026-12-05 | **CRM** added: lead intake from every channel (stage 19a), routing by source weight, conversation store and AI summary. Booking split into **viewing (no hold)** and **reservation (holds)** — several viewings per car. **Funded stock** gains its own lane: sold cars go to a highest-priority settlement queue in Due-In, unsold cars warn before 120 days | CRM and lead management |
 | 1.5 | 2026-12-04 | Tenancy and site context added (§0); **transfer between sites** added as stage 18a. All 25 existing stages unchanged | Multi-tenant architecture alignment |

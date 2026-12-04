@@ -3,6 +3,41 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-05 — Mobile apps, automatic jobs, metrics, and build sequencing
+
+**Why:** the client described two mobile apps, automatic job creation from business deadlines, an admin
+metrics board, and directed that the build **start with inventory and CRM**.
+
+**Added (3 module specifications)**
+- `M-MOBILE.md` — *Cargem Driver* and *Cargem Workshop*, two apps sharing one public API; offline queueing
+  with honest sent/queued state; location captured only at job events while a job is active.
+- `M-JOBS.md` — a business deadline **creates a job**: a viewing forces a move to Rainham the day before, a
+  parts gate releases the car to the workshop, an MOT books a move. One open job per vehicle per destination,
+  enforced by a partial unique index.
+- `M-METRICS.md` — the admin board: washes, cash recorded in the system, Due-In, cars sold and value, stock
+  ageing, failed refunds. One definition each, server-side, drillable.
+
+**Three new ADRs** — `ADR-057` two apps, one API · `ADR-058` deadlines create jobs · `ADR-059` metrics
+defined once and drillable.
+
+**Sequencing changed at the client's direction**
+- **MS-R3 is now CRM** (was MS-R4) and **MS-R4 is the deal module** (was MS-R3). Inventory stays MS-R2 and is
+  therefore first, as the client asked.
+- **Mobile apps moved from post-cutover into MS-R5**, because drivers and workshop staff are launch users.
+
+**Requirement decisions recorded**
+- Gross profit on the metrics board **must** come from the VAT model, never `sale − cost` — margin-scheme
+  cars would otherwise overstate profit on nearly every sale.
+- The cash figure is labelled **"recorded in the system"** with a manual opening balance, because the platform
+  does not hold the bank balance (`OD-MET-1`).
+
+**Requirements** — `FR-JOB-001…009`, `FR-MOB-001…009`, `FR-MET-001…008`; `EP-JOB`, `EP-MOB`, `EP-MET`;
+16 stories; 38 acceptance criteria; `TST-JOB-*`, `TST-MOB-*`, `TST-MET-*`; 26 traceability rows.
+
+**Parity** — §8c `PAR-207…216`; **135 rows, measured by script** (133 NEW, 1 GREEN, 1 DEFERRED).
+
+**`doc-lint` passes** — 237 FRs, 129 stories, 408 criteria, 215 tests, 36 diagrams. No code, no schema.
+
 ## 2026-12-05 — CRM, inventory and reservation package (10 documents)
 
 **Why:** the client supplied a master instruction covering customer CRM, inventory integration,

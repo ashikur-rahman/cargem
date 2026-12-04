@@ -41,7 +41,10 @@
 | EP-NEWIN | New In record, arrival and preparation | US-NEWIN-001 … 009 | MS-R3 |
 | EP-LOG | Logistics and vehicle movement | US-LOG-001 … 014 | MS-R6 |
 | EP-BOOK | Booking, diary and part exchange | US-BOOK-001 … 006 | MS-R3 |
-| EP-CRM | CRM, lead intake and routing | US-CRM-001 … 012 | MS-R4 |
+| EP-CRM | CRM, lead intake and routing | US-CRM-001 … 013 | MS-R4 |
+| EP-JOB | Automatic job creation | US-JOB-001 … 006 | MS-R5 |
+| EP-MOB | Driver and workshop mobile apps | US-MOB-001 … 006 | MS-R5 |
+| EP-MET | Admin metrics board | US-MET-001 … 004 | MS-R5 |
 
 ## 3. Story index
 
@@ -160,6 +163,22 @@
 | US-CRM-011 | Adjust the price from Marketing | Marketing | FR-CRM-018, FR-CRM-019, FR-CRM-020 | 5 | Must | MS-R4 |
 | US-CRM-012 | Action a funded-car settlement from Due-In | Finance, Purchase Manager | FR-CRM-021, FR-CRM-022, FR-CRM-023 | 5 | Must | MS-R3 |
 | US-CRM-013 | See that a lead channel has stopped working | Admin, Sales Manager | FR-CRM-024 | 2 | Must | MS-R4 |
+| US-JOB-001 | Have a job created when a viewing is booked | Driver, Controller | FR-JOB-001, FR-JOB-004 | 8 | Must | MS-R5 |
+| US-JOB-002 | Have a job created when parts arrive | Technician, Controller | FR-JOB-002, FR-JOB-003 | 5 | Must | MS-R5 |
+| US-JOB-003 | Not receive duplicate jobs for one car | Driver, Controller | FR-JOB-005, FR-JOB-006 | 5 | Must | MS-R5 |
+| US-JOB-004 | See a job at risk or overdue | Controller, Manager | FR-JOB-008, FR-JOB-009 | 5 | Must | MS-R5 |
+| US-JOB-005 | Cancel a job with a reason | Controller | FR-JOB-007 | 3 | Must | MS-R5 |
+| US-JOB-006 | Trust that the reason on the job is the real reason | Driver | FR-JOB-004 | 2 | Must | MS-R5 |
+| US-MOB-001 | Run my day's jobs in the driver app | Driver | FR-MOB-001, FR-MOB-002 | 13 | Must | MS-R5 |
+| US-MOB-002 | Know whether my tap was sent or queued | Driver | FR-MOB-003 | 5 | Must | MS-R5 |
+| US-MOB-003 | Correct a vehicle's location | Driver, Marshall | FR-MOB-004, FR-MOB-005 | 5 | Must | MS-R5 |
+| US-MOB-004 | See my tasks and parts readiness | Technician | FR-MOB-006, FR-MOB-007 | 13 | Must | MS-R5 |
+| US-MOB-005 | Complete MPI and health check on the tablet | Technician | FR-MOB-008 | 8 | Must | MS-R5 |
+| US-MOB-006 | Be notified without relying on a notification | All app users | FR-MOB-009 | 3 | Should | MS-R5 |
+| US-MET-001 | See the operations metrics | Admin, Manager | FR-MET-001, FR-MET-002 | 8 | Must | MS-R5 |
+| US-MET-002 | See money and sales figures I trust | Admin, Director | FR-MET-003, FR-MET-004, FR-MET-005 | 8 | Must | MS-R5 |
+| US-MET-003 | Open the rows behind a number | Admin, Manager | FR-MET-002 | 5 | Must | MS-R5 |
+| US-MET-004 | See a figure that is current and honestly blank | Admin | FR-MET-006, FR-MET-007, FR-MET-008 | 5 | Must | MS-R5 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -2346,6 +2365,250 @@ When a reservation booking is attempted without acknowledging the existing hold
 Then the response is 409 naming the existing booking
 And when the same request is repeated with acknowledgement that this is a secondary hold
 Then a SECONDARY reservation is created and the vehicle stays reserved for the primary holder
+```
+
+### 4.19 EP-JOB
+
+**US-JOB-001 — Have a job created when a viewing is booked** (8 pts, MS-R5)
+
+```gherkin
+AC-US-JOB-001-01
+Given a vehicle at Beckton and a viewing booked for 12 Dec 11:00 at Rainham
+When the booking is created
+Then a job is created from Beckton to Rainham due 11 Dec by the configured cutoff
+And its reason reads "Viewing booked 12 Dec 11:00 — car must be at Rainham by 11 Dec"
+
+AC-US-JOB-001-02
+Given a vehicle already at Rainham
+When a viewing is booked
+Then no job is created
+
+AC-US-JOB-001-03
+Given a job created for a viewing
+When the viewing is moved to 15 Dec
+Then the job due date moves with it and no second job is created
+```
+
+**US-JOB-002 — Have a job created when parts arrive** (5 pts, MS-R5)
+
+```gherkin
+AC-US-JOB-002-01
+Given a vehicle in preparation with tasks awaiting parts
+When the workshop logs the final part as arrived
+Then the parts gate opens and a move job to the workshop is created
+
+AC-US-JOB-002-02
+Given a vehicle already at the workshop site
+When the parts gate opens
+Then no job is created and the reason for no job is recorded
+
+AC-US-JOB-002-03
+Given a booked MOT appointment
+Then a move job to the MOT site is created due before the slot
+```
+
+**US-JOB-003 — Not receive duplicate jobs for one car** (5 pts, MS-R5)
+
+```gherkin
+AC-US-JOB-003-01
+Given an open job from Beckton to Rainham for DE71TYF
+When a second trigger also requires that movement with a later due date
+Then the existing job is updated and no second job exists
+
+AC-US-JOB-003-02
+Given a trigger whose due date is earlier than the existing job's
+Then the existing job takes the earlier due date
+
+AC-US-JOB-003-03
+Given two triggers processed concurrently
+Then exactly one open job exists per vehicle per destination per trigger kind
+```
+
+**US-JOB-004 — See a job at risk or overdue** (5 pts, MS-R5)
+
+```gherkin
+AC-US-JOB-004-01
+Given a job not started before its warning point
+Then it is marked at risk and appears in the controller's list
+
+AC-US-JOB-004-02
+Given an overdue viewing job
+Then the salesperson who owns the booking is notified
+
+AC-US-JOB-004-03
+Given a completed job
+Then it is neither at risk nor overdue
+```
+
+**US-JOB-005 — Cancel a job with a reason** (3 pts, MS-R5)
+
+```gherkin
+AC-US-JOB-005-01
+Given an open job whose booking is cancelled
+Then the job is cancelled with a reason and remains in history
+
+AC-US-JOB-005-02
+Given a job a driver has already started
+When its booking is cancelled
+Then the job becomes abandoned and requires a controller decision
+```
+
+**US-JOB-006 — Trust that the reason on the job is the real reason** (2 pts, MS-R5)
+
+```gherkin
+AC-US-JOB-006-01
+Given any job
+Then its reason is derived from the trigger and cannot be typed by an administrator
+```
+
+### 4.20 EP-MOB
+
+**US-MOB-001 — Run my day's jobs in the driver app** (13 pts, MS-R5)
+
+```gherkin
+AC-US-MOB-001-01
+Given a signed-in driver with four jobs today
+Then the app lists them in time order with the next job first
+
+AC-US-MOB-001-02
+Given no network
+Then the app opens the cached job list and shows it is offline
+
+AC-US-MOB-001-03
+Given a queued arrival event
+When connectivity returns
+Then the event is sent once, and a retry does not duplicate it
+```
+
+**US-MOB-002 — Know whether my tap was sent or queued** (5 pts, MS-R5)
+
+```gherkin
+AC-US-MOB-002-01
+Given an event recorded with no signal
+Then the UI shows it as queued, never as sent
+
+AC-US-MOB-002-02
+Given a queued event older than the configured age
+Then it raises a conflict for a human instead of overwriting newer state
+```
+
+**US-MOB-003 — Correct a vehicle's location** (5 pts, MS-R5)
+
+```gherkin
+AC-US-MOB-003-01
+Given a driver correcting a vehicle's location to Canning Town
+Then the correction records driver, reason, previous and new location
+
+AC-US-MOB-003-02
+Given a manual correction
+Then it is recorded as a manual correction, not as a boundary event
+
+AC-US-MOB-003-03
+Given location capture while no job is active
+Then no location is captured
+```
+
+**US-MOB-004 — See my tasks and parts readiness** (13 pts, MS-R5)
+
+```gherkin
+AC-US-MOB-004-01
+Given a task whose parts are all arrived
+Then it shows READY TO START
+
+AC-US-MOB-004-02
+Given a task with two of three parts arrived
+Then it shows WAITING FOR PARTS with the count, and cannot be started
+
+AC-US-MOB-004-03
+Given a technician recording a fault found
+Then a note is created for the service manager and no task is created
+```
+
+**US-MOB-005 — Complete MPI and health check on the tablet** (8 pts, MS-R5)
+
+```gherkin
+AC-US-MOB-005-01
+Given the MPI checklist on a tablet
+Then tri-state, measurement, boolean and free-text items are all usable
+
+AC-US-MOB-005-02
+Given the tyre map
+Then four corners with three measurements each are recorded and the colour is derived, not stored
+
+AC-US-MOB-005-03
+Given an actor without the MPI capability
+Then completion is refused by the API as well as hidden in the app
+```
+
+**US-MOB-006 — Be notified without relying on a notification** (3 pts, MS-R5)
+
+```gherkin
+AC-US-MOB-006-01
+Given a push notification that fails to deliver
+Then the job or task still appears in the list and no workflow is blocked
+
+AC-US-MOB-006-02
+Given a notification type the user has muted
+Then no push is sent for it and the list is unchanged
+```
+
+### 4.21 EP-MET
+
+**US-MET-001 — See the operations metrics** (8 pts, MS-R5)
+
+```gherkin
+AC-US-MET-001-01
+Given the admin board for this month
+Then washes completed, cars in preparation, MPI overdue, parts-blocked and jobs at risk are shown with their period
+
+AC-US-MET-001-02
+Given the same period requested twice
+Then the figures are identical, because the definition is server-side
+```
+
+**US-MET-002 — See money and sales figures I trust** (8 pts, MS-R5)
+
+```gherkin
+AC-US-MET-002-01
+Given a margin-scheme vehicle sold
+Then gross profit comes from the VAT model and differs from sale minus landed cost
+
+AC-US-MET-002-02
+Given the cash tile
+Then it is labelled as cash recorded in the system with the opening balance shown
+
+AC-US-MET-002-03
+Given an actor without finance capability
+Then money tiles are absent from the response, not null
+```
+
+**US-MET-003 — Open the rows behind a number** (5 pts, MS-R5)
+
+```gherkin
+AC-US-MET-003-01
+Given a tile showing 37 washes
+When drilled through
+Then exactly 37 rows are listed under the same filters
+
+AC-US-MET-003-02
+Given a drilled-through list
+Then exporting produces the same rows honouring field gating
+```
+
+**US-MET-004 — See a figure that is current and honestly blank** (5 pts, MS-R5)
+
+```gherkin
+AC-US-MET-004-01
+Given today's figures
+Then they are computed live, and historical figures are read from the nightly summary with its refresh time
+
+AC-US-MET-004-02
+Given a metric with no data in the period
+Then it shows "no data" distinctly from zero
+
+AC-US-MET-004-03
+Given one slow metric
+Then the rest of the board still loads
 ```
 
 ## 6. Traceability rule

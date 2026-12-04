@@ -399,6 +399,37 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-023 | A settlement item is a task against the existing vehicle; it never creates a duplicate vehicle or purchase record. | Must | Engineering | MS-R3 |
 | FR-CRM-024 | Each lead channel reports its last successful fetch and error count, so a silently failing integration is visible. | Must | `integration.admin` | MS-R4 |
 
+## 6b. Automatic jobs, mobile apps and metrics
+
+| ID | Requirement | Priority | Permissions | Milestone |
+|---|---|---|---|---|
+| FR-JOB-001 | A booking or reservation for a vehicle not at the sales site creates a move job, due the day before the appointment. | Must | system | MS-R5 |
+| FR-JOB-002 | Opening the parts-arrival gate creates a move job to the workshop, only if the vehicle is not already there. | Must | system | MS-R5 |
+| FR-JOB-003 | A booked MOT creates a move job to the MOT site, due before the appointment. | Must | system | MS-R5 |
+| FR-JOB-004 | Every job carries a human-readable reason derived from its trigger, never typed. | Must | Engineering | MS-R5 |
+| FR-JOB-005 | At most one open job exists per vehicle per destination per trigger kind, enforced by a partial unique index. | Must | Engineering | MS-R5 |
+| FR-JOB-006 | A second trigger updates the existing open job; the earliest due date wins. | Must | Engineering | MS-R5 |
+| FR-JOB-007 | A job cancelled by its trigger is cancelled with a reason, never deleted; a started job becomes abandoned and needs a controller decision. | Must | `logistics.job.cancel` | MS-R5 |
+| FR-JOB-008 | A job not started before its warning point is marked at risk, and past its due time overdue; both are reported. | Must | `logistics.view` | MS-R5 |
+| FR-JOB-009 | An overdue viewing job notifies the salesperson who owns the booking. | Must | system | MS-R5 |
+| FR-MOB-001 | Two apps are built, driver and workshop, consuming the same public API with the same capabilities. | Must | Engineering | MS-R5 |
+| FR-MOB-002 | The driver app caches today's jobs and queues events offline, replaying them idempotently on reconnect. | Must | Engineering | MS-R5 |
+| FR-MOB-003 | The UI states whether an event is sent or queued; a queued event is never shown as sent. | Must | Engineering | MS-R5 |
+| FR-MOB-004 | Location is captured only at job events while a job is active, and discarded after the job plus a configured window. | Must | Engineering | MS-R5 |
+| FR-MOB-005 | A driver may correct a vehicle's location manually; the correction records driver, reason, and both locations. | Must | `logistics.location.correct` | MS-R5 |
+| FR-MOB-006 | The workshop app shows live parts readiness per task and refuses to start a task blocked on parts. | Must | `workshop.task.execute` | MS-R5 |
+| FR-MOB-007 | A technician records completion with time and notes, and a fault found creates a note for the service manager, never a task. | Must | `workshop.task.execute` | MS-R5 |
+| FR-MOB-008 | MPI and health check are available on the tablet with the specified item kinds; manual completion from admin screens remains restricted. | Must | `newin.mpi.complete` | MS-R5 |
+| FR-MOB-009 | Push notifications inform but never carry the only copy of information; failure never blocks a workflow. | Should | system | MS-R5 |
+| FR-MET-001 | Every metric has one written definition, computed server-side, and every screen uses it. | Must | Engineering | MS-R5 |
+| FR-MET-002 | Every metric is drillable to the rows behind it, and the drill-through count equals the tile figure. | Must | `dashboard.view` | MS-R5 |
+| FR-MET-003 | A metric the user cannot see is absent from the response, not null. | Must | Engineering | MS-R5 |
+| FR-MET-004 | Gross profit and margin come from the VAT model, never from a subtraction performed in a screen or report. | Must | Engineering | MS-R5 |
+| FR-MET-005 | The cash figure is labelled as recorded in the system, with a manual opening balance. | Must | `finance.view` | MS-R5 |
+| FR-MET-006 | Historical aggregates are materialised nightly; today's figures are computed live. | Must | Engineering | MS-R5 |
+| FR-MET-007 | A slow metric degrades its own tile, not the board. | Should | Engineering | MS-R5 |
+| FR-MET-008 | A metric with no data shows zero or "no data" distinctly, never a blank. | Must | Engineering | MS-R5 |
+
 ## 7. Business rules
 
 Definitions here are normative. Reports, dashboard, API and UI must compute identically.

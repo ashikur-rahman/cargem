@@ -74,6 +74,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-054 | AI conversation summary and conversion score are advisory only | Accepted (proposed) | MS-R4 |
 | ADR-055 | Multiple reservations per vehicle: one PRIMARY holder, any number of SECONDARY | Accepted (proposed) | MS-R3 |
 | ADR-056 | Customer identity is internal; contacts are identifiers, related people are linked not merged | Accepted (proposed) | MS-R3 |
+| ADR-057 | Two native mobile apps (driver, workshop) consuming the same public API | Accepted (proposed) | MS-R5 |
+| ADR-058 | Business deadlines create jobs automatically; one open job per vehicle per destination | Accepted (proposed) | MS-R5 |
+| ADR-059 | Metrics are defined once server-side, drillable, and never computed in the browser | Accepted (proposed) | MS-R5 |
 
 ## 3. ADR details
 
@@ -695,6 +698,62 @@ persons, making consent and refunds ambiguous (`BD-005`).
 **Consequences.** Duplicate detection becomes a fast indexed lookup rather than a search. Staff take one
 extra action to link a spouse, which the UI makes a single step. The legacy one-phone/one-email records
 import cleanly as primary contacts.
+
+### ADR-057 — Two native mobile apps consuming the same public API
+
+**Context.** The client wants Android and iOS apps for drivers (see jobs, run them) and for workshop staff
+(tasks and parts readiness). `ADR-041` had already prepared a mobile contract but deferred the client itself.
+
+**Decision.** **Two** native apps — *Cargem Driver* and *Cargem Workshop* — each consuming the **same public
+API** as the web app. No mobile-only endpoint. No separate mobile permission: a capability is a capability.
+The driver app works offline with queued, idempotent events; the workshop app requires connectivity.
+
+**Alternatives.** One app with role-based hiding: rejected — a driver's app would carry location permissions
+and code it does not need, and a shared workshop tablet would expose a driver's job list. A
+React-Native-from-one-codebase build: not rejected, but recorded as an implementation choice, not an
+architectural one — two app *identities* remain regardless of build tooling. A mobile web app only: rejected
+because background location and reliable offline queueing are exactly what a browser is worst at.
+
+**Consequences.** Two store listings, two release pipelines and two sets of credentials. In exchange the
+workshop app never requests location, which is the only reason a shared tablet is acceptable, and the driver
+app can be engineered for a phone in a pocket.
+
+### ADR-058 — Business deadlines create jobs automatically
+
+**Context.** The client described obligations that today live in memory: a viewing tomorrow means the car must
+be at Rainham today; a parts gate opening means the car must reach the workshop. Both are movement
+obligations that nobody records.
+
+**Decision.** A business event that creates a movement obligation **creates a job**. The existing job model is
+reused — one car, delivery or pickup, optional driver — with `trigger_kind`, a derived `due_at`, and a
+human-readable reason. At most one **open** job exists per vehicle per destination per trigger kind, enforced
+by a partial unique index. A second trigger updates the existing job rather than adding another.
+
+**Alternatives.** Let a controller create jobs manually: rejected — it is the current failure, and the
+obligation is already known to the system. Create a separate `movement_requests` table: rejected — the job
+model already carries a vehicle, sites, driver and status; a second concept would diverge.
+
+**Consequences.** Jobs appear that nobody asked for, which is the point — but it means de-duplication and
+escalation are essential, not optional. A driver who receives three jobs for one car will stop trusting the
+list. The unique index is the guarantee; the application logic is the convenience.
+
+### ADR-059 — Metrics defined once, server-side, drillable
+
+**Context.** The client asked for an admin board: washes this month, cash position, Due-In list, cars sold and
+their value, "and all other important metrics".
+
+**Decision.** Every metric has **one written definition** in `M-METRICS`, is computed **server-side**, is
+**drillable** to the rows behind it, and states its period and as-at time. Missing permission means the
+metric is **absent**, not null. Historical aggregates are materialised nightly; today's figures are live.
+
+**Alternatives.** Compute in the browser from list endpoints: rejected — two screens would disagree the moment
+one changes. Let each screen define its own figure: rejected — this is precisely how "cars sold" becomes three
+different numbers. A single cached dashboard: rejected — a stale figure presented as current is worse than a
+slow one.
+
+**Consequences.** Gross profit must come from the VAT model rather than a subtraction, which is a real
+constraint on implementers. The cash figure is labelled as *recorded in the system* until `OD-MET-1`
+decides otherwise, because the platform does not hold the bank balance.
 
 ## 4. Superseded planning assumptions
 
