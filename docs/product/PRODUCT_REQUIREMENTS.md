@@ -368,6 +368,36 @@ a booking that may become stock. Full specification is owned by
 | FR-BOOK-016 | A PX attached but not accepted creates no vehicle record and no cost. | Must | Engineering | MS-R3 |
 | FR-BOOK-017 | Two simultaneous bookings for one vehicle yield one success and one conflict naming the existing booking. | Must | Engineering | MS-R3 |
 | FR-BOOK-018 | MOT mileage-anomaly and odometer-change flags are surfaced prominently on a PX, and HPI and test-driven status are recorded before a final value is agreed. | Must | `booking.px.value` | MS-R3 |
+| FR-BOOK-019 | A booking has one of two kinds: a **viewing** appointment that holds no vehicle, and a **reservation** booking that takes a deposit and holds the vehicle. Only the reservation kind is subject to one active hold per car. | Must | `booking.create` | MS-R3 |
+
+## 6a. CRM and lead management
+
+| ID | Requirement | Priority | Permissions | Milestone |
+|---|---|---|---|---|
+| FR-CRM-001 | Leads arrive from every channel — marketplace APIs (AutoTrader, CarGuru and others), the website, email, WhatsApp and manual entry — and converge on one lead record naming the source. | Must | integration read, `crm.lead.create` | MS-R4 |
+| FR-CRM-002 | Lead intake is idempotent: the same external enquiry received twice creates one lead, keyed by the provider reference. | Must | Engineering | MS-R4 |
+| FR-CRM-003 | A lead received before its vehicle exists is held as unmatched and matched when the VRM or stock reference appears. | Must | Engineering | MS-R4 |
+| FR-CRM-004 | The raw provider payload is stored so a mapping error can be corrected without re-querying the provider. | Must | `crm.lead.view` | MS-R4 |
+| FR-CRM-005 | Each lead source carries an editable weight reflecting observed conversion; routing is round-robin **within a weight band**, not globally. | Must | `crm.lead.distribute` | MS-R4 |
+| FR-CRM-006 | Leads route to the sales manager, who distributes to controllers, who assign to representatives; the manager may redistribute any lead with a reason recorded. | Must | `crm.lead.distribute`, `crm.lead.assign` | MS-R4 |
+| FR-CRM-007 | A controller sees only their team's leads; a representative sees only their own. | Must | `crm.lead.view_all` | MS-R4 |
+| FR-CRM-008 | A customer profile is created or matched automatically from a lead, by phone and email, then name and postcode — never by name alone. | Must | `crm.customer.manage` | MS-R4 |
+| FR-CRM-009 | A lead from an existing customer links to the existing profile and never creates a duplicate. | Must | `crm.customer.manage` | MS-R4 |
+| FR-CRM-010 | A customer may be interested in several vehicles, and a vehicle may be viewed by several customers; both are many-to-many and both are visible on the profile and the vehicle record. | Must | `crm.customer.view` | MS-R4 |
+| FR-CRM-011 | Every inbound and outbound message on a lead is stored and shown in one timeline across channels. | Must | `crm.conversation.view` | MS-R4 |
+| FR-CRM-012 | AI produces a conversation summary and a conversion likelihood as **advisory suggestions only**, with reasoning, and never changes status, routing or price. | Should | `crm.ai.insight.view` | MS-R4 |
+| FR-CRM-013 | Raising an invoice selects or creates a customer profile without re-typing lead-captured details, and records the originating lead so the sale is attributable to a channel. | Must | `invoice.create` | MS-R3 |
+| FR-CRM-014 | Part-exchange details already recorded on the booking or PX record are carried into the invoice automatically. | Must | `invoice.create` | MS-R3 |
+| FR-CRM-015 | Every vehicle-record tab carries an attributed, timestamped notes section. | Must | `notes.write` | MS-R4 |
+| FR-CRM-016 | The T/K Log shows vehicle movements and key in/out movements, each attributed. | Must | `logistics.view` | MS-R4 |
+| FR-CRM-017 | The Docs Log preserves the documents captured while the vehicle was New In and is read-only after handover. | Must | `documents.view` | MS-R4 |
+| FR-CRM-018 | The Marketing tab shows a price-change history with old value, new value, signed delta, actor and timestamp; the delta and running total are derived, never entered. | Must | `marketing.price.change` | MS-R4 |
+| FR-CRM-019 | The marketing team may adjust price independently of other pricing fields; a reduction beyond a configured threshold requires approval through the existing discount path. | Must | `marketing.price.change` | MS-R4 |
+| FR-CRM-020 | The Marketing tab records the purchase, on-site, images-taken and live-on-market dates as events, and derives the four intervals between them. | Should | `inventory.view` | MS-R4 |
+| FR-CRM-021 | A **funded** vehicle that is sold appears in the Due-In worklist as a settlement action at the highest priority, because the funder must be paid. | Must | `finance.settle` | MS-R3 |
+| FR-CRM-022 | A **funded** vehicle still unsold appears in the same worklist as a warning at a configured threshold before the 120-day deadline, and as overdue past it. | Must | `finance.settle` | MS-R3 |
+| FR-CRM-023 | A settlement item is a task against the existing vehicle; it never creates a duplicate vehicle or purchase record. | Must | Engineering | MS-R3 |
+| FR-CRM-024 | Each lead channel reports its last successful fetch and error count, so a silently failing integration is visible. | Must | `integration.admin` | MS-R4 |
 
 ## 7. Business rules
 

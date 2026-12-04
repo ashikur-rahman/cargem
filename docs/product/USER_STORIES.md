@@ -41,6 +41,7 @@
 | EP-NEWIN | New In record, arrival and preparation | US-NEWIN-001 … 009 | MS-R3 |
 | EP-LOG | Logistics and vehicle movement | US-LOG-001 … 014 | MS-R6 |
 | EP-BOOK | Booking, diary and part exchange | US-BOOK-001 … 006 | MS-R3 |
+| EP-CRM | CRM, lead intake and routing | US-CRM-001 … 012 | MS-R4 |
 
 ## 3. Story index
 
@@ -145,6 +146,20 @@
 | US-BOOK-004 | Work the diary as one filtered list | All sales staff | FR-BOOK-008, FR-BOOK-009, FR-BOOK-010 | 8 | Must | MS-R3 |
 | US-BOOK-005 | Take a part exchange and offer a provisional value | Sales | FR-BOOK-011, FR-BOOK-012, FR-BOOK-013, FR-BOOK-018 | 13 | Must | MS-R3 |
 | US-BOOK-006 | Accept a part exchange into stock or against a sale | Sales Manager | FR-BOOK-014, FR-BOOK-015, FR-BOOK-016 | 8 | Must | MS-R3 |
+| US-BOOK-007 | Choose a viewing or a reservation booking | Sales | FR-BOOK-019 | 5 | Must | MS-R3 |
+| US-CRM-001 | Receive a lead from a marketplace API | Sales Manager | FR-CRM-001, FR-CRM-002 | 8 | Must | MS-R4 |
+| US-CRM-002 | Hold an unmatched lead until its vehicle exists | Sales Manager | FR-CRM-003, FR-CRM-004 | 3 | Must | MS-R4 |
+| US-CRM-003 | Route a lead by source weight | Sales Manager | FR-CRM-005 | 8 | Must | MS-R4 |
+| US-CRM-004 | Distribute and reassign leads down the team | Sales Manager, Controller | FR-CRM-006, FR-CRM-007 | 5 | Must | MS-R4 |
+| US-CRM-005 | Create a customer profile automatically from a lead | Sales rep | FR-CRM-008, FR-CRM-009 | 8 | Must | MS-R4 |
+| US-CRM-006 | See every car a customer is interested in | Sales rep | FR-CRM-010 | 5 | Must | MS-R4 |
+| US-CRM-007 | Store and read the conversation across channels | Sales rep, Manager | FR-CRM-011 | 8 | Must | MS-R4 |
+| US-CRM-008 | See an AI summary and conversion likelihood | Sales Manager | FR-CRM-012 | 5 | Should | MS-R4 |
+| US-CRM-009 | Raise an invoice from a lead without re-typing | Sales rep | FR-CRM-013, FR-CRM-014 | 5 | Must | MS-R3 |
+| US-CRM-010 | Use the vehicle-record tabs | All sales roles | FR-CRM-015, FR-CRM-016, FR-CRM-017 | 8 | Must | MS-R4 |
+| US-CRM-011 | Adjust the price from Marketing | Marketing | FR-CRM-018, FR-CRM-019, FR-CRM-020 | 5 | Must | MS-R4 |
+| US-CRM-012 | Action a funded-car settlement from Due-In | Finance, Purchase Manager | FR-CRM-021, FR-CRM-022, FR-CRM-023 | 5 | Must | MS-R3 |
+| US-CRM-013 | See that a lead channel has stopped working | Admin, Sales Manager | FR-CRM-024 | 2 | Must | MS-R4 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -2133,6 +2148,202 @@ Given exactly one active SYSTEM_ADMIN
 When any actor attempts to remove that role, disable the account or delete it
 Then the response is 409 LAST_ADMIN_PROTECTED
 And the account remains able to authenticate
+```
+
+### 4.18 EP-CRM
+
+**US-CRM-001 — Receive a lead from a marketplace API** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-001-01
+Given a configured AutoTrader channel returning a new enquiry
+When the poller runs
+Then one lead is created with the source, external reference, vehicle and customer detail populated
+
+AC-US-CRM-001-02
+Given the same provider enquiry delivered twice
+When both are processed
+Then exactly one lead exists, keyed by the provider reference
+
+AC-US-CRM-001-03
+Given a provider enquiry whose vehicle is not in stock
+Then the lead is stored as unmatched with the raw payload retained
+```
+
+**US-CRM-002 — Hold an unmatched lead until its vehicle exists** (3 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-002-01
+Given an unmatched lead carrying VRM DE71TYF
+When a vehicle with that VRM enters stock
+Then the lead is matched to it automatically and appears on the vehicle's Leads tab
+```
+
+**US-CRM-003 — Route a lead by source weight** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-003-01
+Given AutoTrader weighted 5 and eBay weighted 1, each with a round-robin queue of three representatives
+When one lead from each source arrives simultaneously
+Then the AutoTrader lead is assigned from the weight-5 queue and the eBay lead from the weight-1 queue
+And neither is queued behind the other source
+
+AC-US-CRM-003-02
+Given two representatives on the same queue
+When two leads of that source arrive
+Then each representative receives exactly one
+```
+
+**US-CRM-004 — Distribute and reassign leads down the team** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-004-01
+Given a lead owned by Controller A's team
+When a representative on Controller B's team requests it
+Then the response is 403
+
+AC-US-CRM-004-02
+Given the sales manager reassigns a lead
+Then the reassignment is recorded with the actor, the previous owner and a reason
+```
+
+**US-CRM-005 — Create a customer profile automatically from a lead** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-005-01
+Given a lead with a phone and email matching an existing customer
+Then the lead links to that profile and no duplicate customer is created
+
+AC-US-CRM-005-02
+Given a lead whose name matches an existing customer but whose phone and email differ
+Then a new customer profile is created
+
+AC-US-CRM-005-03
+Given a lead with insufficient detail to match
+Then a profile is created and marked unverified rather than left absent
+```
+
+**US-CRM-006 — See every car a customer is interested in** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-006-01
+Given a customer with enquiries against three vehicles
+Then all three appear on the profile and each vehicle's Leads tab shows that customer
+
+AC-US-CRM-006-02
+Given one vehicle with viewing bookings from two customers
+Then both bookings are accepted and the vehicle remains available for sale
+```
+
+**US-CRM-007 — Store and read the conversation across channels** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-007-01
+Given an inbound SMS and an outbound WhatsApp message on the same lead
+Then both appear in one timeline in order, with channel, direction, actor and timestamp
+
+AC-US-CRM-007-02
+Given an actor without crm.conversation.view
+Then messages are absent from the response, not null
+```
+
+**US-CRM-008 — See an AI summary and conversion likelihood** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-008-01
+Given a lead with a stored conversation
+When the AI insight is generated
+Then a summary and a conversion likelihood are returned marked as advisory, with model and version
+
+AC-US-CRM-008-02
+Given an AI insight suggesting low conversion
+Then the lead's status, owner and vehicle price are unchanged
+```
+
+**US-CRM-009 — Raise an invoice from a lead without re-typing** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-009-01
+Given a lead whose customer profile is complete
+When an invoice is raised from that lead
+Then the customer details are pre-populated and the originating lead is recorded on the invoice
+
+AC-US-CRM-009-02
+Given a booking carrying a part exchange
+When the invoice is raised
+Then the PX figures are populated from the booking without re-entry
+```
+
+**US-CRM-010 — Use the vehicle-record tabs** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-010-01
+Given a vehicle in stock
+Then the Info, Invoice, DB, Veh Data, Spec/MPI, Leads, Notes, T/K Log, Docs Log, Marketing and Admin tabs are reachable according to the actor's capabilities
+
+AC-US-CRM-010-02
+Given the Docs Log for a vehicle past handover
+Then documents are readable and cannot be altered or removed
+
+AC-US-CRM-010-03
+Given the T/K Log
+Then each movement and each key in/out entry shows actor and timestamp
+```
+
+**US-CRM-011 — Adjust the price from Marketing** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-011-01
+Given a vehicle at £10,590
+When marketing sets £10,652
+Then a history entry records the old value, the new value, +£62, the actor and the timestamp
+And the running total is derived from the entries, not entered
+
+AC-US-CRM-011-02
+Given a reduction beyond the configured approval threshold
+Then the change is held pending approval and the price is unchanged until approved
+```
+
+**US-CRM-012 — Action a funded-car settlement from Due-In** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-012-01
+Given a funded vehicle sold on day 40 of 120
+Then it appears in the Due-In worklist as a settlement action above every other row
+
+AC-US-CRM-012-02
+Given an unsold funded vehicle at the configured warning threshold
+Then it appears in the same worklist as a warning, and as overdue once past 120 days
+
+AC-US-CRM-012-03
+Given a settlement item is actioned
+Then the payment to the funder, the date and the actor are recorded, and no new vehicle or purchase is created
+```
+
+**US-CRM-013 — See that a lead channel has stopped working** (2 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-013-01
+Given a channel whose last successful fetch is older than the configured interval
+Then it is flagged as stale with its error count, on the channel list
+```
+
+**US-BOOK-007 — Choose a viewing or a reservation booking** (5 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-007-01
+Given a sales rep creating a viewing appointment
+Then no payment is taken and the vehicle is not reserved
+
+AC-US-BOOK-007-02
+Given a vehicle with two viewing appointments
+When a third is created
+Then it is accepted and the vehicle remains In Stock
+
+AC-US-BOOK-007-03
+Given a vehicle with an active reservation booking
+When a reservation booking is attempted
+Then the response is 409 naming the existing booking
 ```
 
 ## 6. Traceability rule

@@ -4,8 +4,8 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.5 · **Last updated:** 2026-12-04
-> **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
+> **Version:** 1.6 · **Last updated:** 2026-12-05
+> **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
 
@@ -81,20 +81,32 @@ flowchart TD
 
     ONSITE --> INSTOCK
 
+    subgraph SCRM["CRM — leads and customers"]
+        LSRC["Lead arrives<br/>AutoTrader, CarGuru, eBay, website,<br/>email, WhatsApp, phone, walk-in"]
+        LMATCH["Matched to vehicle and customer<br/>routed by source weight"]
+        LMSG["Conversation stored<br/>AI summary and likelihood, advisory"]
+        VIEWING["Viewing booking<br/>no hold, several per car"]
+        LSRC --> LMATCH --> LMSG
+        LMSG --> BOOK
+        LMSG --> VIEWING
+    end
+
     subgraph SSALES["STOCK — saleable"]
         INSTOCK["In Stock at Rainham<br/>available for sale"]
-        BOOK["Booking<br/>date, time, £99 taken"]
+        BOOK["Reservation booking<br/>deposit taken, held 2 days"]
         VIEW["Viewing and test drive<br/>Deal Builder quote"]
         PX["Part exchange<br/>provisional STC value"]
         RESERVE["Reserved<br/>held 2 days"]
         SOLD["Sold"]
         DELIVER["Delivery and handover"]
         INSTOCK --> BOOK --> RESERVE
+        VIEWING --> VIEW
         BOOK --> VIEW
         VIEW --> PX
         PX --> SOLD
         VIEW --> SOLD
         RESERVE --> SOLD --> DELIVER
+        SOLD -.-> SETTLE
     end
 
     subgraph SPX["PART EXCHANGE — may become stock"]
@@ -103,6 +115,17 @@ flowchart TD
         PXVAL --> PXFINAL
         PXFINAL --> PXDEST["Into stock, against the deal,<br/>purchase, or SOR"]
     end
+
+    subgraph SFUND["FUNDED STOCK — the 120-day clock"]
+        FUND["Vehicle funded by a third party<br/>deadline = start + 120 days"]
+        SETTLE["Settlement queue<br/>highest priority in Due-In"]
+        WARN["Unsold, approaching the deadline<br/>warning in the same list"]
+        FUND --> SETTLE
+        FUND --> WARN
+        WARN -. "sold in time<br/>then settle" .-> SETTLE
+    end
+
+    FUND -.-> PROMOTE
 
     PX -.-> PXVAL
     PXDEST -.-> INSTOCK
@@ -149,11 +172,12 @@ same four sites are involved at several stages — not that logistics happens on
 | 18 | Move to Rainham | Logistics | Priced and ready | Arrival recorded | Movement, location | `In Stock` |
 | 18a | **Transfer between sites** *(TR)* | Logistics | A move between sites is needed — workshop, storage, or sales | Approved, collected and received | `vehicle_transfers` record plus the movement job; **never** a new vehicle or purchase | unchanged |
 | 19 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
-| 20 | Booking | Stock / Booking | Enquiry received | Date, time and payment taken | Booking, £99 payment, advert source | `Reserved` (held 2 days) |
+| 19a | **Lead intake** *(CRM)* | CRM | Vehicle is live, or an enquiry arrives by any channel | Lead captured, matched to vehicle and customer, routed by source weight | `leads` record, customer profile, conversation store, AI summary | unchanged |
+| 20 | Booking | CRM / Booking | Enquiry becomes an appointment | Date, time and kind chosen | **Viewing** (no hold) or **reservation** (deposit, 2-day hold) | `In Stock` or `Reserved` |
 | 21 | Viewing and quotes | Stock / Sales | Customer attends | Deal agreed | Diary entry, Deal Builder quote, sale conversion | `In Stock` or `Reserved` |
 | 22 | Part exchange | Booking / PX | Customer offers a trade-in | Final value agreed | PX record, STC and final values, condition form | unchanged |
 | 23 | Reserved | Stock / Sales | Deposit or booking | Sale or release | Reservation, deposit, expiry | `Reserved` |
-| 24 | Sold | Stock / Sales | Deal signed | Delivered | Sale, frozen cost and price snapshots | `Sold` |
+| 24 | Sold | Stock / Sales | Deal signed | Delivered | Sale, frozen cost and price snapshots; **funded car enters the Due-In settlement queue at top priority** | `Sold` |
 | 25 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
 
 ## 3. The four sites and what happens at each
@@ -208,10 +232,10 @@ unreportable.
 | New In (stages 6–17) | [M-NEW_IN](modules/M-NEW_IN.md) | Walkthrough in progress |
 | Logistics (site movement, jobs) | [M-LOGISTICS](modules/M-LOGISTICS.md) | Walkthrough in progress |
 | **Booking, diary, part exchange** | [M-BOOKING](modules/M-BOOKING.md) | Walkthrough complete |
+| **CRM, leads and routing** | [M-CRM](modules/M-CRM.md) | Walkthrough complete — booking amended to two kinds |
 | **Existing logistics application** | [EXISTING_LOGISTICS_APP](../legacy/EXISTING_LOGISTICS_APP.md) | **Already working — a parity target, not a design** |
-| Stock / sales (stages 18–25) | partly covered by Booking; deal/sale detail not yet walked through | **In progress** |
+| Stock / sales (stages 18–25) | partly covered by Booking and CRM; deal/sale detail not yet walked through | **In progress** |
 | Workshop detail (job cards, parts) | not yet walked through | **Not specified** |
-| CRM and leads | not yet walked through | **Not specified** |
 | Finance, commissions, part-exchange | not yet walked through | **Not specified** |
 | Documents and AI search | not yet walked through | **Not specified** |
 | HR | not yet walked through | **Not specified** |
@@ -274,6 +298,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.6 | 2026-12-05 | **CRM** added: lead intake from every channel (stage 19a), routing by source weight, conversation store and AI summary. Booking split into **viewing (no hold)** and **reservation (holds)** — several viewings per car. **Funded stock** gains its own lane: sold cars go to a highest-priority settlement queue in Due-In, unsold cars warn before 120 days | CRM and lead management |
 | 1.5 | 2026-12-04 | Tenancy and site context added (§0); **transfer between sites** added as stage 18a. All 25 existing stages unchanged | Multi-tenant architecture alignment |
 | 1.4 | 2026-12-04 | Sales stages expanded: **booking with £99 and a 2-day hold**, viewing and test drive, **part exchange with a provisional STC value**, then reserved, sold and delivered; a PX branch feeds stock | Booking, diary and PX module |
 | 1.3 | 2026-12-03 | Logistics expanded to **jobs**: a job moves one car as delivery or pickup, driven by driver events, followed by arrival appraisal and a yard position; the existing logistics application added as a parity target | Existing logistics app discovered |

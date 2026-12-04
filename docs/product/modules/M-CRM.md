@@ -1,0 +1,277 @@
+# Module: CRM, Leads and Lead Routing
+
+> **Owner:** Product & Engineering
+> **Canonical artefacts:** lead sources and weighting, routing rules, customer profile creation, conversation store, AI assist, the vehicle-record tabs
+> **Status:** Draft for client review — walkthrough (2026-12-05)
+> **Related:** [M-BOOKING](./M-BOOKING.md) · [M-NEW_IN](./M-NEW_IN.md) · [M-DUE_IN](./M-DUE_IN.md) · [PRODUCT_REQUIREMENTS §6.18](../PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../../engineering/PARITY_MATRIX.md)
+
+---
+
+## 1. Where CRM sits in the flow
+
+CRM begins when a car reaches **In Stock** — after MPI, health check and any repairs are done in the
+**New In** state. Up to that point a vehicle has cost money and produced none; from that point it must
+produce leads.
+
+```
+New In (prepared) → IN STOCK → CRM: lead → customer profile → booking → viewing → sale
+```
+
+The vehicle record is the anchor. Every lead, booking, note, movement and document attaches to **that car**,
+and the CRM module is what fills the sales-facing tabs.
+
+## 2. The sales structure, and why routing is not simple round-robin
+
+> *"one manager and two controllers, and under two controllers there are 5 sales representatives. Any leads
+> received from any source must go to the sales manager, and he will forward it to controllers, and
+> representatives will get leads from their controllers."*
+
+```
+Lead received (any source)
+      ↓
+Sales Manager          sees all, distributes
+      ↓
+Controller A / B       each holds a team
+      ↓
+Sales representative   works the lead
+```
+
+**And the part that changes the design:**
+
+> *"All leads are not same. Suppose leads from Autotrader are high value and 5 out of 10 can generate a
+> sale, but on eBay 1 out of 10 works. So when we integrate leads through API or list them they will be
+> weighted on remarks, so round robin will be working on each source."*
+
+| Source | Observed conversion | Consequence |
+|---|---|---|
+| AutoTrader | ~5 in 10 | High value — routes first, and to the strongest reps |
+| eBay | ~1 in 10 | Low value — routes last |
+
+| ID | Rule |
+|---|---|
+| CRM-R-1 | Every lead carries the **source** it arrived from, as reference data. |
+| CRM-R-2 | Every source carries a **weight** (1–5) reflecting observed conversion, editable without a release. |
+| CRM-R-3 | Routing is **round-robin within a source's weight band**, not one global round-robin. A high-value AutoTrader lead is not queued behind an eBay lead. |
+| CRM-R-4 | The manager may redistribute any lead manually; the redistribution is recorded with a reason. |
+| CRM-R-5 | A controller can only see and reassign leads within their own team. |
+| CRM-R-6 | A representative sees only leads assigned to them. |
+| CRM-R-7 | Routing rules are configuration: a new source, a new team, or a new weight is data. |
+
+**Judgement — this is the most commercially important rule in the module.** A single global round-robin
+treats a 50%-conversion AutoTrader lead the same as a 10% eBay lead, which wastes the expensive channel and
+over-rewards the cheap one. Weighting by source is the difference between spending marketing budget and
+measuring it. `CRM-R-3` is what the client actually described, and it is the right design.
+
+**On "weighted on remarks":** the client's phrase suggests the weight is attached to the *lead's remarks*
+rather than to the source. I have modelled the weight on the **source**, because the source is measurable and
+a remark is free text. Where a manual lead has no source, `OD-CRM-2` asks how it should be weighted.
+
+## 3. Lead intake — every channel into one pipeline
+
+| Channel | How it arrives |
+|---|---|
+| **AutoTrader / CarGuru API** | Pull or webhook via the integration gateway; poll for new enquiries |
+| **Website** | Form post or webhook |
+| **Email (mailbox)** | Parsed from a lead mailbox into structured fields |
+| **WhatsApp** | Inbound message via the provider; conversation stored |
+| **Phone / walk-in** | Entered manually by the representative |
+| **Third-party marketplaces** (eBay, Gumtree, motors.co.uk …) | Adapter per channel |
+
+| ID | Rule |
+|---|---|
+| CRM-R-8 | Every channel converges on one `leads` record; the source names the channel. |
+| CRM-R-9 | Intake is **idempotent** — the same external enquiry received twice creates one lead, keyed by the provider's reference. |
+| CRM-R-10 | A lead received before the vehicle exists is held as **unmatched**, and matched when the VRM or stock reference appears. It is not discarded. |
+| CRM-R-11 | The raw provider payload is stored, so a mapping error can be corrected without asking the provider again. |
+| CRM-R-12 | An adapter failure is visible: each channel has a last-successful-fetch time and an error count. |
+
+`CRM-R-12` matters more than it looks: when AutoTrader integration silently stops, the business loses its
+best channel and nobody notices until the month-end figures are low.
+
+## 4. Customer profile created from the lead
+
+> *"we need to capture the customer details automatically and create a customer profile on our system from
+> that leads, and we need to see the associated cars the customer is interested."*
+
+| ID | Rule |
+|---|---|
+| CRM-R-13 | A lead carries enough customer detail to create or match a customer profile automatically. |
+| CRM-R-14 | Matching is by phone **and** email, then by name and postcode — never by name alone, because names collide. |
+| CRM-R-15 | A new lead from an existing customer **links to the existing profile**; it does not create a duplicate. |
+| CRM-R-16 | A customer may be interested in **several cars**, and a car may be booked for viewing by **several customers**. Both are many-to-many. |
+| CRM-R-17 | The customer profile shows every vehicle they have enquired about, viewed, booked or bought. |
+| CRM-R-18 | A customer may buy multiple cars over time; purchase history is on the profile, not on the lead. |
+
+### 4.1 The conflict with the booking model — resolved
+
+`M-BOOKING` `BOOK-R-1/3` says a booking **reserves the vehicle** and reuses the single-active-reservation
+guard. The client now says **a car can be booked for viewing by multiple customers.** Both cannot be true
+for the same state.
+
+**Resolution, recorded rather than silently chosen:**
+
+| Booking kind | Holds the car? | Why |
+|---|---|---|
+| **Viewing / test drive** (no money, or a small fee) | **No** | Several customers may view the same car; it is still for sale |
+| **Deposit / reserve** (£99 or more, with an agreed price) | **Yes** — one active reservation | Money has changed hands against this car specifically |
+
+| ID | Rule |
+|---|---|
+| CRM-R-19 | A **viewing appointment** never reserves the vehicle and never blocks another viewing. |
+| CRM-R-20 | A **deposit or reservation** holds the vehicle, and only one may be active per car (`BOOK-R-1/3` still apply). |
+| CRM-R-21 | `M-BOOKING` `BOOK-R-1` is therefore **amended**: the £99 hold applies to a *reservation booking*, not to every viewing. |
+| CRM-R-22 | The same car may carry many viewing appointments and at most one active reservation. |
+
+**The judgement:** yesterday's model assumed the £99 was the normal booking path. The client's clarification
+splits booking into two kinds. This is a correction to `M-BOOKING`, not a contradiction — and it is recorded
+in `ADR-052` and in the booking module's own open-decisions table so the earlier document does not silently
+disagree.
+
+### 4.2 Invoice integration
+
+| ID | Rule |
+|---|---|
+| CRM-R-23 | Raising an invoice selects an **existing customer profile**, or creates one, without re-typing details the lead already captured. |
+| CRM-R-24 | The invoice records which lead or leads it originated from, so a sale is attributable to a channel. |
+| CRM-R-25 | Part-exchange details already recorded on the booking or PX record are **carried into the invoice automatically**, not re-entered. |
+| CRM-R-26 | A customer profile created from a lead is the same record used by sales, invoicing and after-sales — there is one customer table. |
+
+## 5. Conversations, AI assist and summarisation
+
+> *"Client asked to store all the conversation and integrate AI so we can easily identify if that conversation
+> can lead to a confirmed sale, also summarize the conversation."*
+
+| ID | Rule |
+|---|---|
+| CRM-R-27 | Every inbound and outbound message on a lead is stored — channel, direction, actor, timestamp, body, attachments. |
+| CRM-R-28 | SMS and WhatsApp conversations attach to the lead and the customer, and are visible in one timeline. |
+| CRM-R-29 | AI produces a **conversation summary** and a **conversion likelihood** as suggestions, never as facts. |
+| CRM-R-30 | An AI suggestion is **advisory only** and never changes lead status, routing or price (`ADR-034`). |
+| CRM-R-31 | The AI view is permission-gated separately, because conversations contain personal data. |
+| CRM-R-32 | A stored conversation is retained per policy and is subject to a data-subject request; raw content is never used to train a model without a recorded decision. |
+
+**Judgement — `CRM-R-29/30` is the line that must hold.** "Will this conversation convert?" is a genuinely
+useful signal for a sales manager, and it is also the kind of score that quietly becomes a target if it is
+allowed to drive assignment or pricing. Keeping it advisory, visible as a suggestion with its reasoning,
+preserves the value and avoids turning a heuristic into an invisible rule.
+
+## 6. The vehicle record tabs (confirmed from the captures)
+
+The screens confirm the tabbed vehicle record and fill in the tabs that were previously unspecified:
+
+| Tab | Content |
+|---|---|
+| **Info** | Identity, compliance, mechanical, keeper, service history, dimensions, transport actions, tasks |
+| **Invoice** | Pricing, deductions, payments, customer, invoice-to-company, admin fee, warranty, finance, part-exchange, print and status actions |
+| **DB** (Deal Builder) | Cash price, add-on products, PX/deposit, amount to finance, APR, 36/48/60-month payments, notes, finance partner logos, reset |
+| **Veh Data** | Specification and MOT history from the due-in lookup |
+| **Spec/MPI** | Equipment matrix, MPI status, retail rating, price position, Autotrader quota |
+| **Leads** | Per-vehicle leads with category, date, time, name, assigned, status; tasks panel; PPC flag; labour time |
+| **Notes** | Attributed, timestamped notes |
+| **T/K Log** | Transport log (moves) and key log (in/out) |
+| **Docs Log** | The purchase document pack captured at New In |
+| **Marketing** | Price history with deltas, retail rating, price position, gross profit, days metrics, Autotrader quota, PPC, per-vehicle leads and tasks |
+| **Admin** | Tax point, vehicle, sundries, USL funding, profit/loss, WIP list, and the action bar |
+
+### 6.1 The tabs the client explicitly described
+
+| ID | Rule |
+|---|---|
+| CRM-R-33 | Every tab carries a **notes section**, attributed and timestamped. |
+| CRM-R-34 | **T/K Log** shows vehicle movements and key in/out movements, each attributed. |
+| CRM-R-35 | **Docs Log** preserves the documents captured while the car was New In, read-only after handover. |
+| CRM-R-36 | **Marketing** provides a price-change history and lets the marketing team adjust the price, with each change attributed and dated. |
+| CRM-R-37 | **Admin** exposes the financial and operational controls, permission-gated. |
+
+### 6.2 Marketing: the price-change history
+
+The capture shows a price ledger — £10,948 (02/09), £10,900 (15/09, −£48), £10,863 (29/09, −£37),
+£10,778 (15/10, −£85), £10,590 (26/10, −£188), £10,652 (10/11, +£62) — each with a signed delta and a
+`Last Modified By` stamp, a running total (+/− £296), and the current Autotrader quota.
+
+| ID | Rule |
+|---|---|
+| CRM-R-38 | A price change records old value, new value, signed delta, actor and timestamp. |
+| CRM-R-39 | The delta and the running total are derived, never entered. |
+| CRM-R-40 | The marketing team may adjust price without touching other pricing fields, subject to its own capability. |
+| CRM-R-41 | A price reduction beyond a configured threshold requires approval, reusing the existing discount-approval path. |
+
+**Judgement — `CRM-R-41` matters.** Letting marketing cut price freely is how margin evaporates quietly. A
+threshold with approval keeps the flexibility the client wants while keeping the director in control of the
+expensive decisions.
+
+### 6.3 Marketing statistics
+
+The captures show a Stats panel: date of purchase, vehicle on site, pictures taken, live on AutoTrader, then
+days-to-site, onsite-to-images, onsite-to-live, and purchase-to-live.
+
+| ID | Rule |
+|---|---|
+| CRM-R-42 | The four milestone dates are recorded as events, and the derived intervals are computed. |
+| CRM-R-43 | These intervals are reportable per vehicle and as an average, because they measure how fast a car reaches the market. |
+
+## 7. Funded stock returning to the Due-In list — a new priority rule
+
+> *"If some cars are on finance and they are in stock for less than 120 days, and they are sold, those cars
+> will fall in the Due-In list with the highest priority as the finance company needs to be paid. Also if those
+> cars are not sold and it is close to 120 days they also fall in due in."*
+
+This closes `OD-DUE-12` and turns the 120-day funding rule into an operational queue.
+
+| Trigger | Appears in | Priority |
+|---|---|---|
+| Funded car **sold** before 120 days | Due-In list, as a settlement action | **Highest** — the funder must be paid |
+| Funded car **unsold** and approaching 120 days | Due-In list, as a warning | High |
+| Funded car past 120 days | Due-In list, overdue | Highest, flagged |
+| Own-cash car (`Cargem`, `Wallet`) | Never | — |
+
+| ID | Rule |
+|---|---|
+| CRM-R-44 | A funded vehicle appears in the Due-In worklist when it is sold, so the funder settlement is actioned. |
+| CRM-R-45 | A funded vehicle appears as a warning in the same list at a configured threshold before the funding deadline. |
+| CRM-R-46 | The list sorts funded settlements above every other due-in row. |
+| CRM-R-47 | The item is a **settlement task**, not a new purchase — it does not create a vehicle or a purchase record. |
+| CRM-R-48 | Settlement records the amount paid to the funder, the date and the actor. |
+| CRM-R-49 | A funded car past its deadline is flagged overdue and reported, because exceeding it has a cost. |
+
+**Judgement — `CRM-R-47` is the one that keeps the data clean.** The funded car already exists as a stock
+vehicle with a purchase. Pushing it into "Due-In" must not create a second vehicle or a second purchase; it is
+a **tasks list that includes settlement work**, surfaced where the buying team already looks.
+
+## 8. Data model (draft)
+
+| Entity | Purpose |
+|---|---|
+| `lead_sources` | Source catalogue with weight, active flag, adapter reference |
+| `leads` | One enquiry: source, external reference, vehicle, customer, raw payload, status, owner |
+| `lead_assignments` | Assignment history: lead, from, to, actor, reason, timestamp |
+| `lead_messages` | Conversation store: channel, direction, actor, body, attachments |
+| `lead_ai_insights` | Summary and conversion likelihood, model, version, confidence |
+| `customers` | **Existing entity** — extended, not duplicated |
+| `customer_vehicles` | Interest link: customer ↔ vehicle, with the lead that created it |
+| `bookings` | Existing booking entity, split by kind (viewing vs reservation) |
+| `price_history` | Already specified; gains actor and approval |
+
+**Reused, not duplicated:** `customers`, `bookings`, `vehicles`, `tasks`, `notes`, `stored_files`,
+`vehicle_movements`. The CRM module adds leads and conversations; it does not add a second customer.
+
+## 9. Permissions (draft)
+
+`crm.lead.view` · `crm.lead.create` · `crm.lead.assign` · `crm.lead.distribute` · `crm.lead.view_all` ·
+`crm.customer.view` · `crm.customer.manage` · `crm.conversation.view` · `crm.ai.insight.view` ·
+`marketing.price.change` · `marketing.price.change_above_threshold`
+
+## 10. Open questions
+
+| ID | Question | Why it matters |
+|---|---|---|
+| OD-CRM-1 | Which lead sources are live today, and what are the real conversion rates per source? | The weights seed from real data, not guesses |
+| OD-CRM-2 | How is a **manual** lead weighted when there is no source? | Round-robin fairness |
+| OD-CRM-3 | Are the two controllers equal, or does each own a specific set of sources? | Routing model |
+| OD-CRM-4 | Should a viewing booking take the £99 at all, or only a deposit booking? | Resolves the `M-BOOKING` split cleanly |
+| OD-CRM-5 | Is WhatsApp integrated through a provider (Twilio, Meta Cloud API) or a manual inbox today? | Adapter choice and cost |
+| OD-CRM-6 | Which mailbox(es) produce leads, and is parsing reliable enough to automate? | Email intake design |
+| OD-CRM-7 | Retention for conversation content, and whether AI may process it at all without a DPIA. | Legal and AI scope |
+| OD-CRM-8 | Should the AI conversion score be visible to representatives, or only to managers? | It becomes a target if reps can see it |
+| OD-CRM-9 | What threshold triggers a price-reduction approval? | `CRM-R-41` |
+| OD-CRM-10 | At how many days before the funding deadline should the warning appear? | `CRM-R-45` |

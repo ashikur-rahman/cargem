@@ -748,6 +748,104 @@ Indexes: `ix_sales_vehicle`, `ix_sales_customer`, `ix_sales_sold_at DESC`, `ix_s
 
 Deferred to post-MVP: a `sale_payments` ledger (deposit/balance/finance instalments) and invoice generation. `payment_status` is a summary flag in MVP, recorded as metadata.
 
+## 6a. CRM module (5 tables)
+
+Added 2026-12-05 from the CRM walkthrough. `customers` already exists (§6.1) and is **extended, not duplicated**.
+
+### 6a.1 `lead_sources`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | BIGSERIAL | no | PK |
+| `tenant_id` | BIGINT | no | FK → `tenants` ON DELETE RESTRICT |
+| `code` | VARCHAR(40) | no | `AUTOTRADER`, `CARGURU`, `EBAY`, `WEBSITE`, `EMAIL`, `WHATSAPP`, `PHONE`, `WALK_IN`, `OTHER` |
+| `name` | VARCHAR(80) | no | Display name |
+| `weight` | SMALLINT | no | 1–5; conversion weight used by routing (ADR-053) |
+| `adapter` | VARCHAR(40) | yes | Integration adapter key; null for manual sources |
+| `is_active` | BOOLEAN | no | |
+| `last_success_at` | TIMESTAMPTZ | yes | Drives the stale-channel flag |
+| `error_count` | INT | no | Reset on success |
+| `version` | BIGINT | no | |
+
+Constraints: `uq_lead_sources_code` (per tenant), `ck_lead_sources_weight CHECK (weight BETWEEN 1 AND 5)`.
+
+**Judgement — the weight is on the source, not the lead.** A free-text remark cannot be measured, so weighting it would make routing arbitrary. `OD-CRM-2` covers manual leads that have no source.
+
+### 6a.2 `leads`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | BIGSERIAL | no | PK |
+| `tenant_id` | BIGINT | no | FK → `tenants` |
+| `public_id` | UUID | no | External identifier |
+| `source_id` | BIGINT | no | FK → `lead_sources` ON DELETE RESTRICT |
+| `external_ref` | VARCHAR(120) | yes | Provider's identifier; **the idempotency key** |
+| `vehicle_id` | BIGINT | yes | FK → `vehicles`; null while **unmatched** |
+| `customer_id` | BIGINT | yes | FK → `customers`; set on match or creation |
+| `vrm_seen` | VARCHAR(16) | yes | As received, kept for later matching |
+| `contact_name` | VARCHAR(160) | yes | As received, before profile match |
+| `contact_phone` | VARCHAR(40) | yes | |
+| `contact_email` | VARCHAR(255) | yes | |
+| `message` | TEXT | yes | First enquiry body |
+| `raw_payload` | JSONB | yes | Provider payload, retained for remapping |
+| `status` | VARCHAR(24) | no | `NEW`, `ASSIGNED`, `CONTACTED`, `VIEWING`, `QUOTED`, `WON`, `LOST`, `DUPLICATE` |
+| `assigned_user_id` | BIGINT | yes | FK → `users` |
+| `assigned_at` | TIMESTAMPTZ | yes | |
+| `site_id` | BIGINT | no | FK → `sites`; the site that owns the lead |
+| `ai_summary` | TEXT | yes | Advisory only (ADR-054) |
+| `ai_conversion` | NUMERIC(4,3) | yes | 0.000–1.000, advisory |
+| `ai_model` / `ai_version` | VARCHAR(60) | yes | Provenance |
+| `version` | BIGINT | no | |
+
+Constraints:
+- `uq_leads_external CHECK: UNIQUE (tenant_id, source_id, external_ref) WHERE external_ref IS NOT NULL` — idempotent intake.
+- `ck_leads_ai CHECK (ai_conversion IS NULL OR (ai_conversion >= 0 AND ai_conversion <= 1))`.
+Indexes: `ix_leads_vehicle`, `ix_leads_customer`, `ix_leads_status_assigned`, `ix_leads_source_created DESC`.
+
+### 6a.3 `lead_assignments`
+
+Append-only. One row per hand-off, so "who had this and why" is answerable.
+
+`id`, `tenant_id`, `lead_id` (FK), `from_user_id`, `to_user_id`, `actor_id`, `reason`, `created_at`.
+
+### 6a.4 `lead_messages`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | BIGSERIAL | no | PK |
+| `tenant_id` | BIGINT | no | |
+| `lead_id` | BIGINT | no | FK → `leads` ON DELETE CASCADE |
+| `channel` | VARCHAR(24) | no | `SMS`, `WHATSAPP`, `EMAIL`, `PHONE_NOTE`, `WEB_FORM` |
+| `direction` | VARCHAR(8) | no | `INBOUND`, `OUTBOUND` |
+| `body` | TEXT | yes | |
+| `provider_ref` | VARCHAR(120) | yes | |
+| `sent_at` | TIMESTAMPTZ | no | |
+
+Indexes: `ix_lead_messages_lead_sent (lead_id, sent_at)`.
+
+**Judgement — conversations are their own table, not a JSON blob on the lead.** They are read per lead in date order, grow without limit, and carry personal data that must be individually deletable for a subject request.
+
+### 6a.5 `customer_vehicles`
+
+The many-to-many interest link the client described: a customer may be interested in several cars.
+
+`id`, `tenant_id`, `customer_id` (FK), `vehicle_id` (FK), `lead_id` (FK, the enquiry that created the link), `interest` (`ENQUIRY`, `VIEWED`, `PX_QUOTED`), `created_at`. Unique on `(customer_id, vehicle_id, interest)`.
+
+### 6a.6 `vehicle_transfers` — cross-reference
+
+Defined in [SITES_AND_OPERATIONS](../architecture/SITES_AND_OPERATIONS.md) §4 (ADR-050). Listed here so the ERD remains the complete table inventory. **No duplicate vehicle or purchase is ever created by a transfer.**
+
+### 6a.7 Amendments to existing tables
+
+| Table | Change |
+|---|---|
+| `customers` | `tenant_id`; conversation preference flags. No structural change otherwise |
+| `vehicle_reservations` | `kind` (`VIEWING` \| `RESERVATION`) — a viewing never holds (ADR-052) |
+| `vehicles` | `current_site_id`; `purchase_date`, `arrived_on_forecourt`, `on_site_date`, `images_taken_at`, `live_on_market_at` |
+| `price_history` | `approved_by`, `approved_at` for over-threshold reductions |
+| `tasks` | `kind` gains `SETTLEMENT` for funded-car settlement |
+
+
 ## 7. Platform module (4 tables)
 
 ### 7.1 `audit_logs`

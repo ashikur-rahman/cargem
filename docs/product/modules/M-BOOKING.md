@@ -44,11 +44,16 @@ Car is In Stock
 
 This is the first place in the programme where **money and a state change happen together**.
 
+> **Amended 2026-12-05 (ADR-052, `OD-CRM-4`).** A booking is now one of **two kinds**, and only one of them
+> holds the car. The client has confirmed that **a car may be booked for viewing by several customers**, so
+> a viewing appointment must not reserve it. `BOOK-R-1` and `BOOK-R-3` below therefore apply to a
+> **reservation booking** (deposit taken), not to a viewing. See `M-CRM` `CRM-R-19…22`.
+
 | ID | Rule |
 |---|---|
-| BOOK-R-1 | Creating a booking takes a £99 payment and reserves the vehicle for two days, in **one transaction**. |
+| BOOK-R-1 | A **reservation booking** takes a £99 payment and reserves the vehicle for two days, in **one transaction**. A **viewing booking** takes no hold and never blocks another customer's viewing. |
 | BOOK-R-2 | The amount and the hold duration are **configuration**, not literals. |
-| BOOK-R-3 | The booking holds the vehicle through the **existing reservation mechanism**, so `RESERVED`, the expiry job and the release path are reused, not duplicated. |
+| BOOK-R-3 | A reservation booking holds the vehicle through the **existing reservation mechanism**, so `RESERVED`, the expiry job and the release path are reused, not duplicated. |
 | BOOK-R-4 | If the booking is cancelled or the customer does not attend, the reservation is released and the £99 follows `OD-BOOK-1`. |
 | BOOK-R-5 | If the booking converts to a sale, the £99 is **recorded against the deal**; its treatment follows `OD-BOOK-1`. |
 

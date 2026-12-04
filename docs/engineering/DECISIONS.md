@@ -69,6 +69,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-049 | Legal entity and financial ownership separate from site | Accepted (proposed) | MS-R3 |
 | ADR-050 | Vehicle transfer as a first-class movement, never a duplicate | Accepted (proposed) | MS-R1 |
 | ADR-051 | Platform support access explicit, time-boxed, audited | Accepted (proposed) | MS-R8 |
+| ADR-052 | Booking kinds: viewing (no hold) vs reservation (holds the car) | Accepted (proposed) | MS-R3 |
+| ADR-053 | Lead routing weighted by source, round-robin within a weight band | Accepted (proposed) | MS-R4 |
+| ADR-054 | AI conversation summary and conversion score are advisory only | Accepted (proposed) | MS-R4 |
 
 ## 3. ADR details
 
@@ -604,6 +607,53 @@ all: rejected — support becomes impossible.
 
 **Consequences.** One additional table and an authorisation path. The commercial benefit is that the support
 feature is defensible rather than a backdoor.
+
+### ADR-052 — Booking kinds: viewing does not hold the car, reservation does
+
+**Context.** `M-BOOKING` initially modelled every booking as taking £99 and reserving the vehicle, reusing the
+single-active-reservation guard. The client then confirmed that **a car may be booked for viewing by several
+customers at once**, which contradicts a single hold per booking.
+
+**Decision.** Two booking kinds. A **viewing appointment** takes no hold and never blocks another viewing. A
+**reservation booking** (deposit taken) holds the vehicle and remains subject to one active reservation per
+car. `BOOK-R-1/3` apply to the reservation kind only.
+
+**Alternatives.** One hold for every booking: rejected — it would make a car unsellable while three customers
+each hold a viewing slot. No hold ever: rejected — a deposit must protect the buyer who paid it.
+
+**Consequences.** Many viewings per car, at most one active reservation. The existing partial unique index
+keeps its guarantee. `M-BOOKING` is amended rather than left contradicting `M-CRM`.
+
+### ADR-053 — Lead routing weighted by source
+
+**Context.** The client observed that conversion differs sharply by channel — roughly 5 in 10 for AutoTrader
+against 1 in 10 for eBay — and asked that round-robin operate per source rather than globally.
+
+**Decision.** Each lead source carries an editable **weight**. Routing is round-robin **within a weight band**,
+so high-value leads are not queued behind low-value ones. A manager may redistribute manually, with a reason
+recorded.
+
+**Alternatives.** One global round-robin: rejected — it treats a 50% lead the same as a 10% lead and wastes
+the expensive channel. Weighting the individual lead by its remarks: rejected as unmeasurable, because a
+remark is free text (`OD-CRM-2` covers the manual-lead case).
+
+**Consequences.** Marketing spend becomes measurable per channel. The weights are configuration, so they can
+be tuned as real conversion data arrives.
+
+### ADR-054 — AI conversation insight is advisory only
+
+**Context.** The client asked to store all conversations and use AI to judge whether a conversation can lead
+to a confirmed sale, and to summarise it.
+
+**Decision.** AI produces a **summary** and a **conversion likelihood** as suggestions with reasoning. It never
+changes lead status, routing or price. The insight is permission-gated separately because conversations carry
+personal data, and raw content is never used to train a model without a recorded decision.
+
+**Alternatives.** Let the score drive assignment: rejected — an unaccountable heuristic would silently decide
+who receives the best leads. No AI at all: rejected — summarisation genuinely saves a manager time.
+
+**Consequences.** The signal is useful without becoming an invisible rule. This extends `ADR-034` (AI behind a
+port, suggest-only) to the sales channel.
 
 ## 4. Superseded planning assumptions
 

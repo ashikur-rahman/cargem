@@ -20,6 +20,7 @@ specification under `docs/product/modules/` and its own `PAR-` block here.
 | Logistics (movement between sites) | [M-LOGISTICS](../product/modules/M-LOGISTICS.md) | PAR-160…178 | Walkthrough in progress |
 | **Existing logistics application** | [EXISTING_LOGISTICS_APP](../legacy/EXISTING_LOGISTICS_APP.md) | PAR-170…178 | **Parity target — already working** |
 | Booking, diary and part exchange | [M-BOOKING](../product/modules/M-BOOKING.md) | PAR-180…190 | Walkthrough complete |
+| **CRM, leads and routing** | [M-CRM](../product/modules/M-CRM.md) | PAR-191…206 | Walkthrough complete |
 
 ## 1. Rule
 
@@ -194,14 +195,35 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-126 | Per-tab attributed change stamps ("by Ishika, 15/10/2026") | tab footers | ADR-040 | MS-R1 | NEW |
 | PAR-127 | Manufacturer logo picker (44 makes) | make picker | FR-VEH-001 | MS-R2 | NEW |
 
+## 8b. CRM and leads
+
+| PAR | Legacy capability | Source | New requirement | Milestone | Status |
+|---|---|---|---|---|---|
+| PAR-191 | Leads tab per vehicle: category, date, time, name, assigned, status | Leads tab | FR-CRM-001, FR-CRM-010 | MS-R4 | NEW |
+| PAR-192 | Lead source recorded and weighted per channel | Leads / API | FR-CRM-001, FR-CRM-005 | MS-R4 | NEW |
+| PAR-193 | Lead routed manager → controller → representative | sales structure | FR-CRM-006, FR-CRM-007 | MS-R4 | NEW |
+| PAR-194 | AutoTrader, CarGuru, eBay and website lead intake | integrations | FR-CRM-001, FR-CRM-002 | MS-R4 | NEW |
+| PAR-195 | Customer profile created from a lead; multiple interested vehicles | Leads tab | FR-CRM-008, FR-CRM-010 | MS-R4 | NEW |
+| PAR-196 | Conversation history retained with AI summary | Leads tab, SMS | FR-CRM-011, FR-CRM-012 | MS-R4 | NEW |
+| PAR-197 | Notes section on every tab | tab footers | FR-CRM-015 | MS-R4 | NEW |
+| PAR-198 | T/K Log: vehicle movement and key in/out | T/K Log tab | FR-CRM-016 | MS-R4 | NEW |
+| PAR-199 | Docs Log preserved from New In | Docs Log tab | FR-CRM-017 | MS-R4 | NEW |
+| PAR-200 | Marketing price ledger with signed deltas and modifier stamp | Marketing tab | FR-CRM-018 | MS-R4 | NEW |
+| PAR-201 | Retail rating, price position, gross profit, days metrics | Marketing tab | FR-CRM-020 | MS-R4 | NEW |
+| PAR-202 | Purchase/on-site/images/live dates with derived intervals | Stats panel | FR-CRM-020 | MS-R4 | NEW |
+| PAR-203 | Deal Builder: cash, add-ons, PX, deposit, finance, monthly figures | DB tab | FR-BOOK-*, FR-CRM-009 | MS-R3 | NEW |
+| PAR-204 | Funded stock settlement surfaced at highest priority | Due-In list | FR-CRM-021, FR-CRM-022 | MS-R3 | NEW |
+| PAR-205 | Admin tab: tax point, sundries, USL funding, profit/loss, WIP list | Admin tab | FR-CRM-* | MS-R4 | NEW |
+| PAR-206 | Multiple viewings per vehicle, one hold per reservation | booking | FR-BOOK-019 | MS-R3 | NEW |
+
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 107 |
+| NEW | 123 |
 | DEFERRED | 1 |
-| **Total** | **109** |
+| **Total** | **125** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.
@@ -223,8 +245,12 @@ authoritative list of what the inspection changed:
   reconstruction.
 - **PAR-029/030** — the `Leads` tab is a full deal builder with finance partners, not a simple lead list.
 - **PAR-121** — the live system has **23 privilege sets and 80 accounts**, not 28 sets as listed.
-- **PAR-125/126/127** — the 24-tile main menu, per-tab attributed change stamps and the logo picker
-  are interface patterns that must be reproduced.
+- **PAR-125/126/127** — the 24-tile main menu, per-tab attributed change stamps and the logo picker are
+  interface patterns that must be reproduced.
+- **PAR-191…206** — the CRM walkthrough (2026-12-05): per-vehicle leads and routing, source weighting,
+  customer creation from leads, conversation store with AI summary, every-tab notes, T/K and Docs logs, the
+  Marketing price ledger and stats, Deal Builder, funded-stock settlement priority, the Admin tab, and the
+  viewing-versus-reservation split.
 
 Also discovered and tracked in the mapping document: the ten-message **SMS template catalogue**, the
 fifteen **diary categories**, and the per-vehicle **key log / transport log**.

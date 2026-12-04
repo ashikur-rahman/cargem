@@ -16,6 +16,12 @@ This is the entry point for the planning set. Read [PROJECT_PLAN.md](./PROJECT_P
 | [product/VAT_AND_MARGIN_MODEL.md](./product/VAT_AND_MARGIN_MODEL.md) | Margin vs Standard schemes and profit | `VAT-*`, profit formulas | Product, Finance, engineers |
 | [product/USER_STORIES.md](./product/USER_STORIES.md) | Stories and acceptance criteria | `US-*`, `AC-US-*` | Product, QA, engineers |
 | [product/WORKFLOWS.md](./product/WORKFLOWS.md) | Lifecycle, transitions, business workflows | status enum, `TR-*` matrix | Engineers, Product |
+| [product/END_TO_END_FLOW.md](./product/END_TO_END_FLOW.md) | The whole vehicle journey on one page | stages, site movement, coverage | Client, everyone |
+| [product/modules/](./product/modules) | Module specifications (`M-DUE_IN`, `M-NEW_IN`, `M-LOGISTICS`, `M-BOOKING`, `M-CRM`) | `*-R-*` rules, module `OD-*` | Product, engineers |
+| [architecture/MULTI_TENANCY.md](./architecture/MULTI_TENANCY.md) | Tenants, isolation, RLS, support access | tenancy model, ADR-045/051 | Backend, Security |
+| [architecture/SITES_AND_OPERATIONS.md](./architecture/SITES_AND_OPERATIONS.md) | Sites, location areas, transfers | site model, ADR-046/050 | All engineers |
+| [architecture/MODULE_CONFIGURATION.md](./architecture/MODULE_CONFIGURATION.md) | Module catalogue and entitlements | resolution rule, ADR-047 | Product, Backend |
+| [architecture/LEGAL_ENTITY_AND_FINANCE.md](./architecture/LEGAL_ENTITY_AND_FINANCE.md) | Legal entities and financial ownership | entity model, ADR-049 | Finance, Backend |
 | [architecture/SYSTEM_ARCHITECTURE.md](./architecture/SYSTEM_ARCHITECTURE.md) | Modules, module kit, boundaries, deployment | module map, topology | Engineers, DevOps |
 | [architecture/ERD.md](./architecture/ERD.md) | Data model | tables, columns, constraints, indexes, migrations | Backend, DB |
 | [architecture/API_SPECIFICATION.md](./architecture/API_SPECIFICATION.md) | REST contract | `EP-*`, DTOs, error codes | Backend, Frontend, QA |

@@ -266,6 +266,20 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-BOOK-005 | PX lookup, condition form, provisional STC retained beside final value, AutoTrader/WBAC as reference only, anomaly flags surfaced | AC-US-BOOK-005-01…04 |
 | TST-BOOK-006 | Accepted PX becomes a vehicle with a cost row; value is one deduction line on the deal; unaccepted PX creates neither; SOR is not owned stock | AC-US-BOOK-006-01…04 |
 | TST-BOOK-007 | Two simultaneous bookings yield one success and one 409 naming the existing booking | AC-US-BOOK-001-03 |
+| TST-BOOK-008 | Viewing booking takes no hold and does not block another viewing; reservation booking holds and yields 409 on the second | AC-US-BOOK-007-01, AC-US-BOOK-007-02, AC-US-BOOK-007-03 |
+| TST-CRM-001 | Lead intake from a marketplace channel creates one lead; the same provider reference twice creates one lead | AC-US-CRM-001-01, AC-US-CRM-001-02, AC-US-CRM-001-03 |
+| TST-CRM-002 | Unmatched lead matches automatically when the vehicle enters stock | AC-US-CRM-002-01 |
+| TST-CRM-003 | Weighted routing: AutoTrader and eBay lead do not queue behind each other; round-robin within a band balances | AC-US-CRM-003-01, AC-US-CRM-003-02 |
+| TST-CRM-004 | Controller team scoping refuses cross-team read; manager reassignment records actor, previous owner and reason | AC-US-CRM-004-01, AC-US-CRM-004-02 |
+| TST-CRM-005 | Customer match by phone+email links, by name alone does not; unverified profile created when detail is insufficient | AC-US-CRM-005-01, AC-US-CRM-005-02, AC-US-CRM-005-03 |
+| TST-CRM-006 | Customer sees all interested vehicles; two viewings on one vehicle both accepted and vehicle stays sellable | AC-US-CRM-006-01, AC-US-CRM-006-02 |
+| TST-CRM-007 | Cross-channel conversation timeline ordered correctly; messages absent (not null) without permission | AC-US-CRM-007-01, AC-US-CRM-007-02 |
+| TST-CRM-008 | AI summary and likelihood returned as advisory with model and version; status, owner and price unchanged | AC-US-CRM-008-01, AC-US-CRM-008-02 |
+| TST-CRM-009 | Invoice from lead pre-populates customer and records originating lead; PX carried from booking | AC-US-CRM-009-01, AC-US-CRM-009-02 |
+| TST-CRM-010 | Vehicle tabs gated by capability; Docs Log immutable after handover; T/K Log entries attributed | AC-US-CRM-010-01, AC-US-CRM-010-02, AC-US-CRM-010-03 |
+| TST-CRM-011 | Price change records old, new, delta, actor and timestamp with derived total; over-threshold reduction held pending | AC-US-CRM-011-01, AC-US-CRM-011-02 |
+| TST-CRM-012 | Sold funded car appears as a settlement above other rows; warning at threshold and overdue past 120 days; settlement creates no vehicle or purchase | AC-US-CRM-012-01, AC-US-CRM-012-02, AC-US-CRM-012-03 |
+| TST-CRM-013 | Channel stale flag raised when last successful fetch exceeds the configured interval | AC-US-CRM-013-01 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

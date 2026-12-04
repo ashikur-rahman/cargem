@@ -3,6 +3,42 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-05 — CRM, leads and lead routing
+
+**Why:** the client walked through CRM as the stage between **In Stock** and the sale, supplying five
+captures of the live vehicle record.
+
+**Added**
+- `docs/product/modules/M-CRM.md` — lead intake from every channel, routing, customer creation,
+  conversation store, AI assist, and the eleven vehicle-record tabs.
+- `docs/journal/2026-12-05-crm-module.md`.
+
+**Booking corrected (a real conflict, not a wording change)**
+- The client confirmed **a car may be booked for viewing by several customers**, which contradicts the
+  single-hold booking written on 2026-12-04. Resolved as **two booking kinds**: a *viewing* takes no hold;
+  a *reservation* takes the deposit and holds the car. `BOOK-R-1`/`BOOK-R-3` amended in place with a dated
+  note; `ADR-052` records the reasoning.
+
+**Three new ADRs** — `ADR-052` booking kinds · `ADR-053` round-robin weighted by lead source ·
+`ADR-054` AI conversation insight is advisory only.
+
+**Requirements** — `FR-BOOK-019`, `FR-CRM-001…024`, `US-CRM-001…013`, `US-BOOK-007`,
+`AC-US-CRM-*`, `TST-CRM-001…013`, `TST-BOOK-008`, 25 traceability rows.
+
+**Data model** — `ERD.md` §6a: `lead_sources`, `leads`, `lead_assignments`, `lead_messages`,
+`customer_vehicles`, plus amendments to `customers`, `vehicle_reservations`, `vehicles`, `price_history`
+and `tasks`.
+
+**Flow v1.6** — CRM lane, lead-intake stage 19a, booking split, funded-stock lane with its own 120-day
+clock and settlement queue.
+
+**Parity** — `PAR-191…206`; **125 rows, measured by script** (123 NEW, 1 GREEN, 1 DEFERRED).
+
+**Closed** — `OD-DUE-12` in part: the 120-day funding rule now has an operational queue rather than an
+abstract deadline.
+
+**`doc-lint` passes** — 211 FRs, 113 stories, 367 criteria, 199 tests, 30 documents. No code, no migration.
+
 ## 2026-12-04 — Multi-tenant / multi-site architecture alignment
 
 **Why:** the client supplied a business architecture establishing three levels — platform, dealership
