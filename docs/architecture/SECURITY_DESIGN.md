@@ -118,7 +118,7 @@ DISABLED --reactivate--> ACTIVE        (administrator only, audited)
 
 ### 4.1 Model
 
-**RBAC with per-endpoint permission checks and per-field gating.** No row-level scoping in MVP (ADR-010): all staff may see all non-archived vehicles, which matches a single-site dealership. Confidentiality of *commercial* data is achieved by field gating, not row filtering.
+**RBAC with per-endpoint permission checks and per-field gating.** **Tenant row-level scoping is mandatory** (ADR-045): every business table carries `tenant_id` and PostgreSQL RLS enforces isolation, because a cross-tenant leak would be fatal. *Within* a tenant, staff see all non-archived vehicles subject to site membership and field gating; confidentiality of *commercial* data is still achieved by field gating rather than row filtering (ADR-010 superseded, ADR-048).
 
 ```
 users ──< user_roles >── roles ──< role_permissions >── permissions
@@ -419,7 +419,8 @@ Target baseline: OWASP ASVS Level 1 with selected Level 2 controls (authenticati
 | ID | Risk | Justification | Compensating control | Review |
 |---|---|---|---|---|
 | AR-01 | No MFA | MVP scope; cost of hardware/authenticator support and recovery flows | VPN or IP allow-list for admin and cost-bearing views in production; strong passwords; short sessions; rate limits; full audit; 1 concurrent admin session | Post-MVP (OD-001) |
-| AR-02 | No row-level data scoping | Single site; 5–30 trusted staff; all staff legitimately need stock visibility | Field gating on commercial data; audit of all reads of sensitive data | Revisit with multi-site (OD-007) |
+| AR-02 | ~~No row-level data scoping~~ | **Withdrawn 2026-12-04** — multi-tenancy makes tenant isolation mandatory (ADR-045) | RLS + application guard + isolation test suite per endpoint | Closed |
+| AR-07 | Platform support staff cannot read tenant data without a grant | Tenant-visible, time-boxed, audited support access (ADR-051) | Read-only default, 60-minute expiry, audit on grant and use | Revisit at MS-R8 |
 | AR-03 | Single VPS is a single point of failure | MVP cost/ops constraint | Nightly encrypted backups off-box; RTO 4 h documented and drilled | Post-MVP HA option |
 | AR-04 | Application DB role can read audit rows | Needed for the audit UI | `UPDATE`/`DELETE` revoked; trigger; separate writer role for migrations | Continuous |
 | AR-05 | No automated retention deletion | Risk of deleting financial evidence prematurely | Retention policy documented; manual process; nothing purged automatically | OD-006 |

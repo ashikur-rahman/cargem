@@ -36,7 +36,7 @@ Explicitly **not** built in this MVP. These are recorded so that scope cannot dr
 | NG1 | VAT **invoice generation** | VAT arithmetic is implemented (see [VAT_AND_MARGIN_MODEL](./VAT_AND_MARGIN_MODEL.md)); the customer invoice remains in Cargem's accounting system (OD-VAT-1) |
 | NG2 | Public customer-facing portal or marketing website | Internal staff only |
 | NG3 | Payroll calculations (PAYE/NI, pension, RTI, statutory pay) in this phase | Deferred to post-cutover (ADR-038); HR **records** ship, payroll does not |
-| NG4 | Multi-site / branch stock separation, row-level data scoping | Single site; record-level scoping deferred (OD-PRIV-2) |
+| NG4 | Inter-entity accounting: transfers between legal entities, entity-level ledgers, consolidation eliminations | One entity today (ADR-049); the columns and reference data exist, the behaviour is post-cutover |
 | NG5 | MFA, SSO, social login | Accepted risk RISK-006 with compensating controls |
 | NG6 | The mobile app itself | The API contract is prepared for it (ADR-041); nothing is built |
 | NG7 | Any AI feature that auto-commits a business change | AI output is suggest-only (ADR-034) |
@@ -478,7 +478,7 @@ Period defaults to the current calendar month; the API accepts `from`/`to` dates
 
 | ID | Assumption | Impact if wrong |
 |---|---|---|
-| ASM-001 | Cargem trades in the UK, GBP only, single site. | Multi-currency/multi-site would change schema and permissions |
+| ASM-001 | Cargem trades in the UK, GBP only. It operates **four sites** (Rainham, Beckton, Canning Town, Thames) and may add more; sites are data, not code (ADR-046). | The platform is **multi-tenant** (ADR-045) and **multi-site**; a single-site assumption would be wrong |
 | ASM-002 | 5–30 internal users, 1,000–10,000 vehicles over the system's life. | Larger scale needs indexing/partitioning work |
 | ASM-003 | Vehicles are predominantly used stock sold under the VAT margin scheme; invoicing is external. | A full VAT engine would be required |
 | ASM-004 | Staff have individual email addresses and a corporate SMTP provider is available. | Password reset/invite would need an alternative channel |

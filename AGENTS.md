@@ -20,7 +20,8 @@ integrations and a reduced HR set. It **replaces an existing FileMaker Pro 12 sy
 [docs/legacy/LEGACY_SYSTEM_ANALYSIS.md](docs/legacy/LEGACY_SYSTEM_ANALYSIS.md).
 
 **Users:** 5–30 internal staff across ~28 named privilege sets. **Scale:** ~286,000 legacy vehicle
-records, single site, GBP only. **Deployment:** one VPS, Docker Compose, Caddy.
+records; **multi-tenant** (many dealerships) and **multi-site** (Cargem operates four: Rainham, Beckton,
+Canning Town, Thames). GBP only. **Deployment:** one VPS, Docker Compose, Caddy.
 
 **In scope now (this programme):** inventory, procurement, deals, customers, part-exchange, finance
 and commissions, workshop, CRM/leads, AI document search, integrations, and HR (employees, rota,
@@ -135,6 +136,21 @@ Hard rules, enforced by Spring Modulith `verify()` and ArchUnit in CI:
 - A role change is a security change: metadata + migration + API + UI map + the generated authorization-matrix tests, in one pull request. The matrix must pass for all 28 privilege sets.
 - **Field gating** is mandatory. Without the cost capability, `purchasePrice`, `additionalCosts`, `landedCost`, `minSellingPrice` and cost arrays must be **absent** from the response — not null. Without the profit capability, margin fields are absent. Use the single `FieldAccessPolicy` for JSON and export columns.
 - The frontend never enforces security. Hiding a button or menu is UX; the API is the boundary. Anything hidden in the UI must still be refused by the API.
+
+### 6.1a Tenancy and sites
+
+- **No query executes without a tenant scope.** The data layer refuses rather than defaulting to "all
+  tenants" (ADR-045). Every business table carries `tenant_id`; RLS is enforced, not merely intended.
+- **Tenant comes from the authenticated principal**, never from a header, query parameter or request body.
+- **Sites are data.** Never hard-code Rainham, Beckton, Canning Town or Thames in application logic; they
+  are seed records (ADR-046).
+- **Modules are not configured per site.** All modules exist at every site; access is decided by role and
+  permission (ADR-047). Never branch on a site name to show or hide a module.
+- **Never create a duplicate vehicle for a transfer.** A transfer is a movement record; the vehicle keeps
+  one row, one purchase and its full history (ADR-050).
+- **Platform support access is a grant**, never standing access: time-boxed, reason recorded, audited, and
+  visible to the tenant (ADR-051).
+- Every new tenant-scoped endpoint needs an **isolation test** proving tenant A cannot reach tenant B.
 
 ### 6.2 Vehicle lifecycle
 

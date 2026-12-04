@@ -62,6 +62,13 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-042 | Runtime-editable privilege sets (supersedes ADR-014) | Accepted | MS-R1 |
 | ADR-043 | Server-driven menu and landing page | Accepted | MS-R1 |
 | ADR-044 | Per-milestone browser demo and test guide as a delivery gate | Accepted | Continuous |
+| ADR-045 | Multi-tenancy: shared schema, `tenant_id` + Row-Level Security | Accepted (proposed — awaiting approval) | MS-R1 |
+| ADR-046 | Platform → Tenant → Site → Location area hierarchy | Accepted (proposed) | MS-R1 |
+| ADR-047 | Module catalogue + tenant entitlement; **no per-site module config** | Accepted (proposed) | MS-R1 |
+| ADR-048 | Tenant- and site-scoped authorisation | Accepted (proposed) | MS-R1 |
+| ADR-049 | Legal entity and financial ownership separate from site | Accepted (proposed) | MS-R3 |
+| ADR-050 | Vehicle transfer as a first-class movement, never a duplicate | Accepted (proposed) | MS-R1 |
+| ADR-051 | Platform support access explicit, time-boxed, audited | Accepted (proposed) | MS-R8 |
 
 ## 3. ADR details
 
@@ -151,6 +158,9 @@ still holds; the "VAT as metadata only" boundary does not.
 **Consequences.** Fast indexed queries and a single readable field, at the cost of needing guard tests and a nightly consistency check (RISK-004). `resume_status` exists precisely so reservation release restores the correct sellable state.
 
 ### ADR-010 — No row-level data scoping in MVP; field gating instead
+
+**Status: Superseded by ADR-045.** Multi-tenancy makes tenant-level row scoping mandatory. The reasoning
+below was correct for a single-dealership product; the product is now multi-tenant.
 
 **Context.** The initial brief suggested a `data_scope` concept (ALL/SELLABLE/OWN).
 
@@ -475,6 +485,126 @@ script. Large-data speed is demonstrated at the demo scale.
 **Consequences.** Review is empirical, and regressions in speed or access control surface at the
 milestone boundary rather than at release.
 
+### ADR-045 — Multi-tenancy by shared schema with `tenant_id` and Row-Level Security
+
+**Context.** The platform must serve multiple independent dealerships (tenants) with complete data
+isolation, and the client has confirmed shared schema with RLS. `ADR-010` had explicitly decided *against*
+row-level scoping on the grounds that a single-site dealership had no need to hide stock; multi-tenancy
+makes scoping mandatory.
+
+**Decision.** One database, one schema. Every business table carries `tenant_id NOT NULL`. PostgreSQL
+Row-Level Security policies keyed to a per-request session variable, with `FORCE ROW LEVEL SECURITY` so the
+application role cannot bypass them. The application layer refuses to build a query without a tenant
+context. **Supersedes ADR-010.**
+
+**Alternatives.** Schema per tenant: rejected for migration and reporting complexity at this team size.
+Database per tenant: rejected as the highest operational cost for a single-VPS deployment. No isolation:
+rejected outright — a cross-tenant leak would end the product.
+
+**Consequences.** One migration path and straightforward consolidation within a tenant. RLS provides defence
+in depth against an application bug. The isolation test suite becomes a release gate, and every new table
+must be tenant-scoped by review rule.
+
+### ADR-046 — Platform → Tenant → Site → Location area
+
+**Context.** Cargem already has four physical sites, held today as `stock_locations` rows. The business
+needs sites as managed entities — a manager, staff, reporting, a transfer endpoint — while the yard map
+needs finer areas.
+
+**Decision.** Four levels. A **site** is an organisational unit; a **location area** is a physical spot
+within it. Sites are data, created and deactivated without code change. Cargem's Rainham, Beckton, Canning
+Town and Thames are **seed records, never hard-coded values.**
+
+**Alternatives.** Keep sites as `stock_locations`: rejected — a site needs staff, permissions and reporting
+that a yard area does not. Hard-code the four: rejected explicitly in the brief.
+
+**Consequences.** The existing seeded yard areas remain and become areas within a site; nothing is deleted.
+A fifth site is a data entry, not a release.
+
+### ADR-047 — Module catalogue with tenant entitlements; modules are not configured per site
+
+**Context.** Dealerships subscribe to different modules. The brief's first draft suggested site-level module
+enablement; the client then confirmed **modules are present at every site**, with restrictions applied by
+role and permission.
+
+**Decision.** Two levels of configuration: a platform-managed **module catalogue**, and a per-tenant
+**entitlement**. There is **no site-level module table**. Reachability is `offered ∧ entitled ∧ permitted`,
+and the third term is the existing privilege model (`ADR-042`, `ADR-048`). Site never gates a module.
+
+**Alternatives.** Three levels including per-site enablement: **considered and withdrawn** — it adds a table
+and a second place to misconfigure, and its outcome is achievable through permissions, which are already
+mandatory on every endpoint. Hard-coded per-module availability: rejected by the brief.
+
+**Consequences.** One fewer concept, fewer joins per capability check, and the restriction lands where it is
+enforceable — on the actor. The trade-off, accepted: a manager could be granted workshop capabilities at a
+sales-only site; that becomes a permission decision the dealership owns rather than a structural
+impossibility.
+
+### ADR-048 — Tenant- and site-scoped authorisation
+
+**Context.** `ADR-042` made privilege sets runtime-editable but assumed one dealership. Grants must now be
+scoped, and site membership must constrain which records a user acts on.
+
+**Decision.** Grants carry `tenant_id`, and site scope is expressed through explicit `user_sites` membership
+rather than a per-grant site column. A user may hold a **different privilege set per site**. Effective access
+is the intersection of dealership grants and site membership. Extends `ADR-042`; does not replace it.
+
+**Alternatives.** A `site_id` on every grant: rejected as combinatorial — a manager covering four sites would
+need four grant rows per capability. Role-per-user only: rejected because a workshop manager should not carry
+workshop permissions at a site with no workshop.
+
+**Consequences.** Membership is the site control and permissions are the capability control; both are
+explicit and auditable. A user with no site assignment needs an explicit reason in review.
+
+### ADR-049 — Legal entity and financial ownership separate from operational site
+
+**Context.** A vehicle can be owned by one entity, stored at one site, repaired at another and sold through a
+third. Cargem has one entity and one VAT registration today; the brief warns against assuming that stays true.
+
+**Decision.** `legal_entities` and `vat_registrations` exist per tenant. Purchases and sales record the
+**owning entity**; sites record **operational location**. Moving a vehicle between sites never changes
+ownership. Build the columns, the reference data and the reporting dimension now; do **not** build
+inter-entity transfers, entity ledgers or consolidation eliminations.
+
+**Alternatives.** Assume single entity: rejected — the brief forbids assuming it, and the retrofit cost is
+asymmetric. Build full multi-entity accounting: rejected as speculative for a case that does not exist.
+
+**Consequences.** Inter-site movement has no accounting consequence, which is what makes the physical
+operation possible. Adding a second entity later is data plus reporting, not a schema change.
+
+### ADR-050 — Vehicle transfer is a first-class movement, never a duplicate
+
+**Context.** Vehicles move between sites constantly. The brief is explicit that a transfer must not create a
+duplicate vehicle or purchase, and that identity and stock history must survive.
+
+**Decision.** A `vehicle_transfers` record captures request, approval, collection and receipt. It changes
+`current_site_id` and appends movement history. It **never** creates a vehicle, purchase or sale. Extends the
+existing job-based logistics model: a transfer is the decision that produces one or more jobs.
+
+**Alternatives.** Treat a transfer as a new stock record per site: rejected — it destroys history and
+double-counts capital. Rely on movement records alone: rejected, because approval and receipt are distinct
+business steps with different actors.
+
+**Consequences.** One vehicle row, one purchase, many movements. Transfer states are auditable and reportable
+by route, which exposes where cars queue.
+
+### ADR-051 — Platform support access is explicit, time-boxed and audited
+
+**Context.** The brief states the platform administrator must **not** automatically have unrestricted access
+to dealership financial or operational data, and that any support access must be controlled and audited.
+
+**Decision.** Platform administrators have **no standing access** to tenant business tables through the
+product. Support access is a recorded grant: tenant, actor, reason, scope, expiry — default 60 minutes,
+read-only by default, write requiring a second approval. Every grant and use emits an audit event, and the
+tenant administrator can see active grants against their dealership.
+
+**Alternatives.** Standing platform access with audit only: rejected — a vendor who can read margins, customer
+lists and salaries without a trace will not be trusted by a dealer who thinks about it. No platform access at
+all: rejected — support becomes impossible.
+
+**Consequences.** One additional table and an authorisation path. The commercial benefit is that the support
+feature is defensible rather than a backdoor.
+
 ## 4. Superseded planning assumptions
 
 | Planning draft | Superseded by | Reason |
@@ -482,6 +612,9 @@ milestone boundary rather than at release.
 | 37 permissions | ADR-014 (31 codes), now ADR-042 | Consolidated, then replaced by runtime grants |
 | 31-code fixed catalog | ADR-042 | Client requires runtime control of every action and menu |
 | `data_scope` ALL/SELLABLE/OWN on roles | ADR-010 | Ambiguous for multi-role users; no requirement |
+| No row-level scoping (`ADR-010`) | **ADR-045** | Multi-tenancy makes tenant isolation mandatory; the single-site premise no longer holds |
+| Single site (`ASM-001`, `OD-007`, `AGENTS.md` §1, `NG4`) | **ADR-046** | The business operates four sites and must add more without code change |
+| Site-level module enablement (proposal, 2026-12-04) | **ADR-047** | Withdrawn at the client's direction: modules are present at every site; restriction is by role and permission |
 | `vehicles.purchase_price` column | ADR-018 | Duplicate source of truth |
 | `sales(vehicle_id)` unique | ADR-024 / ERD §6.3 partial index | Blocked legitimate resale after cancellation |
 | Separate `vehicle_images` + `vehicle_documents` | ADR-016, ADR-023 | Two implementations of the same rules |
@@ -504,7 +637,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-004 | Publication gate values: minimum images, required documents, approval requirements | Inventory Manager | 3 images, `V5C` + `HPI_CHECK`, gates configurable | MS-3 |
 | OD-005 | Discount approval: who approves below-minimum sales and whether a margin threshold also triggers approval | Director | `SALES_MANAGER` holds `inventory.approve`; limits configurable | MS-4 |
 | OD-006 | Retention schedule sign-off (audit 6 years, customers 7 years, files life of vehicle + 1 year) | Director / accountant | Documented but unenforced | Before release |
-| OD-007 | Single-site only for MVP, or multi-site scoping required | Director | Single site | Before MS-2 |
+| OD-007 | **Closed 2026-12-04:** multi-site is confirmed by the business architecture. Sites are data, unlimited per dealership (ADR-046). Multi-tenancy is also confirmed (ADR-045). | Director | Closed | — |
 | OD-008 | Backup RPO/RTO sign-off and off-box destination | Director / Admin | 24 h / 4 h, object storage | MS-7 |
 | OD-009 | Hosting, domain and SMTP provider selection; credentials provisioned | Admin | Provider-independent configuration; env vars only | Before staging |
 | OD-010 | Final permissions for `HR_MANAGER` and `EMPLOYEE` | Director | As seeded (read-only) | Post-MVP |
@@ -562,6 +695,18 @@ These require business or owner approval. Each lists the default in force until 
 | OD-BOOK-8 | Does `Email IDD` send an ID document request, and what is retained? | Director / DPO | Sends a request; documents stored as restricted files | MS-R3 |
 | OD-BOOK-9 | Multi-site: is a diary per site, per user, or both? | Director | Per user with a site filter, pending `OD-007` | MS-R3 |
 | OD-BOOK-10 | Does a no-show release the hold automatically, and is the £99 retained? | Sales Manager | Released at expiry; £99 treatment follows `OD-BOOK-1` | MS-R3 |
+| OD-TEN-1 | Is the DMS a product Cargem will **sell**, or an internal system that may be sold later? | Director | Platform layer reserved, not built until answered | MS-R8 |
+| OD-TEN-2 | Who operates the platform — Cargem itself, or a separate company? | Director | Cargem as operator, flagged provisional | MS-R8 |
+| OD-TEN-3 | Is historical Cargem data migrated as tenant 1, or only open stock? | Director | Full history as tenant 1 | MS-R0 |
+| OD-SITE-1 | Do the four sites map to distinct **cost centres**, or only to locations? | Director / Finance | Locations only, cost centre column reserved | MS-R3 |
+| OD-SITE-2 | Can a vehicle be **owned** by one site and sold by another, or is ownership dealership-level? | Director / Finance | Ownership at legal-entity level only | MS-R3 |
+| OD-SITE-3 | Which sites will have staff holding workshop capabilities at launch? | Workshop Manager | Canning Town and Beckton | MS-R1 |
+| OD-SITE-4 | Does Cargem want per-site HR records for temporary staff, or purely central today? | Director / HR | Central only; per-site reserved | MS-R7 |
+| OD-SITE-5 | Above what value or for which routes does a vehicle transfer need approval? | Logistics Controller | All transfers between sites require approval | MS-R1 |
+| OD-MOD-1 | Which modules does Cargem subscribe to now, and which are future? | Director | All specified modules entitled; seed as such | MS-R1 |
+| OD-MOD-3 | Should a "site type" suggest a default privilege set when a site is created? | Director | No default set; explicit assignment only | MS-R1 |
+| OD-SUP-1 | Under what conditions may platform support access tenant data, and who approves it? | Director | 60-minute read-only grant, tenant-visible | Before MS-R8 |
+| OD-LEG-1 | Will any future dealership share Cargem's legal entity, or is every tenant its own? | Director | Every tenant is its own entity | Post-cutover |
 
 Open decisions are reviewed at the start of every milestone. Any that blocks a milestone is escalated rather than silently defaulted.
 

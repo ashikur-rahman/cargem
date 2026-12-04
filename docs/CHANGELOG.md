@@ -3,6 +3,40 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-04 — Multi-tenant / multi-site architecture alignment
+
+**Why:** the client supplied a business architecture establishing three levels — platform, dealership
+(tenant) and site — and asked for the planning set to be aligned without discarding existing work.
+
+**Added (4 architecture documents + 1 register)**
+- `docs/architecture/MULTI_TENANCY.md` — shared schema with `tenant_id` and PostgreSQL RLS, isolation by
+  layer, support access, and the additive migration path for the delivered schema.
+- `docs/architecture/SITES_AND_OPERATIONS.md` — site vs location area, membership, transfers, reporting.
+- `docs/architecture/MODULE_CONFIGURATION.md` — catalogue, tenant entitlement, resolution rule.
+- `docs/architecture/LEGAL_ENTITY_AND_FINANCE.md` — ownership separate from location.
+- `docs/engineering/ARCHITECTURE_ALIGNMENT.md` — audit, traceability, change register, preservation matrix,
+  per-module impact, revised roadmap.
+
+**Seven new ADRs** — `ADR-045` tenancy · `ADR-046` hierarchy · `ADR-047` module catalogue and entitlement ·
+`ADR-048` tenant/site-scoped authorisation · `ADR-049` legal entity · `ADR-050` transfers · `ADR-051`
+support access.
+
+**Superseded / closed / withdrawn**
+- `ADR-010` (no row-level scoping) **superseded** by `ADR-045`; its reasoning preserved.
+- `OD-007` (single site) **closed** — multi-site confirmed.
+- `AR-02` (accepted risk: no row scoping) **withdrawn** — now a defect, not a risk.
+- `ASM-001`, `AGENTS.md` §1, `NG4` amended. `NG4` repurposed to inter-entity accounting.
+
+**Corrected mid-session (my proposal, withdrawn at the client's direction)**
+- Site-level module configuration and a `site_modules` table were proposed, then removed: **modules are
+  present at every site; restriction is by role and permission.** The resolution rule is three levels, not
+  four. Recorded in `ADR-047` and the superseded table rather than quietly edited.
+
+**Preserved** — all 186 FRs, 99 stories, 336 criteria, 185 tests, 109 parity rows and 243 module rules.
+`doc-lint` now covers **30 documents**.
+
+**No code, migration or schema change was made.** Awaiting approval.
+
 ## 2026-12-04 — Booking, Diary and Part Exchange
 
 **Why:** the client walked through booking, the diary and the part-exchange query.

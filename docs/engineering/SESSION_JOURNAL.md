@@ -30,6 +30,7 @@ entry is the durable record.
 | 2026-12-03 | [existing-logistics-app](./../journal/2026-12-03-existing-logistics-app.md) | Discovered a **working logistics app** already in use: live tracking, jobs, driver app, yard map, bodywork. Largest correction to date — the trip model is superseded by jobs | see entry |
 | 2026-12-03 | [session-close-and-tomorrow](./../journal/2026-12-03-session-close-and-tomorrow.md) | **Close of day.** State recorded; tomorrow: diary and booking, marketing to other dealers (multi-tenant), and the multiple-sites question | see entry |
 | 2026-12-04 | [booking-module](./../journal/2026-12-04-booking-module.md) | Booking, Diary and Part Exchange specified: £99 + 2-day hold in one transaction, diary as filters not screens, PX with provisional STC and final value | see entry |
+| 2026-12-04 | [multi-tenant-alignment](./../journal/2026-12-04-multi-tenant-alignment.md) | **Multi-tenant / multi-site alignment**: audit of 9 conflicting assumptions, 7 new ADRs, 4 new architecture documents, ADR-010 superseded, OD-007 closed, site-level module config proposed and withdrawn | see entry |
 
 ## Conventions
 

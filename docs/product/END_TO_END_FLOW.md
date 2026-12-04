@@ -4,10 +4,23 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.4 · **Last updated:** 2026-12-04
+> **Version:** 1.5 · **Last updated:** 2026-12-04
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
+
+## 0. Tenancy and site context
+
+Every stage below happens **inside one dealership (tenant)** and **at one site**. Both are context, not
+stages — they do not appear as boxes, because no vehicle ever waits for either.
+
+| Context | Meaning | Reference |
+|---|---|---|
+| **Tenant** | The dealership. Its data is invisible to every other dealership. | [MULTI_TENANCY](../architecture/MULTI_TENANCY.md), ADR-045 |
+| **Site** | Where the car physically is: Rainham, Beckton, Canning Town, Thames. Sites are data and can be added. | [SITES_AND_OPERATIONS](../architecture/SITES_AND_OPERATIONS.md), ADR-046 |
+
+**One addition to the diagram:** a **transfer** between sites, from [SITES_AND_OPERATIONS](../architecture/SITES_AND_OPERATIONS.md) §4 and marked *TR* on the
+arrow between stages 17 and 18. Everything else in the flow is unchanged.
 
 ## 1. The whole flow on one page
 
@@ -134,6 +147,7 @@ same four sites are involved at several stages — not that logistics happens on
 | 16 | Pricing and approval | New In | Car is clean | Price and minimum set | Selling price, minimum, price history | `New In` |
 | 17 | Ready for stock | New In | MPI + HC + all tasks done | Readiness derived, or overridden by an authorised manager | **On-site date** set automatically; override reason and approver if used | Ready, or `Ready (overridden)` |
 | 18 | Move to Rainham | Logistics | Priced and ready | Arrival recorded | Movement, location | `In Stock` |
+| 18a | **Transfer between sites** *(TR)* | Logistics | A move between sites is needed — workshop, storage, or sales | Approved, collected and received | `vehicle_transfers` record plus the movement job; **never** a new vehicle or purchase | unchanged |
 | 19 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
 | 20 | Booking | Stock / Booking | Enquiry received | Date, time and payment taken | Booking, £99 payment, advert source | `Reserved` (held 2 days) |
 | 21 | Viewing and quotes | Stock / Sales | Customer attends | Deal agreed | Diary entry, Deal Builder quote, sale conversion | `In Stock` or `Reserved` |
@@ -260,6 +274,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.5 | 2026-12-04 | Tenancy and site context added (§0); **transfer between sites** added as stage 18a. All 25 existing stages unchanged | Multi-tenant architecture alignment |
 | 1.4 | 2026-12-04 | Sales stages expanded: **booking with £99 and a 2-day hold**, viewing and test drive, **part exchange with a provisional STC value**, then reserved, sold and delivered; a PX branch feeds stock | Booking, diary and PX module |
 | 1.3 | 2026-12-03 | Logistics expanded to **jobs**: a job moves one car as delivery or pickup, driven by driver events, followed by arrival appraisal and a yard position; the existing logistics application added as a parity target | Existing logistics app discovered |
 | 1.2 | 2026-12-03 | Readiness gate made a decision with an authorised override path; fault notes and tasks separated by author (service man observes, workshop manager decides); both managers may sign off | Answers to OD-NEWIN-15/17/18 |

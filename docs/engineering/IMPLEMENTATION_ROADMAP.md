@@ -33,16 +33,22 @@ programme. They are not renumbered and never reused.
 | MS | Weeks | Theme | Core slice | Demo / exit signal |
 |---|---|---|---|---|
 | **MS-R0** | 1–2 | Re-baseline, migration harness, legacy intake | Baseline commit; `doc-lint` parameterised; legacy extraction and reconciliation harness; `scripts/ingest-legacy.mjs`; persistent dev DB | 100% of legacy rows extracted with zero unexplained deltas; every supplied reference indexed |
-| **MS-R1** | 3–4 | Module kit, change history, authorization core | Entity descriptors and generated CRUD; `change_log` engine; schema-driven UI; runtime-editable privilege sets and menu tree; mobile-ready contract rules | A generated module screen with instant per-record and cross-field change search; all 28 privilege sets enforced by a generated matrix test |
+| **MS-R1** | 3-4 | Module kit, change history, authorization core, **tenancy foundation** | Entity descriptors and generated CRUD; `change_log` engine; schema-driven UI; runtime-editable privilege sets and menu tree; mobile-ready contract; **`tenants` + `tenant_id` + RLS on every business table; `sites` and site membership; module catalogue and tenant entitlement; tenant- and site-scoped authorisation; isolation test suite** | A generated module screen with instant per-record and cross-field change search; all 28 privilege sets enforced by a generated matrix test; **tenant A provably cannot reach tenant B on every endpoint** |
 | **MS-R2** | 5–6 | Inventory and pricing parity | Vehicles, stock scheme, cost ledger, VAT profit engine, MOT/MPI, documents | Intake, price and sell-view with margin correct for Margin and Standard schemes |
 | **MS-R3** | 7–8 | Deal and commercial parity | Customers, part-exchange, finance, commissions, warranty/add-ons, reservations, sales, declarations, SOR, courtesy car, refunds | A multi-scenario deal end-to-end; commission totals reconcile |
 | **MS-R4** | 9–10 | CRM and lead generation | Contacts, interactions, tasks, appointments, notes, lead pipeline, AI-assisted qualification | Lead-to-sale funnel works; AI suggestions are explainable and never auto-commit |
 | **MS-R5** | 11–12 | Workshop, logistics, AI document search | Repairs, service invoices, parts, expenses, due-in/transport, key-tag, OCR and hybrid search | Find a document by description; a job card prices into landed cost |
 | **MS-R6** | 13 | Integrations and finance admin | Gateway and outbox; listings, identity check, SMS, auctions; cashflow and overhead | Listing publish and identity check proven; cashflow matches the ledger |
 | **MS-R7** | 14–16 | HR and hardening | Employees, rota, holidays, absence; performance pass, UAT, cutover rehearsal | Rota, holiday and absence end-to-end; parity signed off; rollback drilled |
+| **MS-R8** | Post-cutover | **Platform administration** | Tenant lifecycle, subscription plans, module catalogue and entitlements, support access grants, platform health | A second dealership can be created, entitled and isolated from Cargem |
 
 Payroll, full HR depth, the mobile app itself and non-priority integration adapters are **post-cutover**
 (§7).
+
+**MS-R1 is the critical milestone.** It now carries tenancy as well as the module kit and authorisation
+core, because every later table inherits the tenant scope. Building MS-R2 onward without it and
+retrofitting `tenant_id` afterwards is the expensive path — see
+[ARCHITECTURE_ALIGNMENT](./ARCHITECTURE_ALIGNMENT.md) §7.
 
 ## 3. Demo gate (applies to every milestone)
 
