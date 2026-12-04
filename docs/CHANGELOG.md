@@ -3,6 +3,33 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-05 — Session close: saved, pushed, resumable from another machine
+
+**Why:** the work must continue on a different computer. Chat history does not travel between machines; the
+repository does — so the repository now carries everything a fresh session needs.
+
+**Added**
+- `scripts/session-start.mjs` — one command that prints the position: branch and commit, uncommitted work,
+  recent commits, the newest journal entry and its recorded next step, every module specification with its
+  rule count, measured totals (ADRs, FRs, stories, tests, parity rows, open decisions), the blocking
+  decisions, and the cross-machine procedure. It reads only committed files, so it works straight after
+  `git pull`, and it **measures** every number rather than hard-coding one.
+- `docs/journal/2026-12-05-session-close.md`.
+
+**Rewritten**
+- `docs/engineering/HANDOFF.md` — it claimed 3 modules and commit `85b4612`, which was badly stale. It now
+  holds the real position, the eight client answers that override defaults, the constraining ADRs, the
+  blocking decisions, the traps, and §10 which is the cross-machine procedure.
+
+**Amended**
+- `AGENTS.md` §8.2 now leads with the script and states plainly that uncommitted knowledge does not exist.
+- `AGENTS.md` §3 command list includes the briefing.
+
+**Measured at close** — 60 ADRs · 252 FRs · 136 stories · 221 tests · 140 parity rows · 127 recorded
+decisions (9 closed) · 10 business decisions awaiting approval.
+
+**`doc-lint` passes. Working tree clean. Everything pushed to `docs/rebaseline`.**
+
 ## 2026-12-05 — Settlement, the zero-balance invoice gate, and four answers
 
 **Why:** the client answered five open questions, one of which reverses the usual invoicing order.

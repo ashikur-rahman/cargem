@@ -78,6 +78,7 @@ docker compose run --rm migrate    # Apply Flyway migrations
 
 # Documentation
 node scripts/doc-lint.mjs          # Must pass before every commit
+node scripts/session-start.mjs     # Resume briefing: where we stopped, measured
 ```
 
 Mailpit web UI: `http://localhost:8025`. API docs (non-production): `http://localhost:8080/v3/api-docs`.
@@ -251,7 +252,14 @@ source of truth.
 ### 8.2 Resuming after lost context
 
 If a session loses its context, starts fresh, or the earlier conversation is unavailable, do not guess at
-progress. Read, in this order:
+progress. Run this first — it prints the position, recent commits, the last session's recorded next step,
+the specification coverage, measured counts and the blocking decisions:
+
+```bash
+node scripts/session-start.mjs
+```
+
+Then read, in this order:
 
 1. `docs/engineering/HANDOFF.md` — current position, what is specified, what is next.
 2. The latest entries in `docs/journal/` (newest first) — decisions and corrections per session.
@@ -260,6 +268,10 @@ progress. Read, in this order:
 
 Then continue from the "Next step" in the latest journal entry. Do not re-walk a module that is already
 specified unless the client supplies new screens or corrections.
+
+**Chat history never travels between machines or sessions; the repository does.** If something is not
+written into `docs/` and committed, it did not happen. This is why every session ends with a journal entry,
+a CHANGELOG entry and a push — and why `HANDOFF.md` is the first file a new session reads.
 
 Run `node scripts/doc-lint.mjs` before committing documentation. It fails on a broken ID, an unknown
 capability, a mismatched grant, an inconsistent status, or an untraceable requirement.
