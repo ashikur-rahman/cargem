@@ -700,7 +700,22 @@ Indexes: `ix_customers_last_name_trgm` GIN, `ix_customers_company_trgm` GIN, `ix
 | `created_at` / `updated_at` | TIMESTAMPTZ | no | |
 
 Constraints: `ck_reservations_status`, `ck_reservations_expiry CHECK (expires_on >= reserved_on)`, `ck_reservations_deposit CHECK (deposit_amount IS NULL OR deposit_amount >= 0)`.
-**Concurrency guard:** `CREATE UNIQUE INDEX ux_reservation_active_vehicle ON vehicle_reservations (vehicle_id) WHERE status = 'ACTIVE';`
+**Concurrency guard — amended 2026-12-05 (`ADR-055`).** The original one-active-row index is **superseded**.
+A vehicle may now carry several reservations; exactly one may be the primary holder:
+
+```sql
+-- Original (superseded by ADR-055):
+-- CREATE UNIQUE INDEX ux_reservation_active_vehicle
+--     ON vehicle_reservations (vehicle_id) WHERE status = 'ACTIVE';
+
+CREATE UNIQUE INDEX ux_reservation_primary_vehicle
+    ON vehicle_reservations (vehicle_id)
+    WHERE hold_rank = 'PRIMARY' AND status = 'ACTIVE';
+```
+
+`hold_rank` ∈ `PRIMARY`,`SECONDARY`, default `PRIMARY`. Only the primary reservation drives
+`vehicles.status = 'RESERVED'` and `resume_status`; a secondary expiring must not release the vehicle.
+Deposits move to `payment_transactions` — see [04-DATABASE-DESIGN §2.3](../product/crm-reservation/04-DATABASE-DESIGN.md).
 Indexes: `ix_reservations_customer`, `ix_reservations_expiry_active (expires_on) WHERE status = 'ACTIVE'`, `ix_reservations_vehicle`.
 
 ### 6.3 `sales`

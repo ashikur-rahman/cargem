@@ -18,6 +18,7 @@ This is the entry point for the planning set. Read [PROJECT_PLAN.md](./PROJECT_P
 | [product/WORKFLOWS.md](./product/WORKFLOWS.md) | Lifecycle, transitions, business workflows | status enum, `TR-*` matrix | Engineers, Product |
 | [product/END_TO_END_FLOW.md](./product/END_TO_END_FLOW.md) | The whole vehicle journey on one page | stages, site movement, coverage | Client, everyone |
 | [product/modules/](./product/modules) | Module specifications (`M-DUE_IN`, `M-NEW_IN`, `M-LOGISTICS`, `M-BOOKING`, `M-CRM`) | `*-R-*` rules, module `OD-*` | Product, engineers |
+| [product/crm-reservation/](./product/crm-reservation) | CRM, inventory and reservation package: BRD, FSD, TSD, database, workflows, UI, tests, roadmap, decisions | `BR-*`, `FR-RSV-*`, `DB-*`, `API-*`, `TC-*`, `BD-*` | Product, Backend, QA, client |
 | [architecture/MULTI_TENANCY.md](./architecture/MULTI_TENANCY.md) | Tenants, isolation, RLS, support access | tenancy model, ADR-045/051 | Backend, Security |
 | [architecture/SITES_AND_OPERATIONS.md](./architecture/SITES_AND_OPERATIONS.md) | Sites, location areas, transfers | site model, ADR-046/050 | All engineers |
 | [architecture/MODULE_CONFIGURATION.md](./architecture/MODULE_CONFIGURATION.md) | Module catalogue and entitlements | resolution rule, ADR-047 | Product, Backend |

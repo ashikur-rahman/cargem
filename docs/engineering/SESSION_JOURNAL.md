@@ -32,6 +32,7 @@ entry is the durable record.
 | 2026-12-04 | [booking-module](./../journal/2026-12-04-booking-module.md) | Booking, Diary and Part Exchange specified: £99 + 2-day hold in one transaction, diary as filters not screens, PX with provisional STC and final value | see entry |
 | 2026-12-04 | [multi-tenant-alignment](./../journal/2026-12-04-multi-tenant-alignment.md) | **Multi-tenant / multi-site alignment**: audit of 9 conflicting assumptions, 7 new ADRs, 4 new architecture documents, ADR-010 superseded, OD-007 closed, site-level module config proposed and withdrawn | see entry |
 | 2026-12-05 | [crm-module](./../journal/2026-12-05-crm-module.md) | **CRM and leads**: intake from every channel, round-robin weighted per source, customer profile from lead, conversation store with advisory AI, funded-stock settlement queue. Booking **corrected** into viewing vs reservation | see entry |
+| 2026-12-05 | [crm-reservation-package](./../journal/2026-12-05-crm-reservation-package.md) | **Ten-document CRM/reservation package**: internal customer identity, duplicate detection, multiple reservations per vehicle (one PRIMARY + many SECONDARY — reverses the unique index), deposits as a real ledger, link vs transfer, refunds with provider confirmation. 10 `BD-*` decisions open | see entry |
 
 ## Conventions
 

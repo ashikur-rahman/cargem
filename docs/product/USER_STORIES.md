@@ -2341,9 +2341,11 @@ When a third is created
 Then it is accepted and the vehicle remains In Stock
 
 AC-US-BOOK-007-03
-Given a vehicle with an active reservation booking
-When a reservation booking is attempted
+Given a vehicle with an active PRIMARY reservation booking
+When a reservation booking is attempted without acknowledging the existing hold
 Then the response is 409 naming the existing booking
+And when the same request is repeated with acknowledgement that this is a secondary hold
+Then a SECONDARY reservation is created and the vehicle stays reserved for the primary holder
 ```
 
 ## 6. Traceability rule

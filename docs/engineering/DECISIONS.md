@@ -72,6 +72,8 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-052 | Booking kinds: viewing (no hold) vs reservation (holds the car) | Accepted (proposed) | MS-R3 |
 | ADR-053 | Lead routing weighted by source, round-robin within a weight band | Accepted (proposed) | MS-R4 |
 | ADR-054 | AI conversation summary and conversion score are advisory only | Accepted (proposed) | MS-R4 |
+| ADR-055 | Multiple reservations per vehicle: one PRIMARY holder, any number of SECONDARY | Accepted (proposed) | MS-R3 |
+| ADR-056 | Customer identity is internal; contacts are identifiers, related people are linked not merged | Accepted (proposed) | MS-R3 |
 
 ## 3. ADR details
 
@@ -654,6 +656,45 @@ who receives the best leads. No AI at all: rejected — summarisation genuinely 
 
 **Consequences.** The signal is useful without becoming an invisible rule. This extends `ADR-034` (AI behind a
 port, suggest-only) to the sales channel.
+
+### ADR-055 — Multiple reservations per vehicle, one primary holder
+
+**Context.** The delivered schema allowed exactly one active reservation per vehicle, enforced by
+`ux_reservation_active_vehicle`. The client requires several customers to be able to hold a deposit on the
+same car — a wife, a husband and a third party may each reserve it. At the same time the guarantee that
+index protects — *two customers must never both be told they have the car* — is a real business need.
+
+**Decision.** A reservation carries `hold_rank`: `PRIMARY` or `SECONDARY`. The unique index is narrowed to
+`(vehicle_id) WHERE hold_rank = 'PRIMARY' AND status = 'ACTIVE'`. Any number of secondary reservations may
+exist. Only the primary reservation drives the vehicle's `RESERVED` status and `resume_status`; a secondary
+expiring never releases the car. This **supersedes the constraint** in ERD §6.2, not the reservation design.
+
+**Alternatives.** Drop the unique index entirely: rejected — it removes the only database-level guarantee
+against double-selling. Keep one reservation and allow "additional interested parties": rejected — each
+customer pays a deposit, and a note is not a place to hold money.
+
+**Consequences.** The double-selling guard survives at the database level. A sold vehicle may produce
+several refunds at once, which is why the refund module is part of the same package. The migration is
+forward-only and becomes one-way once a second reservation exists — see `04` §3.3.
+
+### ADR-056 — Customer identity is internal; contacts are identifiers, related people are linked
+
+**Context.** Customer records were keyed on `phone` and `email` columns. Two salespeople can therefore create
+two profiles for one person, or one profile for a married couple. The client requires a permanent internal
+ID, multiple phones and emails, and separate-but-related profiles.
+
+**Decision.** `customers.public_id` is the identity and is never derived from contact data. Contact values
+move to `customer_contacts`, each value unique per tenant across all customers, with a normalised column
+indexed for keystroke duplicate detection. Related individuals are separate customer rows joined by
+`customer_relations`, never merged. A merge exists as an explicit, audited operation.
+
+**Alternatives.** Keep contacts as columns: rejected — duplicates cannot be detected reliably and merged
+records lose history. One account with many contacts for a household: rejected — it merges two legal
+persons, making consent and refunds ambiguous (`BD-005`).
+
+**Consequences.** Duplicate detection becomes a fast indexed lookup rather than a search. Staff take one
+extra action to link a spouse, which the UI makes a single step. The legacy one-phone/one-email records
+import cleanly as primary contacts.
 
 ## 4. Superseded planning assumptions
 

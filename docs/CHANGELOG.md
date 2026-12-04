@@ -3,6 +3,40 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-05 — CRM, inventory and reservation package (10 documents)
+
+**Why:** the client supplied a master instruction covering customer CRM, inventory integration,
+reservations, deposits, deal conversion and refunds, plus answers to three previously open questions.
+
+**Answers closed** — `OD-CRM-4` (a reservation takes the £99; a viewing takes nothing) · `OD-CRM-5` (WhatsApp
+via Twilio or Meta Cloud API) · `OD-CRM-7` (store only the real conversation; AI reviews it only).
+
+**Added** — `docs/product/crm-reservation/`: `README` (findings), `01-BRD`, `02-FSD` (Modules A–L),
+`03-TSD`, `04-DATABASE-DESIGN`, `05-WORKFLOWS` (15 Mermaid diagrams), `06-UI-UX-SPEC`, `07-TEST-PLAN`
+(67 cases), `08-ROADMAP`, `09-BUSINESS-DECISIONS` (10 `BD-*`), `10-TRACEABILITY`.
+
+**Two requirements contradicted delivered architecture — resolved openly**
+- **`ux_reservation_active_vehicle` allowed one active reservation per car.** The client needs several
+  customers holding deposits. `ADR-055` adds `hold_rank` and narrows the index to the primary slot, so the
+  double-selling guarantee **survives** while multiple deposits become possible. The old index is kept as a
+  comment in `ERD` §6.2 beside its replacement. The migration is stated as one-way once a second reservation
+  exists.
+- **Deposits were "recorded, not accounted".** Modules I and J are therefore **NEW**, not enhancements —
+  `payment_transactions` is an append-only ledger with the application role holding no `UPDATE`/`DELETE`.
+
+**Two apparent contradictions shown to be consistent**
+- Advertising date vs readiness gate: readiness is *eligibility*, the advertising date is *publication*.
+  Advertising an unprepared car is the existing readiness override, not a second path to `PUBLISHED`.
+- Twelve proposed reservation statuses mapped onto the four that exist; only three new states are needed.
+  Refund progress lives on the refund, not the reservation.
+
+**Amended** — `DECISIONS.md` (`ADR-055`, `ADR-056`) · `ERD.md` §6.2 · `M-CRM.md` §10 · `USER_STORIES.md`
+(`AC-US-BOOK-007-03`) · `TESTING_STRATEGY.md` (`TST-BOOK-007/008`) · `END_TO_END_FLOW.md` v1.7 (stages 20a,
+20b, 24a) · `docs/README.md`.
+
+**`doc-lint` passes** — 30 documents, 211 FRs, 113 stories, 367 criteria, 199 tests, 36 diagrams.
+No code, no schema, no data changed.
+
 ## 2026-12-05 — CRM, leads and lead routing
 
 **Why:** the client walked through CRM as the stage between **In Stock** and the sale, supplying five

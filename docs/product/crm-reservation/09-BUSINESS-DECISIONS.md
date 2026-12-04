@@ -1,0 +1,204 @@
+# Document 9 — Business Decisions Register
+
+> Questions the instruction explicitly says must not be assumed. Each has options, a recommendation and an
+> approval status. **Status values:** `OPEN` · `RECOMMENDED` · `APPROVED` · `CLOSED`.
+> Nothing here is decided by the delivery team.
+
+---
+
+## BD-001 — Are multiple reservations per vehicle permitted in all cases?
+
+**Business question.** Any number of customers may hold a deposit on one car. Should that be unconditional,
+or restricted?
+
+| Option | Consequence |
+|---|---|
+| A. Unconditional secondaries | Any rep can stack reservations; the primary holder still has first claim |
+| B. Secondary requires a manager | Fewer accidental stacks; a step on a busy forecourt |
+| C. Only with different salespeople | Reduces one rep stacking their own; arbitrary in practice |
+
+**Recommended:** **B**, with `reservation.secondary.create` granted to managers and to reps only where the
+business chooses. The vehicle is a single physical asset; allowing unlimited deposits without a second pair
+of eyes invites a refund conversation the dealership did not plan for.
+
+**Operational impact:** a rep must involve a manager to stack; the primary guarantee is unchanged.
+**Approval:** `OPEN` — blocks `FR-RSV-039`.
+
+---
+
+## BD-002 — Does transferring a reservation require manager approval?
+
+**Options.**
+
+| Option | Consequence |
+|---|---|
+| A. Yes, always | Ownership changes are deliberate and evidenced |
+| B. Only above a deposit value | Proportional but arbitrary |
+| C. No | Fast, but a rep can move a deposit to another customer |
+
+**Recommended:** **A**. A transfer changes who owns a deposit-bearing reservation. It is rare, and the
+approver is the record the dealership will need if the original customer disputes it.
+
+**Operational impact:** one approval step on a rare action.
+**Approval:** `OPEN` — blocks `FR-RSV-052`.
+
+---
+
+## BD-003 — Who legally owns the deposit when another person buys the car?
+
+**Options.**
+
+| Option | Consequence |
+|---|---|
+| A. The **payer** owns it; refund goes to the payer | Matches the money that actually moved |
+| B. The **reserving customer** owns it | Refund can go to someone who paid nothing |
+| C. The **purchaser** owns it | Refund reduces the new owner's price, which may be what the family intended |
+
+**Recommended:** **A**, with an explicit payer-change operation available (`BRL-010`, `FR-RSV-055`). The
+system cannot adjudicate a family arrangement; it can record who paid and refund to them by default, and
+make any variation an attributed decision.
+
+**Operational impact:** refunds default to the payer; sales must state a reason to do otherwise.
+**Approval:** `OPEN` — blocks `FR-RSV-055`, `TC-045`.
+
+---
+
+## BD-004 — Which cancellation conditions make a deposit refundable?
+
+**Options.**
+
+| Option | Consequence |
+|---|---|
+| A. Fully refundable until the reservation expires | Simplest, most generous |
+| B. Refundable except when the customer withdraws after a stated period | Needs a period |
+| C. Non-refundable once the vehicle is prepared for that customer | Needs a preparation marker |
+| D. Case by case, manager decides | Honest, but the system must then record the decision, not infer it |
+
+**Recommended:** **D**, recorded per refund as `ELIGIBLE` / `NOT_ELIGIBLE` with a reason, and a policy
+default of **A** for the common case. Automated eligibility on a rule the business has not agreed is how a
+dealer refunds money it meant to keep.
+
+**Operational impact:** every refund has a recorded reason; reports can show the distribution.
+**Approval:** `OPEN` — blocks `FR-RSV-065`, `FR-RSV-072`, `TC-049`, `TC-056`.
+
+---
+
+## BD-005 — Are contacts shared account contacts or separate customers?
+
+**Options.**
+
+| Option | Consequence |
+|---|---|
+| A. Separate customer records, linked | Each person has their own consent, history and refunds |
+| B. One account with many contacts | Simple for a household; merges two legal persons |
+
+**Recommended:** **A** (`BRL-002`). Option B is the data-protection error the instruction warns against, and
+it makes a refund to the wrong person a default rather than an exception.
+
+**Operational impact:** staff create two records and link them; the UI makes this one action.
+**Approval:** `RECOMMENDED` — aligns with `FR-RSV-005`.
+
+---
+
+## BD-006 — Are additional phones and emails searchable across linked contacts?
+
+**Options.**
+
+| Option | Consequence |
+|---|---|
+| A. All values, all contacts, historical included | Best duplicate detection; slower, more matches to review |
+| B. Primary values only | Faster; misses the shared landline |
+| C. Current values only, not historical | Misses a returning customer using an old number |
+
+**Recommended:** **A**, with historical matches labelled. The expensive duplicate is the one created with the
+number the customer used two years ago.
+
+**Operational impact:** more candidate matches; the modal distinguishes exact from possible.
+**Approval:** `RECOMMENDED` — aligns with `FR-RSV-011`.
+
+---
+
+## BD-007 — Publication versus readiness
+
+**Business question.** May marketing publish a vehicle that has not completed preparation?
+
+| Option | Consequence |
+|---|---|
+| A. Never; advertise only a ready car | Safe; loses early exposure on a wanted model |
+| B. Via the existing **readiness override**, attributed and reported | Early exposure with an accountable decision |
+
+**Recommended:** **B**. The override already exists (`NEWIN-R-81a…81d`). Creating a second route to
+`PUBLISHED` would undermine the gate; using the override keeps one route with one record.
+
+**Operational impact:** a manager must approve and the car is marked live-before-ready in reports.
+**Approval:** `RECOMMENDED` — no new mechanism required.
+
+---
+
+## BD-008 — Automatic refund submission or approval first?
+
+**Options.**
+
+| Option | Consequence |
+|---|---|
+| A. Approval always | Money leaves the business only on a human decision |
+| B. Auto-submit if eligible | Fast; a wrong eligibility rule pays out unattended |
+| C. Auto-submit below a threshold | Proportional; the threshold is arbitrary |
+
+**Recommended:** **A**. The refund is triggered by a sale, on a busy forecourt, on the strength of an
+eligibility rule the business has not yet agreed (`BD-004`). Approval-first is the only version that cannot
+pay out unattended.
+
+**Operational impact:** refunds become a queue with an owner and a target time.
+**Approval:** `OPEN` — blocks `FR-RSV-066`.
+
+---
+
+## BD-009 — Should historical FileMaker deposits be backfilled?
+
+**Options.**
+
+| Option | Consequence |
+|---|---|
+| A. Do not backfill; flag legacy deposits as display-only | Ledger trustworthy from day one |
+| B. Backfill from FileMaker records | Complete history; rows without provider references that can never be reconciled |
+
+**Recommended:** **A**. A payment ledger with unverifiable rows is worse than one with a stated start date.
+Existing `deposit_amount` values remain visible, marked as legacy.
+
+**Operational impact:** reports before cutover come from FileMaker; after cutover, from the new ledger.
+**Approval:** `RECOMMENDED`.
+
+---
+
+## BD-010 — Do secondary reservations carry their own deposit?
+
+**Options.**
+
+| Option | Consequence |
+|---|---|
+| A. Yes, each reservation has its own deposit | Several deposits on one car, each refundable |
+| B. No, only the primary may take money | Fewer refunds; secondary customers hold a place without payment |
+
+**Recommended:** **A**, because the instruction requires multiple deposits and the refund module exists
+precisely for this case. B would make `BD-004` mostly moot and leave secondary reservations meaningless.
+
+**Operational impact:** a sold car may generate several refunds at once.
+**Approval:** `OPEN` — blocks the refund volume assumptions in `08`.
+
+---
+
+## Summary
+
+| ID | Blocks | Status |
+|---|---|---|
+| BD-001 | Multiple secondaries | OPEN |
+| BD-002 | Transfer approval | OPEN |
+| BD-003 | Refund recipient | OPEN |
+| BD-004 | Refund eligibility | OPEN |
+| BD-005 | Identity model | RECOMMENDED |
+| BD-006 | Duplicate search scope | RECOMMENDED |
+| BD-007 | Publication | RECOMMENDED |
+| BD-008 | Refund automation | OPEN |
+| BD-009 | Legacy deposits | RECOMMENDED |
+| BD-010 | Secondary deposits | OPEN |

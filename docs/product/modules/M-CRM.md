@@ -268,10 +268,10 @@ a **tasks list that includes settlement work**, surfaced where the buying team a
 | OD-CRM-1 | Which lead sources are live today, and what are the real conversion rates per source? | The weights seed from real data, not guesses |
 | OD-CRM-2 | How is a **manual** lead weighted when there is no source? | Round-robin fairness |
 | OD-CRM-3 | Are the two controllers equal, or does each own a specific set of sources? | Routing model |
-| OD-CRM-4 | Should a viewing booking take the £99 at all, or only a deposit booking? | Resolves the `M-BOOKING` split cleanly |
-| OD-CRM-5 | Is WhatsApp integrated through a provider (Twilio, Meta Cloud API) or a manual inbox today? | Adapter choice and cost |
+| OD-CRM-4 | **Answered 2026-12-05:** *"All reservation will take 99."* A **reservation** takes the £99; a **viewing** takes nothing. `BOOK-R-1` stands for the reservation kind only. | **Closed** |
+| OD-CRM-5 | **Answered 2026-12-05:** through a provider — **Twilio or Meta Cloud API**. Both sit behind one `WHATSAPP` adapter, so the provider is configuration, not a code change. | **Closed** |
 | OD-CRM-6 | Which mailbox(es) produce leads, and is parsing reliable enough to automate? | Email intake design |
-| OD-CRM-7 | Retention for conversation content, and whether AI may process it at all without a DPIA. | Legal and AI scope |
+| OD-CRM-7 | **Answered 2026-12-05:** store **only the actual conversation the client had** — no inferred or synthetic history — and **AI reviews the conversation only**. The retention *period* still needs a number (`OD-RSV-9`). | **Closed in part** |
 | OD-CRM-8 | Should the AI conversion score be visible to representatives, or only to managers? | It becomes a target if reps can see it |
 | OD-CRM-9 | What threshold triggers a price-reduction approval? | `CRM-R-41` |
 | OD-CRM-10 | At how many days before the funding deadline should the warning appear? | `CRM-R-45` |

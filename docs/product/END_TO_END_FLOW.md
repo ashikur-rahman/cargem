@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.6 · **Last updated:** 2026-12-05
+> **Version:** 1.7 · **Last updated:** 2026-12-05
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -174,10 +174,13 @@ same four sites are involved at several stages — not that logistics happens on
 | 19 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
 | 19a | **Lead intake** *(CRM)* | CRM | Vehicle is live, or an enquiry arrives by any channel | Lead captured, matched to vehicle and customer, routed by source weight | `leads` record, customer profile, conversation store, AI summary | unchanged |
 | 20 | Booking | CRM / Booking | Enquiry becomes an appointment | Date, time and kind chosen | **Viewing** (no hold) or **reservation** (deposit, 2-day hold) | `In Stock` or `Reserved` |
+| 20a | **Multiple reservations** *(RSV)* | CRM / Sales | Another customer wants to hold the same car | Secondary reservation created with its own deposit; primary holder unchanged | `vehicle_reservations` with `hold_rank`; payment transaction | unchanged |
+| 20b | **Reservation by another person** *(RSV)* | Sales | A deposit exists but a different person is buying | Linked to the deal, or ownership transferred with approval | `reservation_shifts`; payer unchanged | unchanged |
 | 21 | Viewing and quotes | Stock / Sales | Customer attends | Deal agreed | Diary entry, Deal Builder quote, sale conversion | `In Stock` or `Reserved` |
 | 22 | Part exchange | Booking / PX | Customer offers a trade-in | Final value agreed | PX record, STC and final values, condition form | unchanged |
 | 23 | Reserved | Stock / Sales | Deposit or booking | Sale or release | Reservation, deposit, expiry | `Reserved` |
 | 24 | Sold | Stock / Sales | Deal signed | Delivered | Sale, frozen cost and price snapshots; **funded car enters the Due-In settlement queue at top priority** | `Sold` |
+| 24a | **Other reservations assessed** *(RSV)* | Sales / Finance | One customer bought the car | Every other reservation classified; eligible deposits become refund tasks | `refunds`; provider confirmation required | unchanged |
 | 25 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
 
 ## 3. The four sites and what happens at each
@@ -298,6 +301,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.7 | 2026-12-05 | **Reservations** expanded to three stages: multiple reservations against one car (20a), a reservation held by one person and bought by another (20b), and assessment of the other reservations when one buys (24a). Detail in [crm-reservation](./crm-reservation/README.md) | CRM/reservation package |
 | 1.6 | 2026-12-05 | **CRM** added: lead intake from every channel (stage 19a), routing by source weight, conversation store and AI summary. Booking split into **viewing (no hold)** and **reservation (holds)** — several viewings per car. **Funded stock** gains its own lane: sold cars go to a highest-priority settlement queue in Due-In, unsold cars warn before 120 days | CRM and lead management |
 | 1.5 | 2026-12-04 | Tenancy and site context added (§0); **transfer between sites** added as stage 18a. All 25 existing stages unchanged | Multi-tenant architecture alignment |
 | 1.4 | 2026-12-04 | Sales stages expanded: **booking with £99 and a 2-day hold**, viewing and test drive, **part exchange with a provisional STC value**, then reserved, sold and delivered; a PX branch feeds stock | Booking, diary and PX module |
