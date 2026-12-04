@@ -19,6 +19,7 @@ specification under `docs/product/modules/` and its own `PAR-` block here.
 | New In (record, arrival, preparation) | [M-NEW_IN](../product/modules/M-NEW_IN.md) | PAR-140…151 | Walkthrough in progress |
 | Logistics (movement between sites) | [M-LOGISTICS](../product/modules/M-LOGISTICS.md) | PAR-160…178 | Walkthrough in progress |
 | **Existing logistics application** | [EXISTING_LOGISTICS_APP](../legacy/EXISTING_LOGISTICS_APP.md) | PAR-170…178 | **Parity target — already working** |
+| Booking, diary and part exchange | [M-BOOKING](../product/modules/M-BOOKING.md) | PAR-180…190 | Walkthrough complete |
 
 ## 1. Rule
 
@@ -164,6 +165,22 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-177 | **Driver shifts and rota** with hours, fuel cards, copy last week | existing logistics app | FR-LOG-022 | MS-R6 | NEW |
 | PAR-178 | **App-access roles** with first-sign-in code and view-as preview | existing logistics app | FR-LOG-023 | MS-R6 | NEW |
 
+## 8c. Booking, diary and part exchange
+
+| PAR | Legacy capability | Source | New requirement | Milestone | Status |
+|---|---|---|---|---|---|
+| PAR-180 | Booking with a payment that also holds the vehicle | Diary / booking | FR-BOOK-001, FR-BOOK-002 | MS-R3 | NEW |
+| PAR-181 | Booking record: category, date, time, advert source, status, assigned to | Booking form | FR-BOOK-003 | MS-R3 | NEW |
+| PAR-182 | Booking confirmed vs customer on site | Booking form | FR-BOOK-004 | MS-R3 | NEW |
+| PAR-183 | Ten SMS templates with per-message send state | Booking form | FR-BOOK-005 | MS-R3 | NEW |
+| PAR-184 | Sale conversion recorded on the booking | Booking form | FR-BOOK-006 | MS-R3 | NEW |
+| PAR-185 | Category and advert-source vocabularies | Pickers | FR-BOOK-007 | MS-R3 | NEW |
+| PAR-186 | Diary as one list with fifteen filter headings | Diary | FR-BOOK-008, FR-BOOK-009, FR-BOOK-010 | MS-R3 | NEW |
+| PAR-187 | Part-exchange query from a VRM lookup with a condition form | PX query | FR-BOOK-011, FR-BOOK-018 | MS-R3 | NEW |
+| PAR-188 | Provisional STC value beside AutoTrader and WBAC references | PX query | FR-BOOK-012, FR-BOOK-013 | MS-R3 | NEW |
+| PAR-189 | PX accepted into stock or as a deduction against the deal; SOR path | PX destinations | FR-BOOK-014, FR-BOOK-015, FR-BOOK-016 | MS-R3 | NEW |
+| PAR-190 | Two simultaneous bookings resolved to one holder | concurrency need | FR-BOOK-017 | MS-R3 | NEW |
+
 ## 9. Access, change history and platform
 
 | PAR | Legacy capability | Source | New requirement | Milestone | Status |
@@ -182,9 +199,9 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 96 |
+| NEW | 107 |
 | DEFERRED | 1 |
-| **Total** | **98** |
+| **Total** | **109** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

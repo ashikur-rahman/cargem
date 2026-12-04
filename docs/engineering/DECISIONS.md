@@ -552,6 +552,16 @@ These require business or owner approval. Each lists the default in force until 
 | OD-LOG-11 | How many cars does the largest transporter carry, and is capacity fixed or per vehicle type? | Logistics Controller | Configurable per trip | MS-R6 |
 | OD-LOG-12 | When a partly loaded transporter returns with a car still aboard, should that car's location revert silently or require confirmation? | Logistics Controller | Flagged for confirmation | MS-R6 |
 | OD-LOG-13 | Can a trip be handed to another driver mid-route, and if so who is tracked? | Logistics Controller | One driver per trip; handover starts a new trip | MS-R6 |
+| OD-BOOK-1 | Is the £99 a refundable deposit deducted from the sale, or a non-refundable booking fee? | Director / Sales Manager | Refundable and deducted, flagged `pending_approval` | MS-R3 |
+| OD-BOOK-2 | The booking hold is 2 days but `OD-003` records a 7-day reservation default. Two hold types, or is 2 days the new default? | Sales Manager | Two settings: booking hold 2 days, direct reservation 7 days | MS-R3 |
+| OD-BOOK-3 | Is a booking required before any viewing, or can a walk-in viewing be recorded without taking the £99? | Sales Manager | Walk-ins recorded without payment; the £99 applies to advance bookings | MS-R3 |
+| OD-BOOK-4 | Who may take the £99 and who may approve a PX final value? | Director | `booking.take_payment` and `booking.px.approve` held by sales managers | MS-R3 |
+| OD-BOOK-5 | `Deposit`, `Sold` and `N T U` are outcomes, not appointments. Separate field, or keep as categories? | Sales Manager | Kept as categories for parity; funnel counts filter by group | MS-R3 |
+| OD-BOOK-6 | Is the STC value binding, or can it change on inspection without documented reason? | Director | Provisional; a change requires a recorded reason | MS-R3 |
+| OD-BOOK-7 | Are AutoTrader and WBAC figures entered by hand or fetched from an API? | Director | Entered by hand from the customer's quote, flagged `pending_approval` | MS-R3 |
+| OD-BOOK-8 | Does `Email IDD` send an ID document request, and what is retained? | Director / DPO | Sends a request; documents stored as restricted files | MS-R3 |
+| OD-BOOK-9 | Multi-site: is a diary per site, per user, or both? | Director | Per user with a site filter, pending `OD-007` | MS-R3 |
+| OD-BOOK-10 | Does a no-show release the hold automatically, and is the £99 retained? | Sales Manager | Released at expiry; £99 treatment follows `OD-BOOK-1` | MS-R3 |
 
 Open decisions are reviewed at the start of every milestone. Any that blocks a milestone is escalated rather than silently defaulted.
 

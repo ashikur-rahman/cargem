@@ -259,6 +259,13 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-LOG-016 | Bodywork price requires approval before work; per-vehicle history records sent, priced, approved | AC-US-LOG-012-01 |
 | TST-LOG-017 | Weekly shifts total hours per driver; copy-previous-week and print produce the same figures | AC-US-LOG-013-01 |
 | TST-LOG-018 | App-access role and first-sign-in code issued; admin can preview as a role without changing own permissions; media retention deletes media only | AC-US-LOG-014-01, -02 |
+| TST-BOOK-001 | Booking takes payment and reserves in one transaction; a failed payment creates no reservation; expiry releases to the prior status | AC-US-BOOK-001-01, -02, -04 |
+| TST-BOOK-002 | Category and advert-source reference data are grouped and editable without a release | AC-US-BOOK-002-01, -02 |
+| TST-BOOK-003 | Confirmation and attendance are independent attributed flags; SMS sends recorded; sale conversion counted | AC-US-BOOK-003-01…03 |
+| TST-BOOK-004 | Diary is one list filtered by configurable presets; grouped with counts; off-site rendered distinctly; own-appointment filter | AC-US-BOOK-004-01…04 |
+| TST-BOOK-005 | PX lookup, condition form, provisional STC retained beside final value, AutoTrader/WBAC as reference only, anomaly flags surfaced | AC-US-BOOK-005-01…04 |
+| TST-BOOK-006 | Accepted PX becomes a vehicle with a cost row; value is one deduction line on the deal; unaccepted PX creates neither; SOR is not owned stock | AC-US-BOOK-006-01…04 |
+| TST-BOOK-007 | Two simultaneous bookings yield one success and one 409 naming the existing booking | AC-US-BOOK-001-03 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

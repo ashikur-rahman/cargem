@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.3 · **Last updated:** 2026-12-03
+> **Version:** 1.4 · **Last updated:** 2026-12-04
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -70,12 +70,29 @@ flowchart TD
 
     subgraph SSALES["STOCK — saleable"]
         INSTOCK["In Stock at Rainham<br/>available for sale"]
-        VIEW["Viewing and leads<br/>Deal Builder quote"]
-        RESERVE["Reserved<br/>deposit held"]
+        BOOK["Booking<br/>date, time, £99 taken"]
+        VIEW["Viewing and test drive<br/>Deal Builder quote"]
+        PX["Part exchange<br/>provisional STC value"]
+        RESERVE["Reserved<br/>held 2 days"]
         SOLD["Sold"]
         DELIVER["Delivery and handover"]
-        INSTOCK --> VIEW --> RESERVE --> SOLD --> DELIVER
+        INSTOCK --> BOOK --> RESERVE
+        BOOK --> VIEW
+        VIEW --> PX
+        PX --> SOLD
+        VIEW --> SOLD
+        RESERVE --> SOLD --> DELIVER
     end
+
+    subgraph SPX["PART EXCHANGE — may become stock"]
+        PXVAL["VRM lookup, condition form<br/>STC provisional"]
+        PXFINAL["Physical inspection<br/>final value"]
+        PXVAL --> PXFINAL
+        PXFINAL --> PXDEST["Into stock, against the deal,<br/>purchase, or SOR"]
+    end
+
+    PX -.-> PXVAL
+    PXDEST -.-> INSTOCK
 
     subgraph SLOG["LOGISTICS — jobs and moves between sites"]
         SITES["Beckton intake<br/>Canning Town / Prep Centre workshop<br/>Rainham sales<br/>Thames overflow storage"]
@@ -118,10 +135,12 @@ same four sites are involved at several stages — not that logistics happens on
 | 17 | Ready for stock | New In | MPI + HC + all tasks done | Readiness derived, or overridden by an authorised manager | **On-site date** set automatically; override reason and approver if used | Ready, or `Ready (overridden)` |
 | 18 | Move to Rainham | Logistics | Priced and ready | Arrival recorded | Movement, location | `In Stock` |
 | 19 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
-| 20 | Viewing and quotes | Stock / Sales | Enquiry received | Deal agreed | Leads, versioned Deal Builder quote | `In Stock` |
-| 21 | Reserved | Stock / Sales | Deposit taken | Sale or release | Reservation, deposit, expiry | `Reserved` |
-| 22 | Sold | Stock / Sales | Deal signed | Delivered | Sale, frozen cost and price snapshots | `Sold` |
-| 23 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
+| 20 | Booking | Stock / Booking | Enquiry received | Date, time and payment taken | Booking, £99 payment, advert source | `Reserved` (held 2 days) |
+| 21 | Viewing and quotes | Stock / Sales | Customer attends | Deal agreed | Diary entry, Deal Builder quote, sale conversion | `In Stock` or `Reserved` |
+| 22 | Part exchange | Booking / PX | Customer offers a trade-in | Final value agreed | PX record, STC and final values, condition form | unchanged |
+| 23 | Reserved | Stock / Sales | Deposit or booking | Sale or release | Reservation, deposit, expiry | `Reserved` |
+| 24 | Sold | Stock / Sales | Deal signed | Delivered | Sale, frozen cost and price snapshots | `Sold` |
+| 25 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
 
 ## 3. The four sites and what happens at each
 
@@ -174,8 +193,9 @@ unreportable.
 | Due-In (stages 1–5) | [M-DUE_IN](modules/M-DUE_IN.md) | Walkthrough complete |
 | New In (stages 6–17) | [M-NEW_IN](modules/M-NEW_IN.md) | Walkthrough in progress |
 | Logistics (site movement, jobs) | [M-LOGISTICS](modules/M-LOGISTICS.md) | Walkthrough in progress |
+| **Booking, diary, part exchange** | [M-BOOKING](modules/M-BOOKING.md) | Walkthrough complete |
 | **Existing logistics application** | [EXISTING_LOGISTICS_APP](../legacy/EXISTING_LOGISTICS_APP.md) | **Already working — a parity target, not a design** |
-| Stock / sales (stages 18–23) | not yet walked through | **Not specified** |
+| Stock / sales (stages 18–25) | partly covered by Booking; deal/sale detail not yet walked through | **In progress** |
 | Workshop detail (job cards, parts) | not yet walked through | **Not specified** |
 | CRM and leads | not yet walked through | **Not specified** |
 | Finance, commissions, part-exchange | not yet walked through | **Not specified** |
@@ -240,6 +260,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.4 | 2026-12-04 | Sales stages expanded: **booking with £99 and a 2-day hold**, viewing and test drive, **part exchange with a provisional STC value**, then reserved, sold and delivered; a PX branch feeds stock | Booking, diary and PX module |
 | 1.3 | 2026-12-03 | Logistics expanded to **jobs**: a job moves one car as delivery or pickup, driven by driver events, followed by arrival appraisal and a yard position; the existing logistics application added as a parity target | Existing logistics app discovered |
 | 1.2 | 2026-12-03 | Readiness gate made a decision with an authorised override path; fault notes and tasks separated by author (service man observes, workshop manager decides); both managers may sign off | Answers to OD-NEWIN-15/17/18 |
 | 1.1 | 2026-12-03 | Added the fault → sign-off → parts → workshop gate (stages 12–14), the ready-for-stock stage (17), the two anchor dates (§6a), and renumbered later stages | Fault report, sign-off and parts gate |

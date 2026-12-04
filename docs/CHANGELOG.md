@@ -3,6 +3,39 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-04 — Booking, Diary and Part Exchange
+
+**Why:** the client walked through booking, the diary and the part-exchange query.
+
+**Corrected (my misreading)**
+- The diary's fifteen tabs are **filters over one list**, not fifteen screens. Recorded as filter presets
+  (`BOOK-R-15…21`), which is a fraction of the build and behaves consistently.
+
+**Added**
+- `docs/product/modules/M-BOOKING.md` — `BOOK-R-1…33`.
+- `FR-BOOK-001…018`, `EP-BOOK`, `US-BOOK-001…006`, `TST-BOOK-001…007`, `PAR-180…190`,
+  `OD-BOOK-1…10`. Also added the missing `EP-LOG` row to the epic map.
+
+**Judgements recorded**
+- **The £99 and the two-day hold are one transaction**, and the hold **reuses `RESERVED`** rather than
+  inventing a "booked" status. A second held-state would mean two ways for a car to be held, and eventually
+  a car held twice; the existing unique partial index already prevents that.
+- **A part exchange is a vehicle record**, not fields on the deal, because it may become stock. An accepted
+  PX creates a **cost row at the agreed value** — without it a traded-in car would enter stock with zero
+  cost and show as pure profit.
+- **PX keeps a provisional STC value and a final value**, neither overwriting the other. One "PX value"
+  field could never answer what was originally offered versus what was actually paid.
+- **AutoTrader and WBAC are reference points**, never the price paid — they are what the customer has
+  already seen on their phone.
+- **Confirmation and attendance are separate flags**; collapsing them loses how many confirmed customers
+  actually arrived.
+
+**Conflict flagged** — `OD-BOOK-2`: the booking hold is 2 days while `OD-003` records a 7-day reservation
+default. Both need to be settings.
+
+**Flow document** — **v1.4**: booking with £99, viewing and test drive, part exchange with STC, then
+reserved, sold, delivered; plus a PX branch feeding stock.
+
 ## 2026-12-03 — Close of day
 
 **Why:** end-of-session record and the agenda for the next session.

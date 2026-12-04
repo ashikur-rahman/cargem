@@ -341,6 +341,34 @@ parity with it before extending it. Full specification is owned by
 | FR-LOG-025 | A job records odometer and a damage check at start, and an arrival photo at completion. | Should | `logistics.job.drive` | MS-R6 |
 | FR-LOG-026 | Media older than a configured age is deleted on a schedule; job, time and report data is never deleted by that job. | Should | `settings.manage` | MS-R6 |
 
+### 6.17 Booking, Diary and Part Exchange (`FR-BOOK`)
+
+Booking and Diary are **one feature, two views**: a booking is the record, the diary is a filtered list of
+the same records. A booking takes a payment and holds the vehicle. Part exchange is a valuation attached to
+a booking that may become stock. Full specification is owned by
+[modules/M-BOOKING.md](./modules/M-BOOKING.md).
+
+| ID | Requirement | Priority | Actors / permission | MS |
+|---|---|---|---|---|
+| FR-BOOK-001 | Creating a booking takes the configured payment and reserves the vehicle for the configured hold period in one transaction; if the payment fails, no reservation is created. | Must | `booking.take_payment` | MS-R3 |
+| FR-BOOK-002 | The booking holds the vehicle through the existing reservation mechanism, reusing `RESERVED`, its expiry job and its release path. | Must | Engineering | MS-R3 |
+| FR-BOOK-003 | A booking records category, date, time, advert source, status, creator and assignee. | Must | `booking.create` | MS-R3 |
+| FR-BOOK-004 | Booking Confirmed and Customer On Site are separate attributed flags. | Must | `booking.confirm` | MS-R3 |
+| FR-BOOK-005 | Each SMS template records whether and when it was sent for the booking. | Should | `booking.edit` | MS-R3 |
+| FR-BOOK-006 | Sale Conversion is recorded on the booking, so the enquiry-to-sale funnel is measurable. | Should | `booking.edit` | MS-R3 |
+| FR-BOOK-007 | Categories and advert sources are reference data, grouped and editable. | Must | `settings.manage` | MS-R3 |
+| FR-BOOK-008 | The diary is one list filtered by configurable presets covering date range and category together, grouped by category with counts. | Must | `diary.view_all` | MS-R3 |
+| FR-BOOK-009 | An off-site appointment location is rendered distinctly, and customer-on-site is shown prominently. | Should | `diary.view_all` | MS-R3 |
+| FR-BOOK-010 | A user can filter the diary to their own appointments. | Should | `diary.view_own` | MS-R3 |
+| FR-BOOK-011 | A part-exchange starts from a VRM lookup, reviews the fetched vehicle, and captures a condition form. | Must | `booking.px.create` | MS-R3 |
+| FR-BOOK-012 | A PX holds a provisional value (STC) and a final value after physical inspection; both are kept and neither overwrites the other. | Must | `booking.px.value` | MS-R3 |
+| FR-BOOK-013 | AutoTrader and WBAC figures are recorded as reference points and never used as the price paid. | Should | `booking.px.value` | MS-R3 |
+| FR-BOOK-014 | The final PX value flows into the deal as a single deduction line, not free text. | Must | Engineering | MS-R3 |
+| FR-BOOK-015 | An accepted PX becomes a vehicle record with a cost row at the agreed value, so its margin is measurable. | Must | `booking.px.approve` | MS-R3 |
+| FR-BOOK-016 | A PX attached but not accepted creates no vehicle record and no cost. | Must | Engineering | MS-R3 |
+| FR-BOOK-017 | Two simultaneous bookings for one vehicle yield one success and one conflict naming the existing booking. | Must | Engineering | MS-R3 |
+| FR-BOOK-018 | MOT mileage-anomaly and odometer-change flags are surfaced prominently on a PX, and HPI and test-driven status are recorded before a final value is agreed. | Must | `booking.px.value` | MS-R3 |
+
 ## 7. Business rules
 
 Definitions here are normative. Reports, dashboard, API and UI must compute identically.

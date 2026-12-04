@@ -38,7 +38,9 @@
 | EP-SYS | Settings and notifications | US-SYS-001 … 002 | MS-7 |
 | EP-HR | HR records (employees, rota, holidays, absence) | US-HR-001 … 004 | MS-R7 |
 | EP-DUE | Due-In purchase intake | US-DUE-001 … 006 | MS-R3 |
-| EP-NEWIN | Stock record, arrival and preparation | US-NEWIN-001 … 006 | MS-R3 |
+| EP-NEWIN | New In record, arrival and preparation | US-NEWIN-001 … 009 | MS-R3 |
+| EP-LOG | Logistics and vehicle movement | US-LOG-001 … 014 | MS-R6 |
+| EP-BOOK | Booking, diary and part exchange | US-BOOK-001 … 006 | MS-R3 |
 
 ## 3. Story index
 
@@ -137,6 +139,12 @@
 | US-LOG-012 | Send a car to a bodywork provider and approve the price | Manager | FR-LOG-021 | 5 | Should | MS-R6 |
 | US-LOG-013 | Plan driver shifts and see hours | Manager | FR-LOG-022 | 5 | Should | MS-R6 |
 | US-LOG-014 | Give a driver app access and preview the app as them | Admin | FR-LOG-023, FR-LOG-026 | 5 | Should | MS-R6 |
+| US-BOOK-001 | Take a £99 booking and hold the car for two days | Sales | FR-BOOK-001, FR-BOOK-002, FR-BOOK-017 | 8 | Must | MS-R3 |
+| US-BOOK-002 | Record who is coming, when, and from which advert | Sales | FR-BOOK-003, FR-BOOK-007 | 5 | Must | MS-R3 |
+| US-BOOK-003 | Confirm a booking and mark the customer arrived | Sales, Reception | FR-BOOK-004, FR-BOOK-005, FR-BOOK-006 | 5 | Must | MS-R3 |
+| US-BOOK-004 | Work the diary as one filtered list | All sales staff | FR-BOOK-008, FR-BOOK-009, FR-BOOK-010 | 8 | Must | MS-R3 |
+| US-BOOK-005 | Take a part exchange and offer a provisional value | Sales | FR-BOOK-011, FR-BOOK-012, FR-BOOK-013, FR-BOOK-018 | 13 | Must | MS-R3 |
+| US-BOOK-006 | Accept a part exchange into stock or against a sale | Sales Manager | FR-BOOK-014, FR-BOOK-015, FR-BOOK-016 | 8 | Must | MS-R3 |
 
 **Coverage note.** `FR-AUTH-010` (CSRF), `FR-RBAC-010` (server-side enforcement), `FR-MEDIA-006` (upload validation), `FR-DASH-005` (KPI definitions) and `FR-LIFE-002` (append-only history) are cross-cutting controls: they are exercised by every story in their area and are traced directly to tests rather than to a single story. They appear in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) against their test IDs.
 
@@ -1919,6 +1927,123 @@ And the admin may preview the app as that role without changing their own permis
 AC-US-LOG-014-02
 Given media older than the configured age
 Then that media is deleted on schedule while job, time and report data is retained
+```
+
+### 4.17 EP-BOOK
+
+**US-BOOK-001 — Take a £99 booking and hold the car for two days** (8 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-001-01
+Given an In Stock vehicle
+When a sales rep creates a booking with the configured payment
+Then the payment is recorded and the vehicle is reserved for the configured hold period in one transaction
+
+AC-US-BOOK-001-02
+Given a booking whose payment fails
+Then no reservation exists and the vehicle remains In Stock
+
+AC-US-BOOK-001-03
+Given two reps booking the same vehicle simultaneously
+Then exactly one succeeds and the other receives 409 naming the existing booking
+
+AC-US-BOOK-001-04
+Given a booking that expires without attendance
+Then the reservation is released and the vehicle returns to its prior sellable status
+```
+
+**US-BOOK-002 — Record who is coming, when, and from which advert** (5 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-002-01
+Given a booking
+Then category, date, time, advert source, status, creator and assignee are recorded
+
+AC-US-BOOK-002-02
+Given the category and advert-source pickers
+Then both are grouped reference data that an administrator can edit without a release
+```
+
+**US-BOOK-003 — Confirm a booking and mark the customer arrived** (5 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-003-01
+Given a pending booking
+When it is confirmed
+Then Booking Confirmed is set with the confirming actor and timestamp
+And Customer On Site remains false until the customer actually arrives
+
+AC-US-BOOK-003-02
+Given a booking
+Then each SMS template records whether and when it was sent
+
+AC-US-BOOK-003-03
+Given a completed booking
+Then Sale Conversion is recorded so the enquiry-to-sale funnel can be counted
+```
+
+**US-BOOK-004 — Work the diary as one filtered list** (8 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-004-01
+Given bookings across several dates and categories
+Then the diary shows one list grouped by category with a count per group
+
+AC-US-BOOK-004-02
+Given the fifteen headings
+Then each applies a filter to the same list rather than loading a separate screen
+And the heading set is configurable
+
+AC-US-BOOK-004-03
+Given an appointment whose location is off-site
+Then that location is rendered distinctly from an on-site appointment
+
+AC-US-BOOK-004-04
+Given a user filtering to their own appointments
+Then only bookings assigned to them are shown
+```
+
+**US-BOOK-005 — Take a part exchange and offer a provisional value** (13 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-005-01
+Given a customer's PX registration
+When the VRM lookup runs
+Then the PX vehicle's make, model, VIN, engine, colour and MOT history populate for review
+
+AC-US-BOOK-005-02
+Given the PX condition form completed
+Then a provisional STC value is recorded alongside the AutoTrader and WBAC reference figures
+
+AC-US-BOOK-005-03
+Given a PX with a mileage anomaly or odometer change flagged
+Then that flag is surfaced prominently before a value is agreed
+And HPI result and test-driven status are recorded
+
+AC-US-BOOK-005-04
+Given a PX already valued provisionally
+When the physical inspection produces a final value
+Then both values are retained and the difference is visible
+```
+
+**US-BOOK-006 — Accept a part exchange into stock or against a sale** (8 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-006-01
+Given an accepted PX
+Then it becomes a vehicle record with a cost row at the agreed value
+
+AC-US-BOOK-006-02
+Given an accepted PX against a live sale
+Then the agreed value appears as a single deduction line on the deal
+
+AC-US-BOOK-006-03
+Given a PX attached to a booking but not yet accepted
+Then no vehicle record and no cost row exist
+
+AC-US-BOOK-006-04
+Given an SOR part exchange
+Then it is recorded with a contract and a payout obligation rather than as owned stock
 ```
 
 ## 5. Permission-denial stories (security regression suite)
