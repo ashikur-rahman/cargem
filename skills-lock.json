@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "ci-cd-and-automation": {
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "307f1eeee27c29693dd6b229b1706f6a867eef5a7f381d4d6f06736a4c230576",
+      "skillPath": "skills/ci-cd-and-automation/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "invoice-generator": {
+      "commit": "be1f922e41b3cd33593b4be32bd82f3d1bca045c",
+      "computedHash": "cb593cc8e631c9f52f1d3fa4af3902ccd7bcdebeed6a46cf914331eede74e803",
+      "skillPath": "SKILL.md",
+      "source": "hasinhayder/invoice-generator-skill",
+      "sourceType": "github"
+    },
+    "performance-optimization": {
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "805ec07fe8c65b5d13cdece88c33174532e3f6a985587c39f321889198d51053",
+      "skillPath": "skills/performance-optimization/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
