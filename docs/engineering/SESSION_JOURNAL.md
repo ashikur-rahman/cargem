@@ -36,6 +36,7 @@ entry is the durable record.
 | 2026-12-05 | [mobile-jobs-metrics](./../journal/2026-12-05-mobile-jobs-metrics.md) | **Mobile apps, automatic jobs, admin metrics** — and a **sequencing change**: build starts with inventory and CRM. Two apps (driver, workshop); a deadline creates a job with a reason and a due time; metrics defined once server-side, drillable | see entry |
 | 2026-12-05 | [settlement-and-invoice-gate](./../journal/2026-12-05-settlement-and-invoice-gate.md) | **Invoice only at zero balance** (`ADR-060`): PX, discount and the £99 deducted as lines, cash and bank transfer. Also closed the viewing-trigger rule, parts initiated by a supervisor, company phones, and the £99 as a deductible deposit | see entry |
 | 2026-12-05 | [session-close](./../journal/2026-12-05-session-close.md) | **Close of day.** Everything pushed. Added `scripts/session-start.mjs` (measured resume briefing) and rewrote `HANDOFF.md` so this work continues on another machine — chat history does not travel, the repository does | see entry |
+| 2026-12-05 | [sequencing-correction](./../journal/2026-12-05-sequencing-correction.md) | **Corrected a half-applied sequencing change.** Milestone ids are permanent (`ADR-061`); priority is a build order (`MS-R2` → `MS-R4` CRM → `MS-R3` deal), not a relabel. Restored the roadmap's internal consistency and fixed a reused `OD-PAY-1` (payroll → `OD-HR-1`) | see entry |
 
 ## Conventions
 

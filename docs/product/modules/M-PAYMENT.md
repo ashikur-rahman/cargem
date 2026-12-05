@@ -117,3 +117,7 @@ stores the tax point explicitly rather than deriving it from either date.
 | OD-PAY-3 | May a deal be part-paid and the invoice withheld indefinitely, or does it expire? | How long a car sits in "sold, not invoiced" |
 | OD-PAY-4 | Must cash payments above a threshold require a second signatory? | Cash handling control |
 | OD-PAY-5 | Is the admin fee a `PAY-R-6` charge (added) or part of the vehicle price? | Where it appears in the stack |
+
+**Note (2026-12-05).** `OD-PAY-*` belongs to this module. The payroll-compliance question that previously
+held `OD-PAY-1` has moved to `OD-HR-1` (`DECISIONS.md` §5), because an id is never reused for a second
+question. Nothing else about this family changed.

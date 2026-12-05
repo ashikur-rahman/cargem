@@ -78,6 +78,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-058 | Business deadlines create jobs automatically; one open job per vehicle per destination | Accepted (proposed) | MS-R5 |
 | ADR-059 | Metrics are defined once server-side, drillable, and never computed in the browser | Accepted (proposed) | MS-R5 |
 | ADR-060 | The invoice is issued only when the balance due is zero | Accepted (proposed) | MS-R3 |
+| ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
 
@@ -781,6 +782,32 @@ the tax point is stored explicitly and `OD-PAY-1` requires the accountant's conf
 `sold but not invoiced` while a balance is outstanding, so that state needs its own worklist or cars will
 quietly accumulate in it.
 
+### ADR-061 — Milestone identifiers are permanent; priority is expressed as a build order
+
+**Context.** On 2026-12-05 the client asked that the programme start with inventory and then CRM. The change
+was recorded by relabelling `MS-R3` as CRM and `MS-R4` as the deal module in one table of
+[IMPLEMENTATION_ROADMAP](./IMPLEMENTATION_ROADMAP.md) §2. That single edit contradicted ~450 references that
+still meant `MS-R3` = deal and `MS-R4` = CRM — the dependency graph, the work breakdown, `PRODUCT_REQUIREMENTS`,
+`USER_STORIES`, `PARITY_MATRIX`, `TRACEABILITY_MATRIX`, `DECISIONS` and `ARCHITECTURE_ALIGNMENT` — and it broke
+`AGENTS.md` §10: *do not renumber, reuse or recycle an ID*. The roadmap disagreed with itself between §2 and
+§4/§5.
+
+**Decision.** A milestone identifier names a **scope** and is **permanent**; it is never renumbered, reused or
+recycled. A client priority change is recorded as a **build order** — a separate schedule saying which
+identifier is built when — and never by relabelling an identifier. The build order lives in
+`IMPLEMENTATION_ROADMAP` §1a and §2 and nowhere else. The current order is `MS-R2` (inventory) → `MS-R4`
+(CRM) → `MS-R3` (deal).
+
+**Alternatives.** Renumber the identifiers everywhere and supersede `AGENTS.md` §10: rejected — it would touch
+~450 references for no information gain, and it destroys the guarantee that an id means one thing, which is
+the reason §10 exists. Keep the relabel in §2 and silently let §4/§5 disagree: rejected — a self-contradictory
+roadmap is worse than a wrong one, because it looks authoritative.
+
+**Consequences.** Identifiers remain stable across every document, so a reference to `MS-R3` always means the
+deal module. Scheduling is explicit and reviewable in one table. The dependency graph (§4) shows real
+dependency, which is not the same as build order: `MS-R4` is built before `MS-R3` because the deal module
+depends on CRM.
+
 ## 4. Superseded planning assumptions
 
 | Planning draft | Superseded by | Reason |
@@ -800,6 +827,7 @@ quietly accumulate in it.
 | Local-volume-only file storage | ADR-031 | Volume and future hosting |
 | No customer entity | ADR-017 | A sale needs a buyer |
 | Greenfield delivery | ADR-029 | A live legacy system exists |
+| `OD-PAY-1` as *payroll compliance scope* | **`OD-HR-1`** (2026-12-05) | `OD-PAY-*` now belongs to the payment module (`M-PAYMENT`); an id is never reused for a second question. No answer had been recorded against the old id, so nothing was lost |
 
 ## 5. Open decisions
 
@@ -826,7 +854,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-MIG-1 | FileMaker extraction method and cutover window | Director / Tech Lead | Harness-driven export; window to be agreed | MS-R0 |
 | OD-AI-1 | AI provider, data residency and PII handling / DPIA | Director / DPO | Provider chosen by env; no PII to third party without DPIA | MS-R4/R5 |
 | OD-INT-1 | Which integrations are active, their accounts and rate limits | Director | Provider-independent adapters; credentials via env | MS-R6 |
-| OD-PAY-1 | Payroll compliance scope (PAYE/NI, pension, RTI, statutory pay) | Director / accountant | Deferred post-cutover | Post-cutover |
+| OD-HR-1 | Payroll compliance scope (PAYE/NI, pension, RTI, statutory pay) | Director / accountant | Deferred post-cutover | Post-cutover |
 | OD-MOB-1 | Mobile auth model (bearer token vs OAuth2/OIDC) | Director / Tech Lead | Bearer path reserved; not implemented | Post-cutover |
 | OD-DUE-1 | Is the 20p lookup provider UKVD, and does one call return MOT and spec data too? | Buyer team lead | Cache everything returned; one paid call per VRM/VIN | MS-R3 |
 | OD-DUE-2 | Is VAT on purchase fees always 20%, or does it vary by fee type? | Finance | 20% where the fee's VAT flag is set, `pending_approval` | MS-R3 |

@@ -3,6 +3,34 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-05 — Sequencing correction: identifiers are permanent, priority is a build order
+
+**Why:** the previous session recorded the client's "start with inventory and CRM" by relabelling `MS-R3` as
+CRM and `MS-R4` as the deal module — in one table only. That contradicted ~450 references that still meant
+`MS-R3` = deal and `MS-R4` = CRM, made the roadmap disagree with itself between §2 and §4/§5, and broke
+`AGENTS.md` §10 (*do not renumber an ID*). `doc-lint` did not catch it, because it never cross-checks
+milestone numbers.
+
+**The correction.** Identifiers now name a **scope** and are **permanent**. A priority change is a **build
+order**, kept in one place. CRM stays `MS-R4`, the deal module stays `MS-R3`, and the deal module is built
+after CRM because it depends on it.
+
+**Added**
+- `ADR-061` — milestone identifiers are permanent; priority is expressed as a build order.
+
+**Amended**
+- `IMPLEMENTATION_ROADMAP.md` — new §1a (the rule and the build-order table), §2 restored to the true scopes
+  with a **Build** column and rows sorted by build order, §4 dependency graph corrected to
+  `MS-R2 → MS-R4 → MS-R3`, §5 and §8 aligned. Roadmap now agrees with itself.
+- `HANDOFF.md` — build-order sentence corrected (`MS-R4` is CRM); `ADR-061` added to the constraining table.
+- Also fixed a reused-id defect found while verifying: `OD-PAY-1` had been defined as *payroll compliance* in
+  `DECISIONS.md` §5 and rewritten as *tax point* in `M-PAYMENT`. Payroll's question is now **`OD-HR-1`**;
+  `OD-PAY-*` belongs solely to the payment module. `PROJECT_PLAN.md` and `M-PAYMENT.md` updated; the
+  reattribution is recorded in `DECISIONS.md` §4. No answer had been given against the old id.
+
+**Measured after the change** — 61 ADRs · 252 FRs · 136 stories · 221 tests · 140 parity rows · 128 recorded
+decisions. `doc-lint` passes. The requirement chain was **not** renumbered: it was already consistent.
+
 ## 2026-12-05 — Session close: saved, pushed, resumable from another machine
 
 **Why:** the work must continue on a different computer. Chat history does not travel between machines; the
@@ -84,6 +112,11 @@ defined once and drillable.
 - **MS-R3 is now CRM** (was MS-R4) and **MS-R4 is the deal module** (was MS-R3). Inventory stays MS-R2 and is
   therefore first, as the client asked.
 - **Mobile apps moved from post-cutover into MS-R5**, because drivers and workshop staff are launch users.
+
+> **Correction 2026-12-05 (same day, later session).** The bullet above was wrong and is superseded. Milestone
+> identifiers are permanent (`ADR-061`); the client's priority is a **build order**, not a relabel. CRM is
+> `MS-R4` and the deal module is `MS-R3`, exactly as before. The build order is `MS-R2` → `MS-R4` → `MS-R3`.
+> See `IMPLEMENTATION_ROADMAP.md` §1a and the correction entry at the top of this changelog.
 
 **Requirement decisions recorded**
 - Gross profit on the metrics board **must** come from the VAT model, never `sale − cost` — margin-scheme

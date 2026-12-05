@@ -3,7 +3,7 @@
 > **Owner:** Technical Lead
 > **Canonical artefacts:** milestone definitions (`MS-R*`), delivery sequence, demo gates, post-cutover backlog
 > **Status:** Re-baselined 2026-12-02 for the 16-week replatform programme
-> **Last updated:** 2026-12-02
+> **Last updated:** 2026-12-05
 > **Related:** [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX.md](./PARITY_MATRIX.md) · [DECISIONS.md](./DECISIONS.md) · [PROJECT_PLAN.md](../PROJECT_PLAN.md)
 
 ---
@@ -28,25 +28,51 @@ programme. They are not renumbered and never reused.
 5. **Depth is backlogged deliberately.** "Core slice" is defined per module; extra depth is not dropped,
    it is scheduled after cutover.
 
+### 1a. Build order is separate from milestone numbering
+
+**Milestone identifiers are permanent and are never renumbered, reused or recycled** (`AGENTS.md` §10,
+`ADR-061`). Each `MS-R*` id names a *scope*: `MS-R2` is inventory, `MS-R3` is the deal module, `MS-R4` is
+CRM. That meaning holds everywhere it is referenced — the requirement chain, the parity matrix, the
+dependency graph in §4.
+
+When the client wishes to change **when** work happens, the answer is a **build order**, not a relabel.
+On 2026-12-05 the client asked that the programme start with inventory and then CRM. That is expressed
+here, and nowhere else:
+
+| Build position | Milestone | Theme |
+|---|---|---|
+| 1 | `MS-R2` | Inventory and pricing parity |
+| 2 | `MS-R4` | CRM, leads and customer identity |
+| 3 | `MS-R3` | Deal and commercial parity |
+| 4 | `MS-R5` … | Workshop, logistics, mobile, metrics, then integrations and HR |
+
+`MS-R4` is therefore built before `MS-R3`. This is legal because the dependency order still runs the right
+way: CRM needs sellable vehicles (from `MS-R2`), and the deal module needs both. A build order is a
+schedule; the identifiers are a contract.
+
 ## 2. Milestones
 
-| MS | Weeks | Theme | Core slice | Demo / exit signal |
-|---|---|---|---|---|
-| **MS-R0** | 1–2 | Re-baseline, migration harness, legacy intake | Baseline commit; `doc-lint` parameterised; legacy extraction and reconciliation harness; `scripts/ingest-legacy.mjs`; persistent dev DB | 100% of legacy rows extracted with zero unexplained deltas; every supplied reference indexed |
-| **MS-R1** | 3-4 | Module kit, change history, authorization core, **tenancy foundation** | Entity descriptors and generated CRUD; `change_log` engine; schema-driven UI; runtime-editable privilege sets and menu tree; mobile-ready contract; **`tenants` + `tenant_id` + RLS on every business table; `sites` and site membership; module catalogue and tenant entitlement; tenant- and site-scoped authorisation; isolation test suite** | A generated module screen with instant per-record and cross-field change search; all 28 privilege sets enforced by a generated matrix test; **tenant A provably cannot reach tenant B on every endpoint** |
-| **MS-R2** | 5–6 | **Inventory and pricing parity** (client-prioritised first) | Vehicles, stock scheme, cost ledger, VAT profit engine, MOT/MPI, documents | Intake, price and sell-view with margin correct for Margin and Standard schemes |
-| **MS-R3** | 7–8 | **CRM, leads and customer identity** (client-prioritised second) | Customer identity and contacts, duplicate detection, lead pipeline and weighted routing, conversations, AI-assisted qualification, reservation and deposit core | Lead-to-sale funnel works; a returning customer is recognised by phone; duplicate profiles prevented |
-| **MS-R4** | 9–10 | Deal and commercial parity | Part-exchange, finance, commissions, warranty/add-ons, sales, declarations, SOR, courtesy car, refunds | A multi-scenario deal end-to-end; commission totals reconcile |
-| **MS-R5** | 11–12 | Workshop, logistics, automatic jobs, **mobile apps**, metrics | Repairs, parts, due-in/transport, key-tag, **automatic job creation** (`M-JOBS`), **driver and workshop apps** (`M-MOBILE`), **admin metrics board** (`M-METRICS`), OCR and hybrid search | A booking creates a driver job; a technician sees parts readiness; the board shows washes, cash and sales |
-| **MS-R6** | 13 | Integrations and finance admin | Gateway and outbox; listings, identity check, SMS, auctions; cashflow and overhead | Listing publish and identity check proven; cashflow matches the ledger |
-| **MS-R7** | 14–16 | HR and hardening | Employees, rota, holidays, absence; performance pass, UAT, cutover rehearsal | Rota, holiday and absence end-to-end; parity signed off; rollback drilled |
-| **MS-R8** | Post-cutover | **Platform administration** | Tenant lifecycle, subscription plans, module catalogue and entitlements, support access grants, platform health | A second dealership can be created, entitled and isolated from Cargem |
+| MS | Build | Weeks | Theme | Core slice | Demo / exit signal |
+|---|---|---|---|---|---|
+| **MS-R0** | 1 | 1–2 | Re-baseline, migration harness, legacy intake | Baseline commit; `doc-lint` parameterised; legacy extraction and reconciliation harness; `scripts/ingest-legacy.mjs`; persistent dev DB | 100% of legacy rows extracted with zero unexplained deltas; every supplied reference indexed |
+| **MS-R1** | 2 | 3-4 | Module kit, change history, authorization core, **tenancy foundation** | Entity descriptors and generated CRUD; `change_log` engine; schema-driven UI; runtime-editable privilege sets and menu tree; mobile-ready contract; **`tenants` + `tenant_id` + RLS on every business table; `sites` and site membership; module catalogue and tenant entitlement; tenant- and site-scoped authorisation; isolation test suite** | A generated module screen with instant per-record and cross-field change search; all 28 privilege sets enforced by a generated matrix test; **tenant A provably cannot reach tenant B on every endpoint** |
+| **MS-R2** | **3** | 5–6 | **Inventory and pricing parity** (client-prioritised first) | Vehicles, stock scheme, cost ledger, VAT profit engine, MOT/MPI, documents | Intake, price and sell-view with margin correct for Margin and Standard schemes |
+| **MS-R4** | **4** | 7–8 | **CRM, leads and customer identity** (client-prioritised second) | Customer identity and contacts, duplicate detection, lead pipeline and weighted routing, conversations, AI-assisted qualification, reservation and deposit core | Lead-to-sale funnel works; a returning customer is recognised by phone; duplicate profiles prevented |
+| **MS-R3** | **5** | 9–10 | Deal and commercial parity | Part-exchange, finance, commissions, warranty/add-ons, sales, declarations, SOR, courtesy car, refunds | A multi-scenario deal end-to-end; commission totals reconcile |
+| **MS-R5** | 6 | 11–12 | Workshop, logistics, automatic jobs, **mobile apps**, metrics | Repairs, parts, due-in/transport, key-tag, **automatic job creation** (`M-JOBS`), **driver and workshop apps** (`M-MOBILE`), **admin metrics board** (`M-METRICS`), OCR and hybrid search | A booking creates a driver job; a technician sees parts readiness; the board shows washes, cash and sales |
+| **MS-R6** | 7 | 13 | Integrations and finance admin | Gateway and outbox; listings, identity check, SMS, auctions; cashflow and overhead | Listing publish and identity check proven; cashflow matches the ledger |
+| **MS-R7** | 8 | 14–16 | HR and hardening | Employees, rota, holidays, absence; performance pass, UAT, cutover rehearsal | Rota, holiday and absence end-to-end; parity signed off; rollback drilled |
+| **MS-R8** | Post-cutover | Post-cutover | **Platform administration** | Tenant lifecycle, subscription plans, module catalogue and entitlements, support access grants, platform health | A second dealership can be created, entitled and isolated from Cargem |
 
-**Sequencing changed 2026-12-05 at the client's direction:** the programme now **starts with inventory and
-CRM**. Inventory was already MS-R2; CRM moved from MS-R4 to MS-R3 and the deal module moved to MS-R4. The
-reason the client gave is sound — inventory and CRM are the modules that produce revenue, and they are the
-two the staff touch most. The dependency order is unaffected: CRM needs sellable vehicles, and the deal module
-needs both.
+**The rows above are sorted by build order, not by identifier** (`ADR-061`). `MS-R2` is built first among the
+module milestones, then `MS-R4` (CRM), then `MS-R3` (deal). The identifiers keep the scope they have always
+had: **`MS-R3` is the deal module, `MS-R4` is CRM.** §1a states the rule; this table is its schedule.
+
+**Priority change, 2026-12-05, at the client's direction:** the programme **starts with inventory and CRM**.
+Inventory was already `MS-R2`. CRM is `MS-R4` and the deal module is `MS-R3`; the change is that CRM is built
+*before* the deal module. The reason the client gave is sound — inventory and CRM are the modules that
+produce revenue and the two the staff touch most. The dependency order is unaffected: CRM needs sellable
+vehicles, and the deal module needs both.
 
 Payroll, full HR depth, non-priority integration adapters and deeper HR reporting remain **post-cutover**.
 **Mobile apps are now in scope at MS-R5**, not post-cutover, because the client named drivers and workshop
@@ -72,18 +98,25 @@ A milestone is complete only when all of the following are true (ADR-044):
 
 ## 4. Milestone dependencies
 
+The graph shows **real dependency**, which is not the build order. CRM (`MS-R4`) is built before the deal
+module (`MS-R3`), and the deal module depends on both inventory and CRM. The dependency edges flow
+`MS-R2 → MS-R4 → MS-R3`, which is why the build order is legal.
+
 ```mermaid
 graph TD
     R0[MS-R0 harness] --> R1[MS-R1 kit + authz + history]
     R1 --> R2[MS-R2 stock]
-    R2 --> R3[MS-R3 deals]
-    R3 --> R4[MS-R4 crm + leads]
-    R4 --> R5[MS-R5 workshop + search]
+    R2 --> R4[MS-R4 crm + leads]
+    R4 --> R3[MS-R3 deals]
+    R3 --> R5[MS-R5 workshop + search]
     R5 --> R6[MS-R6 integrations]
     R6 --> R7[MS-R7 hr + hardening]
 ```
 
 ## 5. Work breakdown per milestone
+
+Sections are in identifier order. **The order they are built in is the build column in §2**: `MS-R0`,
+`MS-R1`, `MS-R2`, `MS-R4` (CRM), `MS-R3` (deal), `MS-R5`, `MS-R6`, `MS-R7`.
 
 ### MS-R0 — Re-baseline and migration harness
 
@@ -171,3 +204,5 @@ Ordered by likely value. None is designed here; each needs an ADR before build.
 1. Deliver the MS-R0 harness: extraction, reconciliation and the reference intake script.
 2. Build MS-R1: module kit, change log, privilege model, mobile-ready contract.
 3. Hold the demo gate; do not begin MS-R2 until the authorization matrix is green for all 28 sets.
+4. Build in the §2 build order: **MS-R2 inventory, then MS-R4 CRM, then MS-R3 deal.** The identifiers are
+   fixed; the schedule is not (`ADR-061`).

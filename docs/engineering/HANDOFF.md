@@ -14,7 +14,9 @@ the client walks through one module at a time, we write the specification, wire 
 chain, and commit. **No application code is being written**, and only MS-0 (walking skeleton) and MS-1
 (identity, RBAC, audit, settings) have been delivered.
 
-**The build order was fixed by the client on 2026-12-05: inventory first (MS-R2), then CRM (MS-R3).**
+**The build order was fixed by the client on 2026-12-05: inventory first (MS-R2), then CRM (MS-R4).** Note
+that CRM is **MS-R4**, not MS-R3 — identifiers are permanent and the change is a *build order*, not a
+relabel. The deal module (`MS-R3`) is therefore built after CRM (ADR-061, `IMPLEMENTATION_ROADMAP` §1a).
 
 ## 2. What is specified
 
@@ -59,6 +61,7 @@ every walkthrough** (`AGENTS.md` §8.1). Its §5 coverage table is the authorita
 | ADR-058 | Deadlines create jobs automatically | One open job per vehicle per destination |
 | ADR-059 | Metrics defined once, server-side, drillable | Gross profit from the VAT model, never `sale − cost` |
 | ADR-060 | Invoice only at zero balance | Tax point moves to final payment (`OD-PAY-1` for the accountant) |
+| ADR-061 | Milestone ids are permanent; priority is a build order | Never relabel `MS-R*`; build R2 → R4 (CRM) → R3 (deal) |
 
 ## 4. The eight answers the client has given
 

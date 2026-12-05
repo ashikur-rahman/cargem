@@ -185,7 +185,7 @@ Business decisions are recorded with owners and interim positions in
 | OD-009 | Hosting, domain and SMTP provisioning | Staging |
 | OD-INT-1 | Which provider accounts are active and their limits | MS-R6 |
 | OD-AI-1 | AI provider, residency and data-protection assessment | MS-R4/R5 |
-| OD-PAY-1 | Payroll compliance scope (deferred) | Post-cutover |
+| OD-HR-1 | Payroll compliance scope (deferred) | Post-cutover |
 
 ## 9. Top risks
 
