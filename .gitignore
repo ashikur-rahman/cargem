@@ -20,7 +20,12 @@ coverage/
 
 # Local tooling
 .tools/
-.commandcode/
+# Taste and local settings stay personal to the machine…
+.commandcode/*
+# …but skills are pinned by skills-lock.json and must travel with the repo,
+# so a fresh clone has them without a network call.
+!.commandcode/skills/
+!.commandcode/skills/**
 
 # Playwright artefacts
 test-results/
