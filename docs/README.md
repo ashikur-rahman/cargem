@@ -31,6 +31,7 @@ This is the entry point for the planning set. Read [PROJECT_PLAN.md](./PROJECT_P
 | [engineering/TESTING_STRATEGY.md](./engineering/TESTING_STRATEGY.md) | Test levels and gates | `TST-*`, authorization matrix | QA, engineers |
 | [engineering/CICD_STRATEGY.md](./engineering/CICD_STRATEGY.md) | Pipeline, environments, deploy, rollback | pipeline, environments | DevOps, engineers |
 | [engineering/IMPLEMENTATION_ROADMAP.md](./engineering/IMPLEMENTATION_ROADMAP.md) | Delivery sequence and demo gates | `MS-R*` | Product, engineers |
+| [engineering/DEVELOPMENT_READINESS.md](./engineering/DEVELOPMENT_READINESS.md) | What is ready to build, per area, and what blocks it | readiness, gaps, four open questions | Client, engineering |
 | [engineering/PARITY_MATRIX.md](./engineering/PARITY_MATRIX.md) | Legacy-to-new coverage | `PAR-*` | Product, QA |
 | [engineering/DECISIONS.md](./engineering/DECISIONS.md) | Why things are the way they are | `ADR-*`, `OD-*` | Everyone |
 | [engineering/RISK_REGISTER.md](./engineering/RISK_REGISTER.md) | Risks and mitigations | `RISK-*`, `ASM-*` | Product, Technical Lead |

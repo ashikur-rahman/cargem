@@ -2,7 +2,27 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-05 · branch `docs/rebaseline` · the script prints the exact commit.
+> **Last updated:** 2026-12-07 · branch `docs/rebaseline` · the script prints the exact commit.
+
+---
+
+## 0. Where to start, right now
+
+**The planning phase is complete enough to build.** Before anything else, read
+[DEVELOPMENT_READINESS.md](./DEVELOPMENT_READINESS.md) — it states what is ready per area, the four questions
+that would improve the build, and the recommended first milestone (`MS-R1` authorisation core).
+
+Quick position: **414 requirements · 219 stories · 644 acceptance criteria · 309 tests · 152 endpoints ·
+44 permissions · 71 ADRs · 206 parity rows.** `doc-lint` passes; `verify-vat-examples.mjs` passes.
+
+**Four questions are outstanding** — three answerable by the client, one by the accountant:
+
+1. The real **vehicle status list and order** (`OD-NEWIN-1`)
+2. The **dealer margin formula** — 20% of *what*? (`BD-012`, accountant)
+3. Is a **"sales team"** a concept Cargem has today? (`OD-ASSIGN-1`)
+4. The real **sales stages**, in order (`OD-CFG-1`)
+
+None of them blocks `MS-R1`.
 
 ---
 

@@ -3,6 +3,50 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-07 — Session close: planning complete enough to build
+
+**Why:** end of day. All work pushed. Tomorrow resumes with new features, skills and design, and the start of
+the system.
+
+**Added — `docs/engineering/DEVELOPMENT_READINESS.md`**, the gap analysis requested before development. Its
+findings:
+
+| Area | Readiness | Can start? |
+|---|---|---|
+| **Admin / user access** (`MS-R1`) | **High** | **Yes — no further answers needed** |
+| **Inventory** (`MS-R2`) | High, two gaps | Yes, except the profit column |
+| **CRM** (`MS-R4`) | Medium-high | Yes, except live provider connections |
+
+**The gaps, with severity**
+
+- **A1** — the 28 named privilege sets are seeded as *names*, not grants. A blocker for real deployment, not
+  for building the mechanism; map from the live system rather than inventing 28 grant sets.
+- **I1** — `OD-NEWIN-1`, the real vehicle status list and order. Blocks correct reporting, not the record.
+- **I2** — `BD-012`, the dealer margin **base**. Note the scope precisely: VAT is fully specified and verified
+  (`VAT-8…14`, both worked examples); what is undefined is the separate dealer margin rate on top.
+- **C1/C2** — provider APIs and the mailbox provider. Block live connectors only; mock adapters cover the
+  framework.
+- **C3** — `OD-CFG-1`, the real sales stages. A board seeded from a SaaS product's stages is reorganised on
+  day one.
+- **C6** — `OD-ASSIGN-1`, whether a "sales team" is a concept Cargem has today.
+
+**Recommendation recorded: build `MS-R1` first.** Inventory and CRM screens both need `@PreAuthorize`, field
+gating and the menu; retrofitting authorisation onto built screens is the most expensive mistake available,
+and `MS-R1` is the highest-confidence area so it carries the least rework risk.
+
+**Four questions outstanding, none blocking `MS-R1`** — the real vehicle status list, the margin formula
+(accountant, best asked with `BD-019` and `OD-PAY-1`), whether sales teams exist today, and the real sales
+stages.
+
+**`HANDOFF.md` gains a §0** pointing a fresh session at the readiness document first, with the current
+measured position and the four questions inline.
+
+**Measured at close** — 414 requirements · 219 stories · 644 acceptance criteria · 309 tests · 152 endpoints ·
+44 permissions · 71 ADRs · 206 parity rows. `doc-lint` passes; `verify-vat-examples.mjs` passes 14/14.
+
+**No code written.** The planning → design → build sequence is being respected. No accounting blocker was
+closed and no provider assumed.
+
 ## 2026-12-07 — VAT schemes corrected against the client's worked examples
 
 **Why:** the client supplied confirmed worked examples for the Margin and Standard VAT schemes.
