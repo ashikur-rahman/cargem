@@ -394,7 +394,7 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-026 | Releasing the holder advances the queue in one transaction: release, promote, recompact positions, set the vehicle holder, audit. | Must | Engineering | MS-R3 |
 | FR-CRM-027 | A released reservation initiates a refund of its £99 through the payment provider (Stripe). | Must | `finance.deposit.refund` | MS-R3 |
 | FR-CRM-028 | Every remaining customer in the queue is notified that a salesperson will contact them soon. | Must | Engineering | MS-R3 |
-| FR-CRM-029 | The sales manager is shown the full queue for a released vehicle with contact details and order. | Must | `crm.lead.view_all` | MS-R3 |
+| FR-CRM-029 | The sales manager is shown the full queue for a released vehicle with contact details and order. | Must | `crm.view_lead_all` | MS-R3 |
 | FR-CRM-030 | A salesperson may move an appointment **date** without changing queue position; **queue order is changed only by a manager** (`FR-CRM-047`), superseding an earlier rule that made order immutable. | Must | `booking.edit` | MS-R3 |
 | FR-CRM-031 | A lead or booking carries a temperature of `COLD`, `WARM` or `HOT`, set by a person and never derived from the AI score. | Must | `crm.lead.assign` | MS-R3 |
 | FR-CRM-032 | Temperature is shown as text with colour, and a change from hot to cold requires a reason. | Must | `crm.lead.assign` | MS-R3 |
@@ -415,7 +415,7 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-047 | A **sales manager may manually reorder the reservation queue**; the actor, previous order, new order, timestamp and reason are recorded, and the change is visible to affected customers. | Must | `sales.reorder_queue` | MS-R3 |
 | FR-CRM-048 | Representatives may move appointment dates but may not reorder the queue. | Must | `booking.edit` | MS-R3 |
 | FR-CRM-049 | A customer who proceeds is moved into the **sales negotiation and deal process**. | Must | Engineering | MS-R3 |
-| FR-CRM-050 | Hot leads are **highlighted to sales managers** without altering queue priority. | Must | `crm.lead.view_all` | MS-R3 |
+| FR-CRM-050 | Hot leads are **highlighted to sales managers** without altering queue priority. | Must | `crm.view_lead_all` | MS-R3 |
 | FR-CRM-051 | Full booking, payment, refund, notification and status-change history is preserved for audit. | Must | Engineering | MS-R3 |
 | FR-PAY-014 | The £99 and the additional £401 are **separate payment transactions**, each with its own method and provider reference; they are never merged. | Must | `payment.record` | MS-R3 |
 | FR-PAY-015 | The combined £500 is **derived** for display from the transactions and never stored as a single amount. | Must | Engineering | MS-R3 |
@@ -470,6 +470,63 @@ a booking that may become stock. Full specification is owned by
 | FR-CFG-016 | A grouped change of several fields is shown as one expandable entry with a count. | Should | Engineering | MS-R3 |
 | FR-CFG-017 | Email may be **composed and logged** in-app against a lead or deal, with templates; mailbox connection and telephony are out of scope. | Should | `crm.manage_activity` | MS-R3 |
 
+## 6d. Integration, lead lifecycle and deal association (2026-12-07)
+
+| ID | Requirement | Priority | Permissions | Milestone |
+|---|---|---|---|---|
+| FR-INT-001 | Every external lead source is an adapter behind one gateway; CRM imports no provider SDK and parses no provider payload. | Must | `integrations.manage` | MS-R6 |
+| FR-INT-002 | Adapters may exchange JSON, XML, CSV or another agreed format; the format is the adapter's concern. | Must | Engineering | MS-R6 |
+| FR-INT-003 | One adapter failing never blocks another; each has independent status, retry and disable. | Must | Engineering | MS-R6 |
+| FR-INT-004 | Provider capability is established before its adapter is built; no provider is assumed to behave like another. | Must | `integrations.manage` | MS-R6 |
+| FR-INT-005 | The connector dashboard shows type, status, active flag, last attempted and last successful sync, counters, awaiting-review count and last error. | Must | `integrations.manage` | MS-R6 |
+| FR-INT-006 | Counters distinguish duplicates from failures, and `last_attempted_at` is separate from `last_successful_at`. | Must | Engineering | MS-R6 |
+| FR-INT-007 | Connector credentials are referenced from a secret store, never returned in a response, and shown only as presence. | Must | `integrations.manage` | MS-R6 |
+| FR-INT-008 | Only fields relevant to the selected provider are shown, and Test connection performs a real call reporting the real result. | Must | `integrations.manage` | MS-R6 |
+| FR-INT-009 | Credential rotation and connector configuration changes are audited; no credential appears in any log or audit payload. | Must | Engineering | MS-R6 |
+| FR-INT-010 | The central sales mailbox is ingested; the provider and authentication are established before the adapter is built. | Must | `integrations.manage` | MS-R6 |
+| FR-INT-011 | An inbound email is never discarded for lacking information; incomplete emails enter a review queue and the original message is preserved. | Must | Engineering | MS-R6 |
+| FR-INT-012 | A non-sales email is recognised and excluded from the lead flow without being deleted. | Must | Engineering | MS-R6 |
+| FR-INT-013 | Email extraction is best-effort with confidence: found fields are populated and the rest flagged, never all-or-nothing. | Must | Engineering | MS-R6 |
+| FR-INT-014 | Email processing is idempotent on the mailbox message identifier; a re-poll creates no second lead. | Must | Engineering | MS-R6 |
+| FR-INT-015 | One ingestion service handles API, email and web form; no source has its own path into CRM. | Must | Engineering | MS-R6 |
+| FR-INT-016 | Ingestion is idempotent on tenant, source and external reference; a duplicate import and a legitimate repeat enquiry are distinguished. | Must | Engineering | MS-R6 |
+| FR-INT-017 | The raw payload is stored before parsing so a mapping fix can be replayed without re-asking the provider. | Must | Engineering | MS-R6 |
+| FR-INT-018 | The original acquisition source survives every later contact and is never overwritten by a phone call or message. | Must | Engineering | MS-R6 |
+| FR-INT-019 | A failed ingestion item is queued with its payload, retryable and visible; no enquiry is lost to a failure. | Must | Engineering | MS-R6 |
+| FR-INT-020 | Every received item occupies one of RECEIVED, IMPORTED, DUPLICATE, NEEDS_REVIEW, FAILED or IGNORED; nothing is silently dropped. | Must | Engineering | MS-R6 |
+| FR-LEAD-001 | A lead is associated with zero, one or many vehicles through a join, never a single column. | Must | `crm.move_lead` | MS-R3 |
+| FR-LEAD-002 | A lead with no identifiable vehicle is retained and flagged, never discarded. | Must | Engineering | MS-R3 |
+| FR-LEAD-003 | A vehicle is matched by stock ID, then registration, then make/model with further validation; an uncertain match is flagged, never guessed. | Must | Engineering | MS-R3 |
+| FR-LEAD-004 | Several vehicles in one enquiry produce one lead with several associations, not several leads. | Must | Engineering | MS-R3 |
+| FR-LEAD-005 | A vehicle may appear in many historical leads, and that history survives the vehicle being sold. | Must | Engineering | MS-R3 |
+| FR-LEAD-006 | CRM never creates or edits a vehicle record; Inventory remains the sole authority. | Must | Engineering | MS-R3 |
+| FR-LEAD-007 | Customer matching uses normalised email and phone, then customer ID; a match reuses the customer and creates a new lead. | Must | Engineering | MS-R3 |
+| FR-LEAD-008 | An ambiguous customer match routes the lead to a review queue with a recorded decision; people are never auto-merged. | Must | `crm.customer.manage` | MS-R3 |
+| FR-LEAD-009 | Missing customer fields are filled from a later lead only where empty, never overwriting a human-entered value. | Must | Engineering | MS-R3 |
+| FR-ASGN-001 | A lead has an assigned manager, controller, team and salesperson, expressed through existing user, role and team structures rather than a hard-coded ladder. | Must | `crm.assign_lead` | MS-R3 |
+| FR-ASGN-002 | Bulk assignment is one operation with per-item results naming exactly which leads succeeded and which failed. | Must | `crm.assign_lead` | MS-R3 |
+| FR-ASGN-003 | Every assignment and reassignment appends history with previous owner, new owner, actor, timestamp, type and optional reason; earlier history is never deleted. | Must | Engineering | MS-R3 |
+| FR-ASGN-004 | A salesperson sees only assigned leads; a controller sees their team's leads within authorised scope. | Must | Engineering | MS-R3 |
+| FR-ASGN-005 | Bulk assignment is recoverable: prior state is recorded so a mistaken bulk action can be reversed deliberately. | Must | Engineering | MS-R3 |
+| FR-STAGE-001 | Deleting a stage requires its leads to be migrated to a destination, with a count, a confirmation and a recorded stage history. | Must | `crm.configure` | MS-R3 |
+| FR-STAGE-002 | A failed migration retains the original stage and every lead on it; a stage deletion never cascade-deletes leads. | Must | Engineering | MS-R3 |
+| FR-STAGE-003 | A deleted stage is retired rather than erased, so historical reporting still resolves it. | Must | Engineering | MS-R3 |
+| FR-STAGE-004 | A salesperson may add a stage between existing ones and may not delete or globally modify a manager-controlled stage. | Must | `crm.move_lead` | MS-R3 |
+| FR-CONV-001 | A lead converts to a deal preserving customer, vehicle, activity and communication history; the lead remains accessible afterwards. | Must | `sales.move_deal` | MS-R3 |
+| FR-CONV-002 | The salesperson explicitly selects the vehicles for the deal; vehicles are never all transferred automatically. | Must | Engineering | MS-R3 |
+| FR-CONV-003 | Vehicle selection draws from Inventory showing price, status and location, and offers only vehicles eligible for sale. | Must | Engineering | MS-R3 |
+| FR-CONV-004 | A sold, reserved or unavailable vehicle cannot enter a deal without a recorded authorised exception. | Must | `sales.move_deal` | MS-R3 |
+| FR-CONV-005 | Conversion validates relationships server-side; a crafted request cannot convert into an ineligible vehicle. | Must | Engineering | MS-R3 |
+| FR-CONV-006 | A vehicle not selected for the deal remains in the lead's enquiry history and is not detached. | Must | Engineering | MS-R3 |
+| FR-CONV-007 | Converting the same lead twice is refused or explicitly linked to the existing deal. | Must | Engineering | MS-R3 |
+| FR-DEAL-001 | A deal's vehicles are join rows, each carrying its own price and landed-cost snapshot. | Must | Engineering | MS-R3 |
+| FR-DEAL-002 | A vehicle may appear in at most one live deal; the unique guard moves to the vehicle join. | Must | Engineering | MS-R3 |
+| FR-DEAL-003 | The deal header carries customer, totals and stage, and holds no vehicle_id. | Must | Engineering | MS-R3 |
+| FR-DEAL-004 | Deal totals are derived from vehicle lines plus charges and deductions, never typed. | Must | Engineering | MS-R3 |
+| FR-NAV-001 | CRM links into the existing customer and inventory pages and does not reimplement them. | Must | Engineering | MS-R3 |
+| FR-NAV-002 | A vehicle shows the leads that enquired about it, so a car's enquiry history is readable from the car. | Must | `crm.view_lead` | MS-R3 |
+| FR-NAV-003 | Every navigation target is permission-checked on arrival, not merely hidden when unauthorised. | Must | Engineering | MS-R3 |
+
 ## 6a. CRM and lead management
 
 | ID | Requirement | Priority | Permissions | Milestone |
@@ -477,10 +534,10 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-001 | Leads arrive from every channel — marketplace APIs (AutoTrader, CarGuru and others), the website, email, WhatsApp and manual entry — and converge on one lead record naming the source. | Must | integration read, `crm.lead.create` | MS-R4 |
 | FR-CRM-002 | Lead intake is idempotent: the same external enquiry received twice creates one lead, keyed by the provider reference. | Must | Engineering | MS-R4 |
 | FR-CRM-003 | A lead received before its vehicle exists is held as unmatched and matched when the VRM or stock reference appears. | Must | Engineering | MS-R4 |
-| FR-CRM-004 | The raw provider payload is stored so a mapping error can be corrected without re-querying the provider. | Must | `crm.lead.view` | MS-R4 |
+| FR-CRM-004 | The raw provider payload is stored so a mapping error can be corrected without re-querying the provider. | Must | `crm.view_lead` | MS-R4 |
 | FR-CRM-005 | Each lead source carries an editable weight reflecting observed conversion; routing is round-robin **within a weight band**, not globally. | Must | `crm.lead.distribute` | MS-R4 |
 | FR-CRM-006 | Leads route to the sales manager, who distributes to controllers, who assign to representatives; the manager may redistribute any lead with a reason recorded. | Must | `crm.lead.distribute`, `crm.lead.assign` | MS-R4 |
-| FR-CRM-007 | A controller sees only their team's leads; a representative sees only their own. | Must | `crm.lead.view_all` | MS-R4 |
+| FR-CRM-007 | A controller sees only their team's leads; a representative sees only their own. | Must | `crm.view_lead_all` | MS-R4 |
 | FR-CRM-008 | A customer profile is created or matched automatically from a lead, by phone and email, then name and postcode — never by name alone. | Must | `crm.customer.manage` | MS-R4 |
 | FR-CRM-009 | A lead from an existing customer links to the existing profile and never creates a duplicate. | Must | `crm.customer.manage` | MS-R4 |
 | FR-CRM-010 | A customer may be interested in several vehicles, and a vehicle may be viewed by several customers; both are many-to-many and both are visible on the profile and the vehicle record. | Must | `crm.customer.view` | MS-R4 |

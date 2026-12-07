@@ -897,6 +897,31 @@ Unique `(template_id, version_no)`. **Versions are immutable** (`DOC-R-22`).
 `stage_history`: `id`, `tenant_id`, `item_type` (`LEAD`|`DEAL`), `item_id`, `from_code`, `to_code`,
 `actor_id`, `reason`, `changed_at`. **Written only for a persisted change** (`PIPE-R-9`).
 
+### 6b.5 Integration and lead lifecycle (added 2026-12-07)
+
+`integration_connectors`: `id`, `tenant_id`, `code`, `provider`, `connector_type`
+(`API`|`WEBHOOK`|`EMAIL`|`WEB_FORM`), `status`, `is_active`, `credential_ref`, `config` (JSONB),
+`last_attempted_at`, `last_successful_at`, `last_error`, timestamps. **`credential_ref` is a reference, never
+a secret.**
+
+`integration_ingestion`: `id`, `tenant_id`, `connector_id`, `external_ref`, `raw_payload` (JSONB),
+`received_at`, `state` (`RECEIVED`|`IMPORTED`|`DUPLICATE`|`NEEDS_REVIEW`|`FAILED`|`IGNORED`),
+`failure_detail`, `lead_id`, `attempts`. Unique `(tenant_id, connector_id, external_ref)` — **the idempotency
+key** (`INT-R-27`).
+
+`lead_vehicles`: `id`, `tenant_id`, `lead_id` (FK), `vehicle_id` (FK), `match_basis`
+(`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.
+Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).
+
+`lead_assignments`: append-only — `id`, `tenant_id`, `lead_id`, `from_user_id`, `to_user_id`,
+`assignment_type`, `reason`, `actor_id`, `assigned_at` (`ASSIGN-R-3/5`).
+
+`sale_vehicles`: `id`, `tenant_id`, `sale_id` (FK), `vehicle_id` (FK),
+`sale_price_snapshot`, `landed_cost_snapshot`, `created_at`. Unique `(sale_id, vehicle_id)`.
+**The single-live-sale guard moves here** (`DEAL-R-2/3`).
+
+`deleted_at`/`retired_at` on `pipeline_stages` — a retired stage stays resolvable for history (`ADR-070`).
+
 ### 6b.4 Settings
 
 `system_settings` gains `vat.rate` (existing), `dealer.margin.rate`, `dealer.margin.base`.

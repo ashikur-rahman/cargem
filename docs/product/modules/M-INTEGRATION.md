@@ -1,0 +1,188 @@
+# Module: Integration Connectors and Lead Acquisition
+
+> **Owner:** Product & Engineering
+> **Canonical artefacts:** the connector framework, provider adapters, the ingestion engine, delivery guarantees
+> **Status:** Draft for client review — brief supplied 2026-12-07
+> **Related:** [M-CRM](./M-CRM.md) · [SYSTEM_ARCHITECTURE](../../architecture/SYSTEM_ARCHITECTURE.md) · [ADR-069](../../engineering/DECISIONS.md)
+
+---
+
+## 1. What already exists, and what does not
+
+The brief says *"do not duplicate features that already exist."* Checked first:
+
+| Area | State |
+|---|---|
+| `integration` module boundary | **EXISTING** — declared in `SYSTEM_ARCHITECTURE` §3 with `integration.api`, gateway, outbox, credential refs. **No adapter implemented** |
+| Lead intake concept | **EXISTING** — `M-CRM` `CRM-R-8…12`: one record, idempotent, unmatched held not discarded, raw payload stored, adapter failure visible |
+| `leads` table | **EXISTING** — with `source_id`, `external_ref`, `raw_payload`, `vrm_seen` |
+| Lead → vehicle | **PARTIAL** — `leads.vehicle_id` is **single**; the brief requires several |
+| Connector configuration, credentials, sync logs | **NEW** — nothing exists |
+| Email ingestion | **NEW** |
+| Integration requirements (`FR-INT-*`) | **NEW** — there were none |
+
+So this module is mostly **additive around a boundary that was already designed**, which is why it is buildable
+without disturbing CRM.
+
+## 2. The connector framework
+
+One gateway, one adapter per provider, no provider knowledge in CRM.
+
+```
+provider → adapter → normalise → validate → INGESTION SERVICE → lead
+```
+
+| ID | Rule |
+|---|---|
+| INT-R-1 | Every external source is an **adapter behind one gateway**. CRM never imports a provider SDK and never parses a provider payload. |
+| INT-R-2 | An adapter has exactly four jobs: authenticate, fetch or receive, map to the normalised lead, submit. Everything else belongs to the ingestion service. |
+| INT-R-3 | Adapters may exchange **JSON, XML, CSV or another agreed format**; the format is the adapter's problem. |
+| INT-R-4 | One failing adapter never blocks another. Each has independent status, retry and disable. |
+| INT-R-5 | **Do not assume provider parity.** Capability differs — some offer webhooks, some polling only, some neither — and the connector is configured to what the provider actually supports. |
+| INT-R-6 | A provider's API, licensing and authentication must be **established before its adapter is built**; none is inferred from the brief. |
+
+**`INT-R-5` is the rule that prevents a rewrite.** An adapter written on the assumption that all four
+marketplaces behave like AutoTrader will be wrong three times. The framework must let an adapter be
+polling-only, webhook-only, or manual-upload, without the core caring.
+
+### 2.1 The six initial sources
+
+| Source | Kind | Note |
+|---|---|---|
+| AutoTrader | API | Existing integration boundary already names it |
+| CarGurus | API | |
+| AA Cars | API | |
+| Cazoo | API | |
+| Cargem website | Web form POST | No credential, but still an adapter so it normalises and is logged like the rest |
+| `sales@cargem.co.uk` | Email | See §4 — a different adapter shape entirely |
+
+| ID | Rule |
+|---|---|
+| INT-R-7 | The website form is an adapter, not a special case — it converges on the same ingestion service and is visible in the same dashboard. |
+| INT-R-8 | Adding a seventh provider is **configuration plus one adapter**, never a CRM change. |
+
+## 3. Connector dashboard and configuration
+
+| Dashboard column | Meaning |
+|---|---|
+| Provider, connector type | Which adapter |
+| Connection status | `CONNECTED`, `DISCONNECTED`, `SYNCHRONISING`, `ERROR`, `DISABLED`, `REQUIRES_ATTENTION` |
+| Active | Enabled or paused |
+| Last successful / last attempted sync | Both, separately — a stuck connector still shows an attempt |
+| Leads received, imported, duplicates, failed | Counters per connector |
+| Awaiting review | Leads needing a human |
+| Last error | The most recent failure, verbatim |
+
+| ID | Rule |
+|---|---|
+| INT-R-9 | `last_attempted_at` and `last_successful_at` are **separate**. A connector failing for three days must look like one failing for three days, not like one that never ran. |
+| INT-R-10 | Counters are per connector and per period, and **duplicates are counted separately** from failures — they mean different things. |
+| INT-R-11 | Status is derived from evidence, not from a flag: `ERROR` requires a recorded failure, `CONNECTED` requires a successful call. |
+| INT-R-12 | Only fields the selected provider uses are shown. A picker per connector type, not one giant form. |
+| INT-R-13 | The configuration page has **Test connection**, which performs a real call and reports the real result. |
+
+### 3.1 Credentials
+
+| ID | Rule |
+|---|---|
+| INT-R-14 | Credentials live in environment or a secret store, referenced by the connector row; the value is **never returned in a response**, not even masked to the point of being useful. |
+| INT-R-15 | A credential is displayed as a **boolean presence**, not a partially masked value — `"••••abcd"` leaks four characters for no benefit. |
+| INT-R-16 | Rotating a credential is a recorded action with actor and timestamp, and the connector moves to `REQUIRES_ATTENTION` until a call succeeds. |
+| INT-R-17 | Connector configuration changes are audited. |
+| INT-R-18 | No credential appears in a log, an error message or an audit payload (`AGENTS.md` §6.7). |
+
+## 4. Email ingestion
+
+`sales@cargem.co.uk`. The mailbox provider is **not stated in the brief** — it says to verify before choosing.
+
+| ID | Rule |
+|---|---|
+| INT-R-19 | The mailbox provider and its authentication are **established before the integration is built**; Microsoft 365 suggests Graph, but that is a hypothesis, not a decision. |
+| INT-R-20 | An inbound email is **never discarded for lacking information**. Incomplete emails go to a review queue. |
+| INT-R-21 | The original message is preserved — sender, recipient, subject, received time, body, attachments — whether or not it becomes a lead. |
+| INT-R-22 | A **non-sales email** is recognised and excluded from the lead flow without being deleted; "we could not classify it" and "it is not a sales enquiry" are different outcomes. |
+| INT-R-23 | Extraction is **best-effort with confidence**, not all-or-nothing: whatever is confidently found is populated, and the rest is flagged for a human. |
+| INT-R-24 | An email that produces a lead is recorded in that lead's communication timeline (`CRM-R-96`), so the customer's message is not separated from the context it created. |
+| INT-R-25 | Processing is idempotent on the mailbox's own message identifier, so a re-poll or a retry cannot create a second lead. |
+
+**`INT-R-20` is the rule the brief is most emphatic about, and it is right.** A dealer's sales inbox receives
+enquiries that say "is the blue one still available?" with no name, no phone and no stock number. Discarding
+those loses the lead entirely; holding them for review costs a minute.
+
+## 5. The ingestion engine
+
+One service, every source.
+
+```
+normalise → validate → match customer → match vehicle(s) → create lead → route
+```
+
+| ID | Rule |
+|---|---|
+| INT-R-26 | **One ingestion service** for API, email and web form. No source gets its own path into CRM. |
+| INT-R-27 | Ingestion is **idempotent** on `(tenant, source, external_ref)` — a duplicate delivery of the same enquiry yields one lead (`CRM-R-9`). |
+| INT-R-28 | A duplicate import and a **legitimate repeat enquiry** are distinguished: the former is the same external reference; the latter is the same customer with a new reference, and it creates a new lead. |
+| INT-R-29 | The raw payload is stored before parsing, so a mapping fix can be replayed without re-asking the provider (`CRM-R-11`). |
+| INT-R-30 | Source, channel, external reference, received time and import time are all recorded, and the **original source survives every later contact**. |
+| INT-R-31 | A later phone call or SMS by a salesperson **never overwrites** the acquisition source. |
+| INT-R-32 | Ingestion never loses an enquiry to a failure: a failed item is queued with its payload, retryable and visible (`CRM-R-12`, `INT-R-12`). |
+
+**`INT-R-31` reads trivially and is the one most often got wrong.** A system that overwrites `source` with
+"phone" once the rep rings the customer destroys channel attribution for ever, and the marketing spend becomes
+unmeasurable exactly where it mattered.
+
+## 6. Admin-facing states
+
+| State | Meaning | What staff can do |
+|---|---|---|
+| `RECEIVED` | Arrived, not yet parsed | Wait, or inspect |
+| `IMPORTED` | Lead created | — |
+| `DUPLICATE` | Same external reference seen before | Open the original |
+| `NEEDS_REVIEW` | Customer or vehicle uncertain | Resolve |
+| `FAILED` | Parse or validation failure | Inspect payload, retry |
+| `IGNORED` | Confirmed non-sales | Close |
+
+| ID | Rule |
+|---|---|
+| INT-R-33 | Every received item appears in one of these states; nothing is silently dropped. |
+| INT-R-34 | `FAILED` and `NEEDS_REVIEW` are worklists, not logs — they have counts, owners and ageing. |
+| INT-R-35 | A retry re-runs ingestion against the **stored payload**, not by asking the provider again. |
+| INT-R-36 | The dashboard reports `NEEDS_REVIEW` count per connector, so an adapter that half-works is visible. |
+
+## 7. Reliability
+
+| Scenario | Behaviour |
+|---|---|
+| Duplicate webhook | Idempotent on external reference — one lead |
+| Provider down | Polling resumes; gap reportable, nothing lost |
+| Invalid payload | `FAILED` with the payload retained |
+| Expired credential | Connector → `REQUIRES_ATTENTION`; a clear message, not a generic 401 in a log |
+| Simultaneous matching of the same customer | Unique contact value and a transaction decide; the loser re-reads |
+| Failed notification | Retried; the lead exists regardless |
+| Partial bulk operation | Each item reports success or failure individually |
+
+| ID | Rule |
+|---|---|
+| INT-R-37 | Ingestion is **eventually consistent by design** and never transactional with the provider. A lead either exists or is queued; it is never half-created. |
+| INT-R-38 | An integration failure is **never silent**. The dashboard shows it, the count is non-zero, and `last_successful_at` ages. |
+| INT-R-39 | Logs record identifiers and outcomes, never bodies, credentials or unnecessary personal data (`AGENTS.md` §6.7). |
+
+## 8. What this module does not do
+
+| Excluded | Why |
+|---|---|
+| Sending leads back to the provider | Not requested; listings push is a separate adapter concern |
+| Provider-specific business rules in CRM | `INT-R-1` forbids it |
+| Building adapters before the provider API is confirmed | `INT-R-6` |
+| A second customer or lead model | Forbidden by the brief and by `ADR-056` |
+
+## 9. Open questions
+
+| ID | Question | Blocks |
+|---|---|---|
+| `OD-INT-1` | **What API does each of the four marketplaces actually offer** — webhook, polling, licensing? | Every adapter |
+| `OD-INT-2` | Is `sales@cargem.co.uk` on Microsoft 365, Google Workspace, or something else? | The email adapter |
+| `OD-INT-3` | Does the website have a form today, and who owns it? | The web adapter |
+| `OD-INT-4` | What is the retry policy — how many attempts, over what window? | `INT-R-32` |
+| `OD-INT-5` | Should a `NEEDS_REVIEW` lead notify anyone, or only appear in the worklist? | Routing |
+| `OD-INT-6` | Is there a provider sandbox for testing, or only production credentials? | Test approach |

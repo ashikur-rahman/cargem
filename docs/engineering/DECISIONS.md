@@ -85,6 +85,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-066 | CRM reminders are internal-first; pipeline drag-and-drop is server-persisted and stage-validated | Accepted | MS-R3 |
 | ADR-067 | VAT and dealer margin are global tenant settings; the margin formula is withheld until defined | Accepted | MS-R2 |
 | ADR-068 | CRM configuration is additive: pre-set items are deactivated and reordered, never deleted | Accepted | MS-R3 |
+| ADR-069 | Integrations are adapters behind one gateway; provider capabilities are never assumed | Accepted | MS-R6 |
+| ADR-070 | Stage deletion is permitted after lead migration; the stage row is retired, not erased | Accepted | MS-R3 |
+| ADR-071 | A deal holds one or many vehicles through a join, each with its own snapshots | Accepted | MS-R3 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -983,6 +986,66 @@ the visual language stays Cargem's own (`UI_UX_SPECIFICATION`).
 must say so (`CFG-R-5`). Reporting must keep deactivated items, which constrains every funnel query. Stage
 reorder must warn and preserve the order in force at each change (`CFG-R-18`). This is the same "retire, never
 erase" principle already applied to documents and audit history.
+
+
+### ADR-069 — Integrations are adapters behind one gateway; provider capabilities are never assumed
+
+**Context.** The client wants leads from AutoTrader, CarGurus, AA Cars, Cazoo, the Cargem website and the
+`sales@cargem.co.uk` mailbox. The `integration` module boundary already exists in
+`SYSTEM_ARCHITECTURE` §3, declared but with no adapter implemented.
+
+**Decision.** One gateway, one adapter per provider, one **ingestion service** that every source converges on.
+An adapter authenticates, fetches or receives, maps to the normalised lead, and submits — nothing else. The
+core CRM never imports a provider SDK and never parses a provider payload. Provider capability is **established
+before its adapter is built**; no assumption is made that the four marketplaces behave alike.
+
+**Alternatives.** A bespoke integration per source wired into CRM: rejected — CRM would accumulate four
+provider dialects and a fifth would be a CRM change. One generic connector assumed to fit all providers:
+rejected — webhook, polling and manual-upload sources have genuinely different shapes, and the assumption
+breaks at the second provider.
+
+**Consequences.** A seventh provider is one adapter and some configuration. The ingestion service owns
+idempotency, matching and failure handling once, so no adapter reimplements them. Each adapter carries
+independent status, retry and disable, so one provider's outage is not another's.
+
+### ADR-070 — Stage deletion is permitted after migration; the stage row is retired, not erased
+
+**Context.** `ADR-068` recorded the client's rule that pre-set configuration is **deactivated, never deleted**.
+The client has now specified a deletion workflow: a manager may delete a stage, but only after its leads are
+migrated to a destination, and a failed migration must retain the stage and its leads.
+
+**Decision.** Both hold, because they address different things. **Deletion is permitted only for a stage whose
+leads have been migrated**, and the stage row is **retired rather than erased** — it leaves the board and the
+pickers, and remains resolvable for historical reporting. A populated stage requires a destination, a count, a
+confirmation and a successful migration before it is retired. A salesperson may add a stage between existing
+ones but may not delete or globally modify one.
+
+**Alternatives.** Keep `ADR-068` absolute and refuse deletion: rejected — the client has asked for the
+workflow explicitly, and a manager who cannot tidy a board will work around it. Hard-delete the stage row:
+rejected — every deal that passed through it would lose its definition and last quarter's funnel would change
+silently, which is exactly what `ADR-068` exists to prevent.
+
+**Consequences.** The stage model needs a retired state and history must resolve retired codes. Reporting reads
+retired stages. The migration workflow needs its own transaction and a failure path that changes nothing.
+
+### ADR-071 — A deal holds one or many vehicles through a join
+
+**Context.** `sales` carries a single `vehicle_id` with `ux_sales_live_vehicle` preventing a second live sale
+per car. The client requires a deal to contain one or more vehicles — a customer may buy two cars at once.
+
+**Decision.** A `sale_vehicles` join, one row per vehicle, each carrying its **own** price and landed-cost
+snapshot. The single-live-sale guard moves to that join. The deal header keeps the customer, totals and stage
+and **does not carry a `vehicle_id`**.
+
+**Alternatives.** Keep one sale per vehicle and group them with a "deal" parent: rejected as a larger change —
+it introduces a third level between customer and sale. Keep `vehicle_id` on the header for the first car and
+add a list for extras: rejected outright — the header field is what every report joins on, so multi-vehicle
+deals would silently report only their first car.
+
+**Consequences.** Existing sales migrate to one join row each. The unique index move must happen in the same
+migration as the data move, or a window exists in which a vehicle can be sold twice. Margin reporting sums per
+line rather than per sale. `OD-CONV-1` asks whether finance or VAT treatment requires one sale per vehicle
+instead; if it does, this ADR is revisited before build.
 
 ## 4. Superseded planning assumptions
 

@@ -357,6 +357,26 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-CFG-007 | ALL and ANY filter groups work and can be saved; shared visibility differs from private; filtering is server-side with bound parameters | AC-US-CFG-007-01, AC-US-CFG-007-02, AC-US-CFG-007-03 |
 | TST-CFG-008 | History is one filterable timeline; a grouped change expands with a count; it is a projection of change log and activities | AC-US-CFG-008-01, AC-US-CFG-008-02, AC-US-CFG-008-03 |
 | TST-CFG-009 | An in-app email is stored against the deal as a conversation entry; mailbox and telephony are not offered | AC-US-CFG-009-01, AC-US-CFG-009-02 |
+| TST-INT-001 | Every source converges on the ingestion service; the format is the adapter's concern; no provider SDK in CRM | AC-US-INT-001-01, AC-US-INT-001-02, AC-US-INT-001-03 |
+| TST-INT-002 | One adapter failing leaves others working; a failure is queued with its payload and retryable; every item has a state | AC-US-INT-002-01, AC-US-INT-002-02, AC-US-INT-002-03 |
+| TST-INT-003 | A connector cannot be enabled before its provider capability is recorded | AC-US-INT-003-01 |
+| TST-INT-004 | Dashboard distinguishes attempted from successful, counters separate duplicates from failures, only relevant fields are shown | AC-US-INT-004-01, AC-US-INT-004-02, AC-US-INT-004-03 |
+| TST-INT-005 | Credentials are never returned, shown only as presence; rotation and changes audited with no secret in the payload | AC-US-INT-005-01, AC-US-INT-005-02 |
+| TST-INT-006 | Email ingested; incomplete retained for review; non-sales excluded not deleted; best-effort extraction; idempotent on message id | AC-US-INT-006-01, AC-US-INT-006-02, AC-US-INT-006-03, AC-US-INT-006-04, AC-US-INT-006-05 |
+| TST-INT-007 | A duplicate delivery yields one lead; a repeat enquiry yields a new lead; source survives later contact | AC-US-INT-007-01, AC-US-INT-007-02, AC-US-INT-007-03 |
+| TST-LEAD-001 | A lead holds several vehicles; a lead with no vehicle is retained; one enquiry with two cars is one lead | AC-US-LEAD-001-01, AC-US-LEAD-001-02, AC-US-LEAD-001-03 |
+| TST-LEAD-002 | Vehicle matched by stock ID then VRM; history survives a sale; CRM creates no vehicle | AC-US-LEAD-002-01, AC-US-LEAD-002-02, AC-US-LEAD-002-03 |
+| TST-LEAD-003 | Customer reused on email or phone; ambiguous match routed to review; empty fields filled but human values not overwritten | AC-US-LEAD-003-01, AC-US-LEAD-003-02, AC-US-LEAD-003-03 |
+| TST-ASGN-001 | Hierarchy expressed through existing user, role and team structures | AC-US-ASGN-001-01 |
+| TST-ASGN-002 | Bulk assign reports per item; history appended and never deleted; a mistaken bulk action is reversible | AC-US-ASGN-002-01, AC-US-ASGN-002-02, AC-US-ASGN-002-03 |
+| TST-ASGN-003 | Salesperson sees only assigned leads; controller sees team scope; cross-scope identifiers are refused | AC-US-ASGN-003-01 |
+| TST-STAGE-001 | Deletion requires migration with a count; a failed migration changes nothing; a retired stage still resolves in reports | AC-US-STAGE-001-01, AC-US-STAGE-001-02, AC-US-STAGE-001-03 |
+| TST-STAGE-002 | Salesperson may add a stage between existing ones and cannot delete one | AC-US-STAGE-002-01 |
+| TST-CONV-001 | Conversion preserves customer, vehicle, activity and communication history; vehicles explicitly selected; unselected vehicles remain on the lead | AC-US-CONV-001-01, AC-US-CONV-001-02, AC-US-CONV-001-03 |
+| TST-CONV-002 | Selection offers only eligible vehicles; sold or reserved refused without a recorded exception; server-side validation blocks a crafted request | AC-US-CONV-002-01, AC-US-CONV-002-02, AC-US-CONV-002-03 |
+| TST-CONV-003 | A second conversion is refused or linked to the existing deal | AC-US-CONV-003-01 |
+| TST-CONV-004 | Deal vehicle rows carry their own snapshots; one live deal per vehicle; no vehicle_id on the header; totals derived | AC-US-CONV-004-01, AC-US-CONV-004-02, AC-US-CONV-004-03, AC-US-CONV-004-04 |
+| TST-NAV-001 | CRM links into existing pages; a vehicle lists its leads; targets are permission-checked on arrival | AC-US-NAV-001-01, AC-US-NAV-001-02, AC-US-NAV-001-03 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

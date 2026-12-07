@@ -416,6 +416,10 @@ Mobile is read-and-respond: staff can search, view a vehicle, upload a photo, re
 | Activity create/edit/complete/cancel, reminder lead time | `crm.manage_activity` |
 | "Reorder queue" on a vehicle's reservation list | `sales.reorder_queue` |
 | CRM configuration: stages, fields, lost reasons, activity types, labels | `crm.configure` |
+| Integrations dashboard, connector config, ingestion queue, logs | `integrations.manage` |
+| Connector status and logs (read-only) | `integrations.view` |
+| Lead list, lead detail, assignment controls | `crm.view_lead` |
+| "Assign", "Assign selected", "Reassign" | `crm.assign_lead` |
 
 A hidden element must never be the only protection: the corresponding API call is independently authorised.
 
@@ -435,6 +439,12 @@ A hidden element must never be the only protection: the corresponding API call i
 | `/crm/config/lost-reasons` | Lost reasons, with a free-form toggle | `crm.configure` |
 | `/crm/config/activity-types` | Activity types with active toggles | `crm.configure` |
 | `/crm/config/labels` | Label names and palette colours | `crm.configure` |
+| `/settings/integrations` | Connector dashboard with status, counters and last error | `integrations.view` |
+| `/settings/integrations/:id` | Provider-specific connector configuration and Test connection | `integrations.manage` |
+| `/settings/integrations/ingestion` | Received items by state: review queue, failures, duplicates | `integrations.view` |
+| `/crm/leads` | Lead inbox, filtered to the actor's authorised scope | `crm.view_lead` |
+| `/crm/leads/:publicId` | Lead detail with customer, vehicles, source, enquiry, history | `crm.view_lead` |
+| `/crm/leads/:publicId/convert` | Vehicle selection and conversion to a deal | `sales.move_deal` |
 
 **Configuration screens offer deactivate, never delete.** The control is labelled *Deactivate*, explains that
 records keep the item, and refuses with a named list when records would be orphaned (`CFG-R-5`, `CFG-R-20`).

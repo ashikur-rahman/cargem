@@ -287,15 +287,28 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-267 | Saved filters with ALL/ANY groups and visibility | reference screens | FR-CFG-013, FR-CFG-014 | MS-R3 | NEW |
 | PAR-268 | One filterable record history from the change log | reference screens | FR-CFG-015, FR-CFG-016 | MS-R3 | NEW |
 | PAR-269 | In-app email logging against a deal | reference screens | FR-CFG-017 | MS-R3 | NEW |
+| PAR-270 | Connector dashboard with per-provider status | new | FR-INT-005, FR-INT-006 | MS-R6 | NEW |
+| PAR-271 | Provider-specific connector configuration and Test connection | new | FR-INT-007, FR-INT-008 | MS-R6 | NEW |
+| PAR-272 | Credentials referenced from a secret store, never returned | new | FR-INT-007, FR-INT-009 | MS-R6 | NEW |
+| PAR-273 | Sales mailbox ingested with a review queue | new | FR-INT-010…014 | MS-R6 | NEW |
+| PAR-274 | One ingestion service for API, email and web | new | FR-INT-001, FR-INT-015 | MS-R6 | NEW |
+| PAR-275 | Idempotent ingestion; source preserved through later contact | new | FR-INT-016, FR-INT-018 | MS-R6 | NEW |
+| PAR-276 | A lead with several associated vehicles | new | FR-LEAD-001 | MS-R6 | NEW |
+| PAR-277 | Ambiguous customer and vehicle matches routed to review | new | FR-LEAD-003, FR-LEAD-008 | MS-R6 | NEW |
+| PAR-278 | Lead assignment hierarchy and bulk assignment | new | FR-ASGN-001, FR-ASGN-002 | MS-R6 | NEW |
+| PAR-279 | Stage deletion with lead migration and retirement | new | FR-STAGE-001…003 | MS-R6 | NEW |
+| PAR-280 | Explicit vehicle selection on lead-to-deal conversion | new | FR-CONV-002 | MS-R6 | NEW |
+| PAR-281 | A deal containing one or many vehicles | new | FR-DEAL-001…004 | MS-R6 | NEW |
+| PAR-282 | Navigation between lead, customer, vehicle and deal | new | FR-NAV-001…003 | MS-R6 | NEW |
 
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 186 |
+| NEW | 199 |
 | DEFERRED | 1 |
-| **Total** | **188** |
+| **Total** | **201** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

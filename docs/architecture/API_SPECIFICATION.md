@@ -489,6 +489,23 @@ Upload multipart fields: `file` (binary), `kind` (`IMAGE`|`DOCUMENT`), `category
 | EP-CFG-009 | `PATCH /crm/config/lost-reasons/{id}` | Rename, reorder or deactivate | `crm.configure` |
 | EP-CFG-010 | `GET /crm/config/activity-types` | Activity types with active flags | `crm.configure` |
 | EP-CFG-011 | `PATCH /crm/config/activity-types/{id}` | Rename, reorder or toggle active | `crm.configure` |
+| EP-CFG-012 | `GET/POST /crm/filters` | List or create a saved filter, private or shared | `crm.move_lead` |
+| EP-INT-001 | `GET /integrations/connectors` | Connector dashboard | `integrations.view` |
+| EP-INT-002 | `POST /integrations/connectors` | Create a connector | `integrations.manage` |
+| EP-INT-003 | `PATCH /integrations/connectors/{id}` | Edit, enable, disable | `integrations.manage` |
+| EP-INT-004 | `POST /integrations/connectors/{id}/test` | Real connection test | `integrations.manage` |
+| EP-INT-005 | `POST /integrations/connectors/{id}/sync` | Trigger a synchronisation | `integrations.manage` |
+| EP-INT-006 | `GET /integrations/ingestion` | Received items by state, with filters | `integrations.view` |
+| EP-INT-007 | `POST /integrations/ingestion/{id}/retry` | Replay a failed item from its stored payload | `integrations.manage` |
+| EP-INT-008 | `POST /integrations/ingestion/{id}/resolve` | Resolve a NEEDS_REVIEW item to a customer and vehicles | `crm.assign_lead` |
+| EP-INT-009 | `GET /integrations/logs` | Integration log, identifiers and outcomes only | `integrations.view` |
+| EP-LEAD-001 | `GET /leads` | Authorised leads, filtered and paged | `crm.view_lead` |
+| EP-LEAD-002 | `POST /leads/{publicId}/assign` | Assign or reassign one lead | `crm.assign_lead` |
+| EP-LEAD-003 | `POST /leads/assign-bulk` | Bulk assign with per-item results | `crm.assign_lead` |
+| EP-LEAD-004 | `GET /leads/{publicId}/assignments` | Assignment history | `crm.view_lead` |
+| EP-LEAD-005 | `GET /vehicles/{publicId}/leads` | Leads that enquired about this vehicle | `crm.view_lead` |
+| EP-LEAD-006 | `POST /leads/{publicId}/convert` | Convert to a deal with explicitly selected vehicles | `sales.move_deal` |
+| EP-STAGE-001 | `POST /crm/config/stages/{id}/migrate-and-retire` | Migrate leads then retire a stage | `crm.configure` |
 
 **`EP-PIPE-002` and `EP-PIPE-003` are the drag-and-drop endpoints** (`ADR-066`). They are ordinary commands —
 the board calls them and adopts the response. A refused move returns `409` or `422` and changes nothing.
@@ -805,12 +822,14 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Documents, templates & signature** | **12** |
 | **CRM activities** | **5** |
 | **Pipeline & queue** | **7** |
-| **CRM configuration** | **11** |
+| **CRM configuration** | **12** |
+| **Integration & ingestion** | **9** |
+| **Lead lifecycle & conversion** | **7** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **135** |
+| **Total** | **152** |
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

@@ -218,6 +218,26 @@
 | US-CFG-007 | Save and share a filtered view | Sales, Manager | FR-CFG-013, FR-CFG-014 | 8 | Must | MS-R3 |
 | US-CFG-008 | See one history for a record | All sales staff | FR-CFG-015, FR-CFG-016 | 8 | Must | MS-R3 |
 | US-CFG-009 | Log an email against a deal | Sales | FR-CFG-017 | 5 | Must | MS-R3 |
+| US-INT-001 | Have every source converge on one ingestion service | Admin | FR-INT-001, FR-INT-002, FR-INT-015 | 13 | Must | MS-R6 |
+| US-INT-002 | Not lose an enquiry when a provider fails | Admin, Sales | FR-INT-003, FR-INT-019, FR-INT-020 | 8 | Must | MS-R6 |
+| US-INT-003 | Only build a connector once I know the provider's API | Admin | FR-INT-004 | 3 | Must | MS-R6 |
+| US-INT-004 | See connector health on one dashboard | Admin | FR-INT-005, FR-INT-006, FR-INT-008 | 8 | Must | MS-R6 |
+| US-INT-005 | Know the credentials are safe | Admin, Director | FR-INT-007, FR-INT-009 | 5 | Must | MS-R6 |
+| US-INT-006 | Turn sales emails into leads without losing any | Sales | FR-INT-010, FR-INT-011, FR-INT-012, FR-INT-013, FR-INT-014 | 13 | Must | MS-R6 |
+| US-INT-007 | Trust that the source survives later contact | Marketing, Manager | FR-INT-016, FR-INT-017, FR-INT-018 | 5 | Must | MS-R6 |
+| US-LEAD-001 | Enquire about several cars in one go | Sales | FR-LEAD-001, FR-LEAD-002, FR-LEAD-004 | 8 | Must | MS-R3 |
+| US-LEAD-002 | Associate vehicles without inventing them | Sales | FR-LEAD-003, FR-LEAD-005, FR-LEAD-006 | 8 | Must | MS-R3 |
+| US-LEAD-003 | Recognise a returning customer | Sales | FR-LEAD-007, FR-LEAD-008, FR-LEAD-009 | 8 | Must | MS-R3 |
+| US-ASGN-001 | See leads in the right hierarchy | Sales Manager | FR-ASGN-001 | 5 | Must | MS-R3 |
+| US-ASGN-002 | Assign many leads and know exactly what happened | Sales Manager, Controller | FR-ASGN-002, FR-ASGN-003, FR-ASGN-005 | 8 | Must | MS-R3 |
+| US-ASGN-003 | Only see my own leads | Salesperson | FR-ASGN-004 | 5 | Must | MS-R3 |
+| US-STAGE-001 | Delete a stage safely | Sales Manager | FR-STAGE-001, FR-STAGE-002, FR-STAGE-003 | 8 | Must | MS-R3 |
+| US-STAGE-002 | Add a stage without breaking the board | Salesperson | FR-STAGE-004 | 3 | Must | MS-R3 |
+| US-CONV-001 | Convert a lead without losing anything | Sales | FR-CONV-001, FR-CONV-002, FR-CONV-006 | 8 | Must | MS-R3 |
+| US-CONV-002 | Choose which car the customer is actually buying | Sales | FR-CONV-003, FR-CONV-004, FR-CONV-005 | 8 | Must | MS-R3 |
+| US-CONV-003 | Not convert the same lead twice | Sales | FR-CONV-007 | 3 | Must | MS-R3 |
+| US-CONV-004 | Sell two cars in one deal | Sales, Manager | FR-DEAL-001, FR-DEAL-002, FR-DEAL-003, FR-DEAL-004 | 13 | Must | MS-R3 |
+| US-NAV-001 | Move between lead, customer and vehicle | All sales staff | FR-NAV-001, FR-NAV-002, FR-NAV-003 | 5 | Must | MS-R3 |
 | US-JOB-001 | Have a job created when a viewing is booked | Driver, Controller | FR-JOB-001, FR-JOB-004 | 8 | Must | MS-R5 |
 | US-JOB-002 | Have a job created when parts arrive | Technician, Controller | FR-JOB-002, FR-JOB-003 | 5 | Must | MS-R5 |
 | US-JOB-003 | Not receive duplicate jobs for one car | Driver, Controller | FR-JOB-005, FR-JOB-006 | 5 | Must | MS-R5 |
@@ -3601,6 +3621,296 @@ AC-US-CFG-009-02
 Given a mailbox connection or telephony attempt
 Then it is out of scope and not offered as a feature
 undefined
+```
+
+### 4.28 EP-INT / EP-LEAD / EP-ASGN / EP-STAGE / EP-CONV / EP-NAV (2026-12-07)
+
+**US-INT-001 — Have every source converge on one ingestion service**
+
+```gherkin
+AC-US-INT-001-01
+Given API, email and web sources
+Then all three submit to one ingestion service
+
+AC-US-INT-001-02
+Given a provider that sends XML or CSV
+Then the adapter handles the format and the core never parses it
+
+AC-US-INT-001-03
+Given the CRM module
+Then it imports no provider SDK
+```
+
+**US-INT-002 — Not lose an enquiry when a provider fails**
+
+```gherkin
+AC-US-INT-002-01
+Given one adapter in error
+Then the others continue to import
+
+AC-US-INT-002-02
+Given a failed ingestion
+Then the payload is stored, the item is retryable and retry does not re-ask the provider
+
+AC-US-INT-002-03
+Given every received item
+Then it occupies exactly one of RECEIVED, IMPORTED, DUPLICATE, NEEDS_REVIEW, FAILED or IGNORED
+```
+
+**US-INT-003 — Only build a connector once I know the provider's API**
+
+```gherkin
+AC-US-INT-003-01
+Given a provider whose API and authentication are unconfirmed
+Then its connector cannot be enabled
+```
+
+**US-INT-004 — See connector health on one dashboard**
+
+```gherkin
+AC-US-INT-004-01
+Given a connector attempted but not successful
+Then last attempted and last successful are shown separately
+
+AC-US-INT-004-02
+Given a connector's counters
+Then duplicates and failures are counted separately
+
+AC-US-INT-004-03
+Given a connector type is selected
+Then only that provider's fields are shown, and Test connection performs a real call
+```
+
+**US-INT-005 — Know the credentials are safe**
+
+```gherkin
+AC-US-INT-005-01
+Given a stored credential
+Then no response returns it and the UI shows only its presence
+
+AC-US-INT-005-02
+Given a credential rotation or configuration change
+Then it is audited with no secret in the payload
+```
+
+**US-INT-006 — Turn sales emails into leads without losing any**
+
+```gherkin
+AC-US-INT-006-01
+Given an inbound sales email
+Then a lead is produced with the original message preserved
+
+AC-US-INT-006-02
+Given an email with insufficient detail
+Then it enters the review queue rather than being discarded
+
+AC-US-INT-006-03
+Given a non-sales email
+Then it is excluded from the lead flow and not deleted
+
+AC-US-INT-006-04
+Given partial extraction
+Then found fields are populated and the remainder is flagged
+
+AC-US-INT-006-05
+Given the same mailbox message delivered twice
+Then only one lead exists
+```
+
+**US-INT-007 — Trust that the source survives later contact**
+
+```gherkin
+AC-US-INT-007-01
+Given a duplicate external reference
+Then one lead exists
+
+AC-US-INT-007-02
+Given an existing customer's new enquiry with a new reference
+Then a new lead is created
+
+AC-US-INT-007-03
+Given a salesperson later phones the customer
+Then the acquisition source is unchanged
+```
+
+**US-LEAD-001 — Enquire about several cars in one go**
+
+```gherkin
+AC-US-LEAD-001-01
+Given a lead for two vehicles
+Then both associations are stored through a join
+
+AC-US-LEAD-001-02
+Given an enquiry with no identifiable vehicle
+Then the lead is retained and flagged
+
+AC-US-LEAD-001-03
+Given one enquiry naming two cars
+Then one lead is created with two associations, not two leads
+```
+
+**US-LEAD-002 — Associate vehicles without inventing them**
+
+```gherkin
+AC-US-LEAD-002-01
+Given a stock ID and a VRM
+Then stock ID is matched first, then registration
+
+AC-US-LEAD-002-02
+Given a vehicle that later sells
+Then its historical lead associations remain
+
+AC-US-LEAD-002-03
+Given an unmatched vehicle
+Then no inventory record is created
+```
+
+**US-LEAD-003 — Recognise a returning customer**
+
+```gherkin
+AC-US-LEAD-003-01
+Given a known email or phone
+Then the existing customer is reused and a new lead is created
+
+AC-US-LEAD-003-02
+Given two possible customer matches
+Then the lead goes to review and no merge happens
+
+AC-US-LEAD-003-03
+Given an empty customer field and a human-set value
+Then the empty one is filled and the set one is not overwritten
+```
+
+**US-ASGN-001 — See leads in the right hierarchy**
+
+```gherkin
+AC-US-ASGN-001-01
+Given the sales hierarchy
+Then manager, controller, team and salesperson are expressed through existing structures
+```
+
+**US-ASGN-002 — Assign many leads and know exactly what happened**
+
+```gherkin
+AC-US-ASGN-002-01
+Given a bulk assignment where some fail
+Then every lead is reported as succeeded or failed by name
+
+AC-US-ASGN-002-02
+Given a reassignment
+Then history is appended and earlier history retained
+
+AC-US-ASGN-002-03
+Given a mistaken bulk assignment
+Then the prior state is recoverable
+```
+
+**US-ASGN-003 — Only see my own leads**
+
+```gherkin
+AC-US-ASGN-003-01
+Given a salesperson requesting another team's lead by identifier
+Then it is refused
+```
+
+**US-STAGE-001 — Delete a stage safely**
+
+```gherkin
+AC-US-STAGE-001-01
+Given a stage with leads
+When deletion is attempted
+
+AC-US-STAGE-001-02
+Given a failed migration
+Then the stage and all its leads remain
+
+AC-US-STAGE-001-03
+Given a retired stage
+Then historical reporting still resolves it
+```
+
+**US-STAGE-002 — Add a stage without breaking the board**
+
+```gherkin
+AC-US-STAGE-002-01
+Given a salesperson
+Then they may add a stage between existing ones and may not delete one
+```
+
+**US-CONV-001 — Convert a lead without losing anything**
+
+```gherkin
+AC-US-CONV-001-01
+Given a lead converted to a deal
+Then customer, vehicle, activity and communication history are preserved
+
+AC-US-CONV-001-02
+Given conversion
+Then the salesperson selects the vehicles explicitly
+
+AC-US-CONV-001-03
+Given a vehicle not selected
+Then it stays on the lead's enquiry history
+```
+
+**US-CONV-002 — Choose which car the customer is actually buying**
+
+```gherkin
+AC-US-CONV-002-01
+Given the vehicle picker
+Then only vehicles eligible for sale are offered
+
+AC-US-CONV-002-02
+Given a sold or reserved vehicle
+Then it is refused without a recorded authorised exception
+
+AC-US-CONV-002-03
+Given a crafted request with an ineligible vehicle
+Then the server refuses it
+```
+
+**US-CONV-003 — Not convert the same lead twice**
+
+```gherkin
+AC-US-CONV-003-01
+Given a lead already converted
+Then a second conversion is refused or linked to the existing deal
+```
+
+**US-CONV-004 — Sell two cars in one deal**
+
+```gherkin
+AC-US-CONV-004-01
+Given a deal with two vehicles
+Then each vehicle line carries its own price and landed-cost snapshot
+
+AC-US-CONV-004-02
+Given a vehicle already in a live deal
+Then it cannot enter a second live deal
+
+AC-US-CONV-004-03
+Given the deal header
+Then it holds no vehicle_id
+
+AC-US-CONV-004-04
+Given the deal totals
+Then they are derived from the vehicle lines plus charges and deductions
+```
+
+**US-NAV-001 — Move between lead, customer and vehicle**
+
+```gherkin
+AC-US-NAV-001-01
+Given a lead
+Then the customer and each vehicle link to the existing pages
+
+AC-US-NAV-001-02
+Given a vehicle
+Then the leads that enquired about it are listed
+
+AC-US-NAV-001-03
+Given a navigation target the actor may not view
+Then arrival is refused, not merely unlinked
 ```
 
 ## 6. Traceability rule

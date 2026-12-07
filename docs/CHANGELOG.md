@@ -3,6 +3,58 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-07 — Automated lead acquisition, and two structural conflicts
+
+**Why:** the client asked for leads to arrive automatically from AutoTrader, CarGurus, AA Cars, Cazoo, the
+Cargem website and `sales@cargem.co.uk`, be matched to existing customers and inventory vehicles, distributed
+down a sales hierarchy, and converted into multi-vehicle deals.
+
+**Discovery first, as instructed.** The `integration` module boundary already existed in
+`SYSTEM_ARCHITECTURE` §3, and `CRM-R-8…12` already required one converged, idempotent intake with the raw
+payload stored. There were **no integration requirements at all** — so this work is additive around a boundary
+that was already designed, and CRM was not restructured.
+
+**Two real schema conflicts, found before writing any rule**
+- **`leads.vehicle_id` holds one vehicle;** an enquiry may name several. Replaced by a `lead_vehicles` join.
+- **`sales.vehicle_id` holds one vehicle,** guarded by `ux_sales_live_vehicle`; a deal may contain several.
+  `ADR-071` moves the guard to a `sale_vehicles` join **in the same migration as the data**, because otherwise
+  a window exists in which one car can be sold twice. The deal header deliberately carries **no** `vehicle_id`
+  — such a field becomes the column every report joins on, and multi-vehicle deals would report only their
+  first car.
+
+**One client instruction overrode an existing rule, and both survive.** `ADR-068` said pre-set configuration is
+deactivated, never deleted. The brief requires a manager to delete a stage after migrating its leads.
+`ADR-070` permits deletion **only after migration**, and **retires** the stage row rather than erasing it, so
+the funnel still resolves historically. A failed migration changes nothing.
+
+**Three new ADRs** — `ADR-069` adapters behind one gateway with provider capability established first ·
+`ADR-070` stage retirement · `ADR-071` multi-vehicle deals.
+
+**Two new module specifications** — `M-INTEGRATION` (39 rules: gateway, connectors, credential handling, email
+ingestion with a review queue, one ingestion service, failure states) and `M-LEAD-LIFECYCLE` (46 rules:
+lead↔vehicle, customer matching, distribution, stage ownership, conversion with explicit vehicle selection,
+deal↔vehicle, navigation).
+
+**Judgements recorded** — one enquiry naming two cars is **one** lead, not two (`LEAD-R-5`); a later phone call
+never overwrites the acquisition source (`INT-R-31`); an email is never discarded for lacking detail
+(`INT-R-20`); the salesperson **selects** the deal's vehicles, never all of them (`CONV-R-3`).
+
+**A repeated defect, now noted plainly** — for the third session running I wrote a **three-segment** capability
+name (`crm.lead.view`), which the linter's `module.action` grammar reads as the unknown `crm.lead`. Renamed to
+`crm.view_lead`. The grammar is the convention; a name the linter cannot parse is a name it cannot check.
+
+**Requirements** — `FR-INT-001…020`, `FR-LEAD-001…009`, `FR-ASGN-001…005`, `FR-STAGE-001…004`,
+`FR-CONV-001…007`, `FR-DEAL-001…004`, `FR-NAV-001…003`; 20 stories; 20 acceptance-criteria sections;
+20 test cases; 52 traceability rows. Capabilities 41–44. 17 endpoints, total **152**.
+
+**Flow v1.14.** **Parity** `PAR-270…282`; **201 rows, measured**.
+
+**`doc-lint` passes** — 404 FRs, 210 stories, 618 acceptance criteria, 295 tests, 152 endpoints,
+44 permissions. No code, no schema.
+
+**No provider API is described**, because none was supplied and `INT-R-6` forbids assuming. `OD-INT-1` blocks
+Phase 2.
+
 ## 2026-12-06 — CRM configuration from reference screens
 
 **Why:** the client supplied Pipedrive and monday.com screenshots showing configurable stages, custom fields,
