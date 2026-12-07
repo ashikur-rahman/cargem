@@ -3,6 +3,41 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-06 — PX evaluation, the reservation queue, and lead temperature
+
+**Why:** the client described part-exchange evaluation and, more importantly, how multiple reservations
+actually behave.
+
+**The model changed — and the new one is better**
+My `PRIMARY`/`SECONDARY` design (`ADR-055`) recorded that customers were waiting but never said what happened
+when the holder declined. The client described the real mechanism: a **dated, first-come-first-served queue**
+that advances. Position 1 holds the car; on release, position 2 is promoted, the released £99 is refunded via
+**Stripe**, and the remaining customers are told a salesperson will call.
+
+`ADR-062` replaces `hold_rank` with `queue_position`; `ADR-055`'s single-holder guarantee survives as
+`ux_reservation_queue_head`. A position beats a rank because promotion becomes "recompute positions" — one
+ordered update — instead of flipping one row and hoping nothing else held the slot.
+
+**A rule I added that was not asked for** — appointment **dates** may be moved by a salesperson, but queue
+**order** may not (`CRM-R-36/37`). The client wants reps to help an eager buyer; without the separation, a rep
+could move a preferred customer to the front and the longest-waiting customer would lose their place silently.
+
+**PX is associated *and* independent** (`ADR-063`) — a PX may reference a booking and a stock vehicle, but is
+never a child of one, because a walk-in valuation has no booking and the client's own list contains them.
+
+**Specified from the captures** — the evaluation screen (VRM + `+`, three columns, condition graded 1–5,
+service history and logbook as separate questions, MOT history with anomaly flags, full DVLA specification);
+the **Modification Log** (which is `ADR-040`'s field-level change log, now proven as a screen rather than a new
+mechanism); attributed notes; ten SMS templates with dealer-operational ones distinguished; and lead
+**temperature** `COLD`/`WARM`/`HOT`, set by a person and **never derived from the AI score**.
+
+**Requirements** — `FR-BOOK-033…040`, `FR-CRM-025…032`, `US-BOOK-015…018`, `US-CRM-014…017`,
+24 acceptance criteria, `TST-BOOK-016…019`, `TST-CRM-014…017`.
+
+**Flow v1.11** — queue stage 20a and the advance stage 20a-i. **Parity** `PAR-230…239`; **158 rows, measured**.
+
+**`doc-lint` passes** — 281 FRs, 151 stories, 465 criteria, 236 tests. No code, no schema.
+
 ## 2026-12-06 — Booking and diary extended from the live captures
 
 **Why:** the client supplied the booking flow plus five captures of the live Booking Details, Diary and

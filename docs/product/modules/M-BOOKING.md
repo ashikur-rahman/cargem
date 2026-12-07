@@ -93,6 +93,39 @@ car to be held, and eventually a car held twice.
 operational fact — *how many confirmed customers actually turned up*. That is the number a sales manager
 needs to judge the diary.
 
+### 2.2a What the individual booking screen shows (confirmed 2026-12-06)
+
+Clicking a car in the diary opens that booking. The capture confirms five regions:
+
+| Region | Contents |
+|---|---|
+| **Vehicle rail** (left) | VRM plate, VRM Lookup, make, model, variant, colour, mileage, date registered, fuel, transmission, type, stock no., and **Vehicle Info** |
+| **Appointment** (centre top) | Category, Date, Time, Advert Source, Status, **Created By** with timestamp, **Assigned To**, **Booking Confirmed** (Yes/No with actor and timestamp), **Customer On Site** (Yes/No), **Copy Customer to Invoice** |
+| **Customer** (centre) | Title, First Name, Surname, Mobile, Email, Home Tel, Work Tel |
+| **SMS Options** | Ten named templates, each with a send-state indicator |
+| **Sale Conversion** | Yes/No |
+| **Notes** | Free text, **with author and timestamp on every entry** |
+| **PX** (right) | **Add PX Vehicle for valuation** with VRM and a **+** action, and **PX's Related to this vehicle** — the list of PXs attached |
+
+| ID | Rule |
+|---|---|
+| BOOK-R-51 | Opening a diary row opens the booking for that vehicle, showing appointment, customer, SMS state, notes, sale conversion and the attached part exchanges on one screen. |
+| BOOK-R-52 | **Booking Confirmed** and **Customer On Site** each record the specific flag, the actor and the timestamp — not just a boolean. |
+| BOOK-R-53 | Every **note** is attributed to its author with a timestamp and shown in chronological order; a note is never anonymous. |
+| BOOK-R-54 | **PX is associated *and* independent.** A booking may carry **several** PXs, listed under "PX's related to this vehicle"; and a PX can exist without a booking (`BOOK-R-36`). |
+| BOOK-R-55 | **Copy Customer to Invoice** carries the customer details to the invoice document without re-entry. |
+| BOOK-R-56 | The ten SMS templates are reference data with per-template send state; `Aftersales Confirmation` and `Prep Centre Address` are dealer-operational messages, not customer sales messages, and are distinguished as such. |
+
+**`BOOK-R-54` is the sentence the client emphasised** — *"Part Exchange or PX is an associated as well as an
+independent feature"*. Both halves matter: a customer may part-exchange against a *different* car later, and a
+PX taken on spec (a walk-in valuation) is not tied to any booking. Modelling PX as a child of booking alone
+would make the walk-in case unrecordable; modelling it as fully independent would lose the attachment the
+screen shows.
+
+**`BOOK-R-56` is a small but real distinction.** `Aftersales Confirmation` and `Prep Centre Address` are sent
+to the *dealer* or about operations, not to the customer about their viewing. Mixing them with customer
+messages would make "did we confirm the viewing?" unanswerable.
+
 ### 2.3 Categories (confirmed vocabulary, 2026-12-06)
 
 > **Corrected from the capture.** An earlier draft of this section grouped categories from assumption. The
@@ -250,6 +283,55 @@ Customer wants to trade in
    → physical inspection on the day
    → FINAL value → deducted from the car price
 ```
+
+### 4.1a The evaluation screen (confirmed 2026-12-06)
+
+Reached by entering a VRM on the booking and pressing **+**. If the vehicle is not already known, the system
+**fetches it by API** and opens a new evaluation page that asks the customer questions.
+
+```
+Booking → PX box → enter VRM → press +
+   → API lookup (or existing record)
+   → EVALUATION PAGE: vehicle facts on the left, questions in the middle,
+                      MOT history and full specification on the right
+   → STC value offered → saved against the booking
+```
+
+| ID | Rule |
+|---|---|
+| BOOK-R-41 | Entering a VRM and pressing **+** fetches the vehicle by API when it is not already known, and opens the evaluation page directly. |
+| BOOK-R-42 | The evaluation page shows, without further lookup: vehicle facts (make, model, variant, VIN, engine no., colour, engine cc, date registered) and the **related stock vehicle** being bought. |
+| BOOK-R-43 | The questions are: Title, First Name, Last Name, Mobile, Email, **Condition** (graded), **Warning Lights**, **Service History**, **Logbook**, **Spare Key**, **On Finance**, Settlement, Date, Mileage, STC £, AutoTrader, WBAC, Notes, **HPI**, **Test Driven**. |
+| BOOK-R-44 | MOT history is fetched and listed newest first with per-record mileage, expiry, test date, result, advisory and failure text; the record count and the mileage-anomaly and odometer-change flags are shown at the top. |
+| BOOK-R-45 | The full DVLA-style specification is shown: Euro status, previous keeper count, C/O acquired, previous VRM, V5 issued, imported, tax band, 12-month and 6-month tax, CO2, NOx, driven axle, aspiration, fuel, transmission, gears, doors, body style, seats, model series. |
+| BOOK-R-46 | The four destinations are present on the evaluation page: **Add to Stock**, **Add to PX**, **Purchase**, **SOR**. |
+
+**Condition is graded `1`–`5`** — the capture shows `2 (Good)`. The grade is the single most important input
+to the valuation, so it must be a controlled scale, not free text.
+
+**Service History and Logbook are separate questions.** `Full` service history and `Yes` logbook are
+independent facts; a car can have full history and no V5C. Conflating them would lose the one that stops a
+sale.
+
+### 4.1b The modification log — who changed what, when
+
+The capture shows a **Modification Log** listing every field change on the PX record:
+`Mileage 65000 → 29/10/2026 18:29:50 by rajut`, `Condition 2 (Good) → …`, `Warning Lights No → …`,
+`Service History Full → …`, `Logbook Yes → …`, `Spare Key No → …`, `Finance No → …`, each with the actor and
+a timestamp down to the second.
+
+| ID | Rule |
+|---|---|
+| BOOK-R-47 | Every field change on a PX record is written to the field-level change log with old value, new value, actor and timestamp. |
+| BOOK-R-48 | The log is visible from the evaluation page as a **Modification Log**, in reverse chronological order. |
+| BOOK-R-49 | A PX record shows **Created By** and **Last Modified By** with timestamps at the foot of the page. |
+| BOOK-R-50 | The log is read-only; it is evidence, not an editable history. |
+
+**This is the field-level `change_log` already specified in `ADR-040`, applied to a screen the client cares
+about.** The capture proves the requirement is real: three different people (`rajut`, `Jaspual`, `Ashikur`)
+touched this one PX record within days, and the business wants to know who changed the condition grade and
+the mileage — the two fields that move the valuation. No new mechanism is needed; it is the existing log,
+surfaced.
 
 ### 4.2 The PX record (from the capture)
 

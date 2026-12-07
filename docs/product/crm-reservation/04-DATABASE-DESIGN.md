@@ -137,13 +137,17 @@ CREATE UNIQUE INDEX ux_reservation_active_vehicle
 This permits **exactly one** active reservation per vehicle. The instruction requires several customers to
 be able to reserve one car, each with a deposit.
 
-### 3.2 Proposed replacement
+### 3.2 Proposed replacement — a dated queue (revised 2026-12-06)
 
-Add a `hold_rank` column and narrow the unique index to the primary slot:
+> **Amended.** This section first proposed a `hold_rank` of `PRIMARY`/`SECONDARY` (`ADR-055`). The client has
+> since described the real mechanism — a dated, first-come-first-served queue that advances automatically when
+> the holder declines (`ADR-062`). A rank with no promotion rule was half a model: it recorded that customers
+> were waiting but not what happened next. **`hold_rank` is replaced by `queue_position`.**
 
 ```sql
 ALTER TABLE vehicle_reservations
-    ADD COLUMN hold_rank VARCHAR(8) NOT NULL DEFAULT 'PRIMARY',
+    ADD COLUMN queue_position INT NOT NULL DEFAULT 1,
+    ADD COLUMN queue_assigned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     ADD COLUMN linked_sale_id BIGINT NULL REFERENCES sales(id) ON DELETE SET NULL,
     ADD COLUMN reserved_customer_id BIGINT NOT NULL REFERENCES customers(id),
     ADD COLUMN deposit_payer_id BIGINT NULL REFERENCES customers(id),
@@ -151,13 +155,58 @@ ALTER TABLE vehicle_reservations
     ADD COLUMN salesperson_id BIGINT NULL REFERENCES users(id);
 
 ALTER TABLE vehicle_reservations
-    ADD CONSTRAINT ck_reservations_hold_rank CHECK (hold_rank IN ('PRIMARY','SECONDARY'));
+    ADD CONSTRAINT ck_reservations_queue_position CHECK (queue_position > 0);
 
 DROP INDEX ux_reservation_active_vehicle;
 
-CREATE UNIQUE INDEX ux_reservation_primary_vehicle
-    ON vehicle_reservations (vehicle_id) WHERE hold_rank = 'PRIMARY' AND status = 'ACTIVE';
+-- Position 1 is the single holder of the vehicle. This is ADR-055's guarantee,
+-- expressed as "the front of the queue" instead of "the primary".
+CREATE UNIQUE INDEX ux_reservation_queue_head
+    ON vehicle_reservations (vehicle_id)
+    WHERE queue_position = 1 AND status = 'ACTIVE';
+
+-- A customer cannot hold two places in the same queue.
+CREATE UNIQUE INDEX ux_reservation_queue_member
+    ON vehicle_reservations (vehicle_id, customer_id)
+    WHERE status = 'ACTIVE';
+
+CREATE INDEX ix_reservation_queue_order
+    ON vehicle_reservations (vehicle_id, queue_position) WHERE status = 'ACTIVE';
 ```
+
+**Why `queue_position` rather than a rank.** A rank says what a row *is*; a position says *where it stands*,
+and standing is what changes. Promotion then becomes "recompute positions", which is a single ordered update,
+instead of "flip one row from SECONDARY to PRIMARY and hope nothing else was PRIMARY" — a two-step change with
+a window in which a vehicle could briefly have two holders.
+
+### 3.2a Advancing the queue
+
+```sql
+-- Inside one transaction, after locking the vehicle:
+--   1. close the released reservation
+UPDATE vehicle_reservations SET status = 'CANCELLED', cancelled_at = now(),
+       cancellation_reason = :reason
+ WHERE id = :released AND vehicle_id = :vehicle AND status = 'ACTIVE';
+
+--   2. compact the remaining positions in order
+WITH ordered AS (
+  SELECT id, row_number() OVER (ORDER BY queue_position, reserved_on) AS pos
+    FROM vehicle_reservations
+   WHERE vehicle_id = :vehicle AND status = 'ACTIVE'
+)
+UPDATE vehicle_reservations r SET queue_position = o.pos
+  FROM ordered o WHERE r.id = o.id AND r.queue_position <> o.pos;
+
+--   3. the vehicle stays RESERVED if anyone remains, else returns to resume_status
+```
+
+| ID | Rule |
+|---|---|
+| DB-030 | Queue positions are **contiguous from 1** for active reservations on a vehicle. |
+| DB-031 | `ux_reservation_queue_head` guarantees exactly one active holder per vehicle at the database level. |
+| DB-032 | A customer may hold **at most one active place** in a vehicle's queue. |
+| DB-033 | Compaction runs in the same transaction as the release; a partially compacted queue is never visible. |
+| DB-034 | `queue_assigned_at` is retained separately from `reserved_on` so an original booking date survives promotion. |
 
 ### 3.3 Migration implications (`DB-030`)
 

@@ -310,6 +310,14 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-BOOK-013 | User filter narrows independently of the preset; the preset narrows and the category grouping survives inside it | AC-US-BOOK-012-01, AC-US-BOOK-012-02 |
 | TST-BOOK-014 | PX list groups by month with a count; a PX survives its booking being cancelled; outcome is derived from the vehicle | AC-US-BOOK-013-01, AC-US-BOOK-013-02, AC-US-BOOK-013-03 |
 | TST-BOOK-015 | An attention flag carries icon and text, not colour alone | AC-US-BOOK-014-01 |
+| TST-BOOK-016 | VRM plus `+` fetches an unknown vehicle and opens evaluation; all questions captured; MOT history ordered with flags; specification shown | AC-US-BOOK-015-01, AC-US-BOOK-015-02, AC-US-BOOK-015-03, AC-US-BOOK-015-04, AC-US-BOOK-015-05 |
+| TST-BOOK-017 | PX field change logged with old, new, actor and timestamp; the log is read-only | AC-US-BOOK-016-01, AC-US-BOOK-016-02 |
+| TST-BOOK-018 | Several PXs on one booking; a PX with no booking is saved and listed | AC-US-BOOK-017-01, AC-US-BOOK-017-02 |
+| TST-BOOK-019 | Notes attributed and chronological; confirmation stores flag, actor and timestamp | AC-US-BOOK-018-01, AC-US-BOOK-018-02 |
+| TST-CRM-014 | Three reservations hold positions 1–3; declining at 1 promotes 2; positions stay contiguous; manager sees the queue | AC-US-CRM-014-01, AC-US-CRM-014-02, AC-US-CRM-014-03, AC-US-CRM-014-04 |
+| TST-CRM-015 | Refund initiated through Stripe on release; remaining customers notified; a failed refund does not undo the promotion | AC-US-CRM-015-01, AC-US-CRM-015-02, AC-US-CRM-015-03 |
+| TST-CRM-016 | Moving an appointment date leaves queue position unchanged; the change is attributed | AC-US-CRM-016-01, AC-US-CRM-016-02 |
+| TST-CRM-017 | Temperature is one of three values with actor; AI score never sets it; HOT to COLD needs a reason | AC-US-CRM-017-01, AC-US-CRM-017-02, AC-US-CRM-017-03 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

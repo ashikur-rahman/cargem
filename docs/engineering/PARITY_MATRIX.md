@@ -247,15 +247,25 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-227 | Filter By Username | Diary | FR-BOOK-026 | MS-R3 | NEW |
 | PAR-228 | Preset narrows, category grouping survives inside it | Diary | FR-BOOK-027 | MS-R3 | NEW |
 | PAR-229 | PX Query List grouped by month with an outcome column | Part Exchange Query List | FR-BOOK-028…031 | MS-R3 | NEW |
+| PAR-230 | VRM plus `+` fetches by API and opens the evaluation page | Part Exchange Query | FR-BOOK-033 | MS-R3 | NEW |
+| PAR-231 | Evaluation questions: condition grade, warning lights, service history, logbook, spare key, finance | Part Exchange Query | FR-BOOK-034 | MS-R3 | NEW |
+| PAR-232 | MOT history with anomaly flags and per-record advisories | Part Exchange Query | FR-BOOK-035 | MS-R3 | NEW |
+| PAR-233 | Full DVLA-style specification panel | Part Exchange Query | FR-BOOK-036 | MS-R3 | NEW |
+| PAR-234 | Modification Log — who changed what, when | Part Exchange Query | FR-BOOK-037 | MS-R3 | NEW |
+| PAR-235 | Several PXs per booking, and PX with no booking | Booking Details | FR-BOOK-038 | MS-R3 | NEW |
+| PAR-236 | Attributed notes with author and timestamp | Booking Details | FR-BOOK-039, FR-BOOK-040 | MS-R3 | NEW |
+| PAR-237 | Reservation queue, first come first served, advancing automatically | new | FR-CRM-025, FR-CRM-026 | MS-R3 | NEW |
+| PAR-238 | £99 refund via Stripe on release, and remaining customers notified | new | FR-CRM-027, FR-CRM-028 | MS-R3 | NEW |
+| PAR-239 | Lead temperature cold, warm, hot | Leads | FR-CRM-031, FR-CRM-032 | MS-R3 | NEW |
 
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 146 |
+| NEW | 156 |
 | DEFERRED | 1 |
-| **Total** | **148** |
+| **Total** | **158** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

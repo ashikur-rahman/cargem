@@ -78,6 +78,8 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-058 | Business deadlines create jobs automatically; one open job per vehicle per destination | Accepted (proposed) | MS-R5 |
 | ADR-059 | Metrics are defined once server-side, drillable, and never computed in the browser | Accepted (proposed) | MS-R5 |
 | ADR-060 | The invoice is issued only when the balance due is zero | Accepted (proposed) | MS-R3 |
+| ADR-062 | Reservations form a dated first-come-first-served queue that advances automatically | Accepted (proposed) | MS-R3 |
+| ADR-063 | Part exchange is both an associated and an independent record | Accepted (proposed) | MS-R3 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -807,6 +809,50 @@ roadmap is worse than a wrong one, because it looks authoritative.
 deal module. Scheduling is explicit and reviewable in one table. The dependency graph (§4) shows real
 dependency, which is not the same as build order: `MS-R4` is built before `MS-R3` because the deal module
 depends on CRM.
+
+### ADR-062 — Reservations form a dated queue that advances automatically
+
+**Context.** `ADR-055` allowed several reservations per vehicle by introducing a `PRIMARY` holder plus any
+number of `SECONDARY` ones. That solved the double-selling problem but left a gap: it said the secondaries
+were *waiting*, and never said what happened when the primary declined. The client has now described the
+actual mechanism — a dated, ordered queue where the first customer holds the car, and on release the next is
+promoted, the released customer's £99 is refunded through Stripe, and the rest are told a salesperson will
+call.
+
+**Decision.** A reservation carries a **queue position**, ordered by reservation date and time. Position 1
+holds the vehicle; the rest wait without blocking. Releasing the holder — decline, cancel, expiry — advances
+the queue **in one transaction**: release, promote, recompute positions, set the vehicle's holder, audit; then
+the refund is initiated through the provider and the remaining customers are notified. Queue order is never
+edited by hand. Appointment **dates** may be moved freely by a salesperson, because the business goal is to
+sell the car — but moving a date does not move a queue position.
+
+**Alternatives.** Keep `PRIMARY`/`SECONDARY` and leave promotion manual: rejected — the client's complaint is
+precisely that staff must remember, and a wait-list nobody advances is a list of lost customers. Let staff
+reorder the queue: rejected — a rep could move a preferred customer to the front, and the customer who waited
+longest would lose their place without knowing.
+
+**Consequences.** The refund and notification paths become part of the reservation release, not an
+afterthought. `hold_rank` is replaced by `queue_position`, and `ADR-055`'s single-holder guarantee survives as
+"position 1 is unique per vehicle".
+
+### ADR-063 — Part exchange is both associated and independent
+
+**Context.** The client stated it plainly: *"Part Exchange or PX is an associated as well as an independent
+feature of CRM."* A PX can be taken against a specific car being bought, and it can also be a walk-in
+valuation with no booking at all. The live system shows both: a booking carries "PX's related to this
+vehicle", and a separate PX Query List holds every query taken, including ones that never became a booking.
+
+**Decision.** A PX record stands on its own and **may** reference a booking and a related stock vehicle; it is
+never a child of booking. Its outcome (`In Stock`, `Sold`, `Deposit`, `Reserved`) is derived from the
+traded-in vehicle record, not stored twice. A PX **survives its booking** — cancelling the appointment never
+deletes the query.
+
+**Alternatives.** PX as a child of booking: rejected — it makes a walk-in valuation unrecordable, and the
+client's own list contains queries with no booking. PX as pure deal fields: rejected — a traded-in car can
+become stock and needs its own record and cost.
+
+**Consequences.** One PX table with an optional booking reference, plus a standalone list. The same table
+serves the booking screen and the PX Query List, so they can never disagree.
 
 ## 4. Superseded planning assumptions
 

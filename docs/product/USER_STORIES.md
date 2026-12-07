@@ -158,6 +158,10 @@
 | US-BOOK-012 | Filter the diary to one person | Manager, Sales | FR-BOOK-026, FR-BOOK-027 | 5 | Must | MS-R3 |
 | US-BOOK-013 | See every part exchange ever taken | Sales Manager | FR-BOOK-028, FR-BOOK-029, FR-BOOK-030, FR-BOOK-031 | 8 | Must | MS-R3 |
 | US-BOOK-014 | See that something needs attention without relying on colour | All sales staff | FR-BOOK-032 | 3 | Must | MS-R3 |
+| US-BOOK-015 | Evaluate a part exchange from a VRM | Sales | FR-BOOK-033, FR-BOOK-034, FR-BOOK-035, FR-BOOK-036 | 13 | Must | MS-R3 |
+| US-BOOK-016 | See who changed a PX and when | Sales Manager | FR-BOOK-037 | 3 | Must | MS-R3 |
+| US-BOOK-017 | Attach several PXs to one booking, or none | Sales | FR-BOOK-038 | 5 | Must | MS-R3 |
+| US-BOOK-018 | Read notes that say who wrote them | All sales staff | FR-BOOK-039, FR-BOOK-040 | 3 | Must | MS-R3 |
 | US-CRM-001 | Receive a lead from a marketplace API | Sales Manager | FR-CRM-001, FR-CRM-002 | 8 | Must | MS-R4 |
 | US-CRM-002 | Hold an unmatched lead until its vehicle exists | Sales Manager | FR-CRM-003, FR-CRM-004 | 3 | Must | MS-R4 |
 | US-CRM-003 | Route a lead by source weight | Sales Manager | FR-CRM-005 | 8 | Must | MS-R4 |
@@ -171,6 +175,10 @@
 | US-CRM-011 | Adjust the price from Marketing | Marketing | FR-CRM-018, FR-CRM-019, FR-CRM-020 | 5 | Must | MS-R4 |
 | US-CRM-012 | Action a funded-car settlement from Due-In | Finance, Purchase Manager | FR-CRM-021, FR-CRM-022, FR-CRM-023 | 5 | Must | MS-R3 |
 | US-CRM-013 | See that a lead channel has stopped working | Admin, Sales Manager | FR-CRM-024 | 2 | Must | MS-R4 |
+| US-CRM-014 | Work a first-come-first-served reservation queue | Sales, Manager | FR-CRM-025, FR-CRM-026, FR-CRM-029 | 13 | Must | MS-R3 |
+| US-CRM-015 | Have the next customer promoted and refunded automatically | Manager, Finance | FR-CRM-027, FR-CRM-028 | 8 | Must | MS-R3 |
+| US-CRM-016 | Move an appointment without jumping the queue | Sales | FR-CRM-030 | 5 | Must | MS-R3 |
+| US-CRM-017 | Mark a lead cold, warm or hot | Sales | FR-CRM-031, FR-CRM-032 | 3 | Must | MS-R3 |
 | US-JOB-001 | Have a job created when a viewing is booked | Driver, Controller | FR-JOB-001, FR-JOB-004 | 8 | Must | MS-R5 |
 | US-JOB-002 | Have a job created when parts arrive | Technician, Controller | FR-JOB-002, FR-JOB-003 | 5 | Must | MS-R5 |
 | US-JOB-003 | Not receive duplicate jobs for one car | Driver, Controller | FR-JOB-005, FR-JOB-006 | 5 | Must | MS-R5 |
@@ -2827,6 +2835,135 @@ Then the list shows `In Stock`, derived from the vehicle record rather than stor
 AC-US-BOOK-014-01
 Given a diary row flagged as needing attention
 Then it carries an icon and text as well as colour
+```
+
+### 4.24 EP-BOOK / EP-CRM (extension — PX evaluation and the reservation queue, 2026-12-06)
+
+**US-BOOK-015 — Evaluate a part exchange from a VRM** (13 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-015-01
+Given a VRM not already known, on the booking's PX box
+When the rep presses +
+Then the vehicle is fetched by API and the evaluation page opens
+
+AC-US-BOOK-015-02
+Given the evaluation page
+Then it shows make, model, variant, VIN, engine number, colour, engine cc and date registered without a second lookup
+
+AC-US-BOOK-015-03
+Given the evaluation questions
+Then condition grade, warning lights, service history, logbook, spare key, finance status, mileage, STC, AutoTrader, WBAC, notes, HPI and test-driven are all captured
+
+AC-US-BOOK-015-04
+Given MOT history exists
+Then every record is listed newest first with mileage, dates, result and advisory text, and the record count and anomaly flags appear at the top
+
+AC-US-BOOK-015-05
+Given the vehicle's specification is available
+Then Euro status, keepers, previous VRM, tax band, CO2, NOx, driven axle and the rest are shown
+```
+
+**US-BOOK-016 — See who changed a PX and when** (3 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-016-01
+Given a change to a PX field
+Then the log records the field, the old value, the new value, the actor and the timestamp
+
+AC-US-BOOK-016-02
+Given the Modification Log is open
+Then entries are newest first and cannot be edited or deleted
+```
+
+**US-BOOK-017 — Attach several PXs to one booking, or none** (5 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-017-01
+Given one booking
+Then more than one PX can be attached and both are listed under "PX's related to this vehicle"
+
+AC-US-BOOK-017-02
+Given a PX taken with no booking
+Then it is saved, appears in the PX Query List, and is not orphaned
+```
+
+**US-BOOK-018 — Read notes that say who wrote them** (3 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-018-01
+Given a note added to a booking
+Then it shows the author and the timestamp, in chronological order
+
+AC-US-BOOK-018-02
+Given Booking Confirmed is ticked
+Then the flag, the actor and the timestamp are all stored
+```
+
+**US-CRM-014 — Work a first-come-first-served reservation queue** (13 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-014-01
+Given three customers reserve the same car in order
+Then they hold queue positions 1, 2 and 3, and only position 1 holds the vehicle
+
+AC-US-CRM-014-02
+Given the position-1 customer declines
+Then position 2 becomes position 1 and holds the vehicle, and position 3 becomes 2
+
+AC-US-CRM-014-03
+Given the queue after a release
+Then positions are contiguous from 1 with no gaps
+
+AC-US-CRM-014-04
+Given the sales manager opens a released vehicle
+Then the full queue is listed with order and contact details
+```
+
+**US-CRM-015 — Have the next customer promoted and refunded automatically** (8 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-015-01
+Given a released reservation that paid £99
+Then a refund is initiated through Stripe and its state is tracked
+
+AC-US-CRM-015-02
+Given a released reservation
+Then every remaining customer is notified that a salesperson will contact them soon
+
+AC-US-CRM-015-03
+Given the promotion and the refund
+Then they are separate concerns: a failed refund does not undo the promotion, and the vehicle stays with the new holder
+```
+
+**US-CRM-016 — Move an appointment without jumping the queue** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-016-01
+Given the third customer asks to view earlier
+When the rep moves their appointment date forward
+Then their queue position is unchanged
+
+AC-US-CRM-016-02
+Given a date change
+Then actor, previous date, new date and reason are recorded
+```
+
+**US-CRM-017 — Mark a lead cold, warm or hot** (3 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-017-01
+Given a lead
+When a rep sets the temperature
+Then it is one of COLD, WARM or HOT and the actor and timestamp are recorded
+
+AC-US-CRM-017-02
+Given the AI conversion score
+Then it does not set or change the temperature
+
+AC-US-CRM-017-03
+Given a change from HOT to COLD
+Then a reason is required
 ```
 
 ## 6. Traceability rule

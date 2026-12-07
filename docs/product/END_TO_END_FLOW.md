@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.10 · **Last updated:** 2026-12-06
+> **Version:** 1.11 · **Last updated:** 2026-12-06
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -190,7 +190,8 @@ same four sites are involved at several stages — not that logistics happens on
 | 19 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
 | 19a | **Lead intake** *(CRM)* | CRM | Vehicle is live, or an enquiry arrives by any channel | Lead captured, matched to vehicle and customer, routed by source weight | `leads` record, customer profile, conversation store, AI summary | unchanged |
 | 20 | Booking | CRM / Booking | Enquiry becomes an appointment | Date, time and kind chosen | **Viewing** (no hold) or **reservation** (deposit, 2-day hold) | `In Stock` or `Reserved` |
-| 20a | **Multiple reservations** *(RSV)* | CRM / Sales | Another customer wants to hold the same car | Secondary reservation created with its own deposit; primary holder unchanged | `vehicle_reservations` with `hold_rank`; payment transaction | unchanged |
+| 20a | **Multiple reservations** *(RSV)* | CRM / Sales | Another customer wants to hold the same car | A **dated queue** forms; position 1 holds the car, the rest wait | `vehicle_reservations` with `queue_position`; deposit per position | unchanged |
+| 20a-i | **First declines, queue advances** *(RSV)* | CRM / Finance | The holder is not interested | Position 2 is promoted and holds the car; the released £99 is refunded via Stripe; the rest are told a rep will call | queue recompacted, refund transaction, notifications | unchanged |
 | 20b | **Reservation by another person** *(RSV)* | Sales | A deposit exists but a different person is buying | Linked to the deal, or ownership transferred with approval | `reservation_shifts`; payer unchanged | unchanged |
 | 21 | Viewing and quotes | Stock / Sales | Customer attends | Deal agreed | Diary entry, Deal Builder quote, sale conversion | `In Stock` or `Reserved` |
 | 22 | Part exchange | Booking / PX | Customer offers a trade-in | Final value agreed | PX record, STC and final values, condition form; **the PX query outlives the booking** | unchanged |
@@ -341,6 +342,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.11 | 2026-12-06 | **Reservations become a dated first-come-first-served queue** (20a) that advances when the holder declines (20a-i): position 2 promoted, £99 refunded via Stripe, remaining customers notified. PX evaluation, the Modification Log and lead temperature recorded | PX evaluation and the reservation queue |
 | 1.10 | 2026-12-06 | **Booking and diary extended from the captures**: five category groups confirmed from the live picker, diary `Open`/`Closed` with closed entries retained, vehicle status pills on rows, arrival as a location value, car-side entries, the per-user filter, and a **PX Query List** as its own stage (22a) — a PX outlives its booking | Booking and diary extension |
 | 1.9 | 2026-12-05 | **Balance and invoice gate**: stages 24b (settle the balance — PX, discount and the £99 all deducted as lines, cash and bank transfer) and 24c (invoice only at zero balance). Viewing site fixed to Rainham as configuration | Settlement and invoice answers |
 | 1.8 | 2026-12-05 | **Automatic jobs**: a booking, a parts gate or an MOT creates a movement with a reason and a due time (§ automatic-jobs lane). **Admin metrics board** added as a non-stage stage, with the device/role matrix (§2a) for the two mobile apps | Mobile, automatic jobs and metrics |

@@ -382,6 +382,22 @@ a booking that may become stock. Full specification is owned by
 | FR-BOOK-030 | The PX list shows the traded-in vehicle's outcome, derived from the vehicle record rather than stored a second time. | Must | Engineering | MS-R3 |
 | FR-BOOK-031 | The PX Query List is filterable by month, outcome and VRM, and is paged. | Should | `booking.px.create` | MS-R3 |
 | FR-BOOK-032 | A diary row that needs attention is signalled with an icon and text as well as colour, never by colour alone. | Must | Engineering | MS-R3 |
+| FR-BOOK-033 | Pressing **+** after entering a PX VRM fetches the vehicle by API when unknown, and opens the evaluation page directly. | Must | `booking.px.create` | MS-R3 |
+| FR-BOOK-034 | The evaluation page captures condition grade, warning lights, service history, logbook, spare key, finance status, mileage, STC, AutoTrader and WBAC values, notes, HPI and test-driven. | Must | `booking.px.value` | MS-R3 |
+| FR-BOOK-035 | MOT history is fetched and listed with per-record mileage, dates, result, advisory and failure text, with record count and the anomaly flags at the top. | Must | `booking.px.value` | MS-R3 |
+| FR-BOOK-036 | The full DVLA-style specification is shown on the evaluation page. | Should | `booking.px.value` | MS-R3 |
+| FR-BOOK-037 | Every field change on a PX record is written to the field-level change log and displayed as a read-only Modification Log, newest first. | Must | Engineering | MS-R3 |
+| FR-BOOK-038 | A booking may carry **several** PXs, listed on the booking; and a PX may exist with no booking at all. | Must | `booking.px.create` | MS-R3 |
+| FR-BOOK-039 | Every booking note is attributed to its author with a timestamp and shown chronologically. | Must | `booking.edit` | MS-R3 |
+| FR-BOOK-040 | Booking Confirmed and Customer On Site each record the flag, the actor and the timestamp. | Must | `booking.confirm` | MS-R3 |
+| FR-CRM-025 | A vehicle carries an **ordered, dated queue** of reservations; position 1 holds the car and the rest wait without blocking. | Must | `booking.create` | MS-R3 |
+| FR-CRM-026 | Releasing the holder advances the queue in one transaction: release, promote, recompact positions, set the vehicle holder, audit. | Must | Engineering | MS-R3 |
+| FR-CRM-027 | A released reservation initiates a refund of its £99 through the payment provider (Stripe). | Must | `finance.deposit.refund` | MS-R3 |
+| FR-CRM-028 | Every remaining customer in the queue is notified that a salesperson will contact them soon. | Must | Engineering | MS-R3 |
+| FR-CRM-029 | The sales manager is shown the full queue for a released vehicle with contact details and order. | Must | `crm.lead.view_all` | MS-R3 |
+| FR-CRM-030 | Queue order is never editable by hand; a salesperson may move an appointment **date** without changing queue position. | Must | `booking.edit` | MS-R3 |
+| FR-CRM-031 | A lead or booking carries a temperature of `COLD`, `WARM` or `HOT`, set by a person and never derived from the AI score. | Must | `crm.lead.assign` | MS-R3 |
+| FR-CRM-032 | Temperature is shown as text with colour, and a change from hot to cold requires a reason. | Must | `crm.lead.assign` | MS-R3 |
 
 ## 6a. CRM and lead management
 

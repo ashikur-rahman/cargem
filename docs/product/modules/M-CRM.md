@@ -113,19 +113,93 @@ for the same state.
 | Booking kind | Holds the car? | Why |
 |---|---|---|
 | **Viewing / test drive** (no money, or a small fee) | **No** | Several customers may view the same car; it is still for sale |
-| **Deposit / reserve** (£99 or more, with an agreed price) | **Yes** — one active reservation | Money has changed hands against this car specifically |
+| **Deposit / reserve** (£99 or more, with an agreed price) | **Yes** — one active holder | Money has changed hands against this car specifically |
 
 | ID | Rule |
 |---|---|
 | CRM-R-19 | A **viewing appointment** never reserves the vehicle and never blocks another viewing. |
-| CRM-R-20 | A **deposit or reservation** holds the vehicle, and only one may be active per car (`BOOK-R-1/3` still apply). |
+| CRM-R-20 | A **deposit or reservation** holds the vehicle, and only one may hold it at a time (`BOOK-R-1/3` still apply). |
 | CRM-R-21 | `M-BOOKING` `BOOK-R-1` is therefore **amended**: the £99 hold applies to a *reservation booking*, not to every viewing. |
-| CRM-R-22 | The same car may carry many viewing appointments and at most one active reservation. |
+| CRM-R-22 | The same car may carry many viewing appointments and many reservations — but only the **first in the queue** holds the car. |
 
 **The judgement:** yesterday's model assumed the £99 was the normal booking path. The client's clarification
 splits booking into two kinds. This is a correction to `M-BOOKING`, not a contradiction — and it is recorded
 in `ADR-052` and in the booking module's own open-decisions table so the earlier document does not silently
 disagree.
+
+### 4.1a The reservation queue — first come, first served (2026-12-06)
+
+> *"A car can be reserved by multiple potential customer for viewing. In CRM, it will be handled and dated
+> first come first serve basis. If the first customer is not interested, CRM will show to sales manager the
+> list of customer reserved the booking and system will initiate refund the booking money of 99 GBP by Stripe
+> API. And other customers will be sent message to as sales person will contact soon."*
+
+**This replaces the PRIMARY/SECONDARY framing with something more useful.** The earlier model said "one
+primary holds, others wait" but never said what happens next. The client has now described the actual
+mechanism: **an ordered, dated queue that advances automatically.**
+
+```
+Vehicle In Stock
+  ├── Customer A reserves  (queue 1)  ── holds the car, £99 taken
+  ├── Customer B reserves  (queue 2)  ── £99 taken, waiting
+  └── Customer C reserves  (queue 3)  ── £99 taken, waiting
+
+Customer A views → not interested
+  → A leaves the queue, refund initiated via Stripe
+  → B is promoted to queue 1 and now holds the car
+  → C is told "a salesperson will contact you soon"
+```
+
+| ID | Rule |
+|---|---|
+| CRM-R-27 | A vehicle carries an **ordered queue** of reservations, ordered by reservation date and time — first come, first served. |
+| CRM-R-28 | Each reservation has a **queue position**, assigned on creation and recomputed when the queue changes. |
+| CRM-R-29 | Only **queue position 1** holds the vehicle. Positions 2 and beyond are waiting and do not block a sale to position 1. |
+| CRM-R-30 | When position 1 is released — declined, cancelled, expired — the queue **advances**: position 2 becomes position 1 and the vehicle transfers to them. |
+| CRM-R-31 | Advancing the queue is **one transaction**: release the holder, promote the next, recompute positions, set the vehicle's holder, emit audit. |
+| CRM-R-32 | A reservation that is released **initiates a refund** of its £99 through the payment provider. |
+| CRM-R-33 | Every remaining customer in the queue is **notified automatically** that a salesperson will contact them soon. |
+| CRM-R-34 | The sales manager is shown the **full queue** for a released vehicle — who is waiting, in what order, with contact details — before or as the refund is initiated. |
+| CRM-R-35 | Queue order is **never editable by hand**; an eager buyer is helped by moving the *appointment date*, not by jumping the queue (CRM-R-37). |
+
+**Judgement — the queue is the model, and it is better than what I had.** My `PRIMARY`/`SECONDARY` split
+allowed several deposits but left the second customer in limbo: the system knew they were waiting but had no
+rule for what happened when the first declined. The client's version answers that — the queue advances, the
+refund is automatic, and the next customer is promoted without anyone remembering to do it. That is the
+difference between storing a wait-list and running one.
+
+### 4.1b Appointment dates can be moved, order cannot
+
+> *"if any buyer is very eager to buy the car, sales person can change the viewing for him to some before
+> dates. Or dates of the customers preferences. the main target is to sell the car."*
+
+| ID | Rule |
+|---|---|
+| CRM-R-36 | A salesperson may move any customer's **appointment date and time**, including earlier, to fit the business's goal of selling the car. |
+| CRM-R-37 | Changing an appointment date **does not change queue position**. A customer who books first stays first even if someone else views sooner. |
+| CRM-R-38 | A date change is recorded with actor, previous value, new value and a reason. |
+| CRM-R-39 | Moving a date earlier is surfaced in the diary, because it may collide with another appointment. |
+
+**Judgement — separating *when they view* from *where they stand* is the rule that keeps this fair and
+workable.** The client's goal is to sell the car, so dates must be flexible. But if rescheduling also
+reordered the queue, a rep could quietly move a preferred customer to the front by booking them an earlier
+slot — and the customer who has waited longest would lose their place without knowing. `CRM-R-37` allows the
+necessary flexibility while keeping the promise the queue makes.
+
+### 4.1c Lead temperature — cold, warm, hot
+
+> *"we can add status of those lead from cold, warm, to hot."*
+
+| ID | Rule |
+|---|---|
+| CRM-R-40 | A lead or booking carries a **temperature**: `COLD`, `WARM`, `HOT`. |
+| CRM-R-41 | Temperature is set by a person, with the actor and timestamp recorded; it is never inferred from the AI score. |
+| CRM-R-42 | Temperature is shown in the diary and the lead list, as text with colour — never colour alone. |
+| CRM-R-43 | Temperature change is audited, and a change from hot to cold requires a reason. |
+
+**Why `CRM-R-41` matters:** the AI conversion likelihood already exists (`CRM-R-29`/`ADR-054`). If temperature
+were derived from it, the two would be confused and the human judgement — which is the more reliable one —
+would disappear. Temperature is a person's assessment; the AI score is a hint beside it.
 
 ### 4.2 Invoice integration
 
