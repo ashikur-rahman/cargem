@@ -3,6 +3,57 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-07 — VAT schemes corrected against the client's worked examples
+
+**Why:** the client supplied confirmed worked examples for the Margin and Standard VAT schemes.
+
+**This was not just adding two examples — reading the authoritative document first found three defects that
+would have produced wrong money.**
+
+**Defect 1 — margin-scheme "profit" was actually gross margin.** The formula read
+`profit = sale_price − landed_cost`, giving £2,000 on the client's example. The confirmed net profit is
+**£1,666.67**, because the £333.33 VAT on the margin must be deducted. Every margin sale overstated profit by
+its VAT. The live system already reports `Gross Profit` and `Net Profit` as separate figures — the
+documentation disagreed with the software it describes.
+
+**Defect 2 — standard-scheme `vat_payable` was output VAT.** The field held
+`sale_price_gross − sale_price_net` = £2,333.33. The HMRC liability is output VAT **less reclaimable input
+VAT** = £333.33. A field named `vat_payable` holding output VAT would have been copied into a VAT return.
+
+**Defect 3 — the glossary contradicted the model.** `PRODUCT_REQUIREMENTS` defined Margin as *"Never
+VAT-adjusted in MVP"*, directly contradicting `VAT-8`.
+
+**Corrected** — the model is restated around **eight separate financial values** so they cannot be conflated,
+with both client worked examples and the formula for each scheme. **`VAT-8…14` are new**, each closing a
+specific failure: reporting gross margin as profit, applying 20% to the full sale price on margin stock,
+labelling output VAT as the liability, assuming purchase VAT is always reclaimable, merging VAT payable with
+profit, applying one formula to all stock, and restating a completed sale when the rate changes.
+
+**The reconciliation matters.** Both examples produce £333.33 VAT payable and £1,666.67 net profit on the same
+£2,000 margin, and standard-scheme net profit also equals `sale_ex_vat − purchase_ex_vat`. A test asserting one
+scheme proves nothing about the other, so `TST-VAT-003` asserts the cross-check.
+
+**A test family that never existed.** The VAT document claimed its figures were *"asserted by unit tests
+(`TST-VAT-*`)"* — **but none had ever been written.** `TST-VAT-001…009` now exist and are traced.
+`TST-VAT-004` asserts that applying 20% to the £12,000 sale price (giving £2,400) is **refused** — the error a
+well-meaning implementer is most likely to make.
+
+**`scripts/verify-vat-examples.mjs` is new** and parses the figures **out of the document's own tables**, so it
+fails if prose and arithmetic diverge: **14 passed, 0 failed**, including both `gross ÷ 6` and `gross × 20/120`
+giving the identical £333.33 — which is why both expressions in the client's material are correct.
+
+**New open questions, deliberately not closed** — `OD-VAT-3` (are additional costs net or gross, and is their
+VAT reclaimable) and `OD-VAT-4` (does part-exchange affect the margin). `OD-VAT-1` and `OD-VAT-2` remain open.
+**No accounting blocker was closed**, as instructed. The examples are illustrations of one vehicle bought and
+sold, not a complete policy, and the document now says so explicitly.
+
+**Files** — `VAT_AND_MARGIN_MODEL` (rewritten), `PRODUCT_REQUIREMENTS` §7.2 + glossary, `ERD` `sales` snapshots,
+`USER_STORIES` `US-VAT-001…004`, `TESTING_STRATEGY` `TST-VAT-001…009`, `TRACEABILITY_MATRIX` 11 rows,
+`AGENTS.md` command list.
+
+**`doc-lint` passes** — 414 FRs, 219 stories, 644 acceptance criteria, 309 tests. **Both VAT examples verified
+independently: 14 assertions, 0 failures.** No code, no schema, no unrelated documentation changed.
+
 ## 2026-12-07 — Four decisions: framework yes, live access no, accounting pending
 
 **Why:** the client answered `OD-INT-1`, `OD-INT-2`, `OD-STAGE-1` and `OD-CONV-1`.

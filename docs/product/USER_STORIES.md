@@ -243,6 +243,10 @@
 | US-INT-010 | Change mailbox provider without rebuilding lead ingestion | Admin, Engineering | FR-INT-024 | 5 | Must | MS-R6 |
 | US-STAGE-003 | Control who sees a stage I create | Sales, Manager | FR-STAGE-005, FR-STAGE-006, FR-STAGE-007 | 5 | Must | MS-R3 |
 | US-CONV-005 | Keep vehicle-level accounting open until the accountant decides | Finance | FR-DEAL-005, FR-DEAL-006 | 5 | Must | MS-R3 |
+| US-VAT-001 | See a margin-scheme vehicle's true profit | Sales Manager, Finance | VAT-1, VAT-8, VAT-12 | 5 | Must | MS-R2 |
+| US-VAT-002 | See a standard-scheme vehicle's true profit | Sales Manager, Finance | VAT-1, VAT-4, VAT-10 | 5 | Must | MS-R2 |
+| US-VAT-003 | Trust that both schemes reconcile | Finance | VAT-8, VAT-13 | 3 | Must | MS-R2 |
+| US-VAT-004 | Not have VAT calculated on the wrong base | Finance, Engineering | VAT-5, VAT-9, VAT-11, VAT-14 | 5 | Must | MS-R2 |
 | US-JOB-001 | Have a job created when a viewing is booked | Driver, Controller | FR-JOB-001, FR-JOB-004 | 8 | Must | MS-R5 |
 | US-JOB-002 | Have a job created when parts arrive | Technician, Controller | FR-JOB-002, FR-JOB-003 | 5 | Must | MS-R5 |
 | US-JOB-003 | Not receive duplicate jobs for one car | Driver, Controller | FR-JOB-005, FR-JOB-006 | 5 | Must | MS-R5 |
@@ -3982,6 +3986,85 @@ Then each line can carry its own invoice reference and tax point
 AC-US-CONV-005-02
 Given the CRM deal shape
 Then it is unchanged by whichever accounting treatment is chosen
+```
+
+### 4.30 EP-VAT (VAT schemes and profitability, 2026-12-07)
+
+**US-VAT-001 — See a margin-scheme vehicle's true profit** (5 pts, MS-R2)
+
+```gherkin
+AC-US-VAT-001-01
+Given a margin-scheme vehicle bought for £10,000 with no reclaimable VAT and sold for £12,000
+Then the gross margin is 2000.00
+
+AC-US-VAT-001-02
+Given that sale
+Then the VAT payable is 333.33, being one sixth of the margin and never a percentage of the selling price
+
+AC-US-VAT-001-03
+Given that sale
+Then the net profit is 1666.67, and it is reported separately from the gross margin
+```
+
+**US-VAT-002 — See a standard-scheme vehicle's true profit** (5 pts, MS-R2)
+
+```gherkin
+AC-US-VAT-002-01
+Given a standard-scheme vehicle bought for £10,000 plus £2,000 VAT and sold for £14,000 including VAT
+Then the selling price excluding VAT is 11666.67
+
+AC-US-VAT-002-02
+Given that sale
+Then the output VAT is 2333.33
+
+AC-US-VAT-002-03
+Given that sale
+Then the VAT payable to HMRC is 333.33, being output VAT less the reclaimable input VAT of 2000.00
+
+AC-US-VAT-002-04
+Given that sale
+Then the net profit is 1666.67, and it is reported separately from the VAT payable
+```
+
+**US-VAT-003 — Trust that both schemes reconcile** (3 pts, MS-R2)
+
+```gherkin
+AC-US-VAT-003-01
+Given the two worked examples
+Then both produce VAT payable of 333.33 and net profit of 1666.67
+
+AC-US-VAT-003-02
+Given a standard-scheme sale
+Then net profit also equals selling price excluding VAT minus purchase price excluding VAT
+```
+
+**US-VAT-004 — Not have VAT calculated on the wrong base** (5 pts, MS-R2)
+
+```gherkin
+AC-US-VAT-004-01
+Given a margin-scheme sale of £12,000
+Then VAT is computed on the margin of £2,000 and never as 20% of the £12,000 selling price
+
+AC-US-VAT-004-02
+Given any completed sale
+Then gross margin, VAT payable and net profit are stored separately and no report substitutes one for another
+
+AC-US-VAT-004-03
+Given a margin-scheme purchase
+Then the input VAT is zero and is not treated as reclaimable
+
+AC-US-VAT-004-04
+Given a sale completed under a 20% rate
+When the global VAT rate is later changed
+Then the completed sale keeps its original rate and figures
+
+AC-US-VAT-004-05
+Given any monetary value
+Then it is scale 2 HALF_UP and rounding is applied per value
+
+AC-US-VAT-004-06
+Given the vehicle detail or a profitability report
+Then VAT payable is shown in its own column, separate from profit
 ```
 
 ## 6. Traceability rule

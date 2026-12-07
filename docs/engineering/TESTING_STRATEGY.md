@@ -382,6 +382,15 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-INT-010 | Switching mailbox provider changes the adapter only, with no CRM change | AC-US-INT-010-01 |
 | TST-STAGE-003 | Personal stage visible only to its author; team stage visible to the board; salesperson cannot delete; no approval required | AC-US-STAGE-003-01, AC-US-STAGE-003-02, AC-US-STAGE-003-03, AC-US-STAGE-003-04 |
 | TST-CONV-005 | Each vehicle line carries its own invoice reference and tax point; the CRM shape is independent of accounting | AC-US-CONV-005-01, AC-US-CONV-005-02 |
+| TST-VAT-001 | **Margin scheme, client example:** buy £10,000 no VAT, sell £12,000 → gross margin 2,000.00, VAT payable 333.33, net profit 1,666.67 | AC-US-VAT-001-01, AC-US-VAT-001-02, AC-US-VAT-001-03 |
+| TST-VAT-002 | **Standard scheme, client example:** buy £10,000 + 2,000 VAT, sell £14,000 inc VAT → ex-VAT 11,666.67, output VAT 2,333.33, VAT payable 333.33, net profit 1,666.67 | AC-US-VAT-002-01, AC-US-VAT-002-02, AC-US-VAT-002-03, AC-US-VAT-002-04 |
+| TST-VAT-003 | **Both schemes reconcile:** the same trade margin yields identical VAT payable and net profit; net profit also equals sale-ex-VAT minus purchase-ex-VAT | AC-US-VAT-003-01, AC-US-VAT-003-02 |
+| TST-VAT-004 | Margin scheme VAT is **one sixth of the margin, never of the selling price**; applying 20% to the £12,000 sale price would give 2,400.00 and is refused | AC-US-VAT-004-01 |
+| TST-VAT-005 | `gross_margin`, `vat_payable` and `net_profit` are three separate stored values and no report substitutes one for another | AC-US-VAT-004-02, AC-VAT-005-02 |
+| TST-VAT-006 | Purchase VAT is not universally reclaimable: margin stock carries zero input VAT; a non-reclaimable fee's VAT stays in landed cost | AC-US-VAT-004-03, AC-VAT-006-02 |
+| TST-VAT-007 | A completed sale keeps its rate and scheme after the global VAT setting changes; figures do not restate | AC-US-VAT-004-04 |
+| TST-VAT-008 | Every value is scale 2 HALF_UP; rounding is applied per value, not by subtracting pre-rounded figures | AC-US-VAT-004-05 |
+| TST-VAT-009 | Vehicle detail and profitability reports show VAT payable in its own column, separate from profit | AC-US-VAT-004-06 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

@@ -637,12 +637,17 @@ differ by stock scheme. The ledger rules below apply to both schemes.
 purchase_price      = amount of the vehicle's PURCHASE_LINE cost row (0.00 when none)
 additional_costs    = Σ amount of non-deleted vehicle_costs rows where source_type <> PURCHASE_LINE
 landed_cost         = scheme-adjusted purchase cost + additional_costs   -- see VAT model
-expected_margin     = selling price basis − landed_cost                  -- scheme-dependent
-actual_margin       = sale basis − landed_cost_snapshot                   -- scheme-dependent
+gross_margin        = sale basis − landed_cost_snapshot                  -- BEFORE VAT, scheme-dependent
+vat_payable         = scheme-dependent                                   -- see VAT model §4
+net_profit          = gross_margin − vat_payable                         -- AFTER VAT
 ```
 
+**These three are separate values and are never interchangeable** (`VAT-8`). A screen that reports
+gross margin as "profit" overstates it by the VAT payable on every margin sale — £333.33 on the client's
+own example.
+
 - `landed_cost` is always derived by query; it is never stored on `vehicles`.
-- `sales.landed_cost_snapshot`, `sale_price_snapshot` and `vat_amount_snapshot` are written when the sale is created and frozen. Later cost rows never change a completed sale's margin.
+- `sales.vat_rate_snapshot`, `landed_cost_snapshot`, `sale_price_snapshot`, `vat_payable_snapshot` and `net_profit_snapshot` are written when the sale is created and frozen. Later cost rows **or VAT setting changes** never change a completed sale's figures (`VAT-5`, `VAT-14`).
 - A cost row is posted by exactly one source: `source_type ∈ {PURCHASE_LINE, PREPARATION_TASK, MANUAL}`, with `UNIQUE (source_type, source_id)` where `source_id` is not null. Completing a preparation task upserts its row idempotently.
 
 ### 7.3 Stock and ageing
@@ -712,7 +717,9 @@ Period defaults to the current calendar month; the API accepts `from`/`to` dates
 | **PDI** | Pre-delivery inspection. Recorded as an inspection of type `PDI`. |
 | **MOT** | UK roadworthiness test; `mot_expiry` stored on the vehicle. |
 | **Landed cost** | Purchase price plus all additional costs recorded against the vehicle (§7.2). |
-| **Margin** | Selling or sale price minus landed cost. Never VAT-adjusted in MVP. |
+| **Gross margin** | Selling price minus landed cost, **before** VAT is accounted. Not the same as profit. |
+| **VAT payable** | The HMRC liability: one sixth of the margin on margin stock; output VAT less reclaimable input VAT on standard stock. Shown separately from profit, never combined with it. |
+| **Net profit** | Gross margin less VAT payable. The figure a manager means by "profit". Never equal to gross margin on a VAT-bearing sale. |
 | **Ageing stock** | In-stock vehicle older than the ageing threshold (§7.3). |
 | **Reservation** | A time-boxed hold on a vehicle for a named customer. At most one active reservation per vehicle. |
 | **Live sale** | A sale row with `cancelled_at IS NULL`. At most one per vehicle. |

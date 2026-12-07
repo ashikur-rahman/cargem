@@ -79,6 +79,7 @@ docker compose run --rm migrate    # Apply Flyway migrations
 # Documentation
 node scripts/doc-lint.mjs          # Must pass before every commit
 node scripts/session-start.mjs     # Resume briefing: where we stopped, measured
+node scripts/verify-vat-examples.mjs  # Recomputes both client VAT examples from the document itself
 ```
 
 Mailpit web UI: `http://localhost:8025`. API docs (non-production): `http://localhost:8080/v3/api-docs`.

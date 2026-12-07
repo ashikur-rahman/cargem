@@ -732,7 +732,12 @@ Indexes: `ix_reservations_customer`, `ix_reservations_expiry_active (expires_on)
 | `sale_price` | NUMERIC(12,2) | no | Agreed price |
 | `sale_price_snapshot` | NUMERIC(12,2) | no | Frozen at creation (equal to `sale_price`) |
 | `landed_cost_snapshot` | NUMERIC(12,2) | no | Frozen at creation; never recomputed |
-| `vat_scheme` | VARCHAR(16) | no | `MARGIN`,`STANDARD`,`EXEMPT` — metadata only |
+| `vat_scheme` | VARCHAR(16) | no | `MARGIN`,`STANDARD`,`EXEMPT` — **drives the profit formula**, not merely metadata (`VAT-13`) |
+| `vat_rate_snapshot` | NUMERIC(5,2) | no | The rate applied at sale; a later settings change never restates it (`VAT-14`) |
+| `sale_price_net_snapshot` | NUMERIC(12,2) | yes | Selling price excluding VAT; null on margin stock |
+| `vat_payable_snapshot` | NUMERIC(12,2) | no | **HMRC liability**: ⅙ of margin, or output VAT less reclaimable input VAT (`VAT-9`, `VAT-10`) |
+| `gross_margin_snapshot` | NUMERIC(12,2) | no | Selling price less landed cost, **before** VAT (`VAT-8`) |
+| `net_profit_snapshot` | NUMERIC(12,2) | no | Gross margin less VAT payable (`VAT-8`, `VAT-12`) |
 | `payment_status` | VARCHAR(24) | no | `UNPAID`,`DEPOSIT_PAID`,`PAID`,`FINANCE_APPROVED` |
 | `deposit_amount` | NUMERIC(12,2) | yes | |
 | `requested_price` | NUMERIC(12,2) | yes | Set when below minimum |
