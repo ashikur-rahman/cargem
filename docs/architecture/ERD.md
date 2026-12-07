@@ -859,6 +859,49 @@ Defined in [SITES_AND_OPERATIONS](../architecture/SITES_AND_OPERATIONS.md) §4 (
 | `vehicles` | `current_site_id`; `purchase_date`, `arrived_on_forecourt`, `on_site_date`, `images_taken_at`, `live_on_market_at` |
 | `price_history` | `approved_by`, `approved_at` for over-threshold reductions |
 | `tasks` | `kind` gains `SETTLEMENT` for funded-car settlement |
+| `vehicles.status` | gains `DEPOSIT` between `RESERVED` and `SOLD` (`WORKFLOWS` §2) |
+| `vehicle_reservations` | `deposit_stage_at`, `order_form_document_id` |
+| `payment_transactions` | `refundable` (per row — the £401 is non-refundable, the £99 follows its terms) |
+
+## 6b. Documents, settings, activities and pipeline (added 2026-12-06)
+
+### 6b.1 `document_templates` and versions
+
+`document_templates`: `id`, `tenant_id`, `code`, `name`, `description`, `category`, `is_active`,
+`current_version_id`, timestamps.
+
+`document_template_versions`: `id`, `template_id` (FK), `version_no`, `body`, `trigger_rules` (JSONB),
+`transaction_types` (text[]), `conditions` (JSONB), `must_send`, `signature_required`, `return_required`,
+`informational_only`, `is_mandatory`, `effective_from`, `created_by`, `created_at`.
+Unique `(template_id, version_no)`. **Versions are immutable** (`DOC-R-22`).
+
+### 6b.2 `generated_documents` and `document_acknowledgements`
+
+`generated_documents`: `id`, `tenant_id`, `public_id`, `template_version_id` (**pinned**), `subject_type`,
+`subject_id`, `customer_id`, `file_id` (FK → `vehicle_files` storage), `generated_at`, `generated_by`,
+`sent_at`, `delivery_status`, `status` (`GENERATED`,`SENT`,`ACKNOWLEDGED`,`RETURNED`,`FAILED`).
+
+`document_acknowledgements`: `id`, `generated_document_id` (FK), `method` (`UPLOAD`,`PROVIDER`), `actor_id`,
+`acknowledged_at`, `returned_file_id`. **No acknowledgement row without a file or provider reference**
+(`DOC-R-5`).
+
+### 6b.3 `crm_activities`, `pipeline_stages`, `stage_history`
+
+`crm_activities`: `id`, `tenant_id`, `type`, `subject`, `due_at`, `reminder_lead_minutes`,
+`responsible_user_id`, `lead_id`, `sale_id`, `status` (`OPEN`,`COMPLETED`,`CANCELLED`), `completed_at`,
+`completed_by`, `outcome`, `cancel_reason`, timestamps.
+
+`pipeline_stages`: `id`, `tenant_id`, `board` (`LEAD`|`DEAL`), `code`, `label`, `position`,
+`required_capability`, `is_active`. Unique `(tenant_id, board, code)`.
+
+`stage_history`: `id`, `tenant_id`, `item_type` (`LEAD`|`DEAL`), `item_id`, `from_code`, `to_code`,
+`actor_id`, `reason`, `changed_at`. **Written only for a persisted change** (`PIPE-R-9`).
+
+### 6b.4 Settings
+
+`system_settings` gains `vat.rate` (existing), `dealer.margin.rate`, `dealer.margin.base`.
+A `setting_history` row records every change: `code`, `old_value`, `new_value`, `actor_id`, `reason`,
+`changed_at`.
 
 
 ## 7. Platform module (4 tables)

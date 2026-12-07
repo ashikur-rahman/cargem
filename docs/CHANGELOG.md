@@ -3,6 +3,52 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-06 — Six client decisions integrated, and a missing vehicle status
+
+**Why:** the client confirmed the reservation/deposit/sale lifecycle, distance-sale documents, global VAT and
+margin settings, document signatures, internal CRM reminders, and drag-and-drop pipelines.
+
+**Discovery first, and it paid** — the brief said not to assume absence. Two findings changed the work:
+- **VAT was already a global setting** (`VAT_AND_MARGIN_MODEL` §2.1, `VAT-3`). This decision **confirms** it;
+  no second configuration was added.
+- **There was no `DEPOSIT` vehicle status.** The captures showed a Deposit pill and `WORKFLOWS` had 16
+  statuses without it, so the whole three-stage progression had nowhere to live. Added status **12a** with
+  `TR-014a/b/c`, leaving the existing `RESERVED → SOLD` path intact.
+
+**The three-stage money model** — £99 reserved, a further **£401** to a **£500** total, then full payment.
+`PAY-R-24` keeps the two payments as **separate transactions**; `PAY-R-25` derives the £500 for display.
+`PAY-R-26` puts **refundability on the transaction**, because the £401 is non-refundable while the £99 follows
+its own terms — one flag on the reservation would be wrong the moment stage 2 begins.
+
+**The dealer-margin formula was deliberately not built.** The client confirmed 20% globally but not the base.
+`FR-SET-006`/`SET-R-9` store and display the rate while it **consumes nothing** until `BD-012` answers: 20% of
+a £12,000 cost is £2,400, 20% of a £600 net profit is £120, and both present as "20% margin". Guessing
+produces confident, plausible, wrong money.
+
+**Three new module specifications** — `M-DOCUMENTS` (27 rules: template catalogue, versions, triggers,
+evidence-backed signatures, one invoice layout with conditional attachments), `M-CRM-ACTIVITIES` (14 rules:
+internal reminders with no calendar dependency, two independent boards, drag as a transition command),
+`M-SETTINGS` (11 rules, including why the margin rate is inert).
+
+**Three new ADRs** — `ADR-065` documents, `ADR-066` reminders and boards, `ADR-067` global settings.
+
+**What `doc-lint` caught, all real** — an ungranted capability, an unused one, **three-segment capability names
+the `module.action` grammar rejects** (renamed to `documents.read_templates` and similar), and an endpoint
+count of 100 against 124 actual rows. Each was a defect, not noise.
+
+**Five business decisions recorded** — `BD-011` deposit timing (**the one the brief itself flagged**),
+`BD-012` margin formula, `BD-013` what counts as distance selling, `BD-014` per-document signature defaults,
+`BD-015` courtesy-car cards deferred with no card management authorised.
+
+**Requirements** — `FR-PAY-014…020`, `FR-DOC-001…009`, `FR-SET-001…006`, `FR-ACT-001…005`,
+`FR-PIPE-001…008`; 21 stories; 41 acceptance criteria; 21 test cases; 35 traceability rows.
+
+**Architecture** — 8 capabilities (31 → **39**), 24 endpoints (100 → **124**), 7 new UI routes, ERD §6b.
+
+**Flow v1.12** — stage 20c, the deposit step. **Parity** `PAR-250…260`; **179 rows, measured**.
+
+**`doc-lint` passes** — 335 FRs, 181 stories, 540 criteria, 266 tests. No code, no schema.
+
 ## 2026-12-06 — Ten reservation-queue decisions, and 17 duplicate rule ids fixed
 
 **Why:** the client supplied decisions on promotion expiry, the refund policy, rejoining, Stripe scope and

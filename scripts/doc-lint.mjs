@@ -63,7 +63,7 @@ const REQUIRED_FILES = [
 const STATUSES = [
   "DRAFT", "AWAITING_PURCHASE_APPROVAL", "PURCHASED", "AWAITING_ARRIVAL",
   "RECEIVED", "AWAITING_INSPECTION", "UNDER_INSPECTION", "PREPARATION_REQUIRED",
-  "UNDER_PREPARATION", "READY_FOR_SALE", "PUBLISHED", "RESERVED", "SOLD",
+  "UNDER_PREPARATION", "READY_FOR_SALE", "PUBLISHED", "RESERVED", "DEPOSIT", "SOLD",
   "AWAITING_DELIVERY", "DELIVERED", "ARCHIVED",
 ];
 
@@ -263,11 +263,11 @@ for (const status of STATUSES) {
     if (!plain(content).includes(status)) fail(`status-${label}`, `${status} missing from ${label.toUpperCase()}`);
   }
 }
-const statusRows = (workflows.match(/^\|\s*\d+\s*\|\s*`[A-Z_]+`/gm) ?? []).length;
+const statusRows = (workflows.match(/^\|\s*\d+[a-z]?\s*\|\s*`[A-Z_]+`/gm) ?? []).length;
 if (statusRows !== STATUSES.length) fail("status-count", `WORKFLOWS status table has ${statusRows} rows, expected ${STATUSES.length}`);
 
 // 7. Transition rows --------------------------------------------------------
-const trIds = [...workflows.matchAll(/^\|\s*(TR-\d{3})\s*\|/gm)].map((m) => m[1]);
+const trIds = [...workflows.matchAll(/^\|\s*(TR-\d{3}[a-z]?)\s*\|/gm)].map((m) => m[1]);
 stats.transitions = new Set(trIds).size;
 if (stats.transitions < 20) fail("transitions", `only ${stats.transitions} transitions found`);
 for (const id of new Set(trIds)) {

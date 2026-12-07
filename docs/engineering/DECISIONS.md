@@ -81,6 +81,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-062 | Reservations form a dated first-come-first-served queue that advances automatically | Accepted (proposed) | MS-R3 |
 | ADR-063 | Part exchange is both an associated and an independent record | Accepted (proposed) | MS-R3 |
 | ADR-064 | Queue order is manager-controlled; promotion grants a fresh window; refunds are Stripe-only and idempotent | Accepted | MS-R3 |
+| ADR-065 | Documents are configured templates, versioned, with evidence-backed signature tracking | Accepted | MS-R3 |
+| ADR-066 | CRM reminders are internal-first; pipeline drag-and-drop is server-persisted and stage-validated | Accepted | MS-R3 |
+| ADR-067 | VAT and dealer margin are global tenant settings; the margin formula is withheld until defined | Accepted | MS-R2 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -865,7 +868,7 @@ client has decided that a **sales manager must be able to change the queue**, ma
 **Decision.**
 
 1. **Queue order is manager-controlled.** `CRM-R-35` is **withdrawn**. A holder of
-   `reservation.queue.reorder` may reorder; the actor, previous order, new order, timestamp and reason are
+   `sales.reorder_queue` may reorder; the actor, previous order, new order, timestamp and reason are
    recorded, and a queue-history entry makes the change explainable to a displaced customer. Representatives
    still may not reorder — they move *appointment dates*, which never change position.
 2. **Promotion grants a fresh 2-day window** from the moment the offer notification is sent. The original
@@ -886,9 +889,76 @@ rule guarded against, and the manager level keeps both flexibility and accountab
 deadline as the original expiry: rejected — it would misreport how long a customer actually waited.
 
 **Consequences.** A displaced customer's position change must be visible, so `CRM-R-82` makes the reorder
-explainable rather than silent. `reservation.queue.reorder` is a sensitive capability and belongs in the
+explainable rather than silent. `sales.reorder_queue` is a sensitive capability and belongs in the
 permission matrix. The refund path splits by payment method, which the refund service must check before
 calling the provider.
+
+### ADR-065 — Documents are configured templates with evidence-backed signatures
+
+**Context.** The client requires every distance sale to carry the same cancellation document, and requires
+document signature/return policy to be configurable per template. Today documents are produced ad hoc and
+filed.
+
+**Decision.** A `document_templates` catalogue with immutable `document_template_versions`. Each template
+declares its category, trigger conditions, whether it must be sent, whether signature is required, whether a
+return is required, and whether it is informational or mandatory. A generated document **pins the version**
+it used and records generation, send, delivery, acknowledgement and return. A document is never marked signed
+without evidence — an uploaded return or a provider acknowledgement. The distance-sale cancellation document
+is **one** template applied conditionally; there is **one** invoice layout, never a separate layout per
+document combination.
+
+**Alternatives.** Hard-code the distance-sale PDF: rejected — the client asked for central configuration, and
+a hard-coded document cannot be amended when the regulation changes. Separate invoice layouts per document
+combination: explicitly rejected by the client, and it would drift invisibly. A single boolean "signed" on the
+deal: rejected — it cannot say *which* document, *which* version, or *what evidence*.
+
+**Consequences.** Template edits create versions rather than altering history. Signature requirements must be
+established for each existing document from the current business process (`OD-DOC-3`), not assumed. The
+acknowledgement capability is separate from the issue capability, so a salesperson cannot clear their own
+signature block.
+
+### ADR-066 — Internal-first reminders; server-persisted, stage-validated drag-and-drop
+
+**Context.** The client wants CRM reminders but explicitly not as a prerequisite for Outlook or Gmail
+integration, and wants drag-and-drop on both the lead board and the deal board.
+
+**Decision.** Activities are first-class records with a due time, a responsible user and a per-activity
+reminder lead time; reminders fire **in-app**. No external calendar account is required, and the model keeps
+an optional external link for later. Drag-and-drop is a **transition command**: the client sends the intended
+stage, the server validates the stage, the board and the capability, persists the change, writes stage history
+and audit, and returns the new state. On failure the board reverts. The lead board and the deal board are
+independent; dragging a lead never creates a deal. Every transition also has a keyboard-accessible control.
+
+**Alternatives.** Require OAuth to a calendar provider first: rejected by the client, and it would make the
+feature unusable for staff without a corporate account. Client-side stage persistence: rejected — a failed
+request would leave the board lying about where a deal is. One combined board: rejected — the client wants
+both, and drag between them is the exact accident `PIPE-R-1` forbids.
+
+**Consequences.** Reminders are useful from day one with no integration project. The optional external link
+keeps sync possible later without reworking the model. Keyboard access is a build requirement, not a
+follow-up.
+
+### ADR-067 — VAT and dealer margin are global settings; the margin formula is withheld
+
+**Context.** The client decided VAT and dealer margin are **global company settings**, not per site or per
+legal entity, quoting 20% for each. The VAT rate is already a `system_settings` value with no code literal
+(`VAT-3`, `ADR-030`). The dealer-margin **base and formula are not defined**, and the client's instruction is
+explicit that the base must not be assumed.
+
+**Decision.** One VAT rate and one dealer margin rate per tenant, read only through the central settings
+service, audited on change, and applied to **future** calculations only — a completed transaction keeps the
+rate and result it was computed with. The dealer-margin rate and base are **stored and displayed but consume
+nothing** until `BD-012` defines the formula.
+
+**Alternatives.** Implement the margin on the most plausible base (profit after VAT) and correct it later:
+rejected — the four candidate bases differ by an order of magnitude on the same car, so a wrong choice
+produces confident, plausible, wrong money. Leave the setting out entirely: rejected — the client has decided
+it exists, and the configuration is needed even while the formula is unsettled. Per-site rates: explicitly
+excluded by the client.
+
+**Consequences.** VAT behaves exactly as already specified, and this ADR confirms rather than changes it. The
+margin rate is inert until answered, which is visible in the settings registry rather than hidden in a
+formula nobody checked. `SET-R-10` makes an unset required value fail loudly instead of defaulting.
 
 ## 4. Superseded planning assumptions
 

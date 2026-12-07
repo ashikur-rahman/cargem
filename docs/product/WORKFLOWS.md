@@ -33,7 +33,8 @@ Stored in `vehicles.status`. This list is identical in [ERD.md §5.2](../archite
 | 9 | `UNDER_PREPARATION` | Work in progress | Preparation |
 | 10 | `READY_FOR_SALE` | Passed inspection, preparation complete, priced — not yet published | Sellable |
 | 11 | `PUBLISHED` | Advertised and available | Sellable |
-| 12 | `RESERVED` | Held for a named customer until an expiry date | Commercial |
+| 12 | `RESERVED` | Held for a named customer until an expiry date; the £99 reservation payment has been taken | Commercial |
+| 12a | `DEPOSIT` | The customer has confirmed and paid a **£500 total deposit**; an order form has been issued and is signed or outstanding | Commercial |
 | 13 | `SOLD` | A live sale exists; awaiting delivery | Commercial |
 | 14 | `AWAITING_DELIVERY` | Delivery scheduled | Commercial |
 | 15 | `DELIVERED` | Handed over; the sale's cost snapshot remains the one taken at sale | Commercial |
@@ -116,6 +117,9 @@ Each row is one permitted command. `TR-` IDs are canonical and referenced by tes
 | TR-013 | `PUBLISHED` | `READY_FOR_SALE` | `unpublish` | `inventory.publish` | — | `VEHICLE_UNPUBLISHED` | — |
 | TR-014 | `READY_FOR_SALE` | `RESERVED` | `reserve` (via sales command) | `inventory.reserve` | No `ACTIVE` reservation; customer supplied; expiry ≥ today; if `resume_status` unset it becomes `READY_FOR_SALE` | `VEHICLE_RESERVED` | `409 VEHICLE_ALREADY_RESERVED` |
 | TR-015 | `PUBLISHED` | `RESERVED` | `reserve` (via sales command) | `inventory.reserve` | As TR-014; `resume_status = PUBLISHED` | `VEHICLE_RESERVED` | `409 VEHICLE_ALREADY_RESERVED` |
+| TR-014a | `RESERVED` | `DEPOSIT` | `confirm-deposit` (via sales command) | `inventory.reserve` | A settled additional £401 payment on the same reservation; total settled ≥ the configured deposit total; **deposit status timing per `BD-011`** | `VEHICLE_DEPOSIT_TAKEN` | `409 DEPOSIT_NOT_PAID`, `422 ORDER_FORM_OUTSTANDING` |
+| TR-014b | `DEPOSIT` | `RESERVED` | `release-deposit` | `inventory.reserve` | The customer withdraws before sale; the £401 is **not** refunded (`CRM-R-100`); reason required | `DEPOSIT_RELEASED` | `422 REASON_REQUIRED` |
+| TR-014c | `DEPOSIT` | `SOLD` | `record-sale` (via sales command) | `inventory.sell` | As TR-017; the reservation's customer is the buyer | `SALE_RECORDED` | `409 VEHICLE_ALREADY_RESERVED` |
 | TR-016 | `RESERVED` | `resume_status` | `release-reservation` (cancel or expire) | `inventory.reserve` (manual) / system (expiry) | — | `RESERVATION_CANCELLED` / `RESERVATION_EXPIRED` | — |
 | TR-017 | `RESERVED` | `SOLD` | `record-sale` (via sales command) | `inventory.sell` | Active reservation belongs to the sale's customer **or** is cancelled in the same transaction; price ≥ minimum **or** approval present | `SALE_RECORDED` | `409 VEHICLE_ALREADY_RESERVED`, `422 APPROVAL_REQUIRED` |
 | TR-018 | `READY_FOR_SALE` / `PUBLISHED` | `SOLD` | `record-sale` (via sales command) | `inventory.sell` | No live sale; price ≥ minimum **or** approval present | `SALE_RECORDED` | `409 VEHICLE_ALREADY_SOLD`, `422 APPROVAL_REQUIRED` |

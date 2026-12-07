@@ -189,6 +189,26 @@
 | US-CRM-025 | Reorder the queue as a manager | Sales Manager | FR-CRM-047, FR-CRM-048 | 8 | Must | MS-R3 |
 | US-CRM-026 | Review every outstanding booking before refunding on sale | Finance, Manager | FR-CRM-046, FR-CRM-051 | 5 | Must | MS-R3 |
 | US-CRM-027 | See hot leads highlighted without affecting order | Sales Manager | FR-CRM-050 | 3 | Must | MS-R3 |
+| US-PAY-006 | Take a £99 reservation then a separate £401 | Sales, Finance | FR-PAY-014, FR-PAY-015, FR-PAY-019 | 8 | Must | MS-R3 |
+| US-PAY-007 | Have the £401 stay non-refundable while the £99 keeps its terms | Finance, Manager | FR-PAY-016 | 5 | Must | MS-R3 |
+| US-PAY-008 | Move to Deposit when the customer confirms | Sales | FR-PAY-017 | 8 | Must | MS-R3 |
+| US-PAY-009 | Complete the sale from a deposit | Sales | FR-PAY-018, FR-PAY-020 | 5 | Must | MS-R3 |
+| US-DOC-001 | Configure document templates and triggers | Admin | FR-DOC-001, FR-DOC-002 | 13 | Must | MS-R3 |
+| US-DOC-002 | Trust that an issued document never changes | Admin, Finance | FR-DOC-003, FR-DOC-004 | 5 | Must | MS-R3 |
+| US-DOC-003 | Only record a signature with evidence | Admin, Reception | FR-DOC-005 | 5 | Must | MS-R3 |
+| US-DOC-004 | Have every distance sale carry the cancellation document | Sales, Admin | FR-DOC-006, FR-DOC-007 | 8 | Must | MS-R3 |
+| US-DOC-005 | Not be blocked by an informational document | Sales | FR-DOC-008, FR-DOC-009 | 5 | Must | MS-R3 |
+| US-SET-001 | Have one VAT rate and one margin rate | Admin, Director | FR-SET-001, FR-SET-002 | 5 | Must | MS-R2 |
+| US-SET-002 | Change a rate without rewriting history | Admin, Director | FR-SET-003, FR-SET-004 | 8 | Must | MS-R2 |
+| US-SET-003 | See that an unset required setting fails loudly | Admin | FR-SET-005, FR-SET-006 | 3 | Must | MS-R2 |
+| US-ACT-001 | Schedule an activity with a reminder | Sales | FR-ACT-001, FR-ACT-002, FR-ACT-003 | 8 | Must | MS-R3 |
+| US-ACT-002 | See overdue activities and keep the history | Sales, Manager | FR-ACT-004, FR-ACT-005 | 5 | Must | MS-R3 |
+| US-PIPE-001 | Move leads between stages on a board | Sales | FR-PIPE-001, FR-PIPE-002, FR-PIPE-003 | 13 | Must | MS-R3 |
+| US-PIPE-002 | Move deals between stages on a board | Sales, Manager | FR-PIPE-001, FR-PIPE-003, FR-PIPE-006 | 13 | Must | MS-R3 |
+| US-PIPE-003 | Never have a lead become a deal by dragging | Sales | FR-PIPE-005 | 5 | Must | MS-R3 |
+| US-PIPE-004 | Recover cleanly when a move fails | All board users | FR-PIPE-004 | 5 | Must | MS-R3 |
+| US-PIPE-005 | Change a stage with a keyboard | All board users | FR-PIPE-008 | 5 | Must | MS-R3 |
+| US-PIPE-006 | Keep temperature separate from stage | Sales, Manager | FR-PIPE-007 | 3 | Must | MS-R3 |
 | US-JOB-001 | Have a job created when a viewing is booked | Driver, Controller | FR-JOB-001, FR-JOB-004 | 8 | Must | MS-R5 |
 | US-JOB-002 | Have a job created when parts arrive | Technician, Controller | FR-JOB-002, FR-JOB-003 | 5 | Must | MS-R5 |
 | US-JOB-003 | Not receive duplicate jobs for one car | Driver, Controller | FR-JOB-005, FR-JOB-006 | 5 | Must | MS-R5 |
@@ -3131,6 +3151,279 @@ Then a sales manager sees it highlighted
 AC-US-CRM-027-02
 Given the highlight
 Then no queue position changes as a result
+```
+
+### 4.26 EP-PAY / EP-DOC / EP-SET / EP-ACT / EP-PIPE (client decisions 2026-12-06)
+
+**US-PAY-006 — Take a £99 reservation then a separate £401** (8 pts, MS-R3)
+
+```gherkin
+AC-US-PAY-006-01
+Given a customer paying the £99 reservation
+Then the vehicle becomes `RESERVED` and one transaction records £99
+
+AC-US-PAY-006-02
+Given the customer later confirms and pays £401
+Then a second, separate transaction records £401 and the displayed total is £500
+
+AC-US-PAY-006-03
+Given the two payments
+Then neither is merged, and each has its own method and provider reference
+
+AC-US-PAY-006-04
+Given a second £401 on the same reservation
+Then it is refused
+```
+
+**US-PAY-007 — Have the £401 stay non-refundable while the £99 keeps its terms** (5 pts, MS-R3)
+
+```gherkin
+AC-US-PAY-007-01
+Given a reservation at the deposit stage that is released
+Then the £401 is not refunded
+
+AC-US-PAY-007-02
+Given the same release
+Then the £99 is refunded only if its own booking terms allow it
+
+AC-US-PAY-007-03
+Given a refund of the £401 attempted without an authorised override
+Then it is refused
+```
+
+**US-PAY-008 — Move to Deposit when the customer confirms** (8 pts, MS-R3)
+
+```gherkin
+AC-US-PAY-008-01
+Given a settled £401 on a reserved vehicle
+Then the order form is generated and emailed and the vehicle moves to `DEPOSIT` per BD-011
+
+AC-US-PAY-008-02
+Given the order form is outstanding
+Then it appears on the staff worklist as an outstanding mandatory document
+```
+
+**US-PAY-009 — Complete the sale from a deposit** (5 pts, MS-R3)
+
+```gherkin
+AC-US-PAY-009-01
+Given a vehicle at `DEPOSIT` and full payment received
+Then the vehicle becomes `SOLD` and the sale links to the reservation and deposit history
+
+AC-US-PAY-009-02
+Given a `SOLD` vehicle
+Then it is excluded from further reservation and normal sales selection
+
+AC-US-PAY-009-03
+Given a cancelled deal
+Then the reservation and deposit history is still available
+```
+
+**US-DOC-001 — Configure document templates and triggers** (13 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-001-01
+Given an administrator editing a template
+Then name, category, content, active flag, transaction types, conditions, trigger, must-send, signature, return, informational and mandatory can all be set
+
+AC-US-DOC-001-02
+Given a template change
+Then a new version is created with actor and effective date
+```
+
+**US-DOC-002 — Trust that an issued document never changes** (5 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-002-01
+Given a document issued last month
+When the template is edited today
+Then the issued document still shows the version it used
+
+AC-US-DOC-002-02
+Given a generated document
+Then generation, send, delivery, acknowledgement and return times are recorded
+```
+
+**US-DOC-003 — Only record a signature with evidence** (5 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-003-01
+Given a signature-required document with no upload or provider acknowledgement
+Then it cannot be marked signed
+
+AC-US-DOC-003-02
+Given a salesperson without documents.acknowledge
+Then they cannot clear a signature block
+```
+
+**US-DOC-004 — Have every distance sale carry the cancellation document** (8 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-004-01
+Given a sale recorded as distance
+Then the configured distance-selling cancellation document is included automatically
+
+AC-US-DOC-004-02
+Given an on-site sale
+Then it does not receive the distance document unless another rule applies
+
+AC-US-DOC-004-03
+Given any invoice
+Then it uses the single common layout; no per-document layout exists
+```
+
+**US-DOC-005 — Not be blocked by an informational document** (5 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-005-01
+Given an informational document
+Then it does not block the transaction
+
+AC-US-DOC-005-02
+Given a mandatory document not yet generated
+Then the transition requiring it is refused
+
+AC-US-DOC-005-03
+Given a document whose send failed
+Then it stays visible and retryable
+```
+
+**US-SET-001 — Have one VAT rate and one margin rate** (5 pts, MS-R2)
+
+```gherkin
+AC-US-SET-001-01
+Given the settings screen
+Then one VAT rate and one dealer margin rate exist for the tenant
+
+AC-US-SET-001-02
+Given any module needing a rate
+Then it reads the central setting and holds no copy
+```
+
+**US-SET-002 — Change a rate without rewriting history** (8 pts, MS-R2)
+
+```gherkin
+AC-US-SET-002-01
+Given an administrator changing the VAT rate
+Then future calculations use the new rate
+
+AC-US-SET-002-02
+Given a completed transaction made under the old rate
+Then its stored result and stored rate are unchanged
+
+AC-US-SET-002-03
+Given a rate change
+Then actor, old value, new value, timestamp and reason are audited
+
+AC-US-SET-002-04
+Given a user without settings.manage
+Then the rate cannot be changed
+```
+
+**US-SET-003 — See that an unset required setting fails loudly** (3 pts, MS-R2)
+
+```gherkin
+AC-US-SET-003-01
+Given a calculation requiring a setting that is unset
+Then it fails with a clear error rather than defaulting silently
+
+AC-US-SET-003-02
+Given the dealer margin rate with no defined formula
+Then it is stored and displayed but used by no calculation
+```
+
+**US-ACT-001 — Schedule an activity with a reminder** (8 pts, MS-R3)
+
+```gherkin
+AC-US-ACT-001-01
+Given a call scheduled for 10:00 with a 10-minute lead
+Then an in-app reminder appears at 09:50
+
+AC-US-ACT-001-02
+Given no external calendar account
+Then reminders still work
+
+AC-US-ACT-001-03
+Given an activity
+Then it is associated with its lead, its deal, and its responsible user
+```
+
+**US-ACT-002 — See overdue activities and keep the history** (5 pts, MS-R3)
+
+```gherkin
+AC-US-ACT-002-01
+Given an activity past its time and incomplete
+Then it shows as overdue
+
+AC-US-ACT-002-02
+Given a completed or cancelled activity
+Then it remains in history with actor and timestamp
+```
+
+**US-PIPE-001 — Move leads between stages on a board** (13 pts, MS-R3)
+
+```gherkin
+AC-US-PIPE-001-01
+Given a permitted destination stage
+When a lead is moved
+Then the change is persisted, stage history is written and the move is audited
+
+AC-US-PIPE-001-02
+Given a stage the user may not move to
+Then the API refuses and the board does not show the move
+```
+
+**US-PIPE-002 — Move deals between stages on a board** (13 pts, MS-R3)
+
+```gherkin
+AC-US-PIPE-002-01
+Given a deal on the deal board
+When moved to a permitted stage
+Then its stage updates and full stage history is retained
+
+AC-US-PIPE-002-02
+Given a restricted deal stage such as Sold
+Then only a holder of the selling capability may move it there
+```
+
+**US-PIPE-003 — Never have a lead become a deal by dragging** (5 pts, MS-R3)
+
+```gherkin
+AC-US-PIPE-003-01
+Given a lead dragged on the lead board
+Then no deal is created and the lead is not deleted
+
+AC-US-PIPE-003-02
+Given a lead moved to a later stage
+Then its temperature is unchanged
+```
+
+**US-PIPE-004 — Recover cleanly when a move fails** (5 pts, MS-R3)
+
+```gherkin
+AC-US-PIPE-004-01
+Given a stage change that the server refuses
+Then the card returns to its previous stage and a message is shown
+
+AC-US-PIPE-004-02
+Given the refused change
+Then no audit entry is written and no partial state remains
+```
+
+**US-PIPE-005 — Change a stage with a keyboard** (5 pts, MS-R3)
+
+```gherkin
+AC-US-PIPE-005-01
+Given a user navigating by keyboard
+Then every stage transition is reachable without dragging
+```
+
+**US-PIPE-006 — Keep temperature separate from stage** (3 pts, MS-R3)
+
+```gherkin
+AC-US-PIPE-006-01
+Given a card moved between stages
+Then its temperature is unchanged
 ```
 
 ## 6. Traceability rule

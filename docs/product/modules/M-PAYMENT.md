@@ -108,7 +108,46 @@ stores the tax point explicitly rather than deriving it from either date.
 | Discount applied above the threshold | Held until approved; the balance shows the *proposed* figure and the invoice stays blocked until approval |
 | Finance instead of cash | Out of scope of this module — a finance settlement arrives as a payment when the lender pays |
 
-## 7. Open questions
+## 8. The three-stage reservation, deposit and sale lifecycle (2026-12-06)
+
+> *"The client has confirmed three important commercial stages."*
+
+This is a **commercial progression**, distinct from the payment mechanics in §1–§5. The vehicle status
+changes as the customer commits more money.
+
+| Stage | Customer pays | Cumulative | Vehicle status | Refundability |
+|---|---|---|---|---|
+| **1 — Reserved** | £99 | £99 | `RESERVED` | Per the agreed booking terms (`BD-004`) |
+| **2 — Deposit** | a further **£401** | **£500** | `DEPOSIT` | **The £401 is non-refundable**; the £99 keeps its own terms |
+| **3 — Sold** | the full vehicle price | — | `SOLD` | — |
+
+| ID | Rule |
+|---|---|
+| PAY-R-24 | The £99 and the £401 are **separate payment transactions**, each with its own method and provider reference. They are never merged into one row. |
+| PAY-R-25 | The customer-facing display may show the **combined £500**, derived from the transactions, never stored as a single amount. |
+| PAY-R-26 | The **£401 is non-refundable**; the £99 follows the reservation's own refund terms. The two refundabilities are tracked **per transaction**, not per reservation. |
+| PAY-R-27 | Reaching the deposit stage **generates and emails an order form** (`DOC-R-*`), and the vehicle moves to `DEPOSIT` per `BD-011`. |
+| PAY-R-28 | Full vehicle payment moves the vehicle to `SOLD` and links the sale to the reservation and deposit history. |
+| PAY-R-29 | A `SOLD` vehicle is excluded from further reservation and normal sales selection. |
+| PAY-R-30 | Reservation and deposit history is retained through sale, and through cancellation. |
+| PAY-R-31 | A second £401 on the same reservation is refused — duplicate payment protection (`PAY-R-13` and the idempotency key). |
+| PAY-R-32 | A refund of the £401 is **refused** unless an authorised override with a recorded reason exists; the default is that it is not refundable. |
+
+**Judgement — `PAY-R-26` is the rule that stops the money going wrong.** A single "deposit refundable?" flag
+on the reservation would be wrong the moment the customer reaches stage 2, because the two payments have
+different terms. Refundability belongs to the **transaction**, which is why the ledger is per-row rather than
+a running balance.
+
+**Why the status exists at all.** `RESERVED` means "held, customer thinking". `DEPOSIT` means "committed,
+money down, order form signed". A sales manager scanning the yard needs to tell those apart, and so does the
+availability calculation — a deposit car is far less likely to come back.
+
+## 9. Open questions
+
+| ID | Question | Why it matters |
+|---|---|---|
+| OD-PAY-6 | Are the £99 and £401 amounts configuration, or literals? | They are stated as fixed today; a price change would otherwise need a release |
+| OD-PAY-7 | Does the £500 deposit form part of the vehicle price at sale, or is it additional? | It changes the balance-due stack (`PAY-R-1`) |
 
 | ID | Question | Why it matters |
 |---|---|---|

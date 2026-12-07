@@ -328,6 +328,26 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-CRM-025 | Manager reorder audited with prior order and reason; salesperson refused; queue history visible; date moves leave positions unchanged | AC-US-CRM-025-01, AC-US-CRM-025-02, AC-US-CRM-025-03, AC-US-CRM-025-04 |
 | TST-CRM-026 | Sale reviews each outstanding booking individually; no automatic refund without terms and payment check; full history preserved | AC-US-CRM-026-01, AC-US-CRM-026-02, AC-US-CRM-026-03 |
 | TST-CRM-027 | Hot leads highlighted to managers; no queue position changes as a result | AC-US-CRM-027-01, AC-US-CRM-027-02 |
+| TST-PAY-006 | £99 then a separate £401; total displays £500; transactions distinct; a second £401 refused | AC-US-PAY-006-01, AC-US-PAY-006-02, AC-US-PAY-006-03, AC-US-PAY-006-04 |
+| TST-PAY-007 | £401 not refunded on release; £99 per its own terms; £401 refund refused without override | AC-US-PAY-007-01, AC-US-PAY-007-02, AC-US-PAY-007-03 |
+| TST-PAY-008 | Settled £401 generates and emails the order form and moves to DEPOSIT; outstanding form on the worklist | AC-US-PAY-008-01, AC-US-PAY-008-02 |
+| TST-PAY-009 | Full payment from DEPOSIT goes SOLD and links history; SOLD excluded from selection; cancellation keeps history | AC-US-PAY-009-01, AC-US-PAY-009-02, AC-US-PAY-009-03 |
+| TST-DOC-001 | All template attributes settable; edit creates a new version with actor and effective date | AC-US-DOC-001-01, AC-US-DOC-001-02 |
+| TST-DOC-002 | Issued document keeps its version after a template edit; generation, send, delivery, acknowledgement, return recorded | AC-US-DOC-002-01, AC-US-DOC-002-02 |
+| TST-DOC-003 | Signature refused without evidence; refused without documents.acknowledge | AC-US-DOC-003-01, AC-US-DOC-003-02 |
+| TST-DOC-004 | Distance sale includes the cancellation document; on-site does not; one invoice layout only | AC-US-DOC-004-01, AC-US-DOC-004-02, AC-US-DOC-004-03 |
+| TST-DOC-005 | Informational does not block; mandatory blocks its transition; failed send visible and retryable | AC-US-DOC-005-01, AC-US-DOC-005-02, AC-US-DOC-005-03 |
+| TST-SET-001 | One rate each per tenant; every module reads the central setting | AC-US-SET-001-01, AC-US-SET-001-02 |
+| TST-SET-002 | New rate applies forward; completed transaction unchanged; rate change audited; refused without capability | AC-US-SET-002-01, AC-US-SET-002-02, AC-US-SET-002-03, AC-US-SET-002-04 |
+| TST-SET-003 | Unset required setting fails loudly; margin rate stored but unused | AC-US-SET-003-01, AC-US-SET-003-02 |
+| TST-ACT-001 | Reminder fires 10 minutes before; works with no external account; activity linked to lead, deal and user | AC-US-ACT-001-01, AC-US-ACT-001-02, AC-US-ACT-001-03 |
+| TST-ACT-002 | Overdue shown; completed and cancelled retained with actor and timestamp | AC-US-ACT-002-01, AC-US-ACT-002-02 |
+| TST-PIPE-001 | Lead move persisted with history and audit; unauthorised destination refused | AC-US-PIPE-001-01, AC-US-PIPE-001-02 |
+| TST-PIPE-002 | Deal move persists with full history; restricted stage needs the selling capability | AC-US-PIPE-002-01, AC-US-PIPE-002-02 |
+| TST-PIPE-003 | Dragging a lead creates no deal and deletes nothing; temperature unchanged | AC-US-PIPE-003-01, AC-US-PIPE-003-02 |
+| TST-PIPE-004 | Refused move reverts the card, shows a message, writes no audit | AC-US-PIPE-004-01, AC-US-PIPE-004-02 |
+| TST-PIPE-005 | Every stage transition reachable by keyboard | AC-US-PIPE-005-01 |
+| TST-PIPE-006 | Temperature unchanged by a stage move | AC-US-PIPE-006-01 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

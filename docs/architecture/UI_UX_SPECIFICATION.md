@@ -59,6 +59,7 @@ Status badge colours (semantic, never the only signal — each badge has a text 
 | Preparation | `PREPARATION_REQUIRED`, `UNDER_PREPARATION` | `warning` on `warning-soft` |
 | Sellable | `READY_FOR_SALE`, `PUBLISHED` | `success` on `success-soft` |
 | Commercial | `RESERVED` | `info` on `info-soft` (with dot) |
+| Commercial | `DEPOSIT` | `warning` on `warning-soft` (with dot) — a deposit car is committed but not sold, so it must read as distinct from `RESERVED` |
 | Commercial | `SOLD`, `AWAITING_DELIVERY`, `DELIVERED` | `text-muted` on `surface-muted` |
 | Terminal | `ARCHIVED` | `text-subtle` on transparent, dashed border |
 
@@ -406,8 +407,32 @@ Mobile is read-and-respond: staff can search, view a vehicle, upload a photo, re
 | Purchase approve/reject buttons | `purchases.approve` |
 | "Mark read" / notification actions | authenticated (own notifications only) |
 | "Change password" / "Sign out other sessions" | authenticated (own account only) |
+| Document template list, versions, preview | `documents.read_templates` |
+| Create/edit a document template, publishing a new version | `documents.manage_templates` |
+| "Generate documents", "Send document" on a deal or reservation | `documents.generate` |
+| "Mark signed / record acknowledgement", upload the return | `documents.acknowledge` |
+| Lead board drag targets and the stage control on a lead | `crm.move_lead` |
+| Deal board drag targets and the stage control on a deal | `sales.move_deal` |
+| Activity create/edit/complete/cancel, reminder lead time | `crm.manage_activity` |
+| "Reorder queue" on a vehicle's reservation list | `sales.reorder_queue` |
 
 A hidden element must never be the only protection: the corresponding API call is independently authorised.
+
+### 11.1 Screens added 2026-12-06
+
+| Route | Screen | Primary capability |
+|---|---|---|
+| `/settings/documents` | Document template list and editor, with version history | `documents.manage_templates` |
+| `/settings/documents/:id/versions` | Version history with effective dates | `documents.read_templates` |
+| `/deals/:publicId/documents` | Document pack: what was generated, sent, signed | `documents.read_templates` |
+| `/documents/outstanding` | Mandatory documents still unsent or unsigned | `documents.read_templates` |
+| `/crm/activities` | Activity list, overdue first | `crm.manage_activity` |
+| `/crm/leads/board` | Lead pipeline board | `crm.move_lead` |
+| `/sales/pipeline` | Deal pipeline board | `sales.move_deal` |
+
+**Both boards are operable without a mouse.** Every stage transition has a keyboard-reachable control
+(`FR-PIPE-008`); drag-and-drop is an accelerator, never the only route. Colour is never the sole carrier of a
+stage or a temperature (`FR-PIPE-007`, `CRM-R-98`).
 
 ## 12. Page-to-endpoint map
 

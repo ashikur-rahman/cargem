@@ -400,7 +400,7 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-032 | Temperature is shown as text with colour, and a change from hot to cold requires a reason. | Must | `crm.lead.assign` | MS-R3 |
 | FR-CRM-033 | Promotion to queue position 1 grants a **fresh 2-day decision window** counted from the offer notification; the original queue timestamp is preserved unchanged. | Must | Engineering | MS-R3 |
 | FR-CRM-034 | An offer with no response by its deadline **expires** and the next eligible customer is promoted. | Must | Engineering | MS-R3 |
-| FR-CRM-035 | A sales manager may **extend a decision deadline**, with a reason recorded. | Must | `reservation.queue.reorder` | MS-R3 |
+| FR-CRM-035 | A sales manager may **extend a decision deadline**, with a reason recorded. | Must | `sales.reorder_queue` | MS-R3 |
 | FR-CRM-036 | A declined-after-viewing customer receives a **full £99 refund**, subject to the agreed booking terms, with no administrative deduction unless a separate policy permits it. | Must | `finance.deposit.refund` | MS-R3 |
 | FR-CRM-037 | A refund is **idempotent**, and the payment is marked refunded only after the provider confirms. | Must | Engineering | MS-R3 |
 | FR-CRM-038 | A declined customer may **rejoin only at the back**, with a new booking, a new £99 payment and a new timestamp; prior priority is never restored. | Must | `booking.create` | MS-R3 |
@@ -412,11 +412,46 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-044 | FIFO ordering uses the **original successful booking timestamp**, never a later edit. | Must | Engineering | MS-R3 |
 | FR-CRM-045 | If every eligible customer declines or their offers expire, the vehicle **returns to In Stock**. | Must | Engineering | MS-R3 |
 | FR-CRM-046 | When a vehicle is sold, each outstanding booking and payment is **reviewed individually**; no automatic refund is issued without checking its terms and payment status. | Must | `finance.deposit.refund` | MS-R3 |
-| FR-CRM-047 | A **sales manager may manually reorder the reservation queue**; the actor, previous order, new order, timestamp and reason are recorded, and the change is visible to affected customers. | Must | `reservation.queue.reorder` | MS-R3 |
+| FR-CRM-047 | A **sales manager may manually reorder the reservation queue**; the actor, previous order, new order, timestamp and reason are recorded, and the change is visible to affected customers. | Must | `sales.reorder_queue` | MS-R3 |
 | FR-CRM-048 | Representatives may move appointment dates but may not reorder the queue. | Must | `booking.edit` | MS-R3 |
 | FR-CRM-049 | A customer who proceeds is moved into the **sales negotiation and deal process**. | Must | Engineering | MS-R3 |
 | FR-CRM-050 | Hot leads are **highlighted to sales managers** without altering queue priority. | Must | `crm.lead.view_all` | MS-R3 |
 | FR-CRM-051 | Full booking, payment, refund, notification and status-change history is preserved for audit. | Must | Engineering | MS-R3 |
+| FR-PAY-014 | The £99 and the additional £401 are **separate payment transactions**, each with its own method and provider reference; they are never merged. | Must | `payment.record` | MS-R3 |
+| FR-PAY-015 | The combined £500 is **derived** for display from the transactions and never stored as a single amount. | Must | Engineering | MS-R3 |
+| FR-PAY-016 | The £401 is **non-refundable** and the £99 follows its own terms; refundability is tracked per transaction. | Must | `finance.deposit.refund` | MS-R3 |
+| FR-PAY-017 | Reaching the deposit stage generates and emails the **order form** and moves the vehicle to `DEPOSIT` per `BD-011`. | Must | `documents.generate` | MS-R3 |
+| FR-PAY-018 | Full vehicle payment moves the vehicle to `SOLD` and links the sale to the reservation and deposit history. | Must | `inventory.sell` | MS-R3 |
+| FR-PAY-019 | A second £401 on the same reservation is refused. | Must | Engineering | MS-R3 |
+| FR-PAY-020 | Reservation and deposit history is retained through sale and through cancellation. | Must | Engineering | MS-R3 |
+| FR-DOC-001 | Every issued document is produced from a template held in Document Settings, never from code or a hard-coded layout. | Must | `documents.manage_templates` | MS-R3 |
+| FR-DOC-002 | A template declares category, trigger conditions, must-send, signature-required, return-required, informational/mandatory, and effective date. | Must | `documents.manage_templates` | MS-R3 |
+| FR-DOC-003 | A generated document pins the template version; editing a template never alters an issued document. | Must | Engineering | MS-R3 |
+| FR-DOC-004 | Generation, send, delivery, acknowledgement and return are each recorded with timestamps. | Must | Engineering | MS-R3 |
+| FR-DOC-005 | A document is never marked signed without evidence — a stored return or a provider acknowledgement. | Must | `documents.acknowledge` | MS-R3 |
+| FR-DOC-006 | Every distance sale automatically includes the configured cancellation document; an on-site sale does not unless another rule applies. | Must | Engineering | MS-R3 |
+| FR-DOC-007 | There is one distance-sale document and **one invoice layout**; no separate layout exists per document combination. | Must | Engineering | MS-R3 |
+| FR-DOC-008 | A mandatory document not yet generated blocks the transition that requires it; an optional one does not. | Must | Engineering | MS-R3 |
+| FR-DOC-009 | A failed document send remains visible and retryable, never silently dropped. | Must | Engineering | MS-R3 |
+| FR-SET-001 | There is one VAT rate and one dealer margin rate per tenant, not per site or legal entity. | Must | `settings.manage` | MS-R2 |
+| FR-SET-002 | Both rates are read only through the central settings service; no module holds a copy and no literal appears in code. | Must | Engineering | MS-R2 |
+| FR-SET-003 | A rate change applies to **future** calculations only; completed transactions keep the rate and result they were computed with. | Must | Engineering | MS-R2 |
+| FR-SET-004 | Every rate change is audited with actor, old value, new value, timestamp and reason. | Must | `settings.manage` | MS-R2 |
+| FR-SET-005 | A required setting that is unset fails loudly rather than defaulting silently. | Must | Engineering | MS-R2 |
+| FR-SET-006 | The dealer margin rate is stored and displayed but consumes nothing until `BD-012` defines its base and formula. | Must | Engineering | MS-R2 |
+| FR-ACT-001 | A CRM activity records type, subject, due date and time, responsible user and its lead or deal association. | Must | `crm.manage_activity` | MS-R3 |
+| FR-ACT-002 | Each activity carries a reminder lead time, and the reminder fires **in-app** at the calculated moment. | Must | `crm.activity.reminder.configure` | MS-R3 |
+| FR-ACT-003 | No external calendar account is required for reminders to work. | Must | Engineering | MS-R3 |
+| FR-ACT-004 | An activity past its time without completion is shown as overdue. | Must | Engineering | MS-R3 |
+| FR-ACT-005 | Completed and cancelled activities remain in history, attributed and timestamped. | Must | Engineering | MS-R3 |
+| FR-PIPE-001 | Leads and deals each have configurable ordered pipeline stages and independent boards. | Must | `crm.move_lead`, `sales.move_deal` | MS-R3 |
+| FR-PIPE-002 | A stage change is persisted through the API, written to the database and audited with actor and timestamp. | Must | Engineering | MS-R3 |
+| FR-PIPE-003 | A destination stage is validated and capability-checked; an invalid or unauthorised move is refused. | Must | Engineering | MS-R3 |
+| FR-PIPE-004 | A failed stage change restores the previous position and leaves no partial state or phantom audit entry. | Must | Engineering | MS-R3 |
+| FR-PIPE-005 | Dragging a lead never creates a deal and never deletes the lead. | Must | Engineering | MS-R3 |
+| FR-PIPE-006 | Full stage-change history is retained and viewable per item. | Must | Engineering | MS-R3 |
+| FR-PIPE-007 | Temperature is separate from stage; moving a card never changes temperature. | Must | Engineering | MS-R3 |
+| FR-PIPE-008 | Every transition has a keyboard-accessible control; dragging is never the only way to change a stage. | Must | Engineering | MS-R3 |
 
 ## 6a. CRM and lead management
 

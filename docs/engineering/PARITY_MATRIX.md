@@ -267,15 +267,26 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-247 | Individual review of outstanding bookings before refunding on sale | new | FR-CRM-046, FR-CRM-051 | MS-R3 | NEW |
 | PAR-248 | Manager can manually reorder the reservation queue | new | FR-CRM-047, FR-CRM-048 | MS-R3 | NEW |
 | PAR-249 | Hot leads highlighted without affecting queue order | Leads | FR-CRM-050 | MS-R3 | NEW |
+| PAR-250 | Reserved £99, then Deposit at £500, then Sold | new | FR-PAY-014…018 | MS-R3 | NEW |
+| PAR-251 | Separate £99 and £401 transactions with a combined display | new | FR-PAY-014, FR-PAY-015 | MS-R3 | NEW |
+| PAR-252 | £401 non-refundable, £99 on its own terms | new | FR-PAY-016 | MS-R3 | NEW |
+| PAR-253 | Deposit order form generated and emailed | new | FR-PAY-017 | MS-R3 | NEW |
+| PAR-254 | Centrally configured document templates with versions | new | FR-DOC-001…004 | MS-R3 | NEW |
+| PAR-255 | Signature required per template, with evidence | new | FR-DOC-005 | MS-R3 | NEW |
+| PAR-256 | Distance sale always carries the cancellation document | new | FR-DOC-006, FR-DOC-007 | MS-R3 | NEW |
+| PAR-257 | Global VAT and dealer margin settings | settings | FR-SET-001…004 | MS-R2 | NEW |
+| PAR-258 | Internal CRM reminders, no calendar dependency | new | FR-ACT-001…005 | MS-R3 | NEW |
+| PAR-259 | Lead board drag-and-drop between stages | new | FR-PIPE-001…003 | MS-R3 | NEW |
+| PAR-260 | Deal board drag-and-drop between stages | new | FR-PIPE-001, FR-PIPE-006 | MS-R3 | NEW |
 
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 166 |
+| NEW | 177 |
 | DEFERRED | 1 |
-| **Total** | **168** |
+| **Total** | **179** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

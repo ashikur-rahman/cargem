@@ -205,7 +205,7 @@ Ten decisions were supplied. They are recorded here as rules, and in `ADR-064` w
 | CRM-R-36 | A salesperson may move any customer's **appointment date and time**, including earlier, to fit the business's goal of selling the car. |
 | CRM-R-79 | Changing an appointment date **does not change queue position**. |
 | CRM-R-80 | **A sales manager may manually change queue order**, because the business requires it. The change records the actor, the previous order, the new order, the timestamp and a reason. |
-| CRM-R-81 | A manual reorder **requires the `reservation.queue.reorder` capability**, which is not granted to representatives by default. |
+| CRM-R-81 | A manual reorder **requires the `sales.reorder_queue` capability**, which is not granted to representatives by default. |
 | CRM-R-82 | A reorder produces a **queue history entry** visible to the manager and the affected customers' records, so a displaced customer's position change is explainable. |
 | CRM-R-83 | The system **does not hide a reorder**: the affected customers' new positions are recomputed and their notifications reflect reality. |
 | CRM-R-84 | Moving a date earlier is surfaced in the diary, because it may collide with another appointment. |

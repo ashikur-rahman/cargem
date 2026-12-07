@@ -188,6 +188,102 @@ precisely for this case. B would make `BD-004` mostly moot and leave secondary r
 
 ---
 
+## BD-011 — Does the vehicle reach `DEPOSIT` on payment, or on the signed order form?
+
+**Business question.** The client's sequence is: additional £401 paid → order form generated and emailed →
+customer signs and returns → Deposit stage. The brief itself flags this: *"Confirm whether the status change
+happens immediately after payment or only after the signed order form is received. Do not silently change the
+sequence."*
+
+| Option | Consequence |
+|---|---|
+| A. `DEPOSIT` immediately on the settled £401 | The car is committed from the money's point of view; an unsigned order form sits as an outstanding task |
+| B. `DEPOSIT` only once the signed order form is returned | The car stays `RESERVED` until paperwork completes; longer exposure to another buyer |
+| C. Two states — `DEPOSIT` and `DEPOSIT_CONFIRMED` | Most precise, one more status to explain and report |
+
+**Recommended:** **A**, with the order form tracked as an **outstanding mandatory document** (`DOC-R-19`).
+The money is the commitment; the paperwork is an obligation to chase. Option B would leave a paid-up customer's
+car showing as merely reserved, which misleads everyone reading the yard.
+
+**Operational impact:** the deposit worklist shows unsigned order forms; `TR-014a` fires on payment.
+**Approval:** `OPEN` — blocks the exact transition order in `TR-014a`.
+
+---
+
+## BD-012 — What base and formula does the dealer margin use?
+
+**Business question.** The client confirmed a **global 20% dealer margin** but not what the 20% applies to.
+
+| Option | What it means |
+|---|---|
+| A. On purchase cost | £20 per £100 of cost |
+| B. On retail price | £20 per £100 of price |
+| C. On profit before VAT | 20% of pre-VAT profit |
+| D. On profit after VAT | 20% of net profit |
+| E. Another configured base | Unknown |
+
+**Recommended:** **none — this must be answered by the client or accountant.** The bases differ by an order of
+magnitude on the same car: 20% of a £12,000 cost is £2,400, while 20% of a £600 net profit is £120, and both
+would display as "20% margin". Guessing produces confident, plausible, wrong money.
+
+**Decision taken meanwhile:** the rate is **stored and displayed but consumed by nothing** (`SET-R-9`).
+**Approval:** **`OPEN` — blocking for any margin calculation.**
+
+---
+
+## BD-013 — What exactly counts as a "distance sale"?
+
+**Business question.** The client requires every distance sale to carry the cancellation document, but
+"distance" is a legal term. Does a phone or online deal with forecourt collection count? Does a deal agreed
+remotely but signed on site?
+
+| Option | Consequence |
+|---|---|
+| A. Statutory definition — concluded at a distance | Legally defensible; may include some forecourt collections |
+| B. Any sale not fully concluded on site | Broader; more documents, fewer omissions |
+| C. Defined by the client's own list of channels | Simple, but needs maintaining |
+
+**Recommended:** **A**, matching the statutory definition, with the document generated whenever the criterion is
+met — because over-issuing a cancellation notice is harmless while under-issuing is a legal exposure.
+
+**Operational impact:** every sale stores whether it was distance, so the rule is auditable.
+**Approval:** `OPEN` — blocks `DOC-R-12`'s condition.
+
+---
+
+## BD-014 — What are the default signature requirements for existing documents?
+
+**Business question.** The client wants signature policy configurable **per document**. The brief is explicit:
+*"Do not assign a universal default of signed or unsigned without evidence."*
+
+| Document | Signature known? |
+|---|---|
+| Distance-selling cancellation notice | **Unknown** — likely informational/acknowledgement |
+| Deposit order form | **Yes** — signed and returned |
+| Courtesy-car agreement | **Yes** — customer acknowledges the excess |
+| Finance documents | **Unknown** — provider-driven |
+| Trade/B2B terms | **Unknown** |
+| Invoice | **Unknown** — usually informational |
+
+**Recommended:** **extract from the current business process** (`OD-DOC-3`), one document at a time, and record
+each. Do not set a blanket default.
+
+**Approval:** `OPEN` — blocks `DOC-R-3` defaults for anything except the order form and courtesy-car agreement.
+
+---
+
+## BD-015 — Courtesy-car cards: what are they for?
+
+**Business question.** The client could not explain the purpose of the designated courtesy-car cards.
+
+**Decision taken:** **no card-management functionality is implemented.** The confirmed courtesy-car
+functionality stands unchanged — configurable excess (£500 current example), central settings, agreement
+generation, customer acknowledgement, historical preservation of the agreed excess.
+
+**Approval:** `DEFERRED` — retained for future discussion, explicitly not authorised now.
+
+---
+
 ## Summary
 
 | ID | Blocks | Status |

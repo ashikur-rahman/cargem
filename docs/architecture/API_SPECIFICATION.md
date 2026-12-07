@@ -445,6 +445,43 @@ On completion the service upserts the `PREPARATION_TASK` cost row (idempotent by
 
 Upload multipart fields: `file` (binary), `kind` (`IMAGE`|`DOCUMENT`), `category` (documents), `visibility` (`INTERNAL`|`RESTRICTED`), `caption` (images).
 
+### 2.7a Documents, templates and signature (`EP-DOC`) — added 2026-12-06
+
+| ID | Method and path | Purpose | Permission |
+|---|---|---|---|
+| EP-DOC-001 | `GET /document-templates` | List templates | `documents.read_templates` |
+| EP-DOC-002 | `POST /document-templates` | Create a template | `documents.manage_templates` |
+| EP-DOC-003 | `PATCH /document-templates/{id}` | Edit, producing a new version | `documents.manage_templates` |
+| EP-DOC-004 | `GET /document-templates/{id}/versions` | Version history | `documents.read_templates` |
+| EP-DOC-005 | `POST /document-templates/{id}/preview` | Render against a sample transaction | `documents.read_templates` |
+| EP-DOC-006 | `POST /deals/{publicId}/documents` | Generate the triggered documents for a deal | `documents.generate` |
+| EP-DOC-007 | `POST /reservations/{publicId}/documents` | Generate, e.g. the deposit order form | `documents.generate` |
+| EP-DOC-008 | `POST /generated-documents/{id}/send` | Send by email, recording delivery | `documents.generate` |
+| EP-DOC-009 | `GET /generated-documents/{id}` | Detail with pinned version and status | `documents.read_templates` |
+| EP-DOC-010 | `POST /generated-documents/{id}/acknowledge` | Record a signature with an uploaded return or provider acknowledgement | `documents.acknowledge` |
+| EP-DOC-011 | `GET /deals/{publicId}/documents` | The document pack for a deal | `documents.read_templates` |
+| EP-DOC-012 | `GET /documents/outstanding` | Mandatory documents still unsigned or unsent | `documents.read_templates` |
+
+### 2.7b CRM activities and pipeline (`EP-ACT`, `EP-PIPE`) — added 2026-12-06
+
+| ID | Method and path | Purpose | Permission |
+|---|---|---|---|
+| EP-ACT-001 | `GET /crm-activities` | List, filtered by user, due date and status | `crm.manage_activity` |
+| EP-ACT-002 | `POST /crm-activities` | Schedule an activity with a reminder lead time | `crm.manage_activity` |
+| EP-ACT-003 | `PATCH /crm-activities/{id}` | Edit, or set the reminder lead time | `crm.manage_activity` |
+| EP-ACT-004 | `POST /crm-activities/{id}/complete` | Complete, with outcome | `crm.manage_activity` |
+| EP-ACT-005 | `POST /crm-activities/{id}/cancel` | Cancel, with a reason | `crm.manage_activity` |
+| EP-PIPE-001 | `GET /pipeline-stages` | Stage configuration for both boards | `crm.move_lead` |
+| EP-PIPE-002 | `POST /leads/{publicId}/stage` | Move a lead to a stage | `crm.move_lead` |
+| EP-PIPE-003 | `POST /deals/{publicId}/stage` | Move a deal to a stage | `sales.move_deal` |
+| EP-PIPE-004 | `GET /leads/{publicId}/stage-history` | Stage change history | `crm.move_lead` |
+| EP-PIPE-005 | `GET /deals/{publicId}/stage-history` | Stage change history | `sales.move_deal` |
+| EP-PIPE-006 | `POST /reservations/queue/reorder` | Reorder a vehicle reservation queue | `sales.reorder_queue` |
+| EP-PIPE-007 | `GET /reservations/queue/{vehiclePublicId}` | The queue for a vehicle, in order | `sales.reorder_queue` |
+
+**`EP-PIPE-002` and `EP-PIPE-003` are the drag-and-drop endpoints** (`ADR-066`). They are ordinary commands —
+the board calls them and adopts the response. A refused move returns `409` or `422` and changes nothing.
+
 ```json
 201 Created
 {
@@ -754,10 +791,16 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Vehicles & lifecycle | 11 |
 | Inspections & preparation | 11 |
 | Media & files | 6 |
+| **Documents, templates & signature** | **12** |
+| **CRM activities** | **5** |
+| **Pipeline & queue** | **7** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **100** |
+| **Total** | **124** |
+
+**Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
+`ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.
 
 Every endpoint above carries an explicit permission or is public-by-design (login, forgot/reset password, accept invitation, CSRF bootstrap, health, OpenAPI in non-production).

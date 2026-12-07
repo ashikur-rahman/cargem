@@ -1,0 +1,142 @@
+# Module: CRM Activities, Reminders and Pipeline
+
+> **Owner:** Product & Engineering
+> **Canonical artefacts:** activity types, reminder scheduling, the lead and deal boards, stage transitions
+> **Status:** Draft for client review — decisions given 2026-12-06
+> **Related:** [M-CRM](./M-CRM.md) · [M-MOBILE](./M-MOBILE.md) · [ADR-066](../../engineering/DECISIONS.md)
+
+---
+
+## 1. What the client decided
+
+Two decisions:
+
+> *"Initially, the client wants internal CRM reminders. Do not make Outlook or Gmail integration a
+> prerequisite."*
+>
+> *"Bumping means users can drag and drop both pipeline deals and leads."*
+
+Both are **internal first**. External calendar sync is an extension point, not a dependency.
+
+## 2. Activities and reminders
+
+| ID | Rule |
+|---|---|
+| ACT-R-1 | A CRM activity is a scheduled piece of work: a call, an email follow-up, a meeting or a task. |
+| ACT-R-2 | An activity has a **date and time**, a **responsible user**, and belongs to a lead, a deal, or both. |
+| ACT-R-3 | Each activity carries a **reminder lead time** — for example 10 minutes before — which is configuration, per activity and defaulted from the type. |
+| ACT-R-4 | The reminder fires **internally**, in-app, at the calculated time. No external calendar account is required. |
+| ACT-R-5 | An activity that passes its time without completion is **overdue** and shown as such. |
+| ACT-R-6 | Completed activities remain in history, attributed and timestamped. |
+| ACT-R-7 | An activity is never deleted; it is completed or cancelled, with a reason. |
+| ACT-R-8 | External calendar synchronisation is **not** implemented in this phase, but the activity model must not preclude it. |
+
+**The example, made a rule.** *"A salesperson schedules a customer call for 10:00 with a 10-minute reminder."*
+Cargem raises the reminder at **09:50** (`ACT-R-3`). That is the whole feature, and it is deliberately small:
+a time, a person, a nudge.
+
+**Judgement — `ACT-R-8` is a constraint on the model, not a task.** If activities store "the Outlook event id"
+as their identity, the feature is unusable without an external account. Storing the activity as its own fact,
+with an optional later link to an external event, keeps both options open at no cost today.
+
+### 2.1 What is deliberately not built
+
+| Not in this phase | Why |
+|---|---|
+| Outlook / Gmail OAuth | The client explicitly excluded it as a prerequisite |
+| Two-way calendar sync | Depends on the above |
+| Meeting invitations to external attendees | Depends on the above |
+| Push notifications to a phone | The mobile app (MS-R5) carries its own; reminders work in-app first |
+
+## 3. The two boards
+
+Two separate boards over two separate entities:
+
+| Board | Items | Stage field |
+|---|---|---|
+| **Lead board** | Leads | Lead pipeline stage |
+| **Deal board** | Deals | Sales pipeline stage |
+
+| ID | Rule |
+|---|---|
+| PIPE-R-1 | The lead board and the deal board are **independent**; dragging a lead never creates a deal. |
+| PIPE-R-2 | Lead stages are configurable, ordered reference data; deal stages are separate configurable reference data. |
+| PIPE-R-3 | Only stages the user's capabilities permit are valid drop targets. |
+| PIPE-R-4 | Every stage change is persisted through the API, written to the database, and audited with actor and timestamp. |
+| PIPE-R-5 | A stage change is a **transition**, not a field edit: invalid destinations are refused, not silently ignored. |
+| PIPE-R-6 | The board reflects the **server's** state after a change; a failed request restores the previous position and tells the user. |
+| PIPE-R-7 | Full stage-change history is retained and viewable per item. |
+
+**`PIPE-R-1` is the rule the client asked for explicitly** — *"Dragging a lead must not accidentally create a
+deal or delete the lead."* It matters because a lead becoming a deal is a **real business event** with a
+customer, a vehicle and a price, not a side effect of a mouse gesture.
+
+### 3.1 Drag-and-drop is not a visual trick
+
+```
+drag → drop on a stage
+   → optimistic move in the UI
+   → PUT /leads/{id}/stage  or  /deals/{id}/stage
+      → server validates: stage exists, belongs to this board, transition permitted
+      → server checks the capability
+      → persists, appends history, emits audit
+   → 200: board reconciles to the server's state
+   → 4xx/5xx: board reverts, message shown, no partial state
+```
+
+| ID | Rule |
+|---|---|
+| PIPE-R-8 | The client never persists a stage itself; it sends the intended stage and adopts the server's answer. |
+| PIPE-R-9 | A reverted move leaves **no** record behind — the audit entry exists only for a persisted change. |
+| PIPE-R-10 | A stage change made by another user appears on refresh or via the existing query invalidation; the board never shows a stale stage as if it were current. |
+| PIPE-R-11 | Dragging is never the only way to change a stage; a keyboard-accessible control exists for every transition (`AGENTS.md` §7, accessibility). |
+
+**`PIPE-R-11` is not optional.** A board that can only be operated with a mouse excludes keyboard and screen
+reader users from the sales pipeline — and the accessibility skill's rule is explicit that drag-only
+interaction is a failure, not a preference.
+
+### 3.2 Lead temperature is not a stage
+
+| ID | Rule |
+|---|---|
+| PIPE-R-12 | **Temperature** — cold, warm, hot — is separate from the pipeline **stage**, and moving a card never changes it. |
+| PIPE-R-13 | Temperature remains a human assessment (`CRM-R-41`) and is never derived from the stage or the AI score. |
+| PIPE-R-14 | Hot leads are highlighted to sales managers without affecting board order or stage. |
+
+**This distinction was already recorded for the reservation queue, and it applies here too.** A stage says
+*where the enquiry is*; temperature says *how promising it is*. Conflating them would make "hot" mean "far
+along", which is not what a sales manager uses it for.
+
+## 4. Permissions
+
+`crm.move_lead` · `sales.move_deal` · `crm.manage_activity` · `crm.activity.reminder.configure`
+
+| ID | Rule |
+|---|---|
+| PIPE-R-15 | Moving a lead and moving a deal are **separate capabilities**; a receptionist who triages leads need not touch the deal board. |
+| PIPE-R-16 | Some deal stages are restricted — for example moving to `Sold` requires the selling capability, not merely board access. |
+| PIPE-R-17 | A restricted destination is refused by the API even though the card is visible. |
+
+## 5. Data
+
+| Entity | Kind | Notes |
+|---|---|---|
+| `crm_activities` | **NEW** | Type, subject, due at, reminder lead minutes, responsible user, lead, deal, status, completed at/by, outcome |
+| `pipeline_stages` | **NEW** | Board (`LEAD`\|`DEAL`), code, label, position, capability required, active |
+| `stage_history` | **NEW** | Item type, item id, from stage, to stage, actor, timestamp, reason |
+| `leads` | amendment | `stage_code` |
+| `sales` | amendment | `stage_code` |
+
+**No new board concept.** Stages are reference data rows; the board is a query grouped by stage. Two boards,
+one mechanism.
+
+## 6. Open questions
+
+| ID | Question | Why it matters |
+|---|---|---|
+| OD-ACT-1 | Which activity types does Cargem actually use today — call, email, meeting, task, other? | The picker must match practice |
+| OD-ACT-2 | What reminder lead time is typical — 10 minutes, or longer for calls? | Defaults |
+| OD-ACT-3 | Should an overdue activity escalate to a manager, or only show red? | Escalation design |
+| OD-PIPE-1 | What are the actual lead stages and deal stages today? | The boards cannot be built from invented stages |
+| OD-PIPE-2 | Which deal stages require approval rather than a simple move? | `PIPE-R-16` |
+| OD-PIPE-3 | Are stage changes expected to trigger documents or messages, e.g. a sold stage sending a confirmation? | Coupling to `M-DOCUMENTS` |

@@ -164,8 +164,20 @@ users ──< user_roles >── roles ──< role_permissions >── permissi
 | 29 | `dashboard.view` | dashboard | Access the dashboard |
 | 30 | `settings.view` | platform | Read settings |
 | 31 | `settings.manage` | platform | Change settings |
+| 32 | `documents.read_templates` | documents | Read document templates and their versions |
+| 33 | `documents.manage_templates` | documents | Create, edit and version document templates |
+| 34 | `documents.generate` | documents | Generate a document for a transaction |
+| 35 | `documents.acknowledge` | documents | Record that a customer signed or acknowledged a document, with evidence |
+| 36 | `crm.move_lead` | crm | Move a lead between pipeline stages |
+| 37 | `sales.move_deal` | sales | Move a deal between sales stages |
+| 38 | `crm.manage_activity` | crm | Create and complete CRM activities |
+| 39 | `sales.reorder_queue` | crm | Change reservation queue order (manager) |
 
-**Deliberately absent:** `inventory.delete` (archive is the only removal path), `permissions.manage` (catalog is code-managed), `inventory.export` (one export path via `reports.export`). The planning blueprint's provisional count of 37 is superseded by ADR-014 after consolidation; 31 is authoritative.
+**Added 2026-12-06** (`ADR-065`/`066`/`064`): documents, pipeline, activities and queue reordering. The
+catalogue grows by explicit decision, and `ADR-042` still governs how these are **granted** — the catalog is
+metadata, the grants are data.
+
+**Deliberately absent:** `inventory.delete` (archive is the only removal path), `permissions.manage` (catalog is code-managed), `inventory.export` (one export path via `reports.export`). The planning blueprint's provisional count of 37 is superseded by ADR-014 after consolidation; **31 was authoritative until 2026-12-06, and 39 is authoritative now**.
 
 ### 4.3 Role→permission grants (canonical)
 
@@ -173,13 +185,13 @@ Each role lists its **complete** permission set. A code not listed is not grante
 
 | Role | Count | Granted permission codes |
 |---|---|---|
-| `SYSTEM_ADMIN` | 31 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `roles.manage`, `audit.view`, `dashboard.view`, `settings.view`, `settings.manage` |
+| `SYSTEM_ADMIN` | 39 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `roles.manage`, `audit.view`, `dashboard.view`, `settings.view`, `settings.manage`, `documents.read_templates`, `documents.manage_templates`, `documents.generate`, `documents.acknowledge`, `crm.move_lead`, `sales.move_deal`, `crm.manage_activity`, `sales.reorder_queue` |
 | `DIRECTOR` | 29 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `audit.view`, `dashboard.view`, `settings.view` |
 | `INVENTORY_MANAGER` | 26 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `reports.view`, `reports.export`, `users.view`, `audit.view`, `dashboard.view`, `settings.view` |
 | `STOCK_CONTROLLER` | 14 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.publish`, `inventory.view_cost`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `purchases.view`, `purchases.manage`, `suppliers.view`, `suppliers.manage`, `reports.view`, `dashboard.view` |
-| `SALES_MANAGER` | 14 | `inventory.view`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.view_cost`, `inventory.view_profit`, `inventory.manage_documents`, `inventory.reserve`, `inventory.sell`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `dashboard.view` |
-| `SALES_EXECUTIVE` | 6 | `inventory.view`, `inventory.reserve`, `inventory.sell`, `customers.view`, `customers.manage`, `dashboard.view` |
-| `FINANCE_OFFICER` | 10 | `inventory.view`, `inventory.view_cost`, `inventory.view_profit`, `purchases.view`, `purchases.approve`, `customers.view`, `reports.view`, `reports.export`, `audit.view`, `dashboard.view` |
+| `SALES_MANAGER` | 21 | `inventory.view`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.view_cost`, `inventory.view_profit`, `inventory.manage_documents`, `inventory.reserve`, `inventory.sell`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `dashboard.view`, `documents.generate`, `documents.read_templates`, `documents.acknowledge`, `sales.move_deal`, `crm.move_lead`, `crm.manage_activity`, `crm.activity.reminder.configure`, `sales.reorder_queue` |
+| `SALES_EXECUTIVE` | 10 | `inventory.view`, `inventory.reserve`, `inventory.sell`, `customers.view`, `customers.manage`, `dashboard.view`, `documents.generate`, `documents.read_templates`, `crm.move_lead`, `crm.manage_activity` |
+| `FINANCE_OFFICER` | 13 | `inventory.view`, `inventory.view_cost`, `inventory.view_profit`, `purchases.view`, `purchases.approve`, `customers.view`, `reports.view`, `reports.export`, `audit.view`, `dashboard.view`, `documents.generate`, `documents.read_templates`, `documents.acknowledge` |
 | `HR_MANAGER` | 3 | `dashboard.view`, `users.view`, `settings.view` |
 | `EMPLOYEE` | 2 | `dashboard.view`, `inventory.view` |
 
