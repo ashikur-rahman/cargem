@@ -300,15 +300,20 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-280 | Explicit vehicle selection on lead-to-deal conversion | new | FR-CONV-002 | MS-R6 | NEW |
 | PAR-281 | A deal containing one or many vehicles | new | FR-DEAL-001…004 | MS-R6 | NEW |
 | PAR-282 | Navigation between lead, customer, vehicle and deal | new | FR-NAV-001…003 | MS-R6 | NEW |
+| PAR-283 | Mock connector exercising the full pipeline | new | new | MS-R6 | NEW |
+| PAR-284 | Readiness checklist gating each live provider | new | new | MS-R6 | NEW |
+| PAR-285 | Configurable email connector behind an abstraction | new | new | MS-R6 | NEW |
+| PAR-286 | Stage scope: personal, team, company | new | new | MS-R6 | NEW |
+| PAR-287 | Per-vehicle invoice, tax point and transaction capability | new | new | MS-R6 | NEW |
 
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 199 |
+| NEW | 204 |
 | DEFERRED | 1 |
-| **Total** | **201** |
+| **Total** | **206** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

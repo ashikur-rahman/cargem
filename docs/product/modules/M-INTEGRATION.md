@@ -176,12 +176,97 @@ unmeasurable exactly where it mattered.
 | Building adapters before the provider API is confirmed | `INT-R-6` |
 | A second customer or lead model | Forbidden by the brief and by `ADR-056` |
 
+## 8a. Build now versus blocked (confirmed 2026-12-07)
+
+The client's instruction is to proceed with everything that does not depend on an unconfirmed external
+provider, and to keep live integrations clearly marked as blocked.
+
+| Safe to build now | Blocked on the provider |
+|---|---|
+| Generic connector framework and gateway | Any live AutoTrader adapter |
+| Connector settings UI and credential storage | Any live CarGurus adapter |
+| Mock and test connectors | Any live AA Cars adapter |
+| Email ingestion abstraction and parsing against test data | Any live Cazoo adapter |
+| Field mapping and normalisation | Live `sales@cargem.co.uk` mailbox connection |
+| Import logging, retry, error states | Provider licensing and rate-limit behaviour |
+| Lead normalisation, customer matching, vehicle matching | — |
+| CRM distribution, board configuration, role access | — |
+
+| ID | Rule |
+|---|---|
+| INT-R-40 | A **mock connector** is a first-class connector type: it exercises the whole pipeline with test data and appears in the dashboard exactly as a real one does. |
+| INT-R-41 | A live provider connector stays **disabled** until its readiness checklist is complete; the UI states why it is disabled rather than simply greying out. |
+| INT-R-42 | Mock and live connectors share the same ingestion path, so a pipeline proven with a mock is the pipeline that runs live. |
+| INT-R-43 | The email connector is written against an **abstraction**, not against one provider's API, so choosing Microsoft 365 or Google Workspace later is a configuration and adapter change, not a CRM change. |
+
+**`INT-R-40` is what makes the deferred providers cheap.** Without a mock connector, six weeks of framework work
+would be unverifiable until a marketplace grant arrived, and every defect would surface on the day of the first
+real lead. A mock connector lets the whole path — normalise, match, route, notify, log — be built and proven now.
+
+**`INT-R-43` is the same idea for email.** The decision explicitly warns against assuming Microsoft 365. Writing
+the parser and the attachment handling against an internal interface means the provider banner is a detail of
+one adapter, not a dependency of lead ingestion.
+
+## 8b. Provider readiness checklist
+
+One per provider, all outstanding. **No adapter is enabled until every line is confirmed.**
+
+### AutoTrader
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Official API documentation obtained | ☐ |
+| 2 | Authentication method and credential type confirmed | ☐ |
+| 3 | Lead/enquiry data availability confirmed | ☐ |
+| 4 | Licensing and commercial access agreed | ☐ |
+| 5 | Sandbox or test environment available | ☐ |
+| 6 | Rate limits and polling/webhook model documented | ☐ |
+| 7 | Field mapping agreed and reviewed | ☐ |
+| 8 | Adapter built and proven against a mock, then the sandbox | ☐ |
+| 9 | Go-live approved and connector enabled | ☐ |
+
+### CarGurus
+
+Same nine items. ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐
+
+### AA Cars
+
+Same nine items. ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐
+
+### Cazoo
+
+Same nine items. ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐
+
+### Cargem website
+
+| # | Item | Status |
+|---|---|---|
+| 1 | The form exists today, and who owns it | ☐ |
+| 2 | Submission contract agreed (fields, format, endpoint) | ☐ |
+| 3 | Spam and abuse protection agreed | ☐ |
+| 4 | Adapter built and proven against a mock | ☐ |
+
+**This one is not blocked by a third party**, so it is the first genuinely live connector available — a useful
+proof of the whole pipeline before any marketplace grant arrives.
+
+### `sales@cargem.co.uk`
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Mailbox provider identified | ☐ |
+| 2 | Authentication method confirmed (OAuth application vs app password vs other) | ☐ |
+| 3 | Permissions granted to read the mailbox | ☐ |
+| 4 | Extraction rules agreed for structured and free-text enquiries | ☐ |
+| 5 | Attachment handling and retention agreed | ☐ |
+| 6 | Adapter built and proven against test messages | ☐ |
+| 7 | Live polling enabled and monitored | ☐ |
+
 ## 9. Open questions
 
 | ID | Question | Blocks |
 |---|---|---|
-| `OD-INT-1` | **What API does each of the four marketplaces actually offer** — webhook, polling, licensing? | Every adapter |
-| `OD-INT-2` | Is `sales@cargem.co.uk` on Microsoft 365, Google Workspace, or something else? | The email adapter |
+| `OD-INT-1` | **Answered 2026-12-07: not confirmed, and deliberately not assumed.** Build the generic framework and mock adapters; keep live marketplaces disabled until each provider's documentation, credentials and licensing are obtained. See the readiness checklists below. |
+| `OD-INT-2` | **Answered 2026-12-07: provider unconfirmed.** Do not assume Microsoft 365. Build a configurable email connector supporting Microsoft 365, Google Workspace or another provider without changing the core ingestion architecture; enable live mailbox access only after the hosting provider and permissions are confirmed. |
 | `OD-INT-3` | Does the website have a form today, and who owns it? | The web adapter |
 | `OD-INT-4` | What is the retry policy — how many attempts, over what window? | `INT-R-32` |
 | `OD-INT-5` | Should a `NEEDS_REVIEW` lead notify anyone, or only appear in the worklist? | Routing |

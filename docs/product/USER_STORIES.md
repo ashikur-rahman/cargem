@@ -238,6 +238,11 @@
 | US-CONV-003 | Not convert the same lead twice | Sales | FR-CONV-007 | 3 | Must | MS-R3 |
 | US-CONV-004 | Sell two cars in one deal | Sales, Manager | FR-DEAL-001, FR-DEAL-002, FR-DEAL-003, FR-DEAL-004 | 13 | Must | MS-R3 |
 | US-NAV-001 | Move between lead, customer and vehicle | All sales staff | FR-NAV-001, FR-NAV-002, FR-NAV-003 | 5 | Must | MS-R3 |
+| US-INT-008 | Prove the pipeline with a mock connector before any provider access | Admin, Engineering | FR-INT-021, FR-INT-023 | 8 | Must | MS-R6 |
+| US-INT-009 | See exactly why a live connector is still disabled | Admin | FR-INT-022, FR-INT-025 | 5 | Must | MS-R6 |
+| US-INT-010 | Change mailbox provider without rebuilding lead ingestion | Admin, Engineering | FR-INT-024 | 5 | Must | MS-R6 |
+| US-STAGE-003 | Control who sees a stage I create | Sales, Manager | FR-STAGE-005, FR-STAGE-006, FR-STAGE-007 | 5 | Must | MS-R3 |
+| US-CONV-005 | Keep vehicle-level accounting open until the accountant decides | Finance | FR-DEAL-005, FR-DEAL-006 | 5 | Must | MS-R3 |
 | US-JOB-001 | Have a job created when a viewing is booked | Driver, Controller | FR-JOB-001, FR-JOB-004 | 8 | Must | MS-R5 |
 | US-JOB-002 | Have a job created when parts arrive | Technician, Controller | FR-JOB-002, FR-JOB-003 | 5 | Must | MS-R5 |
 | US-JOB-003 | Not receive duplicate jobs for one car | Driver, Controller | FR-JOB-005, FR-JOB-006 | 5 | Must | MS-R5 |
@@ -3911,6 +3916,72 @@ Then the leads that enquired about it are listed
 AC-US-NAV-001-03
 Given a navigation target the actor may not view
 Then arrival is refused, not merely unlinked
+```
+
+### 4.29 EP-INT / EP-STAGE / EP-CONV (decisions 2026-12-07)
+
+**US-INT-008 — Prove the pipeline with a mock connector before any provider access**
+
+```gherkin
+AC-US-INT-008-01
+Given a mock connector with test data
+Then a lead is created through the same ingestion path a live provider would use
+
+AC-US-INT-008-02
+Given a mock connector
+Then it appears in the dashboard with the same statuses as a live one
+```
+
+**US-INT-009 — See exactly why a live connector is still disabled**
+
+```gherkin
+AC-US-INT-009-01
+Given a provider whose readiness checklist is incomplete
+Then its connector cannot be enabled and the outstanding items are shown
+
+AC-US-INT-009-02
+Given a disabled live connector
+Then the reason is stated in words, not implied by a greyed control
+```
+
+**US-INT-010 — Change mailbox provider without rebuilding lead ingestion**
+
+```gherkin
+AC-US-INT-010-01
+Given the email connector
+Then switching provider is an adapter and configuration change with no CRM change
+```
+
+**US-STAGE-003 — Control who sees a stage I create**
+
+```gherkin
+AC-US-STAGE-003-01
+Given a personal stage
+Then only its author sees it
+
+AC-US-STAGE-003-02
+Given a team stage
+Then everyone with access to that board sees it
+
+AC-US-STAGE-003-03
+Given a salesperson
+Then they may add a stage in an authorised board and cannot delete one
+
+AC-US-STAGE-003-04
+Given personal stage creation
+Then no manager approval is required
+```
+
+**US-CONV-005 — Keep vehicle-level accounting open until the accountant decides**
+
+```gherkin
+AC-US-CONV-005-01
+Given a deal with several vehicles
+Then each line can carry its own invoice reference and tax point
+
+AC-US-CONV-005-02
+Given the CRM deal shape
+Then it is unchanged by whichever accounting treatment is chosen
 ```
 
 ## 6. Traceability rule

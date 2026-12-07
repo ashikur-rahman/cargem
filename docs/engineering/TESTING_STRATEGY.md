@@ -377,6 +377,11 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-CONV-003 | A second conversion is refused or linked to the existing deal | AC-US-CONV-003-01 |
 | TST-CONV-004 | Deal vehicle rows carry their own snapshots; one live deal per vehicle; no vehicle_id on the header; totals derived | AC-US-CONV-004-01, AC-US-CONV-004-02, AC-US-CONV-004-03, AC-US-CONV-004-04 |
 | TST-NAV-001 | CRM links into existing pages; a vehicle lists its leads; targets are permission-checked on arrival | AC-US-NAV-001-01, AC-US-NAV-001-02, AC-US-NAV-001-03 |
+| TST-INT-008 | A mock connector creates a lead through the same path; it appears in the dashboard like a live connector | AC-US-INT-008-01, AC-US-INT-008-02 |
+| TST-INT-009 | An incomplete readiness checklist blocks enabling and names the outstanding items | AC-US-INT-009-01, AC-US-INT-009-02 |
+| TST-INT-010 | Switching mailbox provider changes the adapter only, with no CRM change | AC-US-INT-010-01 |
+| TST-STAGE-003 | Personal stage visible only to its author; team stage visible to the board; salesperson cannot delete; no approval required | AC-US-STAGE-003-01, AC-US-STAGE-003-02, AC-US-STAGE-003-03, AC-US-STAGE-003-04 |
+| TST-CONV-005 | Each vehicle line carries its own invoice reference and tax point; the CRM shape is independent of accounting | AC-US-CONV-005-01, AC-US-CONV-005-02 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

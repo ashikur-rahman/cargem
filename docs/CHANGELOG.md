@@ -3,6 +3,55 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-07 — Four decisions: framework yes, live access no, accounting pending
+
+**Why:** the client answered `OD-INT-1`, `OD-INT-2`, `OD-STAGE-1` and `OD-CONV-1`.
+
+**The four answers**
+
+| ID | Answer | Effect |
+|---|---|---|
+| `OD-INT-1` | Provider APIs **unconfirmed** — build the generic framework, keep live marketplaces **disabled** | `INT-R-40…43`; per-provider readiness checklists |
+| `OD-INT-2` | Mailbox provider **unconfirmed** — do not assume Microsoft 365 | Email connector written against an abstraction |
+| `OD-STAGE-1` | Salesperson may add a stage **within an authorised board's scope** | Stage gains a scope: personal, team, company |
+| `OD-CONV-1` | **CRM shape approved; accounting treatment not** | `ADR-071` demoted to **provisional** |
+
+**`ADR-071` had to be un-accepted.** I marked it *Accepted* yesterday; the client's instruction is that it must
+not be finalised until an accountant answers. It is now **PROVISIONAL**, with what is safe to build separated
+from what is blocked. The design constraint that makes this workable: **each vehicle line can carry its own
+invoice reference, tax-point date and financial transaction** (`FR-DEAL-005`), so one invoice per deal or one per
+vehicle is a *projection over the lines* rather than a schema change. The CRM layer is buildable now; only the
+invoicing projection waits.
+
+**The mock connector is what stops the work stalling.** `INT-R-40` makes it a first-class connector type that
+appears in the dashboard and runs the same ingestion path. Without it the framework would be unverifiable until
+a marketplace grant arrived, and every defect would surface on the first real lead. With it, normalise → match →
+route → notify → log is proven now.
+
+**One connector is blocked by nobody** — the Cargem website form. It is listed with four checklist items and no
+third party, making it the first genuinely live connector and a real proof of the pipeline.
+
+**Stage scope is one column, not three mechanisms.** `PERSONAL`, `TEAM` and `COMPANY` coexist, distinguished by a
+scope value plus an owner or team reference. The capability split matters: a salesperson may **add** a rung but
+not **remove** one (`STAGE-R-2` vs `STAGE-R-4`).
+
+**A documentation defect I caused and caught:** replacing §5 of `M-LEAD-LIFECYCLE` left the old rule table in
+place, so `STAGE-R-1…7` each appeared twice — 16 rows for 9 rules. The linter does not check module rule-id
+uniqueness, so I found it with my own duplicate scan. **Second time this exact pattern has occurred**; it needs a
+check, not more care.
+
+**Requirements** — `FR-INT-021…025`, `FR-STAGE-005…007`, `FR-DEAL-005…006`; 5 stories; 9 acceptance criteria;
+5 test cases; 10 traceability rows. Business decisions `BD-016…019`.
+
+**Parity** `PAR-283…287`; **206 rows, measured**.
+
+**`doc-lint` passes** — 414 FRs, 215 stories, 629 acceptance criteria, 300 tests, 152 endpoints, 44 permissions.
+Module rule ids verified by script: 50 rules, 0 duplicates. No code, no schema.
+
+**What remains blocked, each with a named owner** — `BD-016` provider documentation, credentials and licensing
+(four separate conversations) · `BD-017` who hosts `sales@cargem.co.uk` · `BD-019` four accounting questions, best
+asked alongside `OD-PAY-1`, which is the same conversation. `OD-STAGE-1` is closed.
+
 ## 2026-12-07 — Automated lead acquisition, and two structural conflicts
 
 **Why:** the client asked for leads to arrive automatically from AutoTrader, CarGurus, AA Cars, Cazoo, the

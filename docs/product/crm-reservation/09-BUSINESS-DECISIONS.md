@@ -284,6 +284,94 @@ generation, customer acknowledgement, historical preservation of the agreed exce
 
 ---
 
+## BD-016 — Provider API access (was `OD-INT-1`)
+
+**Decision 2026-12-07.** The four marketplaces' API endpoints, authentication, lead data, licensing and
+commercial access are **not yet confirmed**, and must not be assumed.
+
+**What this permits:** the generic connector framework, provider-adapter architecture, connector settings,
+credential storage, field mapping, normalised ingestion, import logging, retry and **mock/test connectors** —
+all built now.
+
+**What stays blocked:** every live provider connection, until its readiness checklist is complete. Each
+provider has a nine-item checklist in `M-INTEGRATION` §8b.
+
+**Approval:** `APPROVED` for the framework; **`BLOCKED`** for each live adapter.
+
+---
+
+## BD-017 — Central sales mailbox provider (was `OD-INT-2`)
+
+**Decision 2026-12-07.** The mailbox provider for `sales@cargem.co.uk` **remains to be confirmed**. Do not
+assume Microsoft 365.
+
+**What this permits:** a configurable email connector behind an abstraction, supporting Microsoft 365, Google
+Workspace or another provider without changing the core ingestion architecture — plus parsing, attachments,
+lead creation and processing logs against **test data**.
+
+**What stays blocked:** live mailbox access, until the hosting provider and permissions are confirmed.
+
+**Approval:** `APPROVED` for the abstraction; **`BLOCKED`** for the live connection.
+
+---
+
+## BD-018 — Salesperson-created stage scope (was `OD-STAGE-1`)
+
+**Decision 2026-12-07.** A salesperson may add a stage **within the scope of a board they are authorised to
+access**.
+
+| Rule | Behaviour |
+|---|---|
+| Personal stage | Visible only to its author |
+| Team stage | Visible to everyone with access to that board |
+| Company-wide stage | Under management control |
+| Salesperson deleting a stage | **Not permitted** |
+| Manager / administrator deleting a stage | Permitted; a populated stage requires lead migration first |
+| Stage creation, edit, reorder, deletion | All audited |
+| Board outside the actor's scope | **Not modifiable** |
+| Manager approval for a personal stage | **Not required**; any restriction on shared boards is a configurable permission |
+
+Recorded as `STAGE-R-1…9` and `FR-STAGE-005…007`. The data model gains a stage **scope** plus an owner or team
+reference — one column explains all three visibility behaviours.
+
+**Approval:** `APPROVED`.
+
+---
+
+## BD-019 — Deal and accounting structure (was `OD-CONV-1`)
+
+**Decision 2026-12-07.** Support **one deal containing multiple vehicles**, while preserving separate
+vehicle-level financial records **where required**.
+
+**Confirmed for the CRM layer:**
+
+- One customer, one deal reference.
+- One or multiple associated inventory vehicles.
+- Separate vehicle-level prices.
+- Separate discounts and commercial calculations.
+- Individual vehicle associations and status tracking.
+- A consolidated deal overview.
+
+**Explicitly NOT confirmed — one deal does not imply one accounting transaction or one invoice.** The client
+requires accountant confirmation on four points before `ADR-071` may be finalised:
+
+| # | Question |
+|---|---|
+| 1 | Does each vehicle require its **own sales invoice**? |
+| 2 | Must **VAT and tax point** be recorded separately per vehicle? |
+| 3 | Can several vehicles sit in **one accounting sale**? |
+| 4 | Do **finance agreements** require separate transaction records? |
+
+**Architecture constraint accepted:** the design must preserve the ability to create separate invoices,
+financial transactions and tax-point records **per vehicle**. `FR-DEAL-005` requires each vehicle line to carry
+its own invoice reference, tax-point date and transaction, so either answer is a projection choice rather than a
+schema change.
+
+**Approval:** **`PARTIALLY APPROVED`** — the CRM shape is approved; the accounting treatment is
+**`BLOCKED` on the accountant**, and `ADR-071` remains **provisional**.
+
+---
+
 ## Summary
 
 | ID | Blocks | Status |

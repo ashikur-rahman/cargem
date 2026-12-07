@@ -66,37 +66,43 @@ The client's hierarchy, and the brief says to keep it **flexible rather than har
 **`ASSIGN-R-3` is the rule that makes bulk assignment usable.** A bulk action that reports "some leads failed"
 is worse than a per-item list, because the manager cannot tell which customers are now unworked.
 
-## 5. Stage ownership — the client's rule, and the question it leaves
+## 5. Stage ownership — confirmed 2026-12-07
 
-> *"Sales team members cannot delete stages. Sales team members can add stages between existing stages."*
+> *"A salesperson can add stages within the scope of the board they are authorised to access."*
 
 | ID | Rule |
 |---|---|
-| STAGE-R-1 | Creating, editing, reordering and deleting stages is a **manager** capability (`crm.configure`, `ADR-068`). |
-| STAGE-R-2 | A salesperson **may add a stage between existing ones**, within a defined scope. |
-| STAGE-R-3 | A salesperson **cannot delete or globally modify** a manager-controlled stage. |
-| STAGE-R-4 | Stage deletion **never cascade-deletes leads**. Leads are migrated to a destination stage first. |
-| STAGE-R-5 | Deleting a populated stage requires a **destination, a count, a confirmation and a migration**; the stage is retired only after the migration succeeds. |
-| STAGE-R-6 | A failed migration **retains** the original stage and every lead on it. |
-| STAGE-R-7 | Every stage change and every lead migration is recorded in stage history. |
+| STAGE-R-1 | Creating, editing, reordering and **deleting** stages is a **manager or administrator** capability. |
+| STAGE-R-2 | A salesperson **may add a stage** within the scope of a board they are authorised to access. |
+| STAGE-R-3 | A **personal** stage is visible only to its author; a **shared team** stage is visible to everyone with access to that board; **company-wide** stages remain under management control. |
+| STAGE-R-4 | A salesperson **cannot delete** any stage, and cannot modify a board outside their authorised scope. |
+| STAGE-R-5 | Deleting a **populated** stage requires migration of its leads to another stage first. |
+| STAGE-R-6 | A failed migration retains the original stage and every lead on it; deletion never cascade-deletes leads. |
+| STAGE-R-7 | Stage creation, editing, reordering and deletion are **all** audited, with actor, before, after and timestamp. |
+| STAGE-R-8 | Personal stage creation requires **no manager approval**; if shared-board creation needs tighter control, it is done through a configurable permission rather than a hard-coded approval step. |
+| STAGE-R-9 | A deleted stage is **retired, not erased**, so historical reporting still resolves it (`ADR-070`). |
 
-**This partly contradicts `ADR-068`, and the client's new instruction wins.** `ADR-068` said pre-set items are
-**never deleted** — deactivated only. The brief now requires a manager to be able to delete a stage *after
-migrating its leads*.
+**`STAGE-R-3` is the answer `OD-STAGE-1` was waiting for, and the fix is a scope on the stage rather than a
+different approval flow.** A stage now carries a `scope` of `PERSONAL`, `TEAM` or `COMPANY` plus an owner or
+team reference. A personal stage is filtered out for everyone else; a team stage appears for that board's
+audience; a company stage belongs to management. **One column explains all three behaviours**, which is much
+cheaper than three separate mechanisms.
 
-**Resolution: both rules survive, because they are about different things.** Deletion is permitted **only for a
-stage with no leads**, after migration, and the stage row is **retired rather than erased** so history still
-reports it. The user-visible outcome the client asked for — the stage disappears — is delivered; the reporting
-guarantee is preserved by keeping the retired row. Recorded as `ADR-070`, which amends `ADR-068` in this one
-respect rather than replacing it.
+**`STAGE-R-8` is the deliberate non-decision.** The client said not to require approval for every personal
+stage unless the permission model demands it. So approval is **not** in the workflow; if a dealership later
+wants shared-board stages reviewed, that is a permission they can switch on, not a code change.
 
-### 5.1 What is still unresolved
+**Why `STAGE-R-1` and `STAGE-R-4` are separate from `STAGE-R-2`.** A salesperson can add a rung to their own
+ladder but cannot take one out of anybody's — the two capabilities are genuinely different, and one without the
+other is what produces boards that silently lose their history.
 
-| ID | Question |
-|---|---|
-| `OD-STAGE-1` | When a salesperson adds a stage, is it **personal, team-shared, or submitted for approval**? The brief asks this explicitly and the answer changes the data model. |
+## 5.1 Stage scope model
 
-I have **not** chosen. `STAGE-R-2` says only that the capability exists; the scope is `OD-STAGE-1`.
+| Scope | Visible to | Created by | Deletable by |
+|---|---|---|---|
+| `PERSONAL` | Its author | The salesperson | Manager on request |
+| `TEAM` | Everyone with access to that board | Manager, or a salesperson with the team-board permission | Manager |
+| `COMPANY` | Everyone | Manager or administrator | Manager or administrator |
 
 ## 6. Lead → deal conversion
 
@@ -164,8 +170,7 @@ reverse direction is what a sales manager uses when a car has sat unsold and the
 
 | ID | Question | Blocks |
 |---|---|---|
-| `OD-STAGE-1` | Scope of a salesperson-added stage — personal, team, or approval? | The stage model |
-| `OD-CONV-1` | When a deal has several vehicles, is there **one** sale record or one per vehicle? | `ADR-071` assumes one deal with lines; the finance and VAT treatment may demand otherwise |
+| `OD-CONV-1` | **Accounting only — blocked on the accountant.** The CRM shape is confirmed: one deal, one or many vehicles, separate vehicle-level prices. Unresolved: whether each vehicle needs its own invoice, whether VAT and tax point are per vehicle, whether several vehicles can sit in one accounting sale, and whether a finance agreement needs its own transaction record. `ADR-071` is **provisional** until answered |
 | `OD-CONV-2` | Can a lead convert into a deal for a vehicle it never enquired about? | `CONV-R-5` |
 | `OD-CONV-3` | What is the authorised-exception path for selling a reserved car? | `CONV-R-6` |
 | `OD-ASSIGN-1` | Is the team structure a Cargem concept today, or does it need creating? | `ASSIGN-R-2` |

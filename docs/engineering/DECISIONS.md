@@ -87,7 +87,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-068 | CRM configuration is additive: pre-set items are deactivated and reordered, never deleted | Accepted | MS-R3 |
 | ADR-069 | Integrations are adapters behind one gateway; provider capabilities are never assumed | Accepted | MS-R6 |
 | ADR-070 | Stage deletion is permitted after lead migration; the stage row is retired, not erased | Accepted | MS-R3 |
-| ADR-071 | A deal holds one or many vehicles through a join, each with its own snapshots | Accepted | MS-R3 |
+| ADR-071 | A deal holds one or many vehicles through a join, each with its own snapshots | **Provisional — blocked on accountant confirmation** | MS-R3 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1030,6 +1030,14 @@ retired stages. The migration workflow needs its own transaction and a failure p
 
 ### ADR-071 — A deal holds one or many vehicles through a join
 
+**Status: PROVISIONAL — do not implement the accounting layer until `OD-CONV-1` is answered.**
+
+> **Amended 2026-12-07.** The client has confirmed the **CRM** requirement — one deal, one customer, one or
+> more vehicles, separate vehicle-level prices and a consolidated overview — but has explicitly **not**
+> confirmed the accounting treatment. The client's instruction is that this ADR must not be finalised and no
+> irreversible accounting assumption may be implemented until an accountant answers.
+
+
 **Context.** `sales` carries a single `vehicle_id` with `ux_sales_live_vehicle` preventing a second live sale
 per car. The client requires a deal to contain one or more vehicles — a customer may buy two cars at once.
 
@@ -1044,8 +1052,24 @@ deals would silently report only their first car.
 
 **Consequences.** Existing sales migrate to one join row each. The unique index move must happen in the same
 migration as the data move, or a window exists in which a vehicle can be sold twice. Margin reporting sums per
-line rather than per sale. `OD-CONV-1` asks whether finance or VAT treatment requires one sale per vehicle
-instead; if it does, this ADR is revisited before build.
+line rather than per sale.
+
+**What is safe to build now, and what is not.**
+
+| Safe — the CRM shape the client confirmed | Blocked — depends on the accountant |
+|---|---|
+| One customer, one deal reference | Whether each vehicle needs **its own sales invoice** |
+| One or many associated vehicles | Whether **VAT and tax point** are recorded per vehicle |
+| Separate vehicle-level price and discount lines | Whether several vehicles can sit in **one accounting sale** |
+| Consolidated deal overview | Whether a **finance agreement** needs its own transaction record |
+| Per-line landed-cost and price snapshots | The final shape of the accounting transaction |
+
+**Design constraint that keeps both doors open.** The deal↔vehicle structure stores each vehicle line with its
+own price, discount and snapshots, and every line can carry its **own** invoice reference, tax-point date and
+financial transaction. That means the platform can produce **one invoice per deal** or **one per vehicle**
+without a schema change — the accounting layer is a projection over the lines, not a property of the header.
+
+So the CRM layer is buildable now; only the invoicing and VAT projection waits.
 
 ## 4. Superseded planning assumptions
 

@@ -526,6 +526,16 @@ a booking that may become stock. Full specification is owned by
 | FR-NAV-001 | CRM links into the existing customer and inventory pages and does not reimplement them. | Must | Engineering | MS-R3 |
 | FR-NAV-002 | A vehicle shows the leads that enquired about it, so a car's enquiry history is readable from the car. | Must | `crm.view_lead` | MS-R3 |
 | FR-NAV-003 | Every navigation target is permission-checked on arrival, not merely hidden when unauthorised. | Must | Engineering | MS-R3 |
+| FR-INT-021 | A mock connector is a first-class connector type that exercises the full pipeline with test data and appears in the dashboard like a real one. | Must | `integrations.manage` | MS-R6 |
+| FR-INT-022 | A live provider connector stays disabled until its readiness checklist is complete, and the UI states why rather than greying out silently. | Must | `integrations.manage` | MS-R6 |
+| FR-INT-023 | Mock and live connectors share one ingestion path, so a pipeline proven with a mock is the pipeline that runs live. | Must | Engineering | MS-R6 |
+| FR-INT-024 | The email connector is written against an abstraction, so the mailbox provider is an adapter and configuration choice rather than a CRM dependency. | Must | Engineering | MS-R6 |
+| FR-INT-025 | Each provider has a readiness checklist covering documentation, authentication, data availability, licensing, sandbox, rate limits, mapping, adapter proof and go-live approval. | Must | `integrations.manage` | MS-R6 |
+| FR-STAGE-005 | A stage carries a scope: PERSONAL visible only to its author, TEAM visible to that board's audience, COMPANY under management control. | Must | `crm.configure` | MS-R3 |
+| FR-STAGE-006 | A salesperson may add a stage within an authorised board and may not delete any stage or modify a board outside their scope. | Must | `crm.move_lead` | MS-R3 |
+| FR-STAGE-007 | Personal stage creation requires no manager approval; tighter control on shared boards is a configurable permission, not a hard-coded approval step. | Must | Engineering | MS-R3 |
+| FR-DEAL-005 | Each vehicle line can carry its own invoice reference, tax-point date and financial transaction, so one invoice per deal or one per vehicle is a projection choice, not a schema change. | Must | Engineering | MS-R3 |
+| FR-DEAL-006 | The CRM deal shape — one customer, one deal reference, one or many vehicles with separate prices and a consolidated overview — is independent of the accounting treatment. | Must | Engineering | MS-R3 |
 
 ## 6a. CRM and lead management
 
