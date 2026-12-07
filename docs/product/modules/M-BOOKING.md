@@ -93,27 +93,37 @@ car to be held, and eventually a car held twice.
 operational fact — *how many confirmed customers actually turned up*. That is the number a sales manager
 needs to judge the diary.
 
-### 2.3 Categories (confirmed vocabulary)
+### 2.3 Categories (confirmed vocabulary, 2026-12-06)
 
-| Group | Categories |
+> **Corrected from the capture.** An earlier draft of this section grouped categories from assumption. The
+> dropdown groups are now read directly from the live screen, and several entries I had invented
+> (`N T U`, `Cancelled`, `Wanted`) are **not visible in it**. The visible list ends at `Sold`, and the
+> dropdown has a scrollbar, so more may exist below — recorded as `OD-BOOK-11` rather than guessed.
+
+| Group (separator in the picker) | Categories |
 |---|---|
-| Contact | Customer Called, Call Customer |
-| Appointment | Appointment, Interview |
-| Recall | Recall Dropoff, Recall Pickup |
-| Work | Job To Do, Warranty, Extended Warranty, Non Warranty Work, Service, MOT |
-| Commercial | Deposit, Sold, N T U *(not taken up)* |
-| Other | Wanted, Cancelled |
+| **Enquiry** | Lead, Follow Up, Viewing, Delivery, Customer Called, Call Customer |
+| **Appointment** | Appointment, Interview |
+| **Recall** | Recall Dropoff, Recall Pickup |
+| **Workshop** | Job To Do, Warranty, Extended Warranty, Non Warranty Work, Service, MOT |
+| **Outcome** | Deposit, Sold |
 
 | ID | Rule |
 |---|---|
 | BOOK-R-11 | Category is reference data with a **group**, so the picker is organised and reporting rolls up. |
 | BOOK-R-12 | Categories are workspace-wide, so a group owner can compare across sites. |
+| BOOK-R-11a | The picker renders **group separators**, exactly as the live system does — the grouping is part of the vocabulary, not decoration. |
+| BOOK-R-11b | The category list is **ordered**, not alphabetical; the order is the business's scanning order and is reference data. |
 
-**Judgement:** the list does more than one job. `Viewing` and `Interview` are appointments; `Service` and
-`MOT` are workshop bookings; `Deposit`, `Sold`, `N T U` are **outcomes**. Recording them all as categories
-is how the legacy system works and is convenient, but "how many viewings this week" must filter by category
-rather than assume every row is an appointment. `BOOK-R-11` keeps the vocabulary; `OD-BOOK-5` asks whether
-outcomes become a separate field.
+**The five groups are the real insight here.** They are not cosmetic: they map to the five different things
+this one record type is used for. An **enquiry** is a phone call or a lead. An **appointment** is a slot in
+the day. A **recall** is a two-part workshop visit. **Workshop** categories are bookings of the car, not of a
+customer. **Outcome** is how the enquiry ended. That is why `BOOK-R-11a` matters — flattening the list loses
+the distinction that makes the diary filterable at all (see §3.2).
+
+**Judgement on the outcome overlap:** `Deposit` and `Sold` are outcomes, so "how many viewings this week"
+must filter by category rather than assume every row is an appointment (`OD-BOOK-5` still asks whether
+outcomes should move to their own field).
 
 ### 2.4 Advert sources (confirmed vocabulary)
 
@@ -133,21 +143,21 @@ TikTok cannot be judged. P1 for that reason, not cosmetic.
 
 ### 3.1 What the list shows
 
-Grouped by category heading with a count (`Viewing (3)`):
+Grouped by category heading with a count (`Viewing (3)`, `Warranty (19)`, `Follow Up (1)`):
 
-| Column | Example |
-|---|---|
-| Vehicle | Photo, make/model/variant, status pill (`Reserved`, `In Stock`) |
-| VRM | `FN21WTD` |
-| Assigned To | `Danaal`, `Ashikur` |
-| Time / Date | `12:00` / `04/12/2026` |
-| Customer | Name, mobile, email |
-| **Location** | `Wheel Repair`, `Carfixers`, `Prep Centre` — **red when off-site** |
-| Status | `Open` |
-| Key No. | `530` |
-| Actions | Open, remove |
-
-A greyed row with a large **`Onsite`** marker shows a customer currently on site.
+| Column | Example | Note from the capture |
+|---|---|---|
+| ● | Green / red dot | A leading indicator dot, left of the photo |
+| Vehicle | Photo, make/model/variant, **status pill** | Pills seen: `In Stock` (green), `Reserved` (lilac), `Sold` (pink), `Deposit` (amber) |
+| VRM | `SK73BZB` | |
+| Assigned To | `Ashikur`, `Annyi`, `Danaal`, `Nadeem`, `Marcelo`, `Nadir`, `Kishmala`, `Direh`, `Nikki`, `Ryan`, `Thusan` | The rep, not necessarily the creator |
+| Time / Date | `12:30` / `03/12/2026` | Time often blank — a date-only entry is normal |
+| Customer | Name, mobile, email | All three often blank on a car-side entry |
+| **Location** | `Carfixers`, `Beckton`, `Thames`, `Sold`, `Onsite`, `Wheel Repair` | **Red when off-site**; `Onsite` is large grey text spanning the row |
+| Status | `Open` / `Closed` | Closed rows are greyed out |
+| Key No. | `392`, `608`, `18`, `744` | Key tag number |
+| Flags | Printer icon, document icon | Something to print or a document attached |
+| Actions | Open, remove (✕) | |
 
 | ID | Rule |
 |---|---|
@@ -158,26 +168,69 @@ A greyed row with a large **`Onsite`** marker shows a customer currently on site
 | BOOK-R-19 | "On site" is shown prominently so the desk sees arrivals without opening each record. |
 | BOOK-R-20 | A user can filter the diary to their own appointments. |
 | BOOK-R-21 | Diary reads join booking and vehicle state, so a row shows the car's current status without a second client query. |
+| BOOK-R-21a | **Status is a two-value field, `Open` or `Closed`**, and a closed entry stays in the list, greyed — it is not removed. |
+| BOOK-R-21b | The vehicle's **stock status is shown as a pill on the row**, so a rep sees `Sold` or `Deposit` without opening the car. |
+| BOOK-R-21c | `Onsite` is a **location value**, not a separate flag; a customer who has arrived has their location set to the site. |
+| BOOK-R-21d | Time is **optional**; a date-only entry is valid and sorts to the start of its day. |
+| BOOK-R-21e | A row may be **car-side rather than customer-side** — a workshop or warranty entry has a vehicle and no customer name. |
+
+**`BOOK-R-21c` reconciles something I had wrong.** The spec had "customer on site" as a boolean
+(`BOOK-R-7`) *and* the capture shows `Onsite` in the Location column. They are the same fact expressed once:
+when the customer arrives, location becomes the site. `BOOK-R-7`'s boolean is retained for *confirmation*
+vs *attendance*, but the **display** comes from location, so there are not two competing representations.
+
+**`BOOK-R-21e` is the operational reality.** Roughly half the rows in the captures carry no customer name —
+a `Warranty` or `MOT` entry is about the car. A model that insists on a customer for every diary row would
+refuse to record exactly the work the workshop needs in the diary.
+
+### 3.1a The reverse colour signal
+
+The captures show a **red dot** on some rows (`BMW 4 SERIES`, `CUPRU LEON`) where the rest are green.
+
+| ID | Rule |
+|---|---|
+| BOOK-R-21f | The row dot distinguishes a **normal** entry from one needing attention; the meaning is configuration, and the rule is recorded rather than inferred from colour alone. |
+
+I have deliberately not guessed what red means — it could be an overdue follow-up, an unconfirmed booking or
+an unmet deposit. Recorded as `OD-BOOK-12`. Colour alone must never be the only carrier of the meaning
+(`AGENTS.md` §7, and the accessibility skill's colour rule), so the UI pairs the dot with text.
 
 ### 3.2 The fifteen headings are filter presets
 
 | Heading | Filter |
 |---|---|
 | Today's / Tomorrow's Summary | Date = today / tomorrow |
-| Leads | Category group = contact |
-| Follow Up | Call Customer / Customer Called |
-| Viewing | Viewing or appointment |
-| Delivery / Handover | Handover or sold |
+| Leads | Category group = enquiry, lead |
+| Follow Up | `Follow Up` category |
+| Viewing | `Viewing` category |
+| Delivery / Handover | `Delivery` category |
 | Recalls | Recall dropoff / pickup |
 | Williams / GardX | Product-related |
 | +14 Days / −14 Days | Date window |
-| Workshop | Workshop work |
-| Interviews | Interview |
-| Wanted | Wanted |
+| Workshop | Workshop group |
+| Interviews | `Interview` |
+| Wanted | `Wanted` |
 | All Future / All Past | No date bound |
 
 **Judgement:** saved filter presets, not routes. One query with a filter object; presets are configuration
 so the client can add one without a release.
+
+**Confirmed from the captures — the preset is a *tab*, and the grouping survives it.** `Leads` shows one
+group; `+14 Days` shows `Viewing (1)`, `Follow Up (1)` and `Warranty (19)` stacked in one scroll. So a preset
+narrows the **set**, and the category grouping is still applied **within** it. That is a two-level filter and
+it should be built as one query with two grouping levels, not as fifteen separate screens.
+
+### 3.3 The filter-by-username control
+
+Both diary captures carry a **Filter By Username** dropdown in the header.
+
+| ID | Rule |
+|---|---|
+| BOOK-R-22 | The diary can be filtered to a **named user**, independently of the category preset and date window. |
+| BOOK-R-23 | The user filter defaults to the viewer's own diary where their permissions allow it, and to all where they do not. |
+
+**This is the answer to `OD-BOOK-9` in part.** A dealer with four sites and eleven reps needs "show me Danaal's
+diary" far more often than "show me Beckton's", so the user filter is primary. Site filtering is still open.
 
 ## 4. Part Exchange Query
 
@@ -240,7 +293,40 @@ is exactly the number that shows whether the desk is over-promising.
 their phone. Recording them lets the desk answer *"why is your offer lower than We Buy Any Car?"* with
 evidence rather than opinion.
 
-### 4.4 What happens to the PX vehicle
+### 4.5 The PX Query List (new screen, 2026-12-06)
+
+A standalone list of part-exchange queries, grouped by **month with a count** (`December 2026 (2)`,
+`November 2026 (47)`).
+
+| Column | Example |
+|---|---|
+| Date (+ time where present) | `04/12/2026`, `03/12/2026 17:02` |
+| VRM badge | `AS11FFR` with a `GB` plate marker |
+| Make · Model · Variant | `PORSCHE · 911 · 3.7 911 T S SEMI-AUTO` |
+| Colour | `BLACK` |
+| Customer | `Mr Test Rr` — often blank |
+| Mobile | `07353215427` |
+| **Outcome** | `In Stock`, `Sold`, `Deposit`, `Reserved` |
+
+| ID | Rule |
+|---|---|
+| BOOK-R-34 | PX queries are listed independently of the booking that created them, grouped by month, newest first. |
+| BOOK-R-35 | The list shows the PX vehicle's **outcome**, which is the state of the *traded-in* car, not of the sale. |
+| BOOK-R-36 | A PX query survives its booking: cancelling or completing the booking does not delete the PX record. |
+| BOOK-R-37 | The PX list records the date the query was taken, and the time where one exists. |
+| BOOK-R-38 | Customer name and mobile are optional on the row — a PX can be taken without a name, which is why they are often blank in the capture. |
+| BOOK-R-39 | The PX Query List is filterable by month, outcome and VRM, and paged — two months already hold ~50 rows. |
+| BOOK-R-40 | A PX query linked to a PX vehicle that has since entered stock shows the **same outcome** as the vehicle record; it is derived, never a second stored status. |
+
+**This screen changes the model, and the change is important.** §4.4 said a PX may become stock; this list
+shows that it does, and that the *same* list carries `In Stock`, `Sold`, `Deposit` and `Reserved` outcomes
+against the traded-in car. So a PX query is not a field on a booking — it is a **long-lived record that
+outlives the appointment**, and its outcome tracks the vehicle's own journey.
+
+Roughly 50 queries in two months is four to five a day. That is a report people actually use, not an
+afterthought, which is why it is specified as its own list rather than a tab.
+
+### 4.6 What happens to the PX vehicle
 
 Four destinations in the capture: **Add to Stock**, **Add to PX**, **Purchase**, **SOR**.
 
@@ -291,6 +377,11 @@ PX taken into stock without a cost row would show as pure profit.
 | OD-BOOK-8 | Does `Email IDD` send an ID document request, and what is retained? | Identity verification and retention |
 | OD-BOOK-9 | Multi-site: is a diary per site, per user, or both? (`OD-007` is still open) | Filter model and permissions |
 | OD-BOOK-10 | Does a no-show release the hold automatically, and is the £99 retained? | Ties `BOOK-R-4` to the expiry job |
+| OD-BOOK-11 | The category dropdown scrolls; the list ends at `Sold`. **Are there categories below it** — `Wanted`, `Cancelled`, `N T U`, others? | The vocabulary must be complete or the picker is wrong |
+| OD-BOOK-12 | What does the **red row dot** mean in the diary — overdue follow-up, unconfirmed booking, unmet deposit? | It is an attention signal; the meaning must be a rule, not a colour |
+| OD-BOOK-13 | Does the PX Query List include queries that never became a booking, or only booked ones? | Whether PX is creatable standalone |
+| OD-BOOK-14 | On the PX list, is `Deposit` the state of the **traded-in** car or of the deal that took it? | `BOOK-R-35` assumes the car, and the capture is ambiguous |
+| OD-BOOK-15 | Are `Williams/GardX` diary entries product registration, warranty claims, or both? | That heading is the only one still unexplained |
 
 ## 8. Where this fits the flow
 

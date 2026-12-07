@@ -151,6 +151,13 @@
 | US-BOOK-005 | Take a part exchange and offer a provisional value | Sales | FR-BOOK-011, FR-BOOK-012, FR-BOOK-013, FR-BOOK-018 | 13 | Must | MS-R3 |
 | US-BOOK-006 | Accept a part exchange into stock or against a sale | Sales Manager | FR-BOOK-014, FR-BOOK-015, FR-BOOK-016 | 8 | Must | MS-R3 |
 | US-BOOK-007 | Choose a viewing or a reservation booking | Sales | FR-BOOK-019 | 5 | Must | MS-R3 |
+| US-BOOK-008 | Use the category picker in its business groups | Sales, Reception | FR-BOOK-020 | 3 | Must | MS-R3 |
+| US-BOOK-009 | Work the diary with closed entries still visible | All sales staff | FR-BOOK-021, FR-BOOK-022 | 5 | Must | MS-R3 |
+| US-BOOK-010 | Record a customer arriving, once | Reception, Sales | FR-BOOK-023 | 3 | Must | MS-R3 |
+| US-BOOK-011 | Put a workshop entry in the diary without a customer | Workshop, Sales | FR-BOOK-024, FR-BOOK-025 | 5 | Must | MS-R3 |
+| US-BOOK-012 | Filter the diary to one person | Manager, Sales | FR-BOOK-026, FR-BOOK-027 | 5 | Must | MS-R3 |
+| US-BOOK-013 | See every part exchange ever taken | Sales Manager | FR-BOOK-028, FR-BOOK-029, FR-BOOK-030, FR-BOOK-031 | 8 | Must | MS-R3 |
+| US-BOOK-014 | See that something needs attention without relying on colour | All sales staff | FR-BOOK-032 | 3 | Must | MS-R3 |
 | US-CRM-001 | Receive a lead from a marketplace API | Sales Manager | FR-CRM-001, FR-CRM-002 | 8 | Must | MS-R4 |
 | US-CRM-002 | Hold an unmatched lead until its vehicle exists | Sales Manager | FR-CRM-003, FR-CRM-004 | 3 | Must | MS-R4 |
 | US-CRM-003 | Route a lead by source weight | Sales Manager | FR-CRM-005 | 8 | Must | MS-R4 |
@@ -2731,6 +2738,95 @@ Then the initiator and timestamp are recorded on the order
 AC-US-NEWIN-010-03
 Given an order with no identified initiator
 Then it is refused
+```
+
+### 4.23 EP-BOOK (extension — diary and PX list, 2026-12-06)
+
+**US-BOOK-008 — Use the category picker in its business groups** (3 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-008-01
+Given the category picker
+Then it shows five groups — enquiry, appointment, recall, workshop, outcome — with separators
+
+AC-US-BOOK-008-02
+Given the configured order
+Then categories appear in business order, not alphabetically
+```
+
+**US-BOOK-009 — Work the diary with closed entries still visible** (5 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-009-01
+Given a diary entry whose work is done
+When it is marked closed
+Then it remains in the list, greyed, and is not removed
+
+AC-US-BOOK-009-02
+Given a diary row for a sold vehicle
+Then the row shows a `Sold` pill without opening the record
+```
+
+**US-BOOK-010 — Record a customer arriving, once** (3 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-010-01
+Given a confirmed booking
+When the customer arrives
+Then the entry's location becomes the site and the row shows it prominently
+
+AC-US-BOOK-010-02
+Given the arrival is recorded
+Then there is no second, separate on-site flag to keep in step
+```
+
+**US-BOOK-011 — Put a workshop entry in the diary without a customer** (5 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-011-01
+Given a Warranty or MOT category
+When the entry is saved without a customer name
+Then it is accepted and appears in the diary
+
+AC-US-BOOK-011-02
+Given a date with no time
+Then the entry is valid and sorts to the start of that day
+```
+
+**US-BOOK-012 — Filter the diary to one person** (5 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-012-01
+Given the diary filtered to Danaal
+Then only Danaal's entries are listed, whatever the category preset
+
+AC-US-BOOK-012-02
+Given a preset such as +14 Days with several categories present
+Then the list is narrowed by the preset AND still grouped by category inside it
+```
+
+**US-BOOK-013 — See every part exchange ever taken** (8 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-013-01
+Given PX queries in two months
+Then the list groups by month with a count, newest month first
+
+AC-US-BOOK-013-02
+Given a booking with a PX that is later cancelled
+Then the PX query remains in the list
+
+AC-US-BOOK-013-03
+Given a PX vehicle that has since entered stock
+Then the list shows `In Stock`, derived from the vehicle record rather than stored again
+```
+
+**US-BOOK-014 — See that something needs attention without relying on colour** (3 pts, MS-R3)
+
+```gherkin
+AC-US-BOOK-014-01
+Given a diary row flagged as needing attention
+Then it carries an icon and text as well as colour
 ```
 
 ## 6. Traceability rule

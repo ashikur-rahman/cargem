@@ -3,6 +3,63 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-06 — Booking and diary extended from the live captures
+
+**Why:** the client supplied the booking flow plus five captures of the live Booking Details, Diary and
+Part Exchange Query List screens.
+
+**Corrections to my earlier spec — the valuable part**
+- **Categories were partly invented.** `N T U`, `Cancelled` and `Wanted` are not in the live picker. The real
+  list is five business-purpose groups: **Enquiry** (Lead, Follow Up, Viewing, Delivery, Customer Called,
+  Call Customer), **Appointment** (Appointment, Interview), **Recall** (Dropoff, Pickup), **Workshop**
+  (Job To Do, Warranty, Extended Warranty, Non Warranty Work, Service, MOT), **Outcome** (Deposit, Sold).
+  The picker renders the separators because the grouping *is* the vocabulary (`BOOK-R-11a`).
+- **The dropdown scrolls** — the list ends at `Sold`, so more may exist. Not guessed (`OD-BOOK-11`).
+- **Arrival was modelled twice.** "Customer on site" was a boolean *and* a location value. Resolved: arrival
+  **sets the location**; one fact, one place (`BOOK-R-23`).
+- **Half the diary rows have no customer.** Warranty, MOT, Recall and Job-To-Do entries are about the car. A
+  model requiring a customer would refuse to record the workshop's own work (`BOOK-R-24`).
+
+**New screen — PX Query List**
+A PX query is **not a field on a booking**: it is a long-lived record that **outlives the appointment**, with
+its own monthly list and an outcome (`In Stock`, `Sold`, `Deposit`, `Reserved`) derived from the traded-in
+vehicle. `BOOK-R-34…40`, `FR-BOOK-028…031`.
+
+**Also confirmed from the captures** — diary `Open`/`Closed` with closed rows retained and greyed; vehicle
+stock status as a pill on the row; time optional; `Filter By Username` independent of the preset; and a
+preset narrows the set while category grouping survives **inside** it (two-level, one query).
+
+**Refused to guess** — the red row dot (`OD-BOOK-12`), the categories below `Sold` (`OD-BOOK-11`), whether
+`Deposit` on the PX list is the car or the deal (`OD-BOOK-14`), and what `Williams/GardX` entries are
+(`OD-BOOK-15`).
+
+**Requirements** — `FR-BOOK-020…032`, `US-BOOK-008…014`, 14 acceptance criteria, `TST-BOOK-009…015`.
+
+**Flow v1.10** — PX query list as stage 22a. **Parity** `PAR-222…229`; **148 rows, measured**.
+
+**`doc-lint` passes** — 265 FRs, 143 stories, 442 criteria, 228 tests. No code, no schema.
+
+## 2026-12-06 — Skills installed, and the design standard set
+
+**Why:** 27 skills were pinned in `skills-lock.json` but none were installed, and `.commandcode/` was
+gitignored — so a fresh clone got the lock and no skills.
+
+**Installed** all 27 into `.commandcode/skills/`, each fetched from the immutable commit SHA in the lock.
+All 27 validate: frontmatter present, name matches the directory, description present. Includes the four that
+matter for UI work — `frontend-ui-engineering`, `accessibility-engineering`, `api-and-interface-design`,
+`browser-testing-with-devtools`.
+
+**Integrity limitation, stated rather than glossed** — the lock's `computedHash` could not be reproduced from
+the repository contents (tested the file alone, LF/CRLF normalisation, trimmed variants, path-plus-content
+concatenations, directory walks and manifest-of-hashes schemes). It most likely hashes a GitHub tarball. The
+install therefore pins the **commit**, which cannot change, and the limitation is recorded in the journal and
+the script.
+
+**`.gitignore` narrowed** — `.commandcode/*` still ignores taste and local settings, with `skills/`
+explicitly un-ignored so they resolve on any machine without a network call.
+
+**Added** `scripts/install-skills.mjs` — re-installs anything missing from the lock, skipping what is present.
+
 ## 2026-12-05 — Sequencing correction: identifiers are permanent, priority is a build order
 
 **Why:** the previous session recorded the client's "start with inventory and CRM" by relabelling `MS-R3` as

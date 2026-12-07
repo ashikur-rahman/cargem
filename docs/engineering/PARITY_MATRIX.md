@@ -239,15 +239,23 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-219 | Invoice issued only at zero balance | new | FR-PAY-002 | MS-R3 | NEW |
 | PAR-220 | Parts purchase initiated by a manager or supervisor | workshop | FR-NEWIN-090 | MS-R5 | NEW |
 | PAR-221 | Viewing site fixed to Rainham, a job for every car not there | booking | FR-JOB-010 | MS-R5 | NEW |
+| PAR-222 | Category picker in five business groups with separators | Booking Details | FR-BOOK-020 | MS-R3 | NEW |
+| PAR-223 | Diary `Open`/`Closed` with closed rows retained and greyed | Diary | FR-BOOK-021 | MS-R3 | NEW |
+| PAR-224 | Vehicle stock status pill on the diary row | Diary | FR-BOOK-022 | MS-R3 | NEW |
+| PAR-225 | Arrival shown as location `Onsite` | Diary | FR-BOOK-023 | MS-R3 | NEW |
+| PAR-226 | Car-side diary entries with no customer | Diary | FR-BOOK-024 | MS-R3 | NEW |
+| PAR-227 | Filter By Username | Diary | FR-BOOK-026 | MS-R3 | NEW |
+| PAR-228 | Preset narrows, category grouping survives inside it | Diary | FR-BOOK-027 | MS-R3 | NEW |
+| PAR-229 | PX Query List grouped by month with an outcome column | Part Exchange Query List | FR-BOOK-028…031 | MS-R3 | NEW |
 
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 138 |
+| NEW | 146 |
 | DEFERRED | 1 |
-| **Total** | **140** |
+| **Total** | **148** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

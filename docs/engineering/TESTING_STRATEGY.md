@@ -303,6 +303,13 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-PAY-005 | Sold car with an outstanding balance appears on the un-invoiced worklist | AC-US-PAY-005-01 |
 | TST-JOB-007 | Viewing creates an immediate job to the configured viewing site; no job when already there; follows configuration not a name | AC-US-JOB-007-01, AC-US-JOB-007-02, AC-US-JOB-007-03 |
 | TST-NEWIN-010 | Parts order refused without the capability; initiator recorded; order without an initiator refused | AC-US-NEWIN-010-01, AC-US-NEWIN-010-02, AC-US-NEWIN-010-03 |
+| TST-BOOK-009 | Category picker renders five groups in configured order, never alphabetical | AC-US-BOOK-008-01, AC-US-BOOK-008-02 |
+| TST-BOOK-010 | Closed diary entry stays visible and greyed; sold vehicle shows a status pill on the row | AC-US-BOOK-009-01, AC-US-BOOK-009-02 |
+| TST-BOOK-011 | Arrival sets the location and there is no second on-site flag to diverge | AC-US-BOOK-010-01, AC-US-BOOK-010-02 |
+| TST-BOOK-012 | Car-side entry saves with no customer; date-only entry sorts to the start of its day | AC-US-BOOK-011-01, AC-US-BOOK-011-02 |
+| TST-BOOK-013 | User filter narrows independently of the preset; the preset narrows and the category grouping survives inside it | AC-US-BOOK-012-01, AC-US-BOOK-012-02 |
+| TST-BOOK-014 | PX list groups by month with a count; a PX survives its booking being cancelled; outcome is derived from the vehicle | AC-US-BOOK-013-01, AC-US-BOOK-013-02, AC-US-BOOK-013-03 |
+| TST-BOOK-015 | An attention flag carries icon and text, not colour alone | AC-US-BOOK-014-01 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

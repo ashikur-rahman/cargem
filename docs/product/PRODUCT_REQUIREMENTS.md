@@ -369,6 +369,19 @@ a booking that may become stock. Full specification is owned by
 | FR-BOOK-017 | Two simultaneous bookings for one vehicle yield one success and one conflict naming the existing booking. | Must | Engineering | MS-R3 |
 | FR-BOOK-018 | MOT mileage-anomaly and odometer-change flags are surfaced prominently on a PX, and HPI and test-driven status are recorded before a final value is agreed. | Must | `booking.px.value` | MS-R3 |
 | FR-BOOK-019 | A booking has one of two kinds: a **viewing** appointment that holds no vehicle, and a **reservation** booking that takes a deposit and holds the vehicle. Only the reservation kind is subject to one active hold per car. | Must | `booking.create` | MS-R3 |
+| FR-BOOK-020 | Categories are grouped by the five business purposes — enquiry, appointment, recall, workshop, outcome — and the picker renders those group separators, with the order held as reference data. | Must | `settings.manage` | MS-R3 |
+| FR-BOOK-021 | A diary entry is `Open` or `Closed`; a closed entry remains visible, greyed, and is never removed. | Must | `booking.edit` | MS-R3 |
+| FR-BOOK-022 | The vehicle's stock status is shown as a pill on the diary row, so a representative sees `Sold`, `Reserved`, `Deposit` or `In Stock` without opening the record. | Should | `diary.view_all` | MS-R3 |
+| FR-BOOK-023 | Customer arrival is expressed as the entry's **location** becoming the site, not as a separate on-site flag, so there is one representation of the fact. | Must | `booking.edit` | MS-R3 |
+| FR-BOOK-024 | A diary entry may be **car-side**: a workshop, warranty, MOT or recall entry carries a vehicle and no customer, and is valid. | Must | `booking.create` | MS-R3 |
+| FR-BOOK-025 | Appointment time is optional; a date-only entry is valid and sorts to the start of its day. | Must | Engineering | MS-R3 |
+| FR-BOOK-026 | The diary can be filtered by a named user, independently of the category preset and date window; the filter defaults to the viewer's own diary where permitted. | Must | `diary.view_own` | MS-R3 |
+| FR-BOOK-027 | A category preset narrows the set and the category grouping is still applied within it — a two-level grouping in one query. | Must | Engineering | MS-R3 |
+| FR-BOOK-028 | Part-exchange queries are listed independently of the booking that created them, grouped by month with a count, newest first. | Must | `booking.px.create` | MS-R3 |
+| FR-BOOK-029 | A PX query **survives its booking**: cancelling or completing the appointment never deletes the PX record. | Must | Engineering | MS-R3 |
+| FR-BOOK-030 | The PX list shows the traded-in vehicle's outcome, derived from the vehicle record rather than stored a second time. | Must | Engineering | MS-R3 |
+| FR-BOOK-031 | The PX Query List is filterable by month, outcome and VRM, and is paged. | Should | `booking.px.create` | MS-R3 |
+| FR-BOOK-032 | A diary row that needs attention is signalled with an icon and text as well as colour, never by colour alone. | Must | Engineering | MS-R3 |
 
 ## 6a. CRM and lead management
 
