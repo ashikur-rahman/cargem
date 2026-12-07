@@ -415,6 +415,7 @@ Mobile is read-and-respond: staff can search, view a vehicle, upload a photo, re
 | Deal board drag targets and the stage control on a deal | `sales.move_deal` |
 | Activity create/edit/complete/cancel, reminder lead time | `crm.manage_activity` |
 | "Reorder queue" on a vehicle's reservation list | `sales.reorder_queue` |
+| CRM configuration: stages, fields, lost reasons, activity types, labels | `crm.configure` |
 
 A hidden element must never be the only protection: the corresponding API call is independently authorised.
 
@@ -429,6 +430,14 @@ A hidden element must never be the only protection: the corresponding API call i
 | `/crm/activities` | Activity list, overdue first | `crm.manage_activity` |
 | `/crm/leads/board` | Lead pipeline board | `crm.move_lead` |
 | `/sales/pipeline` | Deal pipeline board | `sales.move_deal` |
+| `/crm/config/stages` | Stage settings: name, probability, rotting days, order | `crm.configure` |
+| `/crm/config/fields` | Custom field builder for leads and deals | `crm.configure` |
+| `/crm/config/lost-reasons` | Lost reasons, with a free-form toggle | `crm.configure` |
+| `/crm/config/activity-types` | Activity types with active toggles | `crm.configure` |
+| `/crm/config/labels` | Label names and palette colours | `crm.configure` |
+
+**Configuration screens offer deactivate, never delete.** The control is labelled *Deactivate*, explains that
+records keep the item, and refuses with a named list when records would be orphaned (`CFG-R-5`, `CFG-R-20`).
 
 **Both boards are operable without a mouse.** Every stage transition has a keyboard-reachable control
 (`FR-PIPE-008`); drag-and-drop is an accelerator, never the only route. Colour is never the sole carrier of a

@@ -452,6 +452,23 @@ a booking that may become stock. Full specification is owned by
 | FR-PIPE-006 | Full stage-change history is retained and viewable per item. | Must | Engineering | MS-R3 |
 | FR-PIPE-007 | Temperature is separate from stage; moving a card never changes temperature. | Must | Engineering | MS-R3 |
 | FR-PIPE-008 | Every transition has a keyboard-accessible control; dragging is never the only way to change a stage. | Must | Engineering | MS-R3 |
+| FR-CFG-001 | CRM configuration is a sales-manager capability; pre-set items may be renamed, reordered and deactivated but **never deleted**. | Must | `crm.configure` | MS-R3 |
+| FR-CFG-002 | Deactivating an item removes it from pickers while keeping it attached to existing records and visible in reports. | Must | Engineering | MS-R3 |
+| FR-CFG-003 | A custom field records name, group, description, type, edit rights, places shown, required and important flags, and applies to leads, deals or both. | Must | `crm.configure` | MS-R3 |
+| FR-CFG-004 | A custom field's **type cannot change** once data exists; a new field is created instead. | Must | Engineering | MS-R3 |
+| FR-CFG-005 | `required` blocks the save; `important` highlights without blocking. | Must | Engineering | MS-R3 |
+| FR-CFG-006 | A pipeline stage carries a **probability** and **rotting days**; weighted value is derived, never typed. | Must | `crm.configure` | MS-R3 |
+| FR-CFG-007 | A stage with open deals **cannot be deactivated** until they are moved; the refusal names the records. | Must | Engineering | MS-R3 |
+| FR-CFG-008 | Reordering stages **warns** that historical reporting may change, and the order in force at each change is preserved. | Must | Engineering | MS-R3 |
+| FR-CFG-009 | Marking a deal lost **requires a reason** from the configured list; a free-text comment is optional and additional. | Must | `sales.move_deal` | MS-R3 |
+| FR-CFG-010 | Free-form lost reasons may be allowed or disallowed by configuration. | Must | `crm.configure` | MS-R3 |
+| FR-CFG-011 | Activity types, lost reasons, labels and stages are seeded pre-set, extendable and never deletable. | Must | `crm.configure` | MS-R3 |
+| FR-CFG-012 | A label has a **palette-constrained** colour and is neither a stage nor a temperature. | Must | `crm.configure` | MS-R3 |
+| FR-CFG-013 | A saved filter supports `ALL`/`ANY` groups, a name, private or shared visibility, and may save its columns. | Must | `crm.move_lead` | MS-R3 |
+| FR-CFG-014 | Filters execute server-side over a field whitelist with bound parameters; never string-concatenated SQL. | Must | Engineering | MS-R3 |
+| FR-CFG-015 | A record's history is **one timeline** filterable by type, built from `change_log` and activity records with no second store. | Must | Engineering | MS-R3 |
+| FR-CFG-016 | A grouped change of several fields is shown as one expandable entry with a count. | Should | Engineering | MS-R3 |
+| FR-CFG-017 | Email may be **composed and logged** in-app against a lead or deal, with templates; mailbox connection and telephony are out of scope. | Should | `crm.manage_activity` | MS-R3 |
 
 ## 6a. CRM and lead management
 

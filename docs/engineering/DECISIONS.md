@@ -84,6 +84,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-065 | Documents are configured templates, versioned, with evidence-backed signature tracking | Accepted | MS-R3 |
 | ADR-066 | CRM reminders are internal-first; pipeline drag-and-drop is server-persisted and stage-validated | Accepted | MS-R3 |
 | ADR-067 | VAT and dealer margin are global tenant settings; the margin formula is withheld until defined | Accepted | MS-R2 |
+| ADR-068 | CRM configuration is additive: pre-set items are deactivated and reordered, never deleted | Accepted | MS-R3 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -959,6 +960,29 @@ excluded by the client.
 **Consequences.** VAT behaves exactly as already specified, and this ADR confirms rather than changes it. The
 margin rate is inert until answered, which is visible in the settings registry rather than hidden in a
 formula nobody checked. `SET-R-10` makes an unset required value fail loudly instead of defaulting.
+
+### ADR-068 — CRM configuration is additive; pre-set items are never deleted
+
+**Context.** The client supplied reference screens of established CRM products showing configurable pipeline
+stages, custom fields, lost reasons, activity types, labels and saved filters, and stated the governing rule:
+*"This will be pre-set and any new thing they want to add can add, but **cannot delete pre-set**."*
+
+**Decision.** Configuration is a **sales-manager** capability (`crm.configure`). Pre-set items — stages,
+activity types, lost reasons, fields — may be **renamed, reordered and deactivated, never deleted**. New items
+may be added freely. Deactivation removes an item from pickers but **keeps it attached to existing records and
+visible in reports**. A stage cannot be deactivated while deals sit in it. Field types cannot be changed once
+data exists. Every configuration change is audited and versioned.
+
+**Alternatives.** Allow deletion: rejected on the client's instruction, and it is the wrong instinct — deleting
+a stage rewrites last quarter's conversion funnel silently, because the deals that passed through it lose their
+definition. Hard-block all configuration: rejected — the client explicitly wants managers to tailor the board.
+Clone the reference product's navigation and layout: rejected; the screenshots are evidence of capability, and
+the visual language stays Cargem's own (`UI_UX_SPECIFICATION`).
+
+**Consequences.** The configuration UI needs a deactivation path rather than a delete button, and the wording
+must say so (`CFG-R-5`). Reporting must keep deactivated items, which constrains every funnel query. Stage
+reorder must warn and preserve the order in force at each change (`CFG-R-18`). This is the same "retire, never
+erase" principle already applied to documents and audit history.
 
 ## 4. Superseded planning assumptions
 

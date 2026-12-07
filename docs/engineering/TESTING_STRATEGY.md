@@ -348,6 +348,15 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-PIPE-004 | Refused move reverts the card, shows a message, writes no audit | AC-US-PIPE-004-01, AC-US-PIPE-004-02 |
 | TST-PIPE-005 | Every stage transition reachable by keyboard | AC-US-PIPE-005-01 |
 | TST-PIPE-006 | Temperature unchanged by a stage move | AC-US-PIPE-006-01 |
+| TST-CFG-001 | Pre-set items can be renamed, reordered and deactivated with no delete; new items add alongside; deactivated types keep their records; refused without crm.configure | AC-US-CFG-001-01, AC-US-CFG-001-02, AC-US-CFG-001-03, AC-US-CFG-001-04 |
+| TST-CFG-002 | All field attributes captured; required blocks the save; important does not; a type change with data is refused | AC-US-CFG-002-01, AC-US-CFG-002-02, AC-US-CFG-002-03, AC-US-CFG-002-04 |
+| TST-CFG-003 | Weighted value derived from stage probability; stale flag carries text and icon; reorder warns and preserves historical order | AC-US-CFG-003-01, AC-US-CFG-003-02, AC-US-CFG-003-03 |
+| TST-CFG-004 | A stage with open deals cannot be deactivated and the deals are named; an empty stage deactivates and history still reports it | AC-US-CFG-004-01, AC-US-CFG-004-02 |
+| TST-CFG-005 | A lost reason is required; reason and optional comment recorded and reportable; free-form disallowed confines to the picker | AC-US-CFG-005-01, AC-US-CFG-005-02, AC-US-CFG-005-03 |
+| TST-CFG-006 | Label colours come from the palette; labels affect neither stage nor temperature nor ordering | AC-US-CFG-006-01, AC-US-CFG-006-02 |
+| TST-CFG-007 | ALL and ANY filter groups work and can be saved; shared visibility differs from private; filtering is server-side with bound parameters | AC-US-CFG-007-01, AC-US-CFG-007-02, AC-US-CFG-007-03 |
+| TST-CFG-008 | History is one filterable timeline; a grouped change expands with a count; it is a projection of change log and activities | AC-US-CFG-008-01, AC-US-CFG-008-02, AC-US-CFG-008-03 |
+| TST-CFG-009 | An in-app email is stored against the deal as a conversation entry; mailbox and telephony are not offered | AC-US-CFG-009-01, AC-US-CFG-009-02 |
 
 ### 4.9 End-to-end journeys (Playwright)
 

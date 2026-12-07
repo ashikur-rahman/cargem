@@ -278,15 +278,24 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-258 | Internal CRM reminders, no calendar dependency | new | FR-ACT-001…005 | MS-R3 | NEW |
 | PAR-259 | Lead board drag-and-drop between stages | new | FR-PIPE-001…003 | MS-R3 | NEW |
 | PAR-260 | Deal board drag-and-drop between stages | new | FR-PIPE-001, FR-PIPE-006 | MS-R3 | NEW |
+| PAR-261 | Configurable pipeline stages with probability and rotting days | reference screens | FR-CFG-006, FR-CFG-008 | MS-R3 | NEW |
+| PAR-262 | Pre-set configuration can be added to but never deleted | reference screens | FR-CFG-001, FR-CFG-002, FR-CFG-011 | MS-R3 | NEW |
+| PAR-263 | Custom lead and deal fields with groups and required/important | reference screens | FR-CFG-003…005 | MS-R3 | NEW |
+| PAR-264 | Lost reasons with an optional comment and free-form toggle | reference screens | FR-CFG-009, FR-CFG-010 | MS-R3 | NEW |
+| PAR-265 | Configurable activity types with active toggles | reference screens | FR-CFG-011 | MS-R3 | NEW |
+| PAR-266 | Coloured labels from a palette | reference screens | FR-CFG-012 | MS-R3 | NEW |
+| PAR-267 | Saved filters with ALL/ANY groups and visibility | reference screens | FR-CFG-013, FR-CFG-014 | MS-R3 | NEW |
+| PAR-268 | One filterable record history from the change log | reference screens | FR-CFG-015, FR-CFG-016 | MS-R3 | NEW |
+| PAR-269 | In-app email logging against a deal | reference screens | FR-CFG-017 | MS-R3 | NEW |
 
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 177 |
+| NEW | 186 |
 | DEFERRED | 1 |
-| **Total** | **179** |
+| **Total** | **188** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

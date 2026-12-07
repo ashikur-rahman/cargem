@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.12 · **Last updated:** 2026-12-06
+> **Version:** 1.13 · **Last updated:** 2026-12-06
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -344,6 +344,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.13 | 2026-12-06 | **CRM configuration added** from reference screens: configurable stages with probability and rotting days, custom fields, lost reasons, activity types, labels, saved filters and a unified record history. Pre-set items are deactivated, never deleted (`ADR-068`) | CRM configuration |
 | 1.12 | 2026-12-06 | **Deposit stage added** (20c): a further £401 to £500, order form generated, vehicle → `DEPOSIT`. Distance-sale cancellation document, central document settings, global VAT/margin settings, CRM reminders and the two pipeline boards specified | Client decisions integration |
 | 1.11 | 2026-12-06 | **Reservations become a dated first-come-first-served queue** (20a) that advances when the holder declines (20a-i): position 2 promoted, £99 refunded via Stripe, remaining customers notified. PX evaluation, the Modification Log and lead temperature recorded | PX evaluation and the reservation queue |
 | 1.10 | 2026-12-06 | **Booking and diary extended from the captures**: five category groups confirmed from the live picker, diary `Open`/`Closed` with closed entries retained, vehicle status pills on rows, arrival as a location value, car-side entries, the per-user filter, and a **PX Query List** as its own stage (22a) — a PX outlives its booking | Booking and diary extension |

@@ -209,6 +209,15 @@
 | US-PIPE-004 | Recover cleanly when a move fails | All board users | FR-PIPE-004 | 5 | Must | MS-R3 |
 | US-PIPE-005 | Change a stage with a keyboard | All board users | FR-PIPE-008 | 5 | Must | MS-R3 |
 | US-PIPE-006 | Keep temperature separate from stage | Sales, Manager | FR-PIPE-007 | 3 | Must | MS-R3 |
+| US-CFG-001 | Configure stages, fields, reasons, types and labels as a manager | Sales Manager | FR-CFG-001, FR-CFG-002, FR-CFG-011 | 13 | Must | MS-R3 |
+| US-CFG-002 | Add a custom field to leads and deals | Sales Manager | FR-CFG-003, FR-CFG-004, FR-CFG-005 | 8 | Must | MS-R3 |
+| US-CFG-003 | Set stage probability and rotting days | Sales Manager | FR-CFG-006, FR-CFG-008 | 5 | Must | MS-R3 |
+| US-CFG-004 | Not lose deals when a stage is retired | Sales Manager | FR-CFG-007 | 5 | Must | MS-R3 |
+| US-CFG-005 | Record why a deal was lost | Sales | FR-CFG-009, FR-CFG-010 | 5 | Must | MS-R3 |
+| US-CFG-006 | Classify records with coloured labels | Sales | FR-CFG-012 | 3 | Must | MS-R3 |
+| US-CFG-007 | Save and share a filtered view | Sales, Manager | FR-CFG-013, FR-CFG-014 | 8 | Must | MS-R3 |
+| US-CFG-008 | See one history for a record | All sales staff | FR-CFG-015, FR-CFG-016 | 8 | Must | MS-R3 |
+| US-CFG-009 | Log an email against a deal | Sales | FR-CFG-017 | 5 | Must | MS-R3 |
 | US-JOB-001 | Have a job created when a viewing is booked | Driver, Controller | FR-JOB-001, FR-JOB-004 | 8 | Must | MS-R5 |
 | US-JOB-002 | Have a job created when parts arrive | Technician, Controller | FR-JOB-002, FR-JOB-003 | 5 | Must | MS-R5 |
 | US-JOB-003 | Not receive duplicate jobs for one car | Driver, Controller | FR-JOB-005, FR-JOB-006 | 5 | Must | MS-R5 |
@@ -3424,6 +3433,174 @@ Then every stage transition is reachable without dragging
 AC-US-PIPE-006-01
 Given a card moved between stages
 Then its temperature is unchanged
+```
+
+### 4.27 EP-CFG (CRM configuration, 2026-12-06)
+
+**US-CFG-001 — Configure stages, fields, reasons, types and labels as a manager**
+
+```gherkin
+AC-US-CFG-001-01
+Given a pre-set stage
+Then it can be renamed, reordered and deactivated but offers no delete
+undefined
+
+AC-US-CFG-001-02
+Given a new stage is added
+Then it appears alongside the pre-set ones without altering them
+undefined
+
+AC-US-CFG-001-03
+Given a deactivated activity type
+Then it disappears from the picker but remains on existing activities and in reports
+undefined
+
+AC-US-CFG-001-04
+Given a representative without crm.configure
+Then configuration changes are refused
+undefined
+```
+
+**US-CFG-002 — Add a custom field to leads and deals**
+
+```gherkin
+AC-US-CFG-002-01
+Given a custom field definition
+Then name, group, description, type, edit rights, places shown, required and important are all captured
+undefined
+
+AC-US-CFG-002-02
+Given a required custom field left empty
+Then the record cannot be saved
+undefined
+
+AC-US-CFG-002-03
+Given an important but not required field left empty
+Then the record saves and the field is highlighted
+undefined
+
+AC-US-CFG-002-04
+Given a field holding data
+When its type is changed
+Then the change is refused and a new field is suggested
+```
+
+**US-CFG-003 — Set stage probability and rotting days**
+
+```gherkin
+AC-US-CFG-003-01
+Given a stage with probability 40
+Then weighted pipeline value uses value x 0.40, derived not typed
+undefined
+
+AC-US-CFG-003-02
+Given a deal past its rotting days in a stage
+Then it is flagged stale with text and an icon, not colour alone
+undefined
+
+AC-US-CFG-003-03
+Given a stage reorder
+Then a warning is shown and the order in force at each historical change is preserved
+undefined
+```
+
+**US-CFG-004 — Not lose deals when a stage is retired**
+
+```gherkin
+AC-US-CFG-004-01
+Given a stage with open deals
+When deactivation is attempted
+Then it is refused and the deals are named
+
+AC-US-CFG-004-02
+Given a stage with no open deals
+Then deactivation succeeds and history still reports it
+undefined
+```
+
+**US-CFG-005 — Record why a deal was lost**
+
+```gherkin
+AC-US-CFG-005-01
+Given a deal being marked lost
+Then a reason from the configured list is required
+undefined
+
+AC-US-CFG-005-02
+Given a lost reason and an optional comment
+Then both are recorded with actor and timestamp and the reason is reportable
+undefined
+
+AC-US-CFG-005-03
+Given free-form reasons are disallowed
+Then the picker is the only route
+undefined
+```
+
+**US-CFG-006 — Classify records with coloured labels**
+
+```gherkin
+AC-US-CFG-006-01
+Given a new label
+Then its colour is chosen from the design-system palette, not an arbitrary hex
+undefined
+
+AC-US-CFG-006-02
+Given a labelled deal
+Then the label affects neither stage nor temperature nor ordering
+undefined
+```
+
+**US-CFG-007 — Save and share a filtered view**
+
+```gherkin
+AC-US-CFG-007-01
+Given a filter with ALL and ANY groups
+Then it returns the matching records and can be named and saved
+undefined
+
+AC-US-CFG-007-02
+Given a filter saved as shared
+Then other team members see it; a private one they do not
+undefined
+
+AC-US-CFG-007-03
+Given any filter
+Then filtering happens server-side with bound parameters over a whitelist
+undefined
+```
+
+**US-CFG-008 — See one history for a record**
+
+```gherkin
+AC-US-CFG-008-01
+Given a record
+Then its history is one timeline filterable by type
+undefined
+
+AC-US-CFG-008-02
+Given a change to several fields at once
+Then it shows as one expandable entry with a count
+undefined
+
+AC-US-CFG-008-03
+Given the history panel
+Then its entries come from the existing change log and activities, not a second store
+undefined
+```
+
+**US-CFG-009 — Log an email against a deal**
+
+```gherkin
+AC-US-CFG-009-01
+Given an email composed in-app
+Then it is stored against the lead or deal as a conversation entry
+undefined
+
+AC-US-CFG-009-02
+Given a mailbox connection or telephony attempt
+Then it is out of scope and not offered as a feature
+undefined
 ```
 
 ## 6. Traceability rule

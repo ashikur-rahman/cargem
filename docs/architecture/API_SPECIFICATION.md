@@ -478,6 +478,17 @@ Upload multipart fields: `file` (binary), `kind` (`IMAGE`|`DOCUMENT`), `category
 | EP-PIPE-005 | `GET /deals/{publicId}/stage-history` | Stage change history | `sales.move_deal` |
 | EP-PIPE-006 | `POST /reservations/queue/reorder` | Reorder a vehicle reservation queue | `sales.reorder_queue` |
 | EP-PIPE-007 | `GET /reservations/queue/{vehiclePublicId}` | The queue for a vehicle, in order | `sales.reorder_queue` |
+| EP-CFG-001 | `GET /crm/config/stages` | Stages for both boards, with probability and rotting days | `crm.configure` |
+| EP-CFG-002 | `POST /crm/config/stages` | Add a stage | `crm.configure` |
+| EP-CFG-003 | `PATCH /crm/config/stages/{id}` | Rename, reorder, change probability or rotting days, or deactivate | `crm.configure` |
+| EP-CFG-004 | `GET /crm/config/fields` | Custom field definitions | `crm.configure` |
+| EP-CFG-005 | `POST /crm/config/fields` | Add a custom field | `crm.configure` |
+| EP-CFG-006 | `PATCH /crm/config/fields/{id}` | Edit or deactivate a field; type changes refused once data exists | `crm.configure` |
+| EP-CFG-007 | `GET /crm/config/lost-reasons` | Lost reason list | `crm.configure` |
+| EP-CFG-008 | `POST /crm/config/lost-reasons` | Add a lost reason | `crm.configure` |
+| EP-CFG-009 | `PATCH /crm/config/lost-reasons/{id}` | Rename, reorder or deactivate | `crm.configure` |
+| EP-CFG-010 | `GET /crm/config/activity-types` | Activity types with active flags | `crm.configure` |
+| EP-CFG-011 | `PATCH /crm/config/activity-types/{id}` | Rename, reorder or toggle active | `crm.configure` |
 
 **`EP-PIPE-002` and `EP-PIPE-003` are the drag-and-drop endpoints** (`ADR-066`). They are ordinary commands —
 the board calls them and adopts the response. A refused move returns `409` or `422` and changes nothing.
@@ -794,11 +805,12 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Documents, templates & signature** | **12** |
 | **CRM activities** | **5** |
 | **Pipeline & queue** | **7** |
+| **CRM configuration** | **11** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **124** |
+| **Total** | **135** |
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

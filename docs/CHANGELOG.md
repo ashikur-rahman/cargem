@@ -3,6 +3,46 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-06 — CRM configuration from reference screens
+
+**Why:** the client supplied Pipedrive and monday.com screenshots showing configurable stages, custom fields,
+lost reasons, activity types, labels and saved filters, with one governing rule: *"any new thing they want to
+add can add, but **cannot delete pre-set**."*
+
+**That rule became `ADR-068`, and it is the right instinct.** Configuration is **additive**: pre-set items are
+renamed, reordered and **deactivated, never deleted**. Deleting the `Proposal Made` stage would silently
+rewrite last quarter's conversion funnel, because the deals that passed through it lose their definition.
+Deactivation gives the same day-to-day result — gone from the picker — while history stays true. Two rules the
+reference implies but does not state: a stage **cannot be deactivated while deals sit in it** (they are moved
+first, and the refusal names them), and **a field's type cannot change once data exists**.
+
+**The reference's own warning became a rule.** Pipedrive warns that reordering stages may affect historic
+statistics. Rather than forbid reordering — managers need it — `CFG-R-18` keeps the **order in force at the time
+of each change**, so a historical funnel is read against the configuration that applied then. The warning stays;
+the data stops lying.
+
+**Added** — `M-CRM-CONFIG` (53 rules): custom fields with groups and required/important, stage probability and
+rotting days, lost reasons with an optional comment and a free-form toggle, activity types with active toggles,
+palette-constrained labels, saved `ALL`/`ANY` filters with visibility, and **one filterable record history**
+built from `change_log` and activities rather than a second store.
+
+**Deliberately not copied** — telephony and mailbox integration (`CFG-R-49/50`): logging and composing an email
+in-app is in scope with no external account; connecting a mailbox needs a provider the client has not chosen.
+Also not copied: the vendor's navigation, three-pane layout and arbitrary label colours — the screenshots are
+evidence of **capability**, not a template.
+
+**A defect found in my own earlier work** — `crm.activity.reminder.configure` was a **three-segment** capability
+name, invisible to the linter's `module.action` grammar. It was a phantom grant: in the prose, unseen by
+validation. Folded into `crm.configure` and removed.
+
+**Requirements** — `FR-CFG-001…017`, `US-CFG-001…009`, 24 acceptance criteria, `TST-CFG-001…009`,
+17 traceability rows. Capability 40, 11 configuration endpoints (**none of them DELETE**), 5 UI routes.
+
+**Flow v1.13.** **Parity** `PAR-261…269`; **188 rows, measured**.
+
+**`doc-lint` passes** — 352 FRs, 190 stories, 566 criteria, 275 tests, 135 endpoints, 40 permissions. No code,
+no schema.
+
 ## 2026-12-06 — Six client decisions integrated, and a missing vehicle status
 
 **Why:** the client confirmed the reservation/deposit/sale lifecycle, distance-sale documents, global VAT and
