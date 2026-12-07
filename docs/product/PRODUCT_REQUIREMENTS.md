@@ -395,9 +395,28 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-027 | A released reservation initiates a refund of its £99 through the payment provider (Stripe). | Must | `finance.deposit.refund` | MS-R3 |
 | FR-CRM-028 | Every remaining customer in the queue is notified that a salesperson will contact them soon. | Must | Engineering | MS-R3 |
 | FR-CRM-029 | The sales manager is shown the full queue for a released vehicle with contact details and order. | Must | `crm.lead.view_all` | MS-R3 |
-| FR-CRM-030 | Queue order is never editable by hand; a salesperson may move an appointment **date** without changing queue position. | Must | `booking.edit` | MS-R3 |
+| FR-CRM-030 | A salesperson may move an appointment **date** without changing queue position; **queue order is changed only by a manager** (`FR-CRM-047`), superseding an earlier rule that made order immutable. | Must | `booking.edit` | MS-R3 |
 | FR-CRM-031 | A lead or booking carries a temperature of `COLD`, `WARM` or `HOT`, set by a person and never derived from the AI score. | Must | `crm.lead.assign` | MS-R3 |
 | FR-CRM-032 | Temperature is shown as text with colour, and a change from hot to cold requires a reason. | Must | `crm.lead.assign` | MS-R3 |
+| FR-CRM-033 | Promotion to queue position 1 grants a **fresh 2-day decision window** counted from the offer notification; the original queue timestamp is preserved unchanged. | Must | Engineering | MS-R3 |
+| FR-CRM-034 | An offer with no response by its deadline **expires** and the next eligible customer is promoted. | Must | Engineering | MS-R3 |
+| FR-CRM-035 | A sales manager may **extend a decision deadline**, with a reason recorded. | Must | `reservation.queue.reorder` | MS-R3 |
+| FR-CRM-036 | A declined-after-viewing customer receives a **full £99 refund**, subject to the agreed booking terms, with no administrative deduction unless a separate policy permits it. | Must | `finance.deposit.refund` | MS-R3 |
+| FR-CRM-037 | A refund is **idempotent**, and the payment is marked refunded only after the provider confirms. | Must | Engineering | MS-R3 |
+| FR-CRM-038 | A declined customer may **rejoin only at the back**, with a new booking, a new £99 payment and a new timestamp; prior priority is never restored. | Must | `booking.create` | MS-R3 |
+| FR-CRM-039 | A refunded booking **remains in history** and is never deleted. | Must | Engineering | MS-R3 |
+| FR-CRM-040 | **Stripe is used for online £99 refunds only**; a non-Stripe payment is never refunded through Stripe and is refunded out-of-band with staff authorisation. | Must | `finance.deposit.refund` | MS-R3 |
+| FR-CRM-041 | Notifications use **SMS for urgent updates and time-sensitive offers**, and **email for confirmations, payment and refund detail**. | Must | Engineering | MS-R3 |
+| FR-CRM-042 | Notifications respect contact preference and communication permissions, and every attempt records delivery status and failure. | Must | Engineering | MS-R3 |
+| FR-CRM-043 | The **responsible salesperson** is alerted internally in addition to any customer notification. | Must | Engineering | MS-R3 |
+| FR-CRM-044 | FIFO ordering uses the **original successful booking timestamp**, never a later edit. | Must | Engineering | MS-R3 |
+| FR-CRM-045 | If every eligible customer declines or their offers expire, the vehicle **returns to In Stock**. | Must | Engineering | MS-R3 |
+| FR-CRM-046 | When a vehicle is sold, each outstanding booking and payment is **reviewed individually**; no automatic refund is issued without checking its terms and payment status. | Must | `finance.deposit.refund` | MS-R3 |
+| FR-CRM-047 | A **sales manager may manually reorder the reservation queue**; the actor, previous order, new order, timestamp and reason are recorded, and the change is visible to affected customers. | Must | `reservation.queue.reorder` | MS-R3 |
+| FR-CRM-048 | Representatives may move appointment dates but may not reorder the queue. | Must | `booking.edit` | MS-R3 |
+| FR-CRM-049 | A customer who proceeds is moved into the **sales negotiation and deal process**. | Must | Engineering | MS-R3 |
+| FR-CRM-050 | Hot leads are **highlighted to sales managers** without altering queue priority. | Must | `crm.lead.view_all` | MS-R3 |
+| FR-CRM-051 | Full booking, payment, refund, notification and status-change history is preserved for audit. | Must | Engineering | MS-R3 |
 
 ## 6a. CRM and lead management
 

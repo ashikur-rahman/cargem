@@ -257,15 +257,25 @@ Status values: `NEW` (not started), `IN PROGRESS`, `GREEN`, `DEFERRED`.
 | PAR-237 | Reservation queue, first come first served, advancing automatically | new | FR-CRM-025, FR-CRM-026 | MS-R3 | NEW |
 | PAR-238 | £99 refund via Stripe on release, and remaining customers notified | new | FR-CRM-027, FR-CRM-028 | MS-R3 | NEW |
 | PAR-239 | Lead temperature cold, warm, hot | Leads | FR-CRM-031, FR-CRM-032 | MS-R3 | NEW |
+| PAR-240 | Fresh 2-day decision window on promotion | new | FR-CRM-033, FR-CRM-034 | MS-R3 | NEW |
+| PAR-241 | Manager deadline extension with a reason | new | FR-CRM-035 | MS-R3 | NEW |
+| PAR-242 | Full £99 refund, idempotent, confirmed by Stripe | new | FR-CRM-036, FR-CRM-037 | MS-R3 | NEW |
+| PAR-243 | Rejoin only at the back after a refund | new | FR-CRM-038, FR-CRM-039 | MS-R3 | NEW |
+| PAR-244 | Stripe for online refunds only; non-Stripe refunded out-of-band | new | FR-CRM-040 | MS-R3 | NEW |
+| PAR-245 | SMS for urgency, email for record, with delivery tracking | SMS Options | FR-CRM-041…043 | MS-R3 | NEW |
+| PAR-246 | Vehicle returns to In Stock when all decline | new | FR-CRM-045, FR-CRM-049 | MS-R3 | NEW |
+| PAR-247 | Individual review of outstanding bookings before refunding on sale | new | FR-CRM-046, FR-CRM-051 | MS-R3 | NEW |
+| PAR-248 | Manager can manually reorder the reservation queue | new | FR-CRM-047, FR-CRM-048 | MS-R3 | NEW |
+| PAR-249 | Hot leads highlighted without affecting queue order | Leads | FR-CRM-050 | MS-R3 | NEW |
 
 ## 9. Coverage
 
 | Status | Count |
 |---|---|
 | GREEN | 1 |
-| NEW | 156 |
+| NEW | 166 |
 | DEFERRED | 1 |
-| **Total** | **158** |
+| **Total** | **168** |
 
 > Counts are measured from this table, not estimated: re-count with the script in §10 before changing
 > them. The earlier figures in this document were estimates and were wrong.

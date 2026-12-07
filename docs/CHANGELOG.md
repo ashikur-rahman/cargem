@@ -3,6 +3,42 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-06 — Ten reservation-queue decisions, and 17 duplicate rule ids fixed
+
+**Why:** the client supplied decisions on promotion expiry, the refund policy, rejoining, Stripe scope and
+notifications — plus ten operational rules for the queue.
+
+**The business overruled my recommendation, correctly** — I had written that queue order is *"never editable
+by hand"* (`CRM-R-35`). The client: *"Need to have the ability to manually changing the reservation que by
+the sales manager. Important."* That rule is **withdrawn**. A manager holding `reservation.queue.reorder` may
+reorder, with actor, previous order, new order, reason and timestamp; a representative still may not, and a
+**queue history entry** makes the change explainable to a displaced customer. The protection survives without
+the obstruction.
+
+**Recorded** — fresh **2-day window** on promotion with the original timestamp preserved (`CRM-R-60/61`);
+offer expiry promotes the next (`CRM-R-62`); manager deadline extension (`CRM-R-63`); **full** £99 refund
+subject to booking terms (`CRM-R-64`); refunds **idempotent and confirmed before marking** (`CRM-R-65`);
+rejoin **at the back only** (`CRM-R-66`); refunded bookings retained (`CRM-R-67`); **Stripe for online refunds
+only**, never for a non-Stripe payment (`CRM-R-68/69`); SMS for urgency and email for record, with delivery
+tracking and internal salesperson alert (`CRM-R-70…72`); vehicle returns to `In Stock` when all decline
+(`CRM-R-74`); individual review of outstanding bookings before any refund on sale (`CRM-R-75`).
+
+**A defect found and fixed** — `M-CRM.md` had **17 duplicated rule ids**: every section after §4 restarted at
+`CRM-R-27`, so `CRM-R-30` meant two different things in two places. That breaks `AGENTS.md` §10, and I
+introduced it. Renumbered to a single verified sequence: **90 rule ids, 0 duplicates**, with no existing id
+changing meaning. `doc-lint` does not check module rule-id uniqueness — a genuine gap, noted rather than
+silently accepted.
+
+**Four business decisions closed** — `BD-001`, `BD-004` (the programme's longest-standing blocker),
+`BD-008`, `BD-010`.
+
+**Requirements** — `FR-CRM-033…051`, `FR-CRM-030` amended, `US-CRM-018…027`, `AC-US-CRM-018…027` plus
+`AC-US-CRM-014-05`, `TST-CRM-018…027`, 19 traceability rows. `ADR-064`.
+
+**Flow** — advance stage amended, manager-reorder stage 20a-ii. **Parity** `PAR-240…249`; **168 rows, measured**.
+
+**`doc-lint` passes** — 300 FRs, 161 stories, 493 criteria, 246 tests. No code, no schema.
+
 ## 2026-12-06 — PX evaluation, the reservation queue, and lead temperature
 
 **Why:** the client described part-exchange evaluation and, more importantly, how multiple reservations

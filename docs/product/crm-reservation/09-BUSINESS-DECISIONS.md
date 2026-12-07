@@ -22,7 +22,7 @@ business chooses. The vehicle is a single physical asset; allowing unlimited dep
 of eyes invites a refund conversation the dealership did not plan for.
 
 **Operational impact:** a rep must involve a manager to stack; the primary guarantee is unchanged.
-**Approval:** `OPEN` — blocks `FR-RSV-039`.
+**Approval:** **`APPROVED` 2026-12-06** — multiple reservations per vehicle are confirmed, with a **manager-controlled queue** (`CRM-R-80`, `FR-CRM-047`). Recorded in `ADR-064`.
 
 ---
 
@@ -79,7 +79,7 @@ default of **A** for the common case. Automated eligibility on a rule the busine
 dealer refunds money it meant to keep.
 
 **Operational impact:** every refund has a recorded reason; reports can show the distribution.
-**Approval:** `OPEN` — blocks `FR-RSV-065`, `FR-RSV-072`, `TC-049`, `TC-056`.
+**Approval:** **`APPROVED` 2026-12-06** — *"Full refund of £99 when the customer declines after viewing, subject to the agreed booking terms … No administrative deduction should be applied unless a separately agreed cancellation policy permits it."* Recorded as `CRM-R-64`/`FR-CRM-036`. The refund path is now defined — see [ADR-064](../../engineering/DECISIONS.md).
 
 ---
 
@@ -150,7 +150,7 @@ eligibility rule the business has not yet agreed (`BD-004`). Approval-first is t
 pay out unattended.
 
 **Operational impact:** refunds become a queue with an owner and a target time.
-**Approval:** `OPEN` — blocks `FR-RSV-066`.
+**Approval:** **`APPROVED` 2026-12-06** — *"Stripe will be used for online £99 refunds … Never attempt to refund a non-Stripe payment through Stripe."* Recorded as `CRM-R-68`/`CRM-R-69`, `FR-CRM-040`.
 
 ---
 
@@ -184,7 +184,7 @@ Existing `deposit_amount` values remain visible, marked as legacy.
 precisely for this case. B would make `BD-004` mostly moot and leave secondary reservations meaningless.
 
 **Operational impact:** a sold car may generate several refunds at once.
-**Approval:** `OPEN` — blocks the refund volume assumptions in `08`.
+**Approval:** **`APPROVED` 2026-12-06** — every customer in the queue pays their own £99, and each is refunded on decline (`CRM-R-64`, `FR-CRM-036`). A promoted customer receives a **fresh 2-day window** from the offer notification, with the original timestamp preserved (`CRM-R-60…63`, `FR-CRM-033…035`).
 
 ---
 

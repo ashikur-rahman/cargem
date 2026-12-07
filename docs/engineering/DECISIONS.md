@@ -80,6 +80,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-060 | The invoice is issued only when the balance due is zero | Accepted (proposed) | MS-R3 |
 | ADR-062 | Reservations form a dated first-come-first-served queue that advances automatically | Accepted (proposed) | MS-R3 |
 | ADR-063 | Part exchange is both an associated and an independent record | Accepted (proposed) | MS-R3 |
+| ADR-064 | Queue order is manager-controlled; promotion grants a fresh window; refunds are Stripe-only and idempotent | Accepted | MS-R3 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -853,6 +854,41 @@ become stock and needs its own record and cost.
 
 **Consequences.** One PX table with an optional booking reference, plus a standalone list. The same table
 serves the booking screen and the PX Query List, so they can never disagree.
+
+### ADR-064 — Queue order is manager-controlled; promotion grants a fresh window; refunds are Stripe-only
+
+**Context.** The client supplied ten business decisions on the reservation queue. Three of them change rules
+already recorded, and one **reverses a recommendation I made**: I had written that queue order is "never
+editable by hand" (`CRM-R-35`), on the argument that a rep could move a preferred customer to the front. The
+client has decided that a **sales manager must be able to change the queue**, marked *"Important."*
+
+**Decision.**
+
+1. **Queue order is manager-controlled.** `CRM-R-35` is **withdrawn**. A holder of
+   `reservation.queue.reorder` may reorder; the actor, previous order, new order, timestamp and reason are
+   recorded, and a queue-history entry makes the change explainable to a displaced customer. Representatives
+   still may not reorder — they move *appointment dates*, which never change position.
+2. **Promotion grants a fresh 2-day window** from the moment the offer notification is sent. The original
+   queue timestamp is preserved for history, so "how long did they wait" and "how long do they have" remain
+   two separate facts.
+3. **Refunds are full, idempotent and Stripe-only for online payments.** A non-Stripe payment is never
+   refunded through Stripe; it is refunded out-of-band with staff authorisation. A payment is marked refunded
+   only after the provider confirms.
+4. **Declining customers rejoin only at the back**, with a new booking and a new £99 payment. Prior priority
+   is never restored.
+5. **Notifications use SMS for urgency and email for record**, respect contact preferences, and record
+   delivery status; the responsible salesperson is alerted internally too.
+
+**Alternatives.** Keep queue order immutable (my original recommendation): rejected by the business — the
+person accountable for selling the car should be able to prioritise, and a rule the business did not want
+would be worked around invisibly. Allow representatives to reorder: rejected — that is the abuse the original
+rule guarded against, and the manager level keeps both flexibility and accountability. Present the new
+deadline as the original expiry: rejected — it would misreport how long a customer actually waited.
+
+**Consequences.** A displaced customer's position change must be visible, so `CRM-R-82` makes the reorder
+explainable rather than silent. `reservation.queue.reorder` is a sensitive capability and belongs in the
+permission matrix. The refund path splits by payment method, which the refund service must check before
+calling the provider.
 
 ## 4. Superseded planning assumptions
 

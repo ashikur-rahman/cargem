@@ -160,7 +160,6 @@ Customer A views → not interested
 | CRM-R-32 | A reservation that is released **initiates a refund** of its £99 through the payment provider. |
 | CRM-R-33 | Every remaining customer in the queue is **notified automatically** that a salesperson will contact them soon. |
 | CRM-R-34 | The sales manager is shown the **full queue** for a released vehicle — who is waiting, in what order, with contact details — before or as the refund is initiated. |
-| CRM-R-35 | Queue order is **never editable by hand**; an eager buyer is helped by moving the *appointment date*, not by jumping the queue (CRM-R-37). |
 
 **Judgement — the queue is the model, and it is better than what I had.** My `PRIMARY`/`SECONDARY` split
 allowed several deposits but left the second customer in limbo: the system knew they were waiting but had no
@@ -168,23 +167,56 @@ rule for what happened when the first declined. The client's version answers tha
 refund is automatic, and the next customer is promoted without anyone remembering to do it. That is the
 difference between storing a wait-list and running one.
 
-### 4.1b Appointment dates can be moved, order cannot
+### 4.1a-i Queue rules confirmed by the business (2026-12-06)
+
+Ten decisions were supplied. They are recorded here as rules, and in `ADR-064` where they change something.
+
+| ID | Rule |
+|---|---|
+| CRM-R-60 | **Promotion grants a fresh 2-day decision window**, counted from the moment the formal offer notification is sent. |
+| CRM-R-61 | The promoted customer's **original queue timestamp is preserved** for history and audit; only the decision deadline is new. |
+| CRM-R-62 | An offer that receives **no response by its deadline expires**, and the next eligible customer is promoted. |
+| CRM-R-63 | A sales manager may **extend a decision deadline**, and a reason must be recorded. |
+| CRM-R-64 | A declined-after-viewing customer receives a **full £99 refund** subject to the agreed booking terms; no administrative deduction applies unless a separate cancellation policy permits it. |
+| CRM-R-65 | A refund is **idempotent** — retrying cannot pay twice — and the payment is marked refunded **only after Stripe confirms**. |
+| CRM-R-66 | A declined customer **may rejoin, but only at the back**: a new booking, a new £99 payment, a new timestamp. Previous priority is never restored. |
+| CRM-R-67 | The previous booking **remains in the historical record** after a refund; it is never deleted. |
+| CRM-R-68 | **Stripe is used for online £99 refunds only.** Bank transfer and other methods are recorded as payments and refunded out-of-band with staff authorisation. |
+| CRM-R-69 | A **non-Stripe payment is never refunded through Stripe**; attempting it is refused. |
+| CRM-R-70 | Notifications use **both SMS and email**, routed by purpose: SMS for urgent viewing updates, changes, availability and time-sensitive offers; email for confirmations, payment and refund confirmations, and detail. |
+| CRM-R-71 | Notifications respect the customer's **contact preference and communication permissions**, and every attempt records delivery status and failure. |
+| CRM-R-72 | The **responsible salesperson is alerted internally** in addition to any customer notification. |
+| CRM-R-73 | FIFO ordering uses the **original successful booking timestamp**, never a later edit. |
+| CRM-R-74 | If **every eligible customer declines or their offer expires**, the vehicle returns to `In Stock`. |
+| CRM-R-75 | When a vehicle is sold, **each outstanding booking and payment is reviewed individually**; no automatic refund is issued without checking its terms and payment status. |
+| CRM-R-76 | Full booking, payment, refund, notification and status-change **history is preserved** for audit. |
+| CRM-R-77 | A customer who **proceeds** is moved into the sales negotiation and deal process. |
+| CRM-R-78 | **Hot leads are highlighted to sales managers but never silently alter queue priority.** |
+
+### 4.1b Appointment dates can be moved, order cannot — except by a manager
 
 > *"if any buyer is very eager to buy the car, sales person can change the viewing for him to some before
 > dates. Or dates of the customers preferences. the main target is to sell the car."*
+>
+> *"Need to have the ability to manually changing the reservation que by the sales manager. Important."*
 
 | ID | Rule |
 |---|---|
 | CRM-R-36 | A salesperson may move any customer's **appointment date and time**, including earlier, to fit the business's goal of selling the car. |
-| CRM-R-37 | Changing an appointment date **does not change queue position**. A customer who books first stays first even if someone else views sooner. |
-| CRM-R-38 | A date change is recorded with actor, previous value, new value and a reason. |
-| CRM-R-39 | Moving a date earlier is surfaced in the diary, because it may collide with another appointment. |
+| CRM-R-79 | Changing an appointment date **does not change queue position**. |
+| CRM-R-80 | **A sales manager may manually change queue order**, because the business requires it. The change records the actor, the previous order, the new order, the timestamp and a reason. |
+| CRM-R-81 | A manual reorder **requires the `reservation.queue.reorder` capability**, which is not granted to representatives by default. |
+| CRM-R-82 | A reorder produces a **queue history entry** visible to the manager and the affected customers' records, so a displaced customer's position change is explainable. |
+| CRM-R-83 | The system **does not hide a reorder**: the affected customers' new positions are recomputed and their notifications reflect reality. |
+| CRM-R-84 | Moving a date earlier is surfaced in the diary, because it may collide with another appointment. |
 
-**Judgement — separating *when they view* from *where they stand* is the rule that keeps this fair and
-workable.** The client's goal is to sell the car, so dates must be flexible. But if rescheduling also
-reordered the queue, a rep could quietly move a preferred customer to the front by booking them an earlier
-slot — and the customer who has waited longest would lose their place without knowing. `CRM-R-37` allows the
-necessary flexibility while keeping the promise the queue makes.
+**I recommended that reps never reorder, and that has been overruled — correctly.** The business wants the
+sales manager to be able to prioritise, and the person accountable for selling the car should be able to do
+so. What I have kept is the **evidence** (`CRM-R-80`, `CRM-R-82`): a reorder is recorded with a reason and the
+displaced customer's position change is explainable. `CRM-R-35` (never editable by hand) is **withdrawn**.
+
+**The distinction that survives:** a *salesperson* moves dates; a *manager* may move order. That keeps the
+flexibility the client asked for while keeping the ability to reorder where accountability sits.
 
 ### 4.1c Lead temperature — cold, warm, hot
 
@@ -194,12 +226,17 @@ necessary flexibility while keeping the promise the queue makes.
 |---|---|
 | CRM-R-40 | A lead or booking carries a **temperature**: `COLD`, `WARM`, `HOT`. |
 | CRM-R-41 | Temperature is set by a person, with the actor and timestamp recorded; it is never inferred from the AI score. |
-| CRM-R-42 | Temperature is shown in the diary and the lead list, as text with colour — never colour alone. |
-| CRM-R-43 | Temperature change is audited, and a change from hot to cold requires a reason. |
+| CRM-R-98 | Temperature is shown in the diary and the lead list, as text with colour — never colour alone. |
+| CRM-R-99 | Temperature change is audited, and a change from hot to cold requires a reason. |
+| CRM-R-85 | **Hot leads are highlighted to sales managers**, as a review signal, without changing queue priority. |
 
-**Why `CRM-R-41` matters:** the AI conversion likelihood already exists (`CRM-R-29`/`ADR-054`). If temperature
+**Why `CRM-R-41` matters:** the AI conversion likelihood already exists (`CRM-R-44`/`ADR-054`). If temperature
 were derived from it, the two would be confused and the human judgement — which is the more reliable one —
 would disappear. Temperature is a person's assessment; the AI score is a hint beside it.
+
+**`CRM-R-85` is the line between a signal and a rule.** Highlighting a hot lead is useful management
+information. Letting it reorder the queue would make a subjective assessment silently override a customer's
+place, which is exactly what `CRM-R-78` forbids.
 
 ### 4.2 Invoice integration
 
@@ -219,14 +256,14 @@ would disappear. Temperature is a person's assessment; the AI score is a hint be
 
 | ID | Rule |
 |---|---|
-| CRM-R-27 | Every inbound and outbound message on a lead is stored — channel, direction, actor, timestamp, body, attachments. |
-| CRM-R-28 | SMS and WhatsApp conversations attach to the lead and the customer, and are visible in one timeline. |
-| CRM-R-29 | AI produces a **conversation summary** and a **conversion likelihood** as suggestions, never as facts. |
-| CRM-R-30 | An AI suggestion is **advisory only** and never changes lead status, routing or price (`ADR-034`). |
-| CRM-R-31 | The AI view is permission-gated separately, because conversations contain personal data. |
-| CRM-R-32 | A stored conversation is retained per policy and is subject to a data-subject request; raw content is never used to train a model without a recorded decision. |
+| CRM-R-96 | Every inbound and outbound message on a lead is stored — channel, direction, actor, timestamp, body, attachments. |
+| CRM-R-97 | SMS and WhatsApp conversations attach to the lead and the customer, and are visible in one timeline. |
+| CRM-R-44 | AI produces a **conversation summary** and a **conversion likelihood** as suggestions, never as facts. |
+| CRM-R-45 | An AI suggestion is **advisory only** and never changes lead status, routing or price (`ADR-034`). |
+| CRM-R-46 | The AI view is permission-gated separately, because conversations contain personal data. |
+| CRM-R-47 | A stored conversation is retained per policy and is subject to a data-subject request; raw content is never used to train a model without a recorded decision. |
 
-**Judgement — `CRM-R-29/30` is the line that must hold.** "Will this conversation convert?" is a genuinely
+**Judgement — `CRM-R-44/45` is the line that must hold.** "Will this conversation convert?" is a genuinely
 useful signal for a sales manager, and it is also the kind of score that quietly becomes a target if it is
 allowed to drive assignment or pricing. Keeping it advisory, visible as a suggestion with its reasoning,
 preserves the value and avoids turning a heuristic into an invisible rule.
@@ -253,11 +290,11 @@ The screens confirm the tabbed vehicle record and fill in the tabs that were pre
 
 | ID | Rule |
 |---|---|
-| CRM-R-33 | Every tab carries a **notes section**, attributed and timestamped. |
-| CRM-R-34 | **T/K Log** shows vehicle movements and key in/out movements, each attributed. |
-| CRM-R-35 | **Docs Log** preserves the documents captured while the car was New In, read-only after handover. |
-| CRM-R-36 | **Marketing** provides a price-change history and lets the marketing team adjust the price, with each change attributed and dated. |
-| CRM-R-37 | **Admin** exposes the financial and operational controls, permission-gated. |
+| CRM-R-53 | Every tab carries a **notes section**, attributed and timestamped. |
+| CRM-R-92 | **T/K Log** shows vehicle movements and key in/out movements, each attributed. |
+| CRM-R-93 | **Docs Log** preserves the documents captured while the car was New In, read-only after handover. |
+| CRM-R-94 | **Marketing** provides a price-change history and lets the marketing team adjust the price, with each change attributed and dated. |
+| CRM-R-95 | **Admin** exposes the financial and operational controls, permission-gated. |
 
 ### 6.2 Marketing: the price-change history
 
@@ -267,12 +304,12 @@ The capture shows a price ledger — £10,948 (02/09), £10,900 (15/09, −£48)
 
 | ID | Rule |
 |---|---|
-| CRM-R-38 | A price change records old value, new value, signed delta, actor and timestamp. |
-| CRM-R-39 | The delta and the running total are derived, never entered. |
-| CRM-R-40 | The marketing team may adjust price without touching other pricing fields, subject to its own capability. |
-| CRM-R-41 | A price reduction beyond a configured threshold requires approval, reusing the existing discount-approval path. |
+| CRM-R-54 | A price change records old value, new value, signed delta, actor and timestamp. |
+| CRM-R-55 | The delta and the running total are derived, never entered. |
+| CRM-R-56 | The marketing team may adjust price without touching other pricing fields, subject to its own capability. |
+| CRM-R-57 | A price reduction beyond a configured threshold requires approval, reusing the existing discount-approval path. |
 
-**Judgement — `CRM-R-41` matters.** Letting marketing cut price freely is how margin evaporates quietly. A
+**Judgement — `CRM-R-57` matters.** Letting marketing cut price freely is how margin evaporates quietly. A
 threshold with approval keeps the flexibility the client wants while keeping the director in control of the
 expensive decisions.
 
@@ -283,8 +320,8 @@ days-to-site, onsite-to-images, onsite-to-live, and purchase-to-live.
 
 | ID | Rule |
 |---|---|
-| CRM-R-42 | The four milestone dates are recorded as events, and the derived intervals are computed. |
-| CRM-R-43 | These intervals are reportable per vehicle and as an average, because they measure how fast a car reaches the market. |
+| CRM-R-58 | The four milestone dates are recorded as events, and the derived intervals are computed. |
+| CRM-R-59 | These intervals are reportable per vehicle and as an average, because they measure how fast a car reaches the market. |
 
 ## 7. Funded stock returning to the Due-In list — a new priority rule
 
@@ -303,14 +340,14 @@ This closes `OD-DUE-12` and turns the 120-day funding rule into an operational q
 
 | ID | Rule |
 |---|---|
-| CRM-R-44 | A funded vehicle appears in the Due-In worklist when it is sold, so the funder settlement is actioned. |
-| CRM-R-45 | A funded vehicle appears as a warning in the same list at a configured threshold before the funding deadline. |
-| CRM-R-46 | The list sorts funded settlements above every other due-in row. |
-| CRM-R-47 | The item is a **settlement task**, not a new purchase — it does not create a vehicle or a purchase record. |
-| CRM-R-48 | Settlement records the amount paid to the funder, the date and the actor. |
-| CRM-R-49 | A funded car past its deadline is flagged overdue and reported, because exceeding it has a cost. |
+| CRM-R-86 | A funded vehicle appears in the Due-In worklist when it is sold, so the funder settlement is actioned. |
+| CRM-R-87 | A funded vehicle appears as a warning in the same list at a configured threshold before the funding deadline. |
+| CRM-R-88 | The list sorts funded settlements above every other due-in row. |
+| CRM-R-89 | The item is a **settlement task**, not a new purchase — it does not create a vehicle or a purchase record. |
+| CRM-R-90 | Settlement records the amount paid to the funder, the date and the actor. |
+| CRM-R-91 | A funded car past its deadline is flagged overdue and reported, because exceeding it has a cost. |
 
-**Judgement — `CRM-R-47` is the one that keeps the data clean.** The funded car already exists as a stock
+**Judgement — `CRM-R-89` is the one that keeps the data clean.** The funded car already exists as a stock
 vehicle with a purchase. Pushing it into "Due-In" must not create a second vehicle or a second purchase; it is
 a **tasks list that includes settlement work**, surfaced where the buying team already looks.
 

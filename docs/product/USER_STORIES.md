@@ -175,10 +175,20 @@
 | US-CRM-011 | Adjust the price from Marketing | Marketing | FR-CRM-018, FR-CRM-019, FR-CRM-020 | 5 | Must | MS-R4 |
 | US-CRM-012 | Action a funded-car settlement from Due-In | Finance, Purchase Manager | FR-CRM-021, FR-CRM-022, FR-CRM-023 | 5 | Must | MS-R3 |
 | US-CRM-013 | See that a lead channel has stopped working | Admin, Sales Manager | FR-CRM-024 | 2 | Must | MS-R4 |
-| US-CRM-014 | Work a first-come-first-served reservation queue | Sales, Manager | FR-CRM-025, FR-CRM-026, FR-CRM-029 | 13 | Must | MS-R3 |
+| US-CRM-014 | Work a first-come-first-served reservation queue | Sales, Manager | FR-CRM-025, FR-CRM-026, FR-CRM-029, FR-CRM-044 | 13 | Must | MS-R3 |
 | US-CRM-015 | Have the next customer promoted and refunded automatically | Manager, Finance | FR-CRM-027, FR-CRM-028 | 8 | Must | MS-R3 |
 | US-CRM-016 | Move an appointment without jumping the queue | Sales | FR-CRM-030 | 5 | Must | MS-R3 |
 | US-CRM-017 | Mark a lead cold, warm or hot | Sales | FR-CRM-031, FR-CRM-032 | 3 | Must | MS-R3 |
+| US-CRM-018 | Be offered a fresh window when promoted | Customer, Sales | FR-CRM-033, FR-CRM-034 | 5 | Must | MS-R3 |
+| US-CRM-019 | Extend an offer deadline | Sales Manager | FR-CRM-035 | 3 | Must | MS-R3 |
+| US-CRM-020 | Get my £99 back in full, once | Customer, Finance | FR-CRM-036, FR-CRM-037, FR-CRM-039 | 8 | Must | MS-R3 |
+| US-CRM-021 | Rejoin the queue at the back | Customer, Sales | FR-CRM-038 | 3 | Must | MS-R3 |
+| US-CRM-022 | Never have a bank payment refunded through Stripe | Finance | FR-CRM-040 | 5 | Must | MS-R3 |
+| US-CRM-023 | Be told by SMS or email, as appropriate | Customer | FR-CRM-041, FR-CRM-042, FR-CRM-043 | 5 | Must | MS-R3 |
+| US-CRM-024 | Have the car return to stock when everyone declines | Sales, Manager | FR-CRM-045, FR-CRM-049 | 5 | Must | MS-R3 |
+| US-CRM-025 | Reorder the queue as a manager | Sales Manager | FR-CRM-047, FR-CRM-048 | 8 | Must | MS-R3 |
+| US-CRM-026 | Review every outstanding booking before refunding on sale | Finance, Manager | FR-CRM-046, FR-CRM-051 | 5 | Must | MS-R3 |
+| US-CRM-027 | See hot leads highlighted without affecting order | Sales Manager | FR-CRM-050 | 3 | Must | MS-R3 |
 | US-JOB-001 | Have a job created when a viewing is booked | Driver, Controller | FR-JOB-001, FR-JOB-004 | 8 | Must | MS-R5 |
 | US-JOB-002 | Have a job created when parts arrive | Technician, Controller | FR-JOB-002, FR-JOB-003 | 5 | Must | MS-R5 |
 | US-JOB-003 | Not receive duplicate jobs for one car | Driver, Controller | FR-JOB-005, FR-JOB-006 | 5 | Must | MS-R5 |
@@ -2918,6 +2928,10 @@ Then positions are contiguous from 1 with no gaps
 AC-US-CRM-014-04
 Given the sales manager opens a released vehicle
 Then the full queue is listed with order and contact details
+
+AC-US-CRM-014-05
+Given a booking whose details are later edited
+Then its queue position is still determined by the original successful booking timestamp
 ```
 
 **US-CRM-015 — Have the next customer promoted and refunded automatically** (8 pts, MS-R3)
@@ -2964,6 +2978,159 @@ Then it does not set or change the temperature
 AC-US-CRM-017-03
 Given a change from HOT to COLD
 Then a reason is required
+```
+
+### 4.25 EP-CRM (queue decisions confirmed by the business, 2026-12-06)
+
+**US-CRM-018 — Be offered a fresh window when promoted** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-018-01
+Given a customer promoted to position 1
+Then a fresh 2-day decision window starts from the moment the offer notification is sent
+
+AC-US-CRM-018-02
+Given the promoted customer
+Then their original queue timestamp is unchanged in the record
+
+AC-US-CRM-018-03
+Given an offer with no response by the deadline
+Then it expires and the next eligible customer is promoted
+```
+
+**US-CRM-019 — Extend an offer deadline** (3 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-019-01
+Given a manager extending a deadline
+Then the new deadline and the reason are recorded with actor and timestamp
+```
+
+**US-CRM-020 — Get my £99 back in full, once** (8 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-020-01
+Given a customer who declines after viewing and is eligible
+Then the full £99 is refunded with no administrative deduction
+
+AC-US-CRM-020-02
+Given a refund submitted twice
+Then only one provider transaction exists, because the request is idempotent
+
+AC-US-CRM-020-03
+Given a refund that has been submitted but not confirmed
+Then the payment is not marked refunded
+
+AC-US-CRM-020-04
+Given a refunded booking
+Then the booking remains in history and is not deleted
+```
+
+**US-CRM-021 — Rejoin the queue at the back** (3 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-021-01
+Given a customer who declined and was refunded
+When they book again
+Then a new booking and a new £99 payment are required and their position is at the back
+
+AC-US-CRM-021-02
+Given the rejoin
+Then their previous priority is not restored
+```
+
+**US-CRM-022 — Never have a bank payment refunded through Stripe** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-022-01
+Given a £99 paid by bank transfer
+When a refund is attempted through Stripe
+Then it is refused
+
+AC-US-CRM-022-02
+Given a non-Stripe refund
+Then it is recorded with staff authorisation and the external method used
+```
+
+**US-CRM-023 — Be told by SMS or email, as appropriate** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-023-01
+Given an urgent viewing change or time-sensitive offer
+Then it is sent by SMS
+
+AC-US-CRM-023-02
+Given a booking confirmation, payment confirmation or refund confirmation
+Then it is sent by email
+
+AC-US-CRM-023-03
+Given any notification
+Then the customer's contact preference and permissions are respected, and the attempt records delivery status or failure
+
+AC-US-CRM-023-04
+Given a customer notification
+Then the responsible salesperson is also alerted internally
+```
+
+**US-CRM-024 — Have the car return to stock when everyone declines** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-024-01
+Given every eligible customer has declined or their offer expired
+Then the vehicle returns to In Stock
+
+AC-US-CRM-024-02
+Given a customer who proceeds
+Then they are moved into the sales negotiation and deal process
+```
+
+**US-CRM-025 — Reorder the queue as a manager** (8 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-025-01
+Given a sales manager with reservation.queue.reorder
+When the queue is reordered
+Then actor, previous order, new order, timestamp and reason are recorded
+
+AC-US-CRM-025-02
+Given a salesperson without that capability
+Then reordering is refused
+
+AC-US-CRM-025-03
+Given a reorder
+Then a queue history entry is visible and the displaced customer's new position is shown
+
+AC-US-CRM-025-04
+Given a salesperson moving an appointment date
+Then queue positions are unchanged
+```
+
+**US-CRM-026 — Review every outstanding booking before refunding on sale** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-026-01
+Given a vehicle sold with other bookings outstanding
+Then each booking and payment is reviewed individually
+
+AC-US-CRM-026-02
+Given the review
+Then no automatic refund is issued without checking that booking's terms and payment status
+
+AC-US-CRM-026-03
+Given any booking, payment, refund, notification or status change
+Then the history is preserved for audit
+```
+
+**US-CRM-027 — See hot leads highlighted without affecting order** (3 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-027-01
+Given a hot lead
+Then a sales manager sees it highlighted
+
+AC-US-CRM-027-02
+Given the highlight
+Then no queue position changes as a result
 ```
 
 ## 6. Traceability rule

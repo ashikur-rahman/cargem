@@ -314,10 +314,20 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-BOOK-017 | PX field change logged with old, new, actor and timestamp; the log is read-only | AC-US-BOOK-016-01, AC-US-BOOK-016-02 |
 | TST-BOOK-018 | Several PXs on one booking; a PX with no booking is saved and listed | AC-US-BOOK-017-01, AC-US-BOOK-017-02 |
 | TST-BOOK-019 | Notes attributed and chronological; confirmation stores flag, actor and timestamp | AC-US-BOOK-018-01, AC-US-BOOK-018-02 |
-| TST-CRM-014 | Three reservations hold positions 1–3; declining at 1 promotes 2; positions stay contiguous; manager sees the queue | AC-US-CRM-014-01, AC-US-CRM-014-02, AC-US-CRM-014-03, AC-US-CRM-014-04 |
+| TST-CRM-014 | Three reservations hold positions 1–3; declining at 1 promotes 2; positions stay contiguous; manager sees the queue; an edited booking keeps its original timestamp ordering | AC-US-CRM-014-01, AC-US-CRM-014-02, AC-US-CRM-014-03, AC-US-CRM-014-04, AC-US-CRM-014-05 |
 | TST-CRM-015 | Refund initiated through Stripe on release; remaining customers notified; a failed refund does not undo the promotion | AC-US-CRM-015-01, AC-US-CRM-015-02, AC-US-CRM-015-03 |
 | TST-CRM-016 | Moving an appointment date leaves queue position unchanged; the change is attributed | AC-US-CRM-016-01, AC-US-CRM-016-02 |
 | TST-CRM-017 | Temperature is one of three values with actor; AI score never sets it; HOT to COLD needs a reason | AC-US-CRM-017-01, AC-US-CRM-017-02, AC-US-CRM-017-03 |
+| TST-CRM-018 | Promotion starts a fresh 2-day window from the offer; original timestamp preserved; no response expires and promotes the next | AC-US-CRM-018-01, AC-US-CRM-018-02, AC-US-CRM-018-03 |
+| TST-CRM-019 | Manager deadline extension records the new deadline and reason | AC-US-CRM-019-01 |
+| TST-CRM-020 | Full £99 refund with no deduction; double submission yields one transaction; unconfirmed is not refunded; refunded booking retained | AC-US-CRM-020-01, AC-US-CRM-020-02, AC-US-CRM-020-03, AC-US-CRM-020-04 |
+| TST-CRM-021 | Rejoin requires a new booking and payment and lands at the back; prior priority not restored | AC-US-CRM-021-01, AC-US-CRM-021-02 |
+| TST-CRM-022 | Bank-transfer £99 refused through Stripe; non-Stripe refund recorded with authorisation | AC-US-CRM-022-01, AC-US-CRM-022-02 |
+| TST-CRM-023 | SMS for urgency, email for record; preferences honoured; delivery recorded; salesperson alerted | AC-US-CRM-023-01, AC-US-CRM-023-02, AC-US-CRM-023-03, AC-US-CRM-023-04 |
+| TST-CRM-024 | All declined or expired returns the car to In Stock; a proceeding customer moves to the deal process | AC-US-CRM-024-01, AC-US-CRM-024-02 |
+| TST-CRM-025 | Manager reorder audited with prior order and reason; salesperson refused; queue history visible; date moves leave positions unchanged | AC-US-CRM-025-01, AC-US-CRM-025-02, AC-US-CRM-025-03, AC-US-CRM-025-04 |
+| TST-CRM-026 | Sale reviews each outstanding booking individually; no automatic refund without terms and payment check; full history preserved | AC-US-CRM-026-01, AC-US-CRM-026-02, AC-US-CRM-026-03 |
+| TST-CRM-027 | Hot leads highlighted to managers; no queue position changes as a result | AC-US-CRM-027-01, AC-US-CRM-027-02 |
 
 ### 4.9 End-to-end journeys (Playwright)
 
