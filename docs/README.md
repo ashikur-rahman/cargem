@@ -41,6 +41,11 @@ This is the entry point for the planning set. Read [PROJECT_PLAN.md](./PROJECT_P
 | [engineering/SESSION_JOURNAL.md](./engineering/SESSION_JOURNAL.md) | Index of working sessions | session records | Everyone |
 | [CHANGELOG.md](./CHANGELOG.md) | Documentation change log | doc history | Everyone |
 | [engineering/MVP_ACCEPTANCE_CHECKLIST.md](./engineering/MVP_ACCEPTANCE_CHECKLIST.md) | Release gate | go/no-go items | Product, QA, Director |
+| [product/STAKEHOLDER_REQUIREMENTS_2026-12-09.md](./product/STAKEHOLDER_REQUIREMENTS_2026-12-09.md) | Stakeholder meeting notes, reconciled | `SR-*` | Product, client |
+| [engineering/REQUIREMENTS_RECONCILIATION_2026-12-09.md](./engineering/REQUIREMENTS_RECONCILIATION_2026-12-09.md) | Every stakeholder requirement traced and classified | classification 1–7 | Product, engineering |
+| [engineering/CLARIFICATION_REGISTER.md](./engineering/CLARIFICATION_REGISTER.md) | Questions that cannot be answered from the documents | `Q-*` | Client, accountant, Product |
+| [engineering/DOCUMENTATION_DEFECTS.md](./engineering/DOCUMENTATION_DEFECTS.md) | Where documents contradict themselves or the code | `DD-*` | Technical Lead |
+| [engineering/PRODUCTION_READINESS_ASSESSMENT.md](./engineering/PRODUCTION_READINESS_ASSESSMENT.md) | What is ready, what blocks go-live | readiness, blockers | Director, Product, engineering |
 | [TRACEABILITY_MATRIX.md](./TRACEABILITY_MATRIX.md) | Requirement-to-test mapping | coverage links | QA, engineers |
 | [../AGENTS.md](../AGENTS.md) | Operating rules for anyone (or any agent) writing code | conventions | All contributors |
 

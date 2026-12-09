@@ -260,11 +260,15 @@ unreportable.
 | **Due-In status** | `DUE_IN`, `BOOKED`, `DELAYED`, `COMPLETED`, `CANCELLED` | the purchase record | Due-In actions |
 | **Paid** | true / false — *not a status* | the purchase record | Pay action |
 | **Logistics status** | `Priority`, `Next`, `Handover`, `Delivery`, `Viewing`, `In Que` | movement priority | driver or dispatcher |
-| **Vehicle lifecycle status** | `New In`, `In Stock`, `Reserved`, `Sold`, `Delivered`, plus the balance of the recorded enum | the vehicle | lifecycle commands only |
+| **Vehicle lifecycle status** | `New In`, `In Stock`, `Reserved`, `DEPOSIT`, `Sold`, `Delivered`, plus the balance of the recorded enum | the vehicle | lifecycle commands only |
 | **Inspection** | MPI done / not; health check pending / done | the vehicle | tablet workflow only |
 
 **Rule of thumb for readers of this document:** a car can be `In Stock` *and* `Priority`, or `Reserved`
 *and* `Viewing`. Those are not contradictions; they are different questions.
+
+The working names in this table are **labels**, not enum values. The authoritative mapping from the seven
+labels staff use (`New In`, `Due In`, `On Stock`, `Reserve`, `Report`, `Sold`, `Archived`) to the enum is in
+[WORKFLOWS §2.2](./WORKFLOWS.md). `Report` is unmapped pending `Q-001`.
 
 ## 5. What is specified today, and what is not
 

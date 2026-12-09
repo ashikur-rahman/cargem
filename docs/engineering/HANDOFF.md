@@ -8,12 +8,30 @@
 
 ## 0. Where to start, right now
 
-**The planning phase is complete enough to build.** Before anything else, read
+**The 2026-12-09 stakeholder meeting has been reconciled.** Read, in this order:
+
+1. [PRODUCTION_READINESS_ASSESSMENT.md](./PRODUCTION_READINESS_ASSESSMENT.md) — the verdict is **not
+   production-ready**; it names the seven blockers and what is genuinely built.
+2. [CLARIFICATION_REGISTER.md](./CLARIFICATION_REGISTER.md) — `Q-001…Q-016`. Four gate the next modules:
+   `Q-003` (invoicing), `Q-011` (reservation multiplicity), `Q-001` (`Report` status), `Q-002` (team).
+3. [REQUIREMENTS_RECONCILIATION_2026-12-09.md](./REQUIREMENTS_RECONCILIATION_2026-12-09.md) — every
+   stakeholder item classified 1–7 with evidence.
+4. [DOCUMENTATION_DEFECTS.md](./DOCUMENTATION_DEFECTS.md) — 24 open defects; **DD-18 is money-producing**.
+
+**Measured, not estimated:** 3 of 20 backend modules, 30 of 156 endpoints, 20 of ~66 tables, 8 of 32 routes,
+21 of 316 documented tests automated, **no CI workflows**, and no OpenAPI client despite the API document
+claiming one.
+
+**Four decisions now recorded:** roles stay at 9 but runtime-editable (`Q-006` outstanding); the seven
+vehicle labels are a display layer over the 17-value enum (`WORKFLOWS` §2.2); six provisional CRM stages
+(`M-CRM-CONFIG` §3.0); **four-year retention from the sale date** (`ADR-076`).
+
+Before anything else, read
 [DEVELOPMENT_READINESS.md](./DEVELOPMENT_READINESS.md) — it states what is ready per area, the four questions
 that would improve the build, and the recommended first milestone (`MS-R1` authorisation core).
 
 Quick position: **418 requirements · 224 stories · 662 acceptance criteria · 315 tests · 156 endpoints ·
-44 permissions · 75 ADRs · 206 parity rows.** `doc-lint` passes; `verify-vat-examples.mjs` passes.
+44 permissions · 76 ADRs · 206 parity rows.** `doc-lint` passes; `verify-vat-examples.mjs` passes.
 
 **Both identity blockers are now resolved in code.**
 

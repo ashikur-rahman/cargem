@@ -103,6 +103,43 @@ applied when each change happened**, so a historical funnel is read against the 
 **`CFG-R-20` is the rule the warning implies but does not state.** A stage cannot vanish while deals sit in
 it; that would produce the exact "wrong numbers looking back" the warning warns about.
 
+### 3.0 Provisional stage seed (decided 2026-12-09)
+
+`CFG-R-2` needs a starting set. The client supplied one at the 2026-12-09 meeting. It is recorded here as
+**PROVISIONAL**: the codes and order are stable, so the configuration and its history can be built against
+them, but the labels may still be renamed through the configuration screen — which is exactly what
+`CFG-R-19` permits.
+
+**Lead board** and **deal board** share the same six default stages, because a lead that becomes a deal keeps
+its position in the same narrative. A board may add further stages (`CFG-R-2`); it may not delete these.
+
+| # | Code | Label | Probability (seed) | Rotting days (seed) | Meaning |
+|---|---|---|---|---|---|
+| 1 | `NEW_LEAD` | New Lead | 10% | 3 | Enquiry received and owned, not yet contacted |
+| 2 | `QUALIFIED` | Qualified — Communication Started | 25% | 7 | Contact made and the need understood; a two-way conversation is live |
+| 3 | `BOOKING_QUOTE` | Booking / Viewing & Quotation | 50% | 14 | A viewing, test drive or booking is arranged, and/or a quotation has been produced |
+| 4 | `RESERVED_DEPOSIT` | Reserved / Deposit | 80% | 21 | The customer has committed money — the £99 reservation or the £500 total deposit |
+| 5 | `WON` | Won / Sold | 100% | — | The sale is agreed. Terminal success |
+| 6 | `LOST` | Lost | 0% | — | Closed without a sale. Terminal. Requires a configured lost reason (`CFG-R-24`) |
+
+**Why the names are past tense.** `CFG-R-*` §3 records the naming advice — a deal *has reached* `Qualified`,
+it is not *doing* "Qualify". The labels above follow that rule, which is why the client's conversational
+phrasing ("lead in", "qualification") is recorded as the stage *meaning* rather than used as the label.
+
+**Boundaries this seed must not break.**
+
+- `PIPE-R-1` still holds: the lead board and the deal board are independent, and **dragging a lead never
+  creates a deal**. `WON` on the lead board is not a sale; conversion is `EP-LEAD-006`.
+- `CFG-R-23…27` still hold: `LOST` requires a reason from the configured list, with an optional comment.
+- `CFG-R-19` still holds: these six are pre-set, so they may be renamed, reordered or deactivated but never
+  deleted.
+- A quotation at stage 3 is **not** the Deal Builder quote. The printable, versioned quote is
+  `FR-NEWIN-010/011`; this stage records that a view/quote conversation happened. Whether they should be
+  linked is `Q-007`.
+- The probabilities and rotting days are **seed values only**. `OD-CFG-2` still decides whether probability
+  is used at all, and `OD-CFG-3` decides the real rotting thresholds; until they are answered the numbers
+  are visible and editable, not authoritative.
+
 ### 3.1 Probability and weighted value
 
 | ID | Rule |
@@ -241,7 +278,7 @@ vendor. We take the first and design the second, per the project's own design ru
 
 | ID | Question | Why it matters |
 |---|---|---|
-| OD-CFG-1 | What is the real pre-set stage list for Cargem's sales process? | `CFG-R-2` needs a starting set that is actually right |
+| OD-CFG-1 | What is the real pre-set stage list for Cargem's sales process? | **Partially answered 2026-12-09** — provisional six-stage seed recorded in §3.0 (`NEW_LEAD`, `QUALIFIED`, `BOOKING_QUOTE`, `RESERVED_DEPOSIT`, `WON`, `LOST`). Still needs confirmation that no stage is missing before the seed becomes final |
 | OD-CFG-2 | Should stages carry probability at all, or is Cargem's funnel purely categorical? | `CFG-R-15` drives weighted forecasting |
 | OD-CFG-3 | Which stages count as `rotten`, and after how many days? | `CFG-R-16` |
 | OD-CFG-4 | What are the pre-set lost reasons for a car dealership? | The reference list is a SaaS company's, not a dealer's |

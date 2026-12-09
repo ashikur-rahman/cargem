@@ -16,9 +16,9 @@
 4. Commercial commands (reserve, sell) change status as a side effect of the business operation, never as a separate client call. This is what makes double sale impossible.
 5. Forbidden by construction means: if an edge is not a row in §4, it does not exist in code. There is no "admin override" transition.
 
-## 2. Status enum (16 values)
+## 2. Status enum (17 values)
 
-Stored in `vehicles.status`. This list is identical in [ERD.md §5.2](../architecture/ERD.md), [API_SPECIFICATION.md](../architecture/API_SPECIFICATION.md) (filter enum) and [UI_UX_SPECIFICATION.md](../architecture/UI_UX_SPECIFICATION.md) (badge colours and filter options).
+Stored in `vehicles.status`. This list is identical in [ERD.md §4.4](../architecture/ERD.md), [API_SPECIFICATION.md](../architecture/API_SPECIFICATION.md) (filter enum) and [UI_UX_SPECIFICATION.md](../architecture/UI_UX_SPECIFICATION.md) (badge colours and filter options).
 
 | # | Status | Meaning | Group |
 |---|---|---|---|
@@ -57,6 +57,31 @@ Stored in `vehicles.status`. This list is identical in [ERD.md §5.2](../archite
 | `vehicles.sold_at` | Set on entering `SOLD`; cleared only by sale cancellation. |
 | `vehicles.delivered_at` | Set on entering `DELIVERED`; immutable thereafter. |
 | `inspection_status` | Denormalised summary of the latest completed inspection: `NOT_INSPECTED`, `PASSED`, `PASSED_WITH_ADVISORIES`, `FAILED`. Updated by the inspection command only. |
+
+### 2.2 Operational labels over the lifecycle
+
+**Decided 2026-12-09.** Staff describe a vehicle with **seven working labels**. Those labels are a **display
+layer over the 17-value enum**, not a replacement for it. No status value is removed, no transition changes,
+and no report filters on a label — they filter on the enum. The mapping exists so the UI can speak the
+business's language without weakening the model.
+
+| Operational label | Enum values it covers | Notes |
+|---|---|---|
+| **New In** | `RECEIVED`, `AWAITING_INSPECTION`, `UNDER_INSPECTION`, `PREPARATION_REQUIRED`, `UNDER_PREPARATION`, `READY_FOR_SALE` | "We own it, we cannot sell it yet" — the whole intake-to-ready band |
+| **Due In** | `PURCHASED`, `AWAITING_ARRIVAL` (and the **purchase record's** `DUE_IN`/`BOOKED`/`DELAYED`) | Primarily a *purchase-record* state, not a vehicle state; the vehicle only exists after promotion |
+| **On Stock** | `READY_FOR_SALE`, `PUBLISHED` | The existing "available / sellable" classification (§2) |
+| **Reserve** | `RESERVED`, `DEPOSIT` | Both commercial holds; `DEPOSIT` is the further £401 to £500 |
+| **Report** | **Unmapped — `Q-001`** | No equivalent exists in the enum, the database check, the legacy lifecycle or any module. Must not be guessed |
+| **Sold** | `SOLD`, `AWAITING_DELIVERY`, `DELIVERED` | Collapses three enum values, including delivery and handover |
+| **Archived** | `ARCHIVED` | Exact match; restore via TR-023 (§4) |
+
+**Rules.**
+
+1. A label is derived from the enum, never stored on the vehicle. There is no `operational_label` column.
+2. One enum value belongs to exactly one label, so the label layer cannot be ambiguous.
+3. `Report` has no mapping until `Q-001` is answered. Until then it appears in no filter, badge or report.
+4. If a label is ever promoted to a stored status, that is a lifecycle change: enum + migration + a `TR-`
+   row per edge + tests (§4 rules), and it needs an approved `ADR`. It cannot be done by adding a label.
 
 ## 3. Lifecycle diagram
 

@@ -3,6 +3,52 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-09 — Stakeholder reconciliation, documentation alignment and readiness
+
+**Why:** the client supplied handwritten meeting notes covering user management, inventory, CRM,
+communication, accounting, integration, reporting and retention, and asked for them reconciled against the
+existing specification and the actual code before any implementation.
+
+**The gap is the finding.** Measured, not estimated: **3 of 20** backend modules, **30 of 156** endpoints,
+**20 of ~66** tables, **8 of 32** routes, **21 of 316** documented tests automated, **no CI workflows**, and
+no OpenAPI client despite the API document claiming one. Identity/RBAC/TOTP is genuinely built and tested;
+inventory is schema only; CRM, deals, documents, reports and integrations have no code at all.
+
+**Four decisions taken.**
+
+| Question | Decision |
+|---|---|
+| Role count | 9 modelled now, map the 23 legacy sets, stay runtime-editable; more roles arrive as screenshots (`Q-006`) |
+| Vehicle statuses | The seven labels are a **display layer over the 17-value lifecycle**; nothing removed (`WORKFLOWS` §2.2) |
+| CRM stages | Provisional six: `NEW_LEAD`, `QUALIFIED`, `BOOKING_QUOTE`, `RESERVED_DEPOSIT`, `WON`, `LOST` (`M-CRM-CONFIG` §3.0) |
+| Retention | **Four years from the sale date** (`ADR-076`, `SECURITY_DESIGN` §11.1) |
+
+**New documents.** Stakeholder requirements with `SR-` ids; a 13-column reconciliation matrix classifying
+every item 1–7; a clarification register of `Q-001…Q-016`; a register of 27 documentation defects; and a
+production readiness assessment whose verdict is **not production-ready**.
+
+**Deliberately not done.** No `FR-`/`US-`/`AC-`/`TST-` was invented — an unreconciled stakeholder sentence
+is not a requirement yet. No business rule was changed; three cross-document conflicts became questions
+(`Q-003` invoicing, `Q-011` reservation multiplicity, `Q-004` `BD-004` status). No role, status, permission
+or milestone was added or renumbered.
+
+**A tension found in the retention decision.** Four years for vehicle history against a six-year general
+audit period means vehicle audit rows would be deleted two years early. The policy now states four years is
+a *minimum for vehicle history, not a maximum for audit*, and no purge may shorten an audit row until the
+accountant answers `Q-010`.
+
+**Corrected factually.** `WORKFLOWS` said "16 values" over a 17-row table; its ERD cross-reference pointed at
+the wrong section; `END_TO_END_FLOW` §4 omitted `DEPOSIT`. Three documentation defects closed, 24 remain open
+— including **DD-18**, where the PRD's "gross profit" formula is gross margin, which `VAT-8` forbids.
+
+**Files:** new — `STAKEHOLDER_REQUIREMENTS_2026-12-09`, `REQUIREMENTS_RECONCILIATION_2026-12-09`,
+`CLARIFICATION_REGISTER`, `DOCUMENTATION_DEFECTS`, `PRODUCTION_READINESS_ASSESSMENT`, journal entry.
+Changed — `WORKFLOWS`, `END_TO_END_FLOW`, `M-CRM-CONFIG`, `SECURITY_DESIGN`, `DECISIONS` (`ADR-076`),
+`README`, `SESSION_JOURNAL`, `CHANGELOG`.
+
+**Validation:** `node scripts/doc-lint.mjs` — all checks passed. Documentation only; no source, schema or
+migration touched.
+
 ## 2026-12-08 — D-006 approved: administrator-assisted recovery and TOTP
 
 **Why:** the client approved `D-006` and specified the model — no email address required at any point, normal

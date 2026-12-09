@@ -92,6 +92,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-073 | The username is the sign-in identity; email is optional contact data | Accepted | 2026-12-08 |
 | ADR-074 | All 44 permission codes are seeded before the features that consume them | Accepted | 2026-12-08 |
 | ADR-075 | TOTP is the second factor for all staff; recovery is administrator-assisted | Accepted — supersedes ADR-027 | 2026-12-08 |
+| ADR-076 | Vehicle history is retained for four years from the sale date | Accepted — legal sign-off open (OD-006) | 2026-12-09 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1245,6 +1246,38 @@ decision (`OD-009`).
   over, and reset the factor when a device is lost.
 - The restricted-session filter denies by default, so a new endpoint is protected without anyone remembering.
 - Support load grows: every lost phone is an administrator action. That was the trade the client accepted.
+
+### ADR-076 — Vehicle history is retained for four years from the sale date
+
+**Context.** The system holds two append-only histories for a vehicle that no retention rule covered:
+`vehicle_status_history` (every lifecycle transition) and `change_log` (every field edit). `ERD.md` says both
+are never deleted, `AGENTS.md` §6.3 says they are append-only, and `SECURITY_DESIGN` §11.1 had no row for
+either. In practice "never deleted" meant "kept indefinitely", which is a data-protection exposure rather than
+a policy. The client asked, in the 2026-12-09 meeting notes, for vehicle audit logs and related data to be
+retained for four years after the vehicle is sold.
+
+**Decision.** Vehicle history is retained for **four years from the sale date**. The period covers
+`vehicle_status_history`, `change_log` for the vehicle, and `audit_logs` rows that reference the vehicle.
+Archiving does not start or stop the clock; an archived vehicle stays readable for the period. Deletion is
+**not automated in MVP** — `ADR-028` stands — so the period is enforced by an audited manual process and
+recorded as `RETENTION_PURGE`. The clock starts on `sold_at`; a vehicle that never sells is retained while it
+is in stock and then governed by the archive rule.
+
+**Alternatives.** Keep indefinitely: rejected — it is the position the documents accidentally held, and it
+cannot answer a subject-access or erasure question. Six years for everything: rejected as the *vehicle*
+period because the client asked for four; six years remains the period for audit rows generally, and the
+difference is flagged rather than blended. Purge automatically on a schedule: rejected for MVP by `ADR-028`;
+deleting financial evidence early is worse than keeping it too long, and the retention schedule still needs
+accountant and legal sign-off.
+
+**Consequences.**
+
+- The period is a **minimum for vehicle history, not a maximum for audit**. No purge may shorten an audit row
+  below the general six-year audit period until the accountant confirms the interaction — recorded as `Q-010`
+  in the clarification register. This is deliberately not resolved here.
+- `OD-006` — "documented but unenforced" — **stays open**. This ADR supplies the number it was missing; it
+  does not supply the accountant's and director's sign-off, and it is not legal advice.
+- A future purge job needs an index on `sold_at` and a documented, audited command. Neither exists today.
 
 ## 4. Superseded planning assumptions
 

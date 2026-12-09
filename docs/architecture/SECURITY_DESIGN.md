@@ -451,7 +451,7 @@ Legal basis: legitimate interests (staff administration, vehicle trading records
 
 ### 11.1 Personal data inventory
 
-| Data | Subject | Where | Classification | Retention (proposed) |
+| Data | Subject | Where | Classification | Retention |
 |---|---|---|---|---|
 | Name, email, phone, job title | Staff | `users`, `user_profiles` | Internal | Employment + 6 years |
 | Login attempts, IP, user agent | Staff | `login_attempts`, `audit_logs` | Internal | 90 days (attempts), 6 years (audit of financial actions) |
@@ -459,7 +459,26 @@ Legal basis: legitimate interests (staff administration, vehicle trading records
 | Name, address, postcode, email, phone, driving licence | Customers | `customers` | Confidential | 7 years after sale (finance/tax), else 2 years |
 | V5C scans, invoices, ID documents | Customers | `stored_files` | Restricted | Life of vehicle + 1 year |
 | Vehicle images (may include number plates) | Incidental | `stored_files` | Internal | Life of vehicle |
+| **Vehicle status history** | Vehicle | `vehicle_status_history` | Internal | **4 years from the sale date** (`ADR-076`) |
+| **Field-level change history** | Vehicle / customer | `change_log` | Internal | **4 years from the sale date** (`ADR-076`) |
+| **Vehicle audit events** | Staff | `audit_logs` (vehicle and commercial actions) | Internal | **4 years from the sale date** (`ADR-076`) |
 | Audit snapshots | Staff | `audit_logs` | Internal | 6 years |
+
+**Vehicle-history retention (decided 2026-12-09, `ADR-076`).** A vehicle's status history, field change log
+and associated audit events are kept for **four years from the sale date**. Archived vehicles remain
+readable for that period; archiving does not start or stop the clock. Deletion is never automatic in MVP
+(`ADR-028`) — the period is enforced by an audited manual process and recorded as `RETENTION_PURGE`.
+
+**Precedence, stated explicitly because it is a genuine tension.** `audit_logs` is kept for 6 years in
+general. Rows that reference a vehicle are candidates for the 4-year vehicle rule, which would delete them
+two years *earlier* than the general audit period. **No purge may shorten an audit row below the general
+6-year period until `Q-010` is answered**; the 4-year figure is a minimum for vehicle history, not a maximum
+for audit. This is recorded rather than resolved because deleting audit evidence early is not a decision an
+engineer may take.
+
+**These periods are operational policy, not legal advice.** `OD-006` still requires the accountant and
+director to confirm that four years meets the dealership's HMRC and Companies Act obligations; nothing here
+is a substitute for that sign-off.
 
 ### 11.2 Data subject rights (MVP process)
 
