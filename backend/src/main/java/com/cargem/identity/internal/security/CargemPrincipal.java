@@ -18,6 +18,7 @@ public class CargemPrincipal implements UserDetails {
 
   private final long userId;
   private final String publicId;
+  private final String username;
   private final String email;
   private final String passwordHash;
   private final String firstName;
@@ -30,6 +31,7 @@ public class CargemPrincipal implements UserDetails {
   public CargemPrincipal(
       long userId,
       String publicId,
+      String username,
       String email,
       String passwordHash,
       String firstName,
@@ -39,6 +41,7 @@ public class CargemPrincipal implements UserDetails {
       Set<String> permissions) {
     this.userId = userId;
     this.publicId = publicId;
+    this.username = username;
     this.email = email;
     this.passwordHash = passwordHash;
     this.firstName = firstName;
@@ -57,6 +60,11 @@ public class CargemPrincipal implements UserDetails {
     return publicId;
   }
 
+  public String username() {
+    return username;
+  }
+
+  /** Nullable: an employee may have no personal address. Never use this as a key. */
   public String email() {
     return email;
   }
@@ -93,7 +101,7 @@ public class CargemPrincipal implements UserDetails {
 
   @Override
   public String getUsername() {
-    return email;
+    return username;
   }
 
   @Override

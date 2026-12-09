@@ -129,7 +129,7 @@ users ──< user_roles >── roles ──< role_permissions >── permissi
 - Roles are seeded and may be edited (except `SYSTEM_ADMIN`); new roles can be created by `SYSTEM_ADMIN` without code changes.
 - A user must always hold at least one role.
 
-### 4.2 Permission catalog (canonical, 31 codes)
+### 4.2 Permission catalog (canonical, 44 codes)
 
 | # | Code | Module | Grants |
 |---|---|---|---|
@@ -171,7 +171,7 @@ users ──< user_roles >── roles ──< role_permissions >── permissi
 | 36 | `crm.move_lead` | crm | Move a lead between pipeline stages |
 | 37 | `sales.move_deal` | sales | Move a deal between sales stages |
 | 38 | `crm.manage_activity` | crm | Create and complete CRM activities |
-| 39 | `sales.reorder_queue` | crm | Change reservation queue order (manager) |
+| 39 | `sales.reorder_queue` | sales | Change reservation queue order (manager) |
 | 40 | `crm.configure` | crm | Add, rename, reorder and deactivate CRM stages, fields, lost reasons, activity types and labels |
 | 41 | `integrations.manage` | integrations | Configure connectors, credentials, mappings and read integration logs |
 | 42 | `integrations.view` | integrations | Read connector status and integration logs |
@@ -182,7 +182,7 @@ users ──< user_roles >── roles ──< role_permissions >── permissi
 catalogue grows by explicit decision, and `ADR-042` still governs how these are **granted** — the catalog is
 metadata, the grants are data.
 
-**Deliberately absent:** `inventory.delete` (archive is the only removal path), `permissions.manage` (catalog is code-managed), `inventory.export` (one export path via `reports.export`). The planning blueprint's provisional count of 37 is superseded by ADR-014 after consolidation; **31 was authoritative until 2026-12-06, and 39 is authoritative now**.
+**Deliberately absent:** `inventory.delete` (archive is the only removal path), `permissions.manage` (catalog is code-managed), `inventory.export` (one export path via `reports.export`). The planning blueprint's provisional count of 37 is superseded by ADR-014 after consolidation; 31 was authoritative from ADR-014 to 2026-12-06, **39 was recorded then, and 44 is authoritative now** — seeded in full before the features that consume them (decision 2026-12-08, migration `V14`).
 
 ### 4.3 Role→permission grants (canonical)
 
@@ -200,7 +200,7 @@ Each role lists its **complete** permission set. A code not listed is not grante
 | `HR_MANAGER` | 3 | `dashboard.view`, `users.view`, `settings.view` |
 | `EMPLOYEE` | 2 | `dashboard.view`, `inventory.view` |
 
-Verify the sums against the catalog: `SYSTEM_ADMIN` holds all 31; `DIRECTOR` is all 31 except `roles.manage` and `settings.manage`.
+Verify the sums against the catalog: `SYSTEM_ADMIN` holds all 44; `DIRECTOR` is all 31 pre-2026-12-06 codes except `roles.manage` and `settings.manage`, so 29 — it deliberately does not take the CRM, documents or integration codes.
 
 Deliberate asymmetries, each one a security decision:
 

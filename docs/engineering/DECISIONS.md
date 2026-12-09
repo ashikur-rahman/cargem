@@ -89,6 +89,8 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-070 | Stage deletion is permitted after lead migration; the stage row is retired, not erased | Accepted | MS-R3 |
 | ADR-071 | A deal holds one or many vehicles through a join, each with its own snapshots | **Provisional — blocked on accountant confirmation** | MS-R3 |
 | ADR-072 | The `crm-dashboard` skill is authoritative for design conflicts; Ocean Teal is the primary palette | Accepted | Continuous |
+| ADR-073 | The username is the sign-in identity; email is optional contact data | Accepted | 2026-12-08 |
+| ADR-074 | All 44 permission codes are seeded before the features that consume them | Accepted | 2026-12-08 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1126,6 +1128,78 @@ security regression.
 roles. Because 12 of 14 Phase 1 screens do not exist yet, the change is far cheaper now than after they are
 built. Dark mode is wired with a pre-paint script reading `localStorage`, so there is no white flash. The other
 three palettes remain available for a theme switcher.
+
+### ADR-073 — The username is the sign-in identity; email is optional contact data
+
+**Context.** `V2` made `users.email` `CITEXT NOT NULL UNIQUE` and the login form, principal name, session
+revocation and audit actor were all keyed on it. The brief requires that an employee's **personal email address
+is never mandatory for login or password recovery**. A dealership's workshop staff may not have, or may not wish
+to give, a personal address.
+
+**Decision (client, 2026-12-08).** Option B — add a `username` column, allow either identifier at sign-in, and
+make email optional.
+
+**What changed.** One additive migration, `V13`:
+
+| Aspect | Before | After |
+|---|---|---|
+| Sign-in identity | `email` | `username` (mandatory, unique, lowercase, never contains `@`) |
+| `email` | `NOT NULL UNIQUE` | `NULL` allowed; unique when present |
+| Principal name | email | **username** |
+| Session revocation key | email | **username** (never null) |
+| Audit actor name | email | **username** |
+| Login payload | `{email, password}` | `{identifier, password}` |
+| Login attempts column | `email_attempted` | `identifier_attempted` |
+
+**The namespace rule.** `ck_users_username_format` forbids `@` in a username, which makes the username and email
+namespaces **disjoint**. Resolution is therefore username-first with no ambiguity to arbitrate and no precedence
+rule to remember — a rare case where a constraint removes a whole class of bug rather than adding a guard.
+
+**The backfill.** Existing accounts derive their username from the email local part: lowercase **first**, then
+strip characters outside `[a-z0-9._-]`, then trim leading/trailing punctuation, then de-duplicate with a row
+number. The order matters and was wrong on the first attempt — sanitising before lowercasing turned `J.Smith`
+into `.mith`. Verified against seeded rows: `john.smith`, `john.smith2` (collision), `j.smith` (uppercase),
+`user` (nothing usable), `user2`.
+
+**Email-dependent flows now fail honestly.** An account with no address cannot receive an invitation or a reset
+link, so those endpoints return `EMAIL_REQUIRED` (422) rather than silently mailing nowhere. `forgot-password`
+accepts an identifier and returns 202 regardless, disclosing nothing. **This leaves a real gap**: a user with no
+address has no self-service recovery until TOTP (Phase 1 §5) exists. Recorded, not hidden.
+
+**Consequences.** `BOOTSTRAP_ADMIN_USERNAME` was added and defaults to deriving from the address, so existing
+deployments bootstrap unchanged. Rights: the username is an identity, not a credential — it is admin-editable,
+and changing it bumps `security_version` so every session is re-authenticated.
+
+### ADR-074 — All 44 permission codes are seeded before the features that consume them
+
+**Context.** `V5` seeded 31 capabilities, hard-asserting that count. `SECURITY_DESIGN §4.2` had since grown to
+44 with documents, CRM pipeline, queue reordering and integration codes, and `§4.3` already listed the larger
+per-role grants. The code, the seed and the document disagreed; `V5`'s comment claiming "doc-lint reconciles the
+31 codes" was simply false.
+
+**Decision (client, 2026-12-08).** Seed **all 44 now**. Permissions exist before the features that use them, so
+an administrator can configure grants against the real catalog instead of waiting for a later migration, and
+there is no second re-migration when the CRM arrives.
+
+**What changed.** `V14` inserts the 13 missing codes and grants them exactly as `SECURITY_DESIGN §4.3` lists:
+
+| Role | Before | After | Gained |
+|---|---|---|---|
+| `SYSTEM_ADMIN` | 31 | **44** | all 13 |
+| `SALES_MANAGER` | 14 | **24** | documents ×3, pipeline ×5, `sales.move_deal`, `sales.reorder_queue` |
+| `SALES_EXECUTIVE` | 6 | **11** | documents ×2, `crm.move_lead`, `crm.manage_activity`, `crm.view_lead` |
+| `FINANCE_OFFICER` | 10 | **13** | documents ×3 |
+| `DIRECTOR`, `INVENTORY_MANAGER`, `STOCK_CONTROLLER`, `HR_MANAGER`, `EMPLOYEE` | — | unchanged | none, by design |
+
+**`V5` is not edited.** It is applied. Its comment and its guard are now historical; `V14` carries its own guard
+asserting 44 and every role count, so a future divergence fails the migration rather than the review.
+
+**The Java side.** `Permissions` gained the 13 constants and `PermissionsCatalogTest` now asserts **44**. That
+test is what makes "every code has a constant, and every constant has a code" true — without it a permission
+could exist in the database and be unreachable in code, denying everyone silently.
+
+**Consequences.** `DIRECTOR` deliberately does **not** gain the CRM or documents codes. Whether the owner should
+hold them is a business decision, not a technical one; it is recorded here so nobody "fixes" it by accident.
 
 ## 4. Superseded planning assumptions
 

@@ -101,7 +101,7 @@
 
 | EP | Method & path | Purpose | Permission | Request | Success | Errors |
 |---|---|---|---|---|---|---|
-| EP-AUTH-001 | `POST /auth/login` | Authenticate | public, rate-limited | `{email, password}` | `200` `{user, permissions, expiresAt}` + session cookie | 401 `INVALID_CREDENTIALS`, 423, 429 |
+| EP-AUTH-001 | `POST /auth/login` | Authenticate | public, rate-limited | `{identifier, password}` — `identifier` is a username or an email address | `200` `{user, permissions, expiresAt}` + session cookie | 401 `INVALID_CREDENTIALS`, 423, 429 |
 | EP-AUTH-002 | `POST /auth/logout` | End session | authenticated | — | `204` | 401 |
 | EP-AUTH-003 | `GET /auth/csrf` | Bootstrap CSRF token | public | — | `200` `{token, headerName}` and sets cookie | — |
 | EP-AUTH-004 | `GET /me` | Current identity | authenticated | — | `200` `MeResponse` | 401 |

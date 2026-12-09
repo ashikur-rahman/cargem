@@ -3,6 +3,7 @@ package com.cargem.identity.api;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
@@ -16,6 +17,7 @@ public final class AdminDtos {
   public record UserSummary(
       long id,
       String publicId,
+      String username,
       String email,
       String firstName,
       String lastName,
@@ -27,6 +29,7 @@ public final class AdminDtos {
   public record UserDetail(
       long id,
       String publicId,
+      String username,
       String email,
       String firstName,
       String lastName,
@@ -40,8 +43,17 @@ public final class AdminDtos {
       boolean mustChangePassword,
       long version) {}
 
+  /**
+   * Username is the sign-in identity and is required. Email is optional contact data — a staff
+   * member may have no personal address, and must still be creatable, usable and recoverable.
+   */
   public record CreateUserRequest(
-      @NotBlank @Email @Size(max = 254) String email,
+      @NotBlank
+          @Pattern(
+              regexp = "^[A-Za-z0-9._-]{3,64}$",
+              message = "3–64 characters: letters, digits, dot, underscore or hyphen")
+          String username,
+      @Email @Size(max = 254) String email,
       @NotBlank @Size(max = 80) String firstName,
       @NotBlank @Size(max = 80) String lastName,
       @Size(max = 120) String jobTitle,
@@ -49,6 +61,10 @@ public final class AdminDtos {
       @NotNull @Size(min = 1, message = "at least one role is required") List<Long> roleIds) {}
 
   public record UpdateUserRequest(
+      @Pattern(
+              regexp = "^[A-Za-z0-9._-]{3,64}$",
+              message = "3–64 characters: letters, digits, dot, underscore or hyphen")
+          String username,
       @Size(max = 80) String firstName,
       @Size(max = 80) String lastName,
       @Email @Size(max = 254) String email,

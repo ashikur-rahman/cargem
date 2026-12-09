@@ -3,6 +3,76 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-08 — Username is the sign-in identity; all 44 permissions seeded
+
+**Why:** two client decisions. **B** — "add a username column, allow either; email becomes optional contact
+data". **A** — "all 44 now; permissions exist before features".
+
+### Username identity (`ADR-073`)
+
+`V13` adds `username CITEXT NOT NULL UNIQUE` with a format check, backfills it from the email local part, and
+makes `email` nullable. The **username is now the principal name**, so the session, revocation key and audit
+actor all follow it. Login takes `{identifier, password}`; `login_attempts.email_attempted` became
+`identifier_attempted`.
+
+**The constraint that removes a bug.** Forbidding `@` in a username makes the username and email namespaces
+**disjoint**, so resolution is username-first with no ambiguity and no precedence rule. A constraint, not a
+guard.
+
+**A bug in my own backfill.** The first version sanitised before lowercasing, turning `J.Smith` into `.mith`.
+Corrected to lowercase first, then strip, then trim punctuation, then de-duplicate. Verified on seeded rows:
+`john.smith`, `john.smith2` (collision), `j.smith`, `user`, `user2`.
+
+**A gap, stated plainly.** An account with no address cannot receive an invitation or reset link. Those
+endpoints now return `EMAIL_REQUIRED` (422) rather than mailing nowhere, and `forgot-password` still returns
+202 — but self-service recovery does not exist for such an account until TOTP. Filed as `D-006`; it needs a
+decision.
+
+### 44 permissions (`ADR-074`)
+
+`V14` seeds the 13 codes `SECURITY_DESIGN §4.2` specified but `V5` never did, and grants them exactly as §4.3
+lists: `SYSTEM_ADMIN` 31→44, `SALES_MANAGER` 14→24, `SALES_EXECUTIVE` 6→11, `FINANCE_OFFICER` 10→13. `DIRECTOR`
+deliberately unchanged at 29 — it does not take the CRM or documents codes, and that is a business decision
+recorded so nobody changes it by accident.
+
+`V5` is applied and was **not** edited. Its "31 codes" comment and its guard are historical; `V14` carries its
+own guard so a future divergence fails the migration.
+
+**The Java half is the half that matters.** `Permissions` gained 13 constants and `PermissionsCatalogTest` now
+asserts 44. Without it a permission could exist in the database and be unreachable in code, denying everyone
+silently with no error anywhere.
+
+### The backend was broken at `HEAD` (`D-001`)
+
+Running the build found `RoleAdminController.delete` calling a service method that never existed. `EP-ROLE-005`
+is specified, so the fix was to implement it — 404 / `SYSTEM_ROLE_IMMUTABLE` / `ROLE_IN_USE` / delete + audit —
+not to remove the endpoint. **Any earlier claim that the backend was green was wrong.**
+
+### Verified against real PostgreSQL, not reviewed
+
+A throwaway `postgres:16-alpine` ran `V1..V14`. Fresh database: all apply, `permissions=44`, every role count
+matches §4.3. Constraints reject `has@at`, `ab`, `UPPER`; a NULL email inserts; a duplicate username is
+rejected. The **upgrade path** was tested separately — `V1..V12`, seed realistic users, then `V13..V14` — and
+the backfill produced 5/5 distinct usernames, 0 nulls. Container removed afterwards.
+
+### Verification
+
+`./gradlew build` successful · `./gradlew test` 17/17 · `npm run build` clean · `npm test` 13/13 ·
+`npx tsc -b` clean · `doc-lint` passes with 44 permissions.
+
+### New defect register
+
+`docs/engineering/DEFECT_REGISTER.md` records six defects with resolution strategies, because there is no `gh`
+CLI here to file issues and the governance brief requires one per defect. Notably `D-002` (`npm run lint`
+cannot run — ESLint declared but never installed) and `D-004` (`checkstyleMain` does not exist despite
+`AGENTS.md`).
+
+**Files** — `V13`, `V14`; 20 backend files including `Permissions`, `PermissionsCatalogTest`, `UserAccount`,
+`PasswordService`; 7 frontend files; `ADR-073`, `ADR-074`, ERD §3.1/§3.9, API EP-AUTH-001, SECURITY §4.2/§4.3;
+`docker/compose.yml` gained `BOOTSTRAP_ADMIN_USERNAME`.
+
+**Next:** TOTP enrolment (the remaining identity blocker) and the ESLint toolchain decision.
+
 ## 2026-12-08 — Ocean Teal implemented; the design conflict resolved
 
 **Why:** the client decided — *"If there is anything conflicted take the final decision from Skill.md file"* —

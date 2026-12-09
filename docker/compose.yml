@@ -38,6 +38,7 @@ services:
       DB_NAME: ${DB_NAME:-cargem}
       DB_USER: ${DB_USER:-cargem}
       DB_PASSWORD: ${DB_PASSWORD:-cargem}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-admin}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@cargem.local}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-change-me-in-production-1}
       SESSION_COOKIE_NAME: cargem-session

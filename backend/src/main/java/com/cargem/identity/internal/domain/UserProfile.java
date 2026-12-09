@@ -9,9 +9,9 @@ import java.time.Instant;
 /**
  * Optional profile data kept out of the authentication table.
  *
- * <p>Job title and phone are administrative attributes, not credentials: keeping them separate means
- * the login query never touches them and a future HR module can extend the profile without widening
- * the authentication surface.
+ * <p>Job title and phone are administrative attributes, not credentials: keeping them separate
+ * means the login query never touches them and a future HR module can extend the profile without
+ * widening the authentication surface.
  */
 @Entity
 @Table(name = "user_profiles")

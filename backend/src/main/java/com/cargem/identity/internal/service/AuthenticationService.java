@@ -65,21 +65,22 @@ public class AuthenticationService {
    * @throws DomainException with {@code INVALID_CREDENTIALS} for every failure mode
    */
   @Transactional
-  public AuthenticatedUser authenticate(String rawEmail, String rawPassword, String ip, String ua) {
+  public AuthenticatedUser authenticate(
+      String rawIdentifier, String rawPassword, String ip, String ua) {
     Instant now = clock.instant();
-    String email = rawEmail == null ? "" : rawEmail.trim().toLowerCase();
+    String identifier = rawIdentifier == null ? "" : rawIdentifier.trim().toLowerCase();
 
-    UserAccount user = users.findByEmail(email).orElse(null);
+    UserAccount user = users.findByLoginIdentifier(identifier).orElse(null);
 
     if (user == null) {
       encoder.matches(rawPassword == null ? "" : rawPassword, dummyHash);
-      recordAttempt(email, null, ip, ua, false, "NO_USER", now);
+      recordAttempt(identifier, null, ip, ua, false, "NO_USER", now);
       audit.record(AuditAction.AUTH_LOGIN_FAILED, "USER", null, null, "unknown account", null);
       throw new DomainException(ErrorCode.INVALID_CREDENTIALS);
     }
 
     if (user.isLocked(now)) {
-      recordAttempt(email, user.getId(), ip, ua, false, "LOCKED", now);
+      recordAttempt(identifier, user.getId(), ip, ua, false, "LOCKED", now);
       audit.record(
           AuditAction.AUTH_LOGIN_FAILED, "USER", user.getId(), null, "account locked", null);
       // Deliberately the same code: the lock state is not disclosed to an unauthenticated caller.
@@ -95,7 +96,7 @@ public class AuthenticationService {
           now,
           properties.security().login().lockoutMinutes());
       users.save(user);
-      recordAttempt(email, user.getId(), ip, ua, false, "BAD_PASSWORD", now);
+      recordAttempt(identifier, user.getId(), ip, ua, false, "BAD_PASSWORD", now);
       audit.record(AuditAction.AUTH_LOGIN_FAILED, "USER", user.getId(), null, "bad password", null);
       if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
         audit.record(
@@ -105,17 +106,17 @@ public class AuthenticationService {
     }
 
     if (!user.getStatus().canAuthenticate()) {
-      recordAttempt(email, user.getId(), ip, ua, false, "NOT_ACTIVE", now);
+      recordAttempt(identifier, user.getId(), ip, ua, false, "NOT_ACTIVE", now);
       audit.record(AuditAction.AUTH_LOGIN_FAILED, "USER", user.getId(), null, "not active", null);
       throw new DomainException(ErrorCode.INVALID_CREDENTIALS);
     }
 
     user.registerSuccessfulLogin(now, ip);
     users.save(user);
-    recordAttempt(email, user.getId(), ip, ua, true, null, now);
+    recordAttempt(identifier, user.getId(), ip, ua, true, null, now);
     audit.recordForActor(
         user.getId(),
-        user.getEmail(),
+        user.getUsername(),
         AuditAction.AUTH_LOGIN_SUCCEEDED,
         "USER",
         user.getId(),
@@ -132,6 +133,7 @@ public class AuthenticationService {
         new AuthDtos.UserSummary(
             principal.userId(),
             principal.publicId(),
+            principal.username(),
             principal.email(),
             principal.firstName(),
             principal.lastName(),
@@ -149,6 +151,7 @@ public class AuthenticationService {
     return new CargemPrincipal(
         user.getId(),
         user.getPublicId().toString(),
+        user.getUsername(),
         user.getEmail(),
         user.getPasswordHash(),
         user.getFirstName(),

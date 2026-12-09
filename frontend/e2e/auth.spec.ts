@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 
 /**
  * MS-0 acceptance: the walking skeleton is genuinely usable in a browser.
@@ -18,7 +18,7 @@ test.describe("authentication", () => {
     await page.goto("/inventory");
     await expect(page).toHaveURL(/\/login\?returnTo=%2Finventory/);
     await expect(page.getByRole("heading", { name: "Cargem Inventory" })).toBeVisible();
-    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Username or email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
   });
 
@@ -26,28 +26,28 @@ test.describe("authentication", () => {
     page,
   }) => {
     await page.goto("/login");
-    await page.getByLabel("Email").fill(EMAIL);
+    await page.getByLabel("Username or email").fill(EMAIL);
     await page.getByLabel("Password").fill("definitely-not-the-password");
     await page.getByRole("button", { name: "Sign in" }).click();
 
     const alert = page.getByRole("alert");
     await expect(alert).toBeVisible();
-    await expect(alert).toHaveText("Invalid email or password.");
+    await expect(alert).toHaveText("Invalid username or password.");
     await expect(page).toHaveURL(/\/login/);
   });
 
   test("shows the identical error for an unknown account", async ({ page }) => {
     await page.goto("/login");
-    await page.getByLabel("Email").fill("someone.who.does.not.exist@cargem.local");
+    await page.getByLabel("Username or email").fill("someone.who.does.not.exist@cargem.local");
     await page.getByLabel("Password").fill("irrelevant-password");
     await page.getByRole("button", { name: "Sign in" }).click();
 
-    await expect(page.getByRole("alert")).toHaveText("Invalid email or password.");
+    await expect(page.getByRole("alert")).toHaveText("Invalid username or password.");
   });
 
   test("signs in, shows the granted permissions and logs out", async ({ page }) => {
     await page.goto("/login");
-    await page.getByLabel("Email").fill(EMAIL);
+    await page.getByLabel("Username or email").fill(EMAIL);
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -69,7 +69,7 @@ test.describe("authentication", () => {
 
   test("never exposes the session cookie to JavaScript", async ({ page, context }) => {
     await page.goto("/login");
-    await page.getByLabel("Email").fill(EMAIL);
+    await page.getByLabel("Username or email").fill(EMAIL);
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/dashboard/);

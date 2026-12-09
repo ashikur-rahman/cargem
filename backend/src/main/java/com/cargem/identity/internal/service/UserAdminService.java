@@ -86,7 +86,8 @@ public class UserAdminService {
                 u ->
                     q == null
                         || q.isEmpty()
-                        || u.getEmail().toLowerCase().contains(q)
+                        || u.getUsername().toLowerCase().contains(q)
+                        || (u.getEmail() != null && u.getEmail().toLowerCase().contains(q))
                         || u.fullName().toLowerCase().contains(q))
             .filter(u -> status == null || status.isBlank() || u.getStatus().name().equals(status))
             .filter(
@@ -121,8 +122,17 @@ public class UserAdminService {
   @PreAuthorize("hasAuthority('" + Permissions.USERS_MANAGE + "')")
   @Transactional
   public AdminDtos.UserDetail create(AdminDtos.CreateUserRequest request) {
-    String email = request.email().trim().toLowerCase();
-    if (users.existsByEmailIgnoreCase(email)) {
+    String username = request.username().trim().toLowerCase();
+    if (users.existsByUsernameIgnoreCase(username)) {
+      throw new DomainException(ErrorCode.USERNAME_ALREADY_EXISTS);
+    }
+
+    // Email is optional contact data now, not a sign-in identity.
+    String email =
+        (request.email() == null || request.email().isBlank())
+            ? null
+            : request.email().trim().toLowerCase();
+    if (email != null && users.existsByEmailIgnoreCase(email)) {
       throw new DomainException(ErrorCode.EMAIL_ALREADY_EXISTS);
     }
 
@@ -133,7 +143,8 @@ public class UserAdminService {
     // a random hash rather than null keeps the column NOT NULL and makes accidental login
     // impossible rather than relying on status alone.
     String placeholder = encoder.encode(java.util.UUID.randomUUID().toString());
-    UserAccount user = new UserAccount(email, placeholder, request.firstName(), request.lastName());
+    UserAccount user =
+        new UserAccount(username, email, placeholder, request.firstName(), request.lastName());
     user.setMustChangePassword(true);
     UserAccount saved = users.saveAndFlush(user);
 
@@ -157,7 +168,13 @@ public class UserAdminService {
         saved.getId(),
         null,
         null,
-        Map.of("email", email, "roles", targetRoles.stream().map(Role::getCode).sorted().toList()));
+        Map.of(
+            "username",
+            username,
+            "hasEmail",
+            email != null,
+            "roles",
+            targetRoles.stream().map(Role::getCode).sorted().toList()));
 
     return toDetail(saved);
   }
@@ -168,6 +185,14 @@ public class UserAdminService {
     UserAccount user = requireUser(userId);
     assertVersion(user, request.version());
 
+    if (request.username() != null && !request.username().isBlank()) {
+      String username = request.username().trim().toLowerCase();
+      if (!username.equalsIgnoreCase(user.getUsername())
+          && users.existsByUsernameIgnoreCase(username)) {
+        throw new DomainException(ErrorCode.USERNAME_ALREADY_EXISTS);
+      }
+    }
+
     if (request.email() != null && !request.email().isBlank()) {
       String email = request.email().trim().toLowerCase();
       if (!email.equalsIgnoreCase(user.getEmail()) && users.existsByEmailIgnoreCase(email)) {
@@ -175,13 +200,17 @@ public class UserAdminService {
       }
     }
 
-    user.applyProfile(request.firstName(), request.lastName(), request.email(), clock.instant());
+    user.applyProfile(
+        request.username(),
+        request.firstName(),
+        request.lastName(),
+        request.email(),
+        clock.instant());
 
     UserAccount saved = users.save(user);
 
     if (request.jobTitle() != null || request.phone() != null) {
-      UserProfile profile =
-          profiles.findById(userId).orElseGet(() -> UserProfile.forUser(userId));
+      UserProfile profile = profiles.findById(userId).orElseGet(() -> UserProfile.forUser(userId));
       profile.update(request.jobTitle(), request.phone(), clock.instant());
       profiles.saveAndFlush(profile);
     }
@@ -235,7 +264,7 @@ public class UserAdminService {
     UserAccount saved = users.save(user);
 
     // Revoke live sessions and invalidate the cached version so the change bites immediately.
-    sessionRevocation.revokeByPrincipalName(saved.getEmail());
+    sessionRevocation.revokeByPrincipalName(saved.getUsername());
     securityVersionFilter.invalidate(userId);
 
     AuditAction action =
@@ -299,7 +328,7 @@ public class UserAdminService {
     // A privilege change must take effect now, not at the next sign-in.
     user.bumpSecurityVersion();
     users.save(user);
-    sessionRevocation.revokeByPrincipalName(user.getEmail());
+    sessionRevocation.revokeByPrincipalName(user.getUsername());
     securityVersionFilter.invalidate(userId);
 
     Set<String> added = new HashSet<>(after);
@@ -425,6 +454,7 @@ public class UserAdminService {
 
   private static List<String> changedFields(AdminDtos.UpdateUserRequest request) {
     List<String> changed = new java.util.ArrayList<>();
+    if (request.username() != null) changed.add("username");
     if (request.firstName() != null) changed.add("firstName");
     if (request.lastName() != null) changed.add("lastName");
     if (request.email() != null) changed.add("email");
@@ -451,6 +481,7 @@ public class UserAdminService {
     return new AdminDtos.UserSummary(
         user.getId(),
         user.getPublicId().toString(),
+        user.getUsername(),
         user.getEmail(),
         user.getFirstName(),
         user.getLastName(),
@@ -466,6 +497,7 @@ public class UserAdminService {
     return new AdminDtos.UserDetail(
         user.getId(),
         user.getPublicId().toString(),
+        user.getUsername(),
         user.getEmail(),
         user.getFirstName(),
         user.getLastName(),

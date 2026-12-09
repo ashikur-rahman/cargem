@@ -8,10 +8,28 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserAccountRepository extends JpaRepository<UserAccount, Long> {
 
+  /**
+   * Resolve a sign-in identifier.
+   *
+   * <p>Username first, then email. The database forbids a username containing {@code @}, so the two
+   * namespaces are disjoint and this precedence can never be ambiguous between two different
+   * people. Deleted rows are excluded: an erased account's tombstone username must never resolve.
+   */
+  default Optional<UserAccount> findByLoginIdentifier(String identifier) {
+    Optional<UserAccount> byUsername = findByUsernameIgnoreCase(identifier);
+    return byUsername.isPresent() ? byUsername : findByEmail(identifier);
+  }
+
+  @Query(
+      "select u from UserAccount u where lower(u.username) = lower(:username) and u.deletedAt is null")
+  Optional<UserAccount> findByUsernameIgnoreCase(@Param("username") String username);
+
   @Query("select u from UserAccount u where lower(u.email) = lower(:email) and u.deletedAt is null")
   Optional<UserAccount> findByEmail(@Param("email") String email);
 
   Optional<UserAccount> findByPublicId(java.util.UUID publicId);
+
+  boolean existsByUsernameIgnoreCase(String username);
 
   boolean existsByEmailIgnoreCase(String email);
 

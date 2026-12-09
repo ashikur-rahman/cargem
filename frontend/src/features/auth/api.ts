@@ -12,8 +12,12 @@ export async function bootstrapCsrf(): Promise<void> {
   await api.get("/auth/csrf");
 }
 
-export async function login(email: string, password: string): Promise<LoginResponse> {
-  return api.post<LoginResponse>("/auth/login", { email, password });
+/**
+ * Signs in with a username or, for accounts that have one, an email address. The two namespaces are
+ * disjoint — a username can never contain `@` — so the server resolves without ambiguity.
+ */
+export async function login(identifier: string, password: string): Promise<LoginResponse> {
+  return api.post<LoginResponse>("/auth/login", { identifier, password });
 }
 
 export async function logout(): Promise<void> {

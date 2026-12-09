@@ -5,8 +5,8 @@ package com.cargem.identity.api;
  *
  * <p>Endpoints use {@code @PreAuthorize("hasAuthority('" + Permissions.INVENTORY_VIEW + "')")}. A
  * typo becomes a compile error rather than a silently unsatisfiable check. The literal strings must
- * match the migration seed in {@code V5__seed_roles_permissions.sql}; a test asserts that every
- * constant exists in the database.
+ * match the migration seeds — V5 (31 codes) plus V14 (the documents, pipeline and integration
+ * codes) — and {@code PermissionsCatalogTest} asserts that every constant exists in the catalog.
  */
 public final class Permissions {
 
@@ -52,6 +52,25 @@ public final class Permissions {
   public static final String DASHBOARD_VIEW = "dashboard.view";
   public static final String SETTINGS_VIEW = "settings.view";
   public static final String SETTINGS_MANAGE = "settings.manage";
+
+  // documents (ADR-065)
+  public static final String DOCUMENTS_READ_TEMPLATES = "documents.read_templates";
+  public static final String DOCUMENTS_MANAGE_TEMPLATES = "documents.manage_templates";
+  public static final String DOCUMENTS_GENERATE = "documents.generate";
+  public static final String DOCUMENTS_ACKNOWLEDGE = "documents.acknowledge";
+
+  // crm and sales pipeline (ADR-064/066)
+  public static final String CRM_MOVE_LEAD = "crm.move_lead";
+  public static final String CRM_MANAGE_ACTIVITY = "crm.manage_activity";
+  public static final String CRM_CONFIGURE = "crm.configure";
+  public static final String CRM_VIEW_LEAD = "crm.view_lead";
+  public static final String CRM_ASSIGN_LEAD = "crm.assign_lead";
+  public static final String SALES_MOVE_DEAL = "sales.move_deal";
+  public static final String SALES_REORDER_QUEUE = "sales.reorder_queue";
+
+  // integrations
+  public static final String INTEGRATIONS_MANAGE = "integrations.manage";
+  public static final String INTEGRATIONS_VIEW = "integrations.view";
 
   private Permissions() {}
 }

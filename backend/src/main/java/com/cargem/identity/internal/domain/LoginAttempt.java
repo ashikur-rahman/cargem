@@ -19,8 +19,9 @@ public class LoginAttempt {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @Column(name = "email_attempted", nullable = false, columnDefinition = "citext")
-  private String emailAttempted;
+  /** What was typed at sign-in — a username or an address. Not necessarily an email. */
+  @Column(name = "identifier_attempted", nullable = false, columnDefinition = "citext")
+  private String identifierAttempted;
 
   @Column(name = "user_id")
   private Long userId;
@@ -46,14 +47,14 @@ public class LoginAttempt {
   }
 
   public LoginAttempt(
-      String emailAttempted,
+      String identifierAttempted,
       Long userId,
       String ipAddress,
       String userAgent,
       boolean successful,
       String failureReason,
       Instant occurredAt) {
-    this.emailAttempted = emailAttempted;
+    this.identifierAttempted = identifierAttempted;
     this.userId = userId;
     this.ipAddress = ipAddress;
     this.userAgent = userAgent;
@@ -62,8 +63,8 @@ public class LoginAttempt {
     this.occurredAt = occurredAt;
   }
 
-  public String getEmailAttempted() {
-    return emailAttempted;
+  public String getIdentifierAttempted() {
+    return identifierAttempted;
   }
 
   public boolean isSuccessful() {

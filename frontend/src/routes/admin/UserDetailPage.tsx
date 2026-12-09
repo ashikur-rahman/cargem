@@ -119,7 +119,10 @@ export default function UserDetailPage() {
           <h1>
             {user.firstName} {user.lastName}
           </h1>
-          <p className="page-subtitle">{user.email}</p>
+          <p className="page-subtitle">
+            <code>{user.username}</code>
+            {user.email ? ` · ${user.email}` : ""}
+          </p>
         </div>
         <UserStatusBadge status={user.status} />
       </header>
@@ -134,8 +137,14 @@ export default function UserDetailPage() {
         <h2>Profile</h2>
         <dl className="detail-list">
           <div>
+            <dt>Username</dt>
+            <dd>
+              <code>{user.username}</code>
+            </dd>
+          </div>
+          <div>
             <dt>Email</dt>
-            <dd>{user.email}</dd>
+            <dd>{user.email ?? <span className="text-subtle">No address on file</span>}</dd>
           </div>
           <div>
             <dt>Last login</dt>

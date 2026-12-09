@@ -2,7 +2,7 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-07 · branch `docs/rebaseline` · the script prints the exact commit.
+> **Last updated:** 2026-12-08 · branch `docs/rebaseline` · the script prints the exact commit.
 
 ---
 
@@ -13,7 +13,26 @@
 that would improve the build, and the recommended first milestone (`MS-R1` authorisation core).
 
 Quick position: **414 requirements · 219 stories · 644 acceptance criteria · 309 tests · 152 endpoints ·
-44 permissions · 71 ADRs · 206 parity rows.** `doc-lint` passes; `verify-vat-examples.mjs` passes.
+44 permissions · 74 ADRs · 206 parity rows.** `doc-lint` passes; `verify-vat-examples.mjs` passes.
+
+**Both identity blockers are now resolved in code.**
+
+- **Username is the sign-in identity** (`ADR-073`, `V13`). `users.username` is `NOT NULL UNIQUE`, lowercase,
+  and can never contain `@` — which keeps the username and email namespaces disjoint. `email` is **optional
+  contact data**. Login takes `{identifier, password}`. The username is the principal name, so sessions,
+  revocation and audit actor names all follow it.
+- **All 44 permissions are seeded** (`ADR-074`, `V14`). `SYSTEM_ADMIN`=44, `SALES_MANAGER`=24,
+  `SALES_EXECUTIVE`=11, `FINANCE_OFFICER`=13, `DIRECTOR`=29 (unchanged by design). The Java `Permissions`
+  constants and `PermissionsCatalogTest` are at 44 too — a code that exists in the database but not in code
+  would deny everyone silently.
+
+Both were verified against a real PostgreSQL 16 — fresh install **and** the upgrade path with seeded users —
+not merely reviewed.
+
+**Read `DEFECT_REGISTER.md` before trusting the build.** It records `D-001`: the backend **did not compile at
+`HEAD`** (`RoleAdminController.delete` called a service method that never existed). Fixed here. Also open:
+`D-002` (`npm run lint` cannot run — ESLint is declared but never installed) and `D-006` (no password recovery
+for an account without an email, pending TOTP).
 
 **Four questions are outstanding** — three answerable by the client, one by the accountant:
 

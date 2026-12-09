@@ -53,7 +53,20 @@ class PermissionsCatalogTest {
           "audit.view",
           "dashboard.view",
           "settings.view",
-          "settings.manage");
+          "settings.manage",
+          "documents.read_templates",
+          "documents.manage_templates",
+          "documents.generate",
+          "documents.acknowledge",
+          "crm.move_lead",
+          "crm.manage_activity",
+          "crm.configure",
+          "crm.view_lead",
+          "crm.assign_lead",
+          "sales.move_deal",
+          "sales.reorder_queue",
+          "integrations.manage",
+          "integrations.view");
 
   private static List<String> constants() {
     List<String> values = new ArrayList<>();
@@ -72,9 +85,9 @@ class PermissionsCatalogTest {
   }
 
   @Test
-  @DisplayName("the catalog still has exactly 31 codes")
+  @DisplayName("the catalog still has exactly 44 codes")
   void catalogSize() {
-    assertThat(CATALOG).hasSize(31);
+    assertThat(CATALOG).hasSize(44);
     assertThat(CATALOG).doesNotHaveDuplicates();
   }
 

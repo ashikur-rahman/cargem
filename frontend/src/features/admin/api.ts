@@ -29,7 +29,8 @@ export const usersApi = {
   detail: (id: number) => api.get<UserDetail>(`/users/${id}`),
 
   create: (body: {
-    email: string;
+    username: string;
+    email?: string;
     firstName: string;
     lastName: string;
     jobTitle?: string;
@@ -40,6 +41,7 @@ export const usersApi = {
   update: (
     id: number,
     body: {
+      username?: string;
       firstName?: string;
       lastName?: string;
       email?: string;

@@ -51,28 +51,32 @@ public class AdminBootstrapService {
    * so either both exist afterwards or neither does.
    */
   @Transactional
-  public void ensureAdministrator(String email, String rawPassword, boolean requirePasswordChange) {
+  public void ensureAdministrator(
+      String username, String email, String rawPassword, boolean requirePasswordChange) {
     Instant now = Instant.now();
     String hash = encoder.encode(rawPassword);
+    String normalisedUsername = username.trim().toLowerCase();
+    String normalisedEmail = (email == null || email.isBlank()) ? null : email.trim().toLowerCase();
 
     List<Long> existing =
         jdbc.query(
-            "SELECT id FROM users WHERE lower(email::text) = lower(?) AND deleted_at IS NULL",
+            "SELECT id FROM users WHERE lower(username::text) = lower(?) AND deleted_at IS NULL",
             (rs, i) -> rs.getLong(1),
-            email);
+            normalisedUsername);
 
     long userId;
     if (existing.isEmpty()) {
       userId =
           jdbc.queryForObject(
               """
-              INSERT INTO users (email, password_hash, first_name, last_name, status,
+              INSERT INTO users (username, email, password_hash, first_name, last_name, status,
                                  must_change_password, security_version, created_at, updated_at)
-              VALUES (?, ?, 'System', 'Administrator', 'ACTIVE', ?, 1, ?, ?)
+              VALUES (?, ?, ?, 'System', 'Administrator', 'ACTIVE', ?, 1, ?, ?)
               RETURNING id
               """,
               Long.class,
-              email,
+              normalisedUsername,
+              normalisedEmail,
               hash,
               requirePasswordChange,
               java.sql.Timestamp.from(now),

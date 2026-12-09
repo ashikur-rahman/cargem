@@ -47,13 +47,14 @@ public class SecurityVersionFilter extends OncePerRequestFilter
           cache.get(
               // Keyed by identity, not just the surrogate id. A cached entry that outlives the row
               // it describes — after a restore, a hard delete, or an id reuse — would otherwise
-              // authorise or reject the wrong person. The email is part of the key so a recycled id
-              // cannot be served a stale state.
-              new CacheKey(principal.userId(), principal.email(), principal.securityVersion()),
+              // authorise or reject the wrong person. The username is part of the key so a recycled
+              // id cannot be served a stale state. It is never null, unlike an email address.
+              new CacheKey(principal.userId(), principal.username(), principal.securityVersion()),
               key ->
                   users
                       .findById(key.userId())
-                      .filter(u -> !u.isDeleted() && u.getEmail().equalsIgnoreCase(key.email()))
+                      .filter(
+                          u -> !u.isDeleted() && u.getUsername().equalsIgnoreCase(key.username()))
                       .map(u -> new VersionState(u.getSecurityVersion(), u.getStatus().name()))
                       .orElse(new VersionState(-1, "GONE")));
       boolean stale =
@@ -92,7 +93,7 @@ public class SecurityVersionFilter extends OncePerRequestFilter
    * outdated principal never reads a state cached for the current one; it misses and re-reads the
    * database, which is exactly when the stale-authority check must be authoritative.
    */
-  private record CacheKey(long userId, String email, long securityVersion) {}
+  private record CacheKey(long userId, String username, long securityVersion) {}
 
   /**
    * Prevent Spring Boot from also registering this filter as a plain servlet filter. It must run

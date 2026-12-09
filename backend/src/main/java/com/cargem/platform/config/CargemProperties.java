@@ -21,7 +21,12 @@ public record CargemProperties(
 
   public record RateLimit(int loginPerMinutePerIp, int forgotPasswordPerHourPerIp) {}
 
-  public record Bootstrap(String adminEmail, String adminPassword) {}
+  /**
+   * Break-glass administrator. {@code adminUsername} is the sign-in identity; when it is blank the
+   * local part of {@code adminEmail} is used, so an existing deployment keeps working. The address
+   * is optional contact data, not a login requirement.
+   */
+  public record Bootstrap(String adminUsername, String adminEmail, String adminPassword) {}
 
   public record Storage(String root, long maxBytes) {}
 

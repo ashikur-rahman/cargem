@@ -12,7 +12,6 @@ import com.cargem.platform.internal.service.RateLimitService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
@@ -78,13 +77,13 @@ public class AuthController {
         properties.security().rateLimit().loginPerMinutePerIp(),
         Duration.ofMinutes(1));
     rateLimit.check(
-        "login:email:" + request.email().trim().toLowerCase(),
+        "login:identifier:" + request.identifier().trim().toLowerCase(),
         properties.security().login().maxFailures() * 2,
         Duration.ofMinutes(5));
 
     AuthenticationService.AuthenticatedUser authenticated =
         authService.authenticate(
-            request.email(), request.password(), ip, servletRequest.getHeader("User-Agent"));
+            request.identifier(), request.password(), ip, servletRequest.getHeader("User-Agent"));
 
     // Rotate the session id: authenticate into a brand-new session, never reuse the anonymous one.
     HttpSession oldSession = servletRequest.getSession(false);
@@ -142,7 +141,7 @@ public class AuthController {
         "forgot:ip:" + clientIp(servletRequest),
         properties.security().rateLimit().forgotPasswordPerHourPerIp(),
         Duration.ofHours(1));
-    passwordService.requestReset(request.email(), clientIp(servletRequest));
+    passwordService.requestReset(request.identifier(), clientIp(servletRequest));
     return ResponseEntity.accepted().build();
   }
 
@@ -201,7 +200,14 @@ public class AuthController {
 
   private static AuthDtos.UserSummary summary(CargemPrincipal p) {
     return new AuthDtos.UserSummary(
-        p.userId(), p.publicId(), p.email(), p.firstName(), p.lastName(), p.status(), false);
+        p.userId(),
+        p.publicId(),
+        p.username(),
+        p.email(),
+        p.firstName(),
+        p.lastName(),
+        p.status(),
+        false);
   }
 
   static String clientIp(HttpServletRequest request) {
@@ -214,10 +220,20 @@ public class AuthController {
     return request.getRemoteAddr();
   }
 
-  /** Login payload. Validated here so a blank field becomes a 422, not an auth attempt. */
-  public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
+  /**
+   * Login payload. Validated here so a blank field becomes a 422, not an auth attempt.
+   *
+   * <p>{@code identifier} is a username or an email address. It is deliberately not annotated
+   * {@code @Email}: requiring an address here is precisely what the username model removes.
+   */
+  public record LoginRequest(
+      @NotBlank @Size(max = 254) String identifier, @NotBlank String password) {}
 
-  public record ForgotPasswordRequest(@NotBlank @Email String email) {}
+  /**
+   * Reset request. Accepts a username or an address. The response is identical in every case, so
+   * neither the existence of an account nor the absence of an address on it is disclosed.
+   */
+  public record ForgotPasswordRequest(@NotBlank @Size(max = 254) String identifier) {}
 
   public record SetPasswordRequest(
       @NotBlank String token, @NotBlank @Size(max = 128) String newPassword) {}

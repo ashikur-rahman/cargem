@@ -32,10 +32,20 @@ public class BootstrapAdminInitialiser implements ApplicationRunner {
 
   @Override
   public void run(ApplicationArguments args) {
-    String email = properties.bootstrap() == null ? null : properties.bootstrap().adminEmail();
-    if (email == null || email.isBlank()) {
+    CargemProperties.Bootstrap settings = properties.bootstrap();
+    String email = settings == null ? null : settings.adminEmail();
+    String configuredUsername = settings == null ? null : settings.adminUsername();
+
+    // A username is required to sign in; an address no longer is. When no username is configured,
+    // derive it from the address so an existing deployment keeps bootstrapping unchanged.
+    String username = configuredUsername;
+    if ((username == null || username.isBlank()) && email != null && !email.isBlank()) {
+      username = deriveUsername(email);
+    }
+    if (username == null || username.isBlank()) {
       log.warn(
-          "BOOTSTRAP_ADMIN_EMAIL is not set; skipping admin bootstrap. Set it to ensure access.");
+          "Neither BOOTSTRAP_ADMIN_USERNAME nor BOOTSTRAP_ADMIN_EMAIL is set; skipping admin "
+              + "bootstrap. Set one to ensure access.");
       return;
     }
 
@@ -44,23 +54,34 @@ public class BootstrapAdminInitialiser implements ApplicationRunner {
       return;
     }
 
-    String rawPassword = properties.bootstrap().adminPassword();
+    String rawPassword = settings.adminPassword();
     boolean generated = false;
     if (rawPassword == null || rawPassword.isBlank()) {
       rawPassword = generatePassword();
       generated = true;
     }
 
-    bootstrap.ensureAdministrator(email, rawPassword, true);
+    bootstrap.ensureAdministrator(username, email, rawPassword, true);
 
     if (generated) {
       log.warn(
-          "Bootstrap administrator created email={} temporaryPassword={} (change on first login)",
-          email,
+          "Bootstrap administrator created username={} temporaryPassword={} (change on first login)",
+          username,
           rawPassword);
     } else {
-      log.info("Bootstrap administrator ensured for {}", email);
+      log.info("Bootstrap administrator ensured for {}", username);
     }
+  }
+
+  /**
+   * Mirror the V13 backfill rule: the address local part, sanitised to the username character set.
+   */
+  private static String deriveUsername(String email) {
+    String local = email.trim().toLowerCase().split("@")[0].replaceAll("[^a-z0-9._-]", "");
+    if (local.length() < 3) {
+      return "admin";
+    }
+    return local.length() > 48 ? local.substring(0, 48) : local;
   }
 
   private static String generatePassword() {

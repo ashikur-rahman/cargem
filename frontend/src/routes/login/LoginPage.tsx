@@ -6,11 +6,12 @@ import { ApiError } from "@/lib/api-client";
 /**
  * Sign-in page (ROUTE-01).
  *
- * Error copy is deliberately vague for bad credentials: the server refuses to say whether the
- * email exists, and the UI must not undo that by guessing.
+ * Error copy is deliberately vague for bad credentials: the server refuses to say whether the account
+ * exists, and the UI must not undo that by guessing. It says "username or password" because an
+ * identifier may be either and the message must not imply that an address is required.
  */
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
   const navigate = useNavigate();
@@ -23,7 +24,7 @@ export default function LoginPage() {
     event.preventDefault();
     setError(null);
     login.mutate(
-      { email: email.trim(), password },
+      { identifier: identifier.trim(), password },
       {
         onSuccess: () => navigate(returnTo, { replace: true }),
         onError: (err) => setError(err instanceof ApiError ? err : null),
@@ -41,16 +42,19 @@ export default function LoginPage() {
 
         <form onSubmit={onSubmit} noValidate>
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="identifier">Username or email</label>
             <input
-              id="email"
-              name="email"
-              type="email"
+              id="identifier"
+              name="identifier"
+              type="text"
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               autoFocus
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
             />
           </div>
 
@@ -73,7 +77,7 @@ export default function LoginPage() {
                 ? "This account is temporarily locked. Try again in 15 minutes."
                 : error.code === "RATE_LIMITED"
                   ? "Too many attempts. Please wait a minute."
-                  : "Invalid email or password."}
+                  : "Invalid username or password."}
             </p>
           )}
 

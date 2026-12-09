@@ -113,6 +113,9 @@ cargem:
   email:
     from: ${SMTP_FROM:no-reply@cargem.local}
   bootstrap:
+    # Sign-in identity first; the address is optional contact data. When the username is blank it is
+    # derived from the email local part, so an existing deployment keeps bootstrapping unchanged.
+    admin-username: ${BOOTSTRAP_ADMIN_USERNAME:}
     admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
   storage:

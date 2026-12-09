@@ -83,14 +83,27 @@ public class PasswordService {
    * measurably — the timing side channel is just as good an oracle as the message.
    */
   @Transactional
-  public void requestReset(String rawEmail, String ip) {
-    String normalisedEmail = rawEmail == null ? "" : rawEmail.trim().toLowerCase();
+  public void requestReset(String rawIdentifier, String ip) {
+    String normalisedIdentifier = rawIdentifier == null ? "" : rawIdentifier.trim().toLowerCase();
     Instant now = clock.instant();
 
-    UserAccount user = users.findByEmail(normalisedEmail).orElse(null);
+    UserAccount user = users.findByLoginIdentifier(normalisedIdentifier).orElse(null);
     if (user == null || user.isDeleted() || user.getStatus() == UserStatus.DISABLED) {
       // Burn comparable time, then return as though the mail was sent.
       encoder.encode("timing-equaliser");
+      return;
+    }
+
+    // A staff member may have no personal address. They are not locked out: an administrator can
+    // issue a reset, and the response is identical either way so nothing is disclosed.
+    if (user.getEmail() == null) {
+      audit.recordForActor(
+          user.getId(),
+          user.getUsername(),
+          AuditAction.TOKEN_ISSUED,
+          "USER",
+          user.getId(),
+          "password reset requested with no address on file");
       return;
     }
 
@@ -105,7 +118,7 @@ public class PasswordService {
 
     audit.recordForActor(
         user.getId(),
-        user.getEmail(),
+        user.getUsername(),
         AuditAction.TOKEN_ISSUED,
         "USER",
         user.getId(),
@@ -146,11 +159,11 @@ public class PasswordService {
     token.markUsed(now);
     tokens.save(token);
 
-    sessionRevocation.revokeByPrincipalName(user.getEmail());
+    sessionRevocation.revokeByPrincipalName(user.getUsername());
     securityVersionFilter.invalidate(user.getId());
 
     audit.recordForActor(
-        user.getId(), user.getEmail(), AuditAction.PASSWORD_RESET, "USER", user.getId(), null);
+        user.getId(), user.getUsername(), AuditAction.PASSWORD_RESET, "USER", user.getId(), null);
   }
 
   /** Issues an invitation to an account that has not yet signed in. */
@@ -164,6 +177,8 @@ public class PasswordService {
 
     tokens.invalidateUnused(user.getId(), UserToken.Purpose.INVITE, now);
 
+    requireAddressForEmail(user);
+
     String raw = generateToken();
     tokens.save(
         new UserToken(
@@ -173,11 +188,22 @@ public class PasswordService {
 
     audit.recordForActor(
         user.getId(),
-        user.getEmail(),
+        user.getUsername(),
         AuditAction.TOKEN_ISSUED,
         "USER",
         user.getId(),
         "invitation");
+  }
+
+  /**
+   * Email delivery needs an address. An account without one is not stranded at sign-in — the
+   * username works — but it cannot receive a link, so the caller is told plainly instead of the
+   * mail silently going nowhere.
+   */
+  private static void requireAddressForEmail(UserAccount user) {
+    if (user.getEmail() == null || user.getEmail().isBlank()) {
+      throw new DomainException(ErrorCode.EMAIL_REQUIRED);
+    }
   }
 
   /**
@@ -196,6 +222,8 @@ public class PasswordService {
 
     tokens.invalidateUnused(user.getId(), UserToken.Purpose.RESET, now);
 
+    requireAddressForEmail(user);
+
     String raw = generateToken();
     tokens.save(
         new UserToken(
@@ -205,7 +233,7 @@ public class PasswordService {
 
     audit.recordForActor(
         user.getId(),
-        user.getEmail(),
+        user.getUsername(),
         AuditAction.TOKEN_ISSUED,
         "USER",
         user.getId(),
@@ -250,13 +278,13 @@ public class PasswordService {
 
     audit.recordForActor(
         user.getId(),
-        user.getEmail(),
+        user.getUsername(),
         AuditAction.TOKEN_CONSUMED,
         "USER",
         user.getId(),
         "invitation accepted");
     audit.recordForActor(
-        user.getId(), user.getEmail(), AuditAction.USER_ACTIVATED, "USER", user.getId(), null);
+        user.getId(), user.getUsername(), AuditAction.USER_ACTIVATED, "USER", user.getId(), null);
   }
 
   /** Changes a password with knowledge of the current one. Revokes all other sessions. */
@@ -278,11 +306,11 @@ public class PasswordService {
     user.changePassword(encoder.encode(newPassword), now);
     users.save(user);
 
-    sessionRevocation.revokeByPrincipalName(user.getEmail());
+    sessionRevocation.revokeByPrincipalName(user.getUsername());
     securityVersionFilter.invalidate(userId);
 
     audit.recordForActor(
-        user.getId(), user.getEmail(), AuditAction.PASSWORD_CHANGED, "USER", userId, null);
+        user.getId(), user.getUsername(), AuditAction.PASSWORD_CHANGED, "USER", userId, null);
   }
 
   // --- Rules ---------------------------------------------------------------
@@ -305,11 +333,18 @@ public class PasswordService {
     if (lower.equals("password") || lower.contains("password123")) {
       throw new DomainException(ErrorCode.WEAK_PASSWORD, "That password is too common");
     }
-    // The local part of the email is the first thing an attacker tries.
-    String local = user.getEmail().split("@")[0].toLowerCase();
+    // The username is the identity and is always present; an address is optional.
+    String local = user.getUsername().toLowerCase();
     if (local.length() >= 3 && lower.contains(local)) {
       throw new DomainException(
-          ErrorCode.WEAK_PASSWORD, "The password must not contain your email address");
+          ErrorCode.WEAK_PASSWORD, "The password must not contain your username");
+    }
+    if (user.getEmail() != null) {
+      String emailLocal = user.getEmail().split("@")[0].toLowerCase();
+      if (emailLocal.length() >= 3 && lower.contains(emailLocal)) {
+        throw new DomainException(
+            ErrorCode.WEAK_PASSWORD, "The password must not contain your email address");
+      }
     }
   }
 

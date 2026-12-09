@@ -14,7 +14,10 @@ export interface RoleSummary {
 export interface UserSummary {
   id: number;
   publicId: string;
-  email: string;
+  /** The sign-in identity. Always present. */
+  username: string;
+  /** Optional contact data. */
+  email: string | null;
   firstName: string;
   lastName: string;
   status: UserStatus;
@@ -26,7 +29,10 @@ export interface UserSummary {
 export interface UserDetail {
   id: number;
   publicId: string;
-  email: string;
+  /** The sign-in identity. Always present. */
+  username: string;
+  /** Optional contact data. */
+  email: string | null;
   firstName: string;
   lastName: string;
   status: UserStatus;

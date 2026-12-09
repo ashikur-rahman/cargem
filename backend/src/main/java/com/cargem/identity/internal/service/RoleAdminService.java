@@ -154,7 +154,7 @@ public class RoleAdminService {
               u -> {
                 u.bumpSecurityVersion();
                 users.save(u);
-                sessionRevocation.revokeByPrincipalName(u.getEmail());
+                sessionRevocation.revokeByPrincipalName(u.getUsername());
               });
       securityVersionFilter.invalidate(holderId);
     }
@@ -217,6 +217,38 @@ public class RoleAdminService {
             target.stream().map(Permission::getCode).sorted().toList()));
 
     return detail(saved.getId());
+  }
+
+  /**
+   * Deletes a custom role that nobody holds (EP-ROLE-005).
+   *
+   * <p>Refused for a system role, and refused while it is still assigned. A role is configuration,
+   * not business history, so deletion is allowed here — unlike business records, which are retired
+   * rather than erased (ADR-068). The refusal order matters: a system role is refused on its nature
+   * even if it happens to have no holders.
+   */
+  @PreAuthorize("hasAuthority('" + Permissions.ROLES_MANAGE + "')")
+  @Transactional
+  public void delete(long roleId) {
+    Role role =
+        roles
+            .findById(roleId)
+            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Role not found"));
+
+    if (role.isSystem()) {
+      throw new DomainException(ErrorCode.SYSTEM_ROLE_IMMUTABLE);
+    }
+    if (!userRoles.findUserIdsByRoleId(roleId).isEmpty()) {
+      throw new DomainException(ErrorCode.ROLE_IN_USE);
+    }
+
+    rolePermissions.deleteByRoleId(roleId);
+    rolePermissions.flush();
+    roles.delete(role);
+    roles.flush();
+
+    audit.record(
+        AuditAction.ROLE_DELETED, "ROLE", roleId, null, null, Map.of("role", role.getCode()));
   }
 
   // --- Rules ---------------------------------------------------------------

@@ -81,7 +81,8 @@ erDiagram
 |---|---|---|---|---|
 | `id` | BIGINT identity | no | — | PK |
 | `public_id` | UUID | no | `gen_random_uuid()` | Unique; used in APIs |
-| `email` | CITEXT | no | — | Unique (case-insensitive) |
+| `username` | CITEXT | no | — | **Sign-in identity.** Unique, lowercase, never contains `@` |
+| `email` | CITEXT | yes | — | **Optional contact data.** Unique when present; many NULLs allowed |
 | `password_hash` | VARCHAR(255) | no | — | Argon2id encoded string |
 | `first_name` | VARCHAR(80) | no | — | |
 | `last_name` | VARCHAR(80) | no | — | |
@@ -97,8 +98,10 @@ erDiagram
 | `created_at` | TIMESTAMPTZ | no | `now()` | |
 | `updated_at` | TIMESTAMPTZ | no | `now()` | |
 
-Constraints: `uq_users_email` (CITEXT unique), `uq_users_public_id`, `ck_users_status CHECK (status IN ('INVITED','ACTIVE','SUSPENDED','DISABLED'))`, `ck_users_failed_attempts CHECK (failed_attempts >= 0)`.
+Constraints: `uq_users_username` (CITEXT unique), `uq_users_email` (CITEXT unique, nullable), `uq_users_public_id`, `ck_users_status CHECK (status IN ('INVITED','ACTIVE','SUSPENDED','DISABLED'))`, `ck_users_failed_attempts CHECK (failed_attempts >= 0)`, `ck_users_username_format CHECK (lowercase, 3–64 of \`a-z0-9._-\`, no \`@\`)`.
 Indexes: `ix_users_status`, `ix_users_deleted_at`, `ix_users_last_login_at DESC`.
+
+The username is the **principal name**, so sessions, audit actor names and revocation are keyed on it. It is mandatory; the address is not. Forbidding `@` in a username keeps the username and email namespaces disjoint, so resolving a login identifier has no ambiguity. Added by `V13` after the client decision of 2026-12-08.
 
 ### 3.2 `user_profiles`
 
@@ -194,7 +197,7 @@ Index: `ix_password_history_user_id_created_at DESC`.
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `id` | BIGINT identity | no | PK |
-| `email_attempted` | CITEXT | no | |
+| `identifier_attempted` | CITEXT | no | What was typed at sign-in: a username or an address |
 | `user_id` | BIGINT | yes | FK → `users` |
 | `ip_address` | INET | no | |
 | `user_agent` | VARCHAR(400) | yes | |
@@ -202,7 +205,7 @@ Index: `ix_password_history_user_id_created_at DESC`.
 | `failure_reason` | VARCHAR(40) | yes | `BAD_PASSWORD`,`NO_USER`,`DISABLED`,`LOCKED` |
 | `occurred_at` | TIMESTAMPTZ | no | |
 
-Indexes: `ix_login_attempts_email_time (email_attempted, occurred_at DESC)`, `ix_login_attempts_ip_time (ip_address, occurred_at DESC)`. Retained 90 days (manual in MVP).
+Indexes: `ix_login_attempts_identifier_time (identifier_attempted, occurred_at DESC)`, `ix_login_attempts_ip_time (ip_address, occurred_at DESC)`. Retained 90 days (manual in MVP).
 
 ### 3.10 `spring_session`
 

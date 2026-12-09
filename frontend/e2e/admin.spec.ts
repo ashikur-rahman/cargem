@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 
 /**
  * MS-1 acceptance in a real browser.
@@ -12,7 +12,7 @@ const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "change-me-in-productio
 
 async function signIn(page: import("@playwright/test").Page, email: string, password: string) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Username or email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
@@ -87,13 +87,16 @@ test.describe("administration", () => {
     // authorization rather than about the invite form.
     await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
 
-    const email = `sc.${Date.now()}@cargem.local`;
+    const stamp = Date.now();
+    const email = `sc.${stamp}@cargem.local`;
     const created = await page.request.post("/api/v1/users", {
       headers: {
         "X-XSRF-TOKEN": (await page.context().cookies()).find((c) => c.name === "XSRF-TOKEN")
           ?.value ?? "",
       },
       data: {
+        // Username is the sign-in identity and is required; email is optional contact data.
+        username: `sc.${stamp}`,
         email,
         firstName: "Stock",
         lastName: "Controller",
@@ -120,7 +123,7 @@ test.describe("administration", () => {
           ?.value ?? "",
       },
     });
-    // Still signed out here, which is itself a 401 — both outcomes are correct refusals.
+    // Still signed out here, which is itself a 401 â€” both outcomes are correct refusals.
     expect([401, 403]).toContain(forbidden.status());
   });
 

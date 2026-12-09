@@ -109,6 +109,7 @@ export default function UsersPage() {
               <thead>
                 <tr>
                   <th scope="col">Name</th>
+                  <th scope="col">Username</th>
                   <th scope="col">Email</th>
                   <th scope="col">Roles</th>
                   <th scope="col">Status</th>
@@ -123,7 +124,12 @@ export default function UsersPage() {
                         {user.firstName} {user.lastName}
                       </Link>
                     </td>
-                    <td className="text-muted">{user.email}</td>
+                    <td>
+                      <code>{user.username}</code>
+                    </td>
+                    <td className="text-muted">
+                      {user.email ?? <span className="text-subtle">No address</span>}
+                    </td>
                     <td>
                       <span className="chip-list">
                         {user.roles.map((role) => (

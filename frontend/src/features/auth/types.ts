@@ -3,7 +3,10 @@
 export interface UserSummary {
   id: number;
   publicId: string;
-  email: string;
+  /** The sign-in identity. Always present. */
+  username: string;
+  /** Optional contact data: a staff member may have no personal address. */
+  email: string | null;
   firstName: string;
   lastName: string;
   status: "INVITED" | "ACTIVE" | "SUSPENDED" | "DISABLED";

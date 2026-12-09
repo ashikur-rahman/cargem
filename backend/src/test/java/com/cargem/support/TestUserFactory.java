@@ -60,7 +60,9 @@ public class TestUserFactory {
    */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public UserAccount createActive(String email, String... roleCodes) {
-    UserAccount user = new UserAccount(email, encoder.encode(PASSWORD), "Test", "User");
+    // Tests identify users by address; derive the username from it, mirroring the V13 backfill.
+    String username = email.split("@")[0].toLowerCase();
+    UserAccount user = new UserAccount(username, email, encoder.encode(PASSWORD), "Test", "User");
     user.changeStatus(UserStatus.ACTIVE, clock.instant());
     UserAccount saved = users.saveAndFlush(user);
 

@@ -29,7 +29,16 @@ public class UserAccount {
   @Column(name = "public_id", nullable = false, updatable = false)
   private UUID publicId = UUID.randomUUID();
 
-  @Column(name = "email", nullable = false, columnDefinition = "citext")
+  /**
+   * The sign-in identity. Mandatory, lowercase, never an address (the database enforces both). It
+   * is the principal name, so sessions and revocation are keyed on it rather than on an address an
+   * employee may not have.
+   */
+  @Column(name = "username", nullable = false, columnDefinition = "citext")
+  private String username;
+
+  /** Optional contact data. A staff member may have no personal address at all. */
+  @Column(name = "email", columnDefinition = "citext")
   private String email;
 
   @Column(name = "password_hash", nullable = false)
@@ -82,8 +91,10 @@ public class UserAccount {
     // for JPA
   }
 
-  public UserAccount(String email, String passwordHash, String firstName, String lastName) {
-    this.email = email;
+  public UserAccount(
+      String username, String email, String passwordHash, String firstName, String lastName) {
+    this.username = username.trim().toLowerCase();
+    this.email = (email == null || email.isBlank()) ? null : email.trim().toLowerCase();
     this.passwordHash = passwordHash;
     this.firstName = firstName;
     this.lastName = lastName;
@@ -110,20 +121,32 @@ public class UserAccount {
 
   // --- Commands ------------------------------------------------------------
 
-  /** Update editable profile fields. Null arguments mean "leave unchanged". */
-  public void applyProfile(String newFirstName, String newLastName, String newEmail, Instant now) {
+  /**
+   * Update editable profile fields. Null arguments mean "leave unchanged".
+   *
+   * <p>Changing the username changes the principal name, so it bumps the security version and
+   * forces every established session to be re-authenticated — exactly as changing an address used
+   * to.
+   */
+  public void applyProfile(
+      String newUsername, String newFirstName, String newLastName, String newEmail, Instant now) {
+    if (newUsername != null && !newUsername.isBlank()) {
+      String normalised = newUsername.trim().toLowerCase();
+      if (!normalised.equals(this.username)) {
+        this.username = normalised;
+        bumpSecurityVersion();
+      }
+    }
     if (newFirstName != null && !newFirstName.isBlank()) {
       this.firstName = newFirstName.trim();
     }
     if (newLastName != null && !newLastName.isBlank()) {
       this.lastName = newLastName.trim();
     }
-    if (newEmail != null && !newEmail.isBlank()) {
-      String normalised = newEmail.trim().toLowerCase();
-      if (!normalised.equalsIgnoreCase(this.email)) {
+    if (newEmail != null) {
+      String normalised = newEmail.isBlank() ? null : newEmail.trim().toLowerCase();
+      if (!java.util.Objects.equals(normalised, this.email)) {
         this.email = normalised;
-        // A changed sign-in identity invalidates any established session.
-        bumpSecurityVersion();
       }
     }
     touch(now);
@@ -166,7 +189,13 @@ public class UserAccount {
   }
 
   public void anonymise(Instant now) {
-    this.email = "deleted+" + id + "@invalid";
+    // The username is a real person's company handle and the sign-in identity, so it must not
+    // remain
+    // on an erased row. It becomes a unique tombstone keyed on the surrogate id. Login lookups
+    // exclude
+    // deleted rows, so the tombstone is never resolvable; the unique constraint is satisfied.
+    this.username = ("deleted-" + id).toLowerCase();
+    this.email = null;
     this.firstName = "Deleted";
     this.lastName = "User";
     this.deletedAt = now;
@@ -187,6 +216,10 @@ public class UserAccount {
 
   public UUID getPublicId() {
     return publicId;
+  }
+
+  public String getUsername() {
+    return username;
   }
 
   public String getEmail() {

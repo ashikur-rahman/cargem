@@ -28,9 +28,11 @@ public class CargemUserDetailsService implements UserDetailsService {
 
   @Override
   @Transactional(readOnly = true)
-  public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+  public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
     UserAccount user =
-        users.findByEmail(email).orElseThrow(() -> new UsernameNotFoundException("no such user"));
+        users
+            .findByLoginIdentifier(identifier)
+            .orElseThrow(() -> new UsernameNotFoundException("no such user"));
     return toPrincipal(user);
   }
 
@@ -46,6 +48,7 @@ public class CargemUserDetailsService implements UserDetailsService {
     return new CargemPrincipal(
         user.getId(),
         user.getPublicId().toString(),
+        user.getUsername(),
         user.getEmail(),
         user.getPasswordHash(),
         user.getFirstName(),
