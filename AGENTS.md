@@ -295,6 +295,21 @@ A milestone is not complete until it is demonstrable in a browser with a written
 Provide the URL, the logins for the key privilege sets, and step-by-step expected outcomes; keep the
 guide in `docs/demos/` and assert its key outcomes with a verify script.
 
+## 8c. Design sources — three, and they disagree
+
+Before designing **any** interface, read both:
+
+1. [DESIGN_REFERENCE.md](docs/architecture/DESIGN_REFERENCE.md) — the client's supplied visual style guide.
+2. [DESIGN_CONFLICTS.md](docs/architecture/DESIGN_CONFLICTS.md) — where it, the `crm-dashboard` skill and the
+   approved `UI_UX_SPECIFICATION` contradict one another.
+
+The `crm-dashboard` skill in `.commandcode/skills/` is a **build playbook** for the pipeline screens.
+
+**Known conflicts, unresolved pending a client decision:** accent colour (deep green vs teal), typeface
+(Inter vs Schibsted Grotesk), animated counters and confetti (forbidden by the spec, required by the skill),
+card radius, and sidebar width. **Do not pick one silently** — `DESIGN_CONFLICTS.md` §5 records the decision
+required and §4 the recommended structure.
+
 ## 9. Definition of done
 
 A change is not done until:

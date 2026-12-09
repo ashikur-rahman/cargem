@@ -28,6 +28,9 @@ This is the entry point for the planning set. Read [PROJECT_PLAN.md](./PROJECT_P
 | [architecture/API_SPECIFICATION.md](./architecture/API_SPECIFICATION.md) | REST contract | `EP-*`, DTOs, error codes | Backend, Frontend, QA |
 | [architecture/SECURITY_DESIGN.md](./architecture/SECURITY_DESIGN.md) | Privilege sets, capability catalog, threats | privilege sets, grants, gating | All engineers, Security |
 | [architecture/UI_UX_SPECIFICATION.md](./architecture/UI_UX_SPECIFICATION.md) | Design system, routes, pages | `ROUTE-*`, tokens, components | Frontend, Design |
+| [architecture/DESIGN_REFERENCE.md](./architecture/DESIGN_REFERENCE.md) | **Client-supplied visual style guide — mandatory** | palette, typography, components | Frontend, Design |
+| [architecture/DESIGN_CONFLICTS.md](./architecture/DESIGN_CONFLICTS.md) | Where the three design sources disagree, and the decision required | conflicts, options, recommendation | Client, Design |
+| [architecture/UI_UX_COMPLIANCE_CHECKLIST.md](./architecture/UI_UX_COMPLIANCE_CHECKLIST.md) | Every design rule mapped to the screens that must obey it | rules, screen matrix, blocked items | Frontend, QA |
 | [engineering/TESTING_STRATEGY.md](./engineering/TESTING_STRATEGY.md) | Test levels and gates | `TST-*`, authorization matrix | QA, engineers |
 | [engineering/CICD_STRATEGY.md](./engineering/CICD_STRATEGY.md) | Pipeline, environments, deploy, rollback | pipeline, environments | DevOps, engineers |
 | [engineering/IMPLEMENTATION_ROADMAP.md](./engineering/IMPLEMENTATION_ROADMAP.md) | Delivery sequence and demo gates | `MS-R*` | Product, engineers |

@@ -3,6 +3,54 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-08 — Design references installed, and a three-way conflict recorded
+
+**Why:** the client supplied `DESIGN.md` (visual style guide) and `SKILL.md` (a CRM dashboard build playbook),
+and asked for both to be adopted for UI/UX.
+
+**Installed** — `DESIGN_REFERENCE.md` in the architecture set, marked mandatory, and the skill at
+`.commandcode/skills/crm-dashboard/` with valid frontmatter (`name` matches directory, description present).
+
+**Added** — `DESIGN_CONFLICTS.md` (the reconciliation and the decision required),
+`UI_UX_COMPLIANCE_CHECKLIST.md` (51 rules mapped to 14 Phase 1 screens, conflicts marked), and the `.github/`
+templates the governance section required: `feature_request.md`, `bug_report.md`, `pull_request_template.md`.
+
+**A three-way conflict, recorded rather than resolved**
+
+| Aspect | Approved & implemented | `DESIGN.md` | `SKILL.md` |
+|---|---|---|---|
+| Accent | `#14413B` deep racing green | `#3DBFAA` teal | lime `#E4F58A`, four palettes |
+| Body font | **Inter** | Inter or similar | **Schibsted Grotesk** — *"avoid Inter"* |
+| Card radius | 14px | 10–12px | 18px |
+| Animated counters | **forbidden** | — | **required** |
+| Confetti | **forbidden** | — | **required** |
+
+Two are direct contradictions, not preferences: the skill says *"avoid the overused AI defaults (Inter…)"*
+while `tokens.css` uses Inter; and `UI_UX_SPECIFICATION` §1 forbids animated counters and confetti that the
+skill requires.
+
+**`tokens.css` was deliberately not changed.** It would reverse an approved decision across all four
+implemented screens, the two new sources disagree with each other on radius and sidebar anyway, and the brief
+says to document conflicts rather than silently choose.
+
+**The screen reality check** — **12 of 14 Phase 1 screens do not exist yet** (2FA, connectors, lead inbox,
+lead detail, lead board, deal board, vehicle list, vehicle detail, global settings). The token decision is
+therefore cheap now and expensive in a month.
+
+**Recommendation** — adopt the skill's *system* (structure, spacing, radius scale, motion recipes, dark mode,
+four palettes) while treating accent and typeface as one separate decision; permit confetti and count-ups but
+default them off behind a motion preference; and if both styles are kept, name the two dialects explicitly
+(core screens calm and dense, CRM boards card-and-drag) rather than letting them drift.
+
+**`AGENTS.md` gains §8c** so a future session cannot miss it: read both design documents before designing
+anything, and never pick a side silently.
+
+**`doc-lint` passes** — 414 FRs, 219 stories, 644 acceptance criteria, 309 tests. No application code, token
+file, migration or schema changed.
+
+**One question unblocks UI work** — deep racing green or the supplied teal. Nothing else in the design work
+waits on it.
+
 ## 2026-12-07 — Session close: planning complete enough to build
 
 **Why:** end of day. All work pushed. Tomorrow resumes with new features, skills and design, and the start of
