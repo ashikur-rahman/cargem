@@ -1,13 +1,15 @@
 # AGENTS.md — Cargem Platform Operating Rules
 
-This file is the entry contract for anyone — human or AI agent — writing code in this repository. Read it fully before your first change. It is deliberately prescriptive: the project is greenfield, so these rules *are* the convention.
+This file is the entry contract for anyone — human or AI agent — writing code in this repository. Read it fully before your first change. It is deliberately prescriptive: the product replaces a **live** system with real users and real data, so these rules *are* the convention.
 
 Start with [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md). The full planning set is indexed in [docs/README.md](docs/README.md).
 
 **Current state:** both delivered foundations (MS-0 walking skeleton, MS-1 identity/RBAC/audit/settings)
 and the full planning set exist. The product is a **replatform of a live FileMaker Pro 12 dealership
-system**, not a greenfield build. Development resumes at MS-R0; see
-[docs/engineering/IMPLEMENTATION_ROADMAP.md](docs/engineering/IMPLEMENTATION_ROADMAP.md).
+system**, not a greenfield build; §1a governs how to work on it. Development resumes at MS-R0; see
+[docs/engineering/IMPLEMENTATION_ROADMAP.md](docs/engineering/IMPLEMENTATION_ROADMAP.md). Before relying on any
+status in this file, read [HANDOFF.md](docs/engineering/HANDOFF.md) — it is updated every session and this
+contract is not.
 
 ---
 
@@ -32,6 +34,39 @@ reserved), a public customer portal, the mobile app itself (the API contract onl
 that auto-commits a business change. See [PRODUCT_REQUIREMENTS §3](docs/product/PRODUCT_REQUIREMENTS.md)
 and [DECISIONS.md](docs/engineering/DECISIONS.md).
 
+### 1a. This is a replatform — inspect before you build
+
+The product replaces a **live FileMaker Pro 12 system** with real users, real data and years of established
+practice (`ADR-029`). Most "new" features already exist in some form. **Do not assume a capability is absent
+because it is not visible in the current frontend** — the frontend is four screens; the legacy system is ~100
+tables.
+
+Before implementing anything, in this order:
+
+1. **Inspect what exists.** Read the relevant modules under `backend/src/main/java/com/cargem/` and
+   `frontend/src/`, the tables in the [ERD](docs/architecture/ERD.md), the migrations, and any script or job that
+   already does part of the work.
+2. **Follow the process end to end.** Read [END_TO_END_FLOW](docs/product/END_TO_END_FLOW.md) §1–§3 to see where
+   the feature sits, what runs before it and what receives its output.
+3. **Check the parity position.** [PARITY_MATRIX](docs/engineering/PARITY_MATRIX.md) §0 lists every module
+   walked through so far and §1 defines what "replaced" means; [IMPLEMENTATION_ROADMAP](docs/engineering/IMPLEMENTATION_ROADMAP.md)
+   §5 places it in a milestone.
+4. **Read the owning module specification** under `docs/product/modules/` and the decisions in
+   [DECISIONS.md](docs/engineering/DECISIONS.md) that shape it.
+5. **Classify what you found** — already exists and works, partially implemented, specified but not built, or
+   absent — and state that classification in the session journal (§8a), which is where the next session looks.
+
+**Extend, do not duplicate.** Reuse the existing module, service, endpoint, table, component and rule. Creating
+a second one, even a better one, splits the source of truth and is how a replatform turns back into two systems.
+§10 applies: do not invent a module, table, endpoint or field that already exists under another name.
+
+**Preserve existing behaviour unless an approved requirement changes it.** A difference from the legacy system is
+a **decision**, not a refactor: record what the legacy system did, what the new one does, the business impact and
+why, in the module specification and — if it changes a contract — in [DECISIONS.md](docs/engineering/DECISIONS.md).
+
+**Do not rebuild, simplify or delete working functionality because a different approach looks easier.** Where the
+legacy behaviour is unclear, investigate and record the uncertainty as `OD-` (§11.3–§11.4); do not assume.
+
 ## 2. Stack
 
 | Layer | Technology |
@@ -45,6 +80,9 @@ and [DECISIONS.md](docs/engineering/DECISIONS.md).
 | Delivery | GitHub Actions, Docker, Caddy, single VPS |
 
 Do not add a dependency without a recorded decision in [docs/engineering/DECISIONS.md](docs/engineering/DECISIONS.md). No ORMs beyond JPA, no state-management library beyond TanStack Query plus React state, no UI kit beyond shadcn/Radix, no Redis, no message broker, no vector database.
+
+A stack change is an approval-gated decision, not a judgement call at the keyboard: see §11.2 before adding,
+removing or replacing any dependency.
 
 ## 3. Commands
 
@@ -248,6 +286,11 @@ Each fact lives in exactly one document. Change the owning document first, then 
 | Anything supplied by the client | `docs/legacy/reference/` then run `node scripts/ingest-legacy.mjs` |
 | The end-to-end process picture | [END_TO_END_FLOW](docs/product/END_TO_END_FLOW.md) |
 
+A document states **what is required and what was decided**; it does not, by existing, prove that anything is
+built. Whenever a document records progress, qualify it with the vocabulary in §9.1 and point at the evidence.
+Where a status in `AGENTS.md` and a status in a dated document disagree, the dated document wins — and the
+disagreement is a defect to fix, not a discrepancy to tolerate.
+
 ### 8.1 The flow document is mandatory, every time
 
 `docs/product/END_TO_END_FLOW.md` is a **living document** and part of the definition of done. Whenever a
@@ -280,7 +323,9 @@ Then read, in this order:
 4. `docs/engineering/PARITY_MATRIX.md` §0 — the module walkthrough register.
 
 Then continue from the "Next step" in the latest journal entry. Do not re-walk a module that is already
-specified unless the client supplies new screens or corrections.
+specified unless the client supplies new screens or corrections. If the journal claims work is complete, check
+the §9.1 status it states and whether the evidence is there — resume from the **verified** position, not from
+the most optimistic sentence in the file.
 
 **Chat history never travels between machines or sessions; the repository does.** If something is not
 written into `docs/` and committed, it did not happen. This is why every session ends with a journal entry,
@@ -300,6 +345,34 @@ Every working session must leave a durable record so the next one can resume:
    uncommitted.
 4. Raw chat transcripts are not committed; the journal entry is the record.
 5. Before any milestone, check `docs/journal/` for the latest entry so context is not lost.
+6. Produce the completion report in §9.2 for any substantial task, and use the status vocabulary in §9.1 — a
+   journal entry is a record of what happened, not a placeholder for "done".
+
+### 8a.1 Parallel work, ownership and integration
+
+More than one session, agent or specialist may work on this repository at once. Parallelism is allowed;
+uncoordinated parallelism is not. These rules are deliberately small — they are meant to fit the Git and
+documentation workflow above, not to add a management layer.
+
+**Ownership.** Every substantial task has one named owner and one journal entry (§8a). State its scope, expected
+output, affected modules, dependencies and acceptance criteria **before** work starts. Do not hand two agents
+overlapping implementation responsibility for the same area without saying, in writing, who integrates.
+
+**Before starting.** Identify the shared surface: the same files, migrations, endpoints, DTOs, design tokens and
+documents. If two tasks touch the same critical file, sequence them or split the file's ownership — do not let
+both edit it concurrently. Use a separate branch or worktree per task (§3, ADR-025) when the work is long-running
+or touches a shared module.
+
+**While working.** Each agent records what it inspected, what it changed, what it tested (with the result), what
+it left unresolved, and any assumption or decision that needs human approval (§11). An assumption buried in code
+is invisible to the integrating agent and to the next session.
+
+**Integrating.** Read the actual diff, not the summary. Check it against §5 module boundaries, §6 rules and §7
+conventions. Resolve a conflict deliberately — take neither side by default — and re-run the combined checks
+afterwards. The integrating agent owns the merged result: "it passed in my branch" is not evidence for `main`.
+
+**Quality gate.** A delegated task is not done because the agent reports success. It is done when the changes
+have been reviewed, the relevant tests have actually run, and the owning documents agree (§9, §9.2).
 
 ## 8b. Demo gate
 
@@ -333,10 +406,11 @@ third-party font host, and do not widen the CSP to allow one.
 
 ## 9. Definition of done
 
-A change is not done until:
+A change is not done until every line below is true **and evidenced** — a claim without the command output,
+test result or commit it refers to is not evidence.
 
 - [ ] Code reviewed with at least one approval
-- [ ] Unit, integration and permission-matrix tests pass; new endpoint added to the matrix
+- [ ] Unit, integration and permission-matrix tests **executed and passing**; new endpoint added to the matrix
 - [ ] Field gating tested negatively where the change touches cost, profit, price or documents
 - [ ] Audit event emitted for any sensitive action, and tested
 - [ ] Migration added (never edited) and tested against existing data
@@ -345,6 +419,52 @@ A change is not done until:
 - [ ] Accessibility verified for new routes (axe, keyboard)
 - [ ] Owning document updated and `doc-lint` passing
 - [ ] No new secrets, no disabled security control, no commented-out code
+
+### 9.1 Status vocabulary — one word, one meaning
+
+Documentation, code, tests and deployment are **different kinds of evidence**. Use these words precisely in
+journal entries, handoffs, milestone reports and replies; never let one stand in for another.
+
+| Status | Means | Evidence required |
+|---|---|---|
+| **Specified** | Requirements or expected behaviour are written down. | A requirement, story or acceptance criterion in the owning document. |
+| **Designed** | The architecture, workflow or approach is chosen. | An `ADR` or a design section. |
+| **Implemented** | Code or configuration exists. | The files and the commit. |
+| **Tested** | The relevant tests were **run** and passed. | The command and its result — a suite that was skipped is not tested. |
+| **Demonstrated** | Exercised successfully in a representative environment. | URL, screenshots, or a verify script's output (§8b). |
+| **Deployed** | Released to its intended environment **and verified there**. | A deployment record and a post-deploy check. |
+
+Consequences that are easy to get wrong:
+
+- A document that describes a feature does not make it **implemented**; a design does not make it **tested**.
+- Passing unit tests do not make something **demonstrated**; a browser gate does (§8b).
+- "It builds" is not "it runs". "It merged" is not "it is deployed".
+- Say **automated** or **manual**, and name which. A hand-clicked check is real evidence, but it is not a test run.
+
+The [PARITY_MATRIX](docs/engineering/PARITY_MATRIX.md) keeps its own four values because it tracks a different
+question — whether a *legacy capability* has been replaced. Its `GREEN` means **Demonstrated** here, not merely
+Tested: the matrix requires the requirement, the passing test and a browser walkthrough together.
+
+When reporting, state the **lowest** status that is actually true, then name what is missing. A half-built
+feature reported as "implemented" is worse than a half-built feature reported honestly, because the next person
+stops checking. Also report: failed or skipped tests, incomplete paths, known limitations, open risks, and
+anything still awaiting human approval (§11).
+
+### 9.2 Completion report for a substantial task
+
+End the task with this, in the reply and in the journal entry. Keep it short — headings, not prose.
+
+1. **Requested** — what was asked.
+2. **Inspected** — what was read before changing anything (§1a).
+3. **Changed** — files and modules, with the commit reference.
+4. **Tested** — the exact commands run and their **actual** result, including failures.
+5. **Incomplete** — what remains, and why.
+6. **Risks and dependencies** — what could break, what this waits on, which documents are now stale.
+7. **Approval** — whether a human decision is still required (§11.2), and for what.
+8. **Status** — the highest §9.1 status **actually** reached, with the evidence beside it.
+
+Update [HANDOFF.md](docs/engineering/HANDOFF.md), the journal and the `CHANGELOG` whenever that status changes;
+an outdated handoff is worse than no handoff, because it is trusted.
 
 ## 10. Do not
 
@@ -360,6 +480,8 @@ A change is not done until:
 - Do not implement VAT, invoicing, CRM, HR or any other non-goal.
 - Do not weaken a test, skip a security check, or use `--no-verify` to get a build green.
 - Do not delete or rewrite planning documents silently; supersede them with a recorded decision.
+- Do not implement an approval-gated change from §11.2. If you are unsure whether a change is gated, treat it as gated.
+- Do not rebuild, rename or replace working functionality because a different approach looks cleaner (§1a).
 
 ## 11. When uncertain
 
@@ -369,10 +491,68 @@ A change is not done until:
 4. If a decision is genuinely open, record it as `OD-` with an owner and a proposed default instead of guessing in code.
 5. Prefer the boring solution. This product's value is reliability and clarity, not novelty.
 
+### 11.1 What an agent may decide alone
+
+Routine implementation inside architecture and requirements that are **already approved** needs no approval.
+Add a field to an existing endpoint, write the test, fix the failing query, follow an `ADR` that already answers
+the question — proceed.
+
+Investigate, analyse and draft a recommendation at any time. Those are always allowed.
+
+### 11.2 What requires explicit human approval first
+
+Do not implement any of the following on your own initiative. Prepare the recommendation (§11.3), then wait.
+
+- A **major architectural or stack change**: a new module, a new framework, a datastore, a queue, a cache, a
+  vector store, or replacing one of the approved choices in §2.
+- A change to an **established business rule, workflow or financial calculation**: VAT and margin formulas,
+  status transitions, reservation/deposit rules, commission, or any figure a report or invoice depends on.
+- A **database schema change with data-loss or significant-migration implications**: dropping or retyping a
+  column, rewriting rows, a non-additive migration, or anything that cannot be rolled back by redeploying the
+  previous image (§6.6).
+- A **destructive or restructuring operation**: deleting, overwriting or reorganising existing data, files,
+  modules or documented functionality.
+- A change to **authentication, authorisation, permissions or a security policy** — including the capability
+  catalog, the grant matrix, the second-factor and recovery model (§6.1), or the CSP and other browser controls.
+- A change to **agreed scope, milestone definitions or product direction** — including anything listed as a
+  non-goal in §1, and any new `ADR` that reverses an accepted one.
+- A **third-party integration, licensing commitment or infrastructure cost**: a paid service, a provider
+  account, a contract, or a change to hosting that carries spend (`OD-009`).
+
+### 11.3 How to prepare a decision for approval
+
+State, in the journal entry and in the message asking for approval:
+
+1. **The problem** and why it cannot be resolved from the existing documents.
+2. **The options**, including doing nothing.
+3. **The impact** of each option: modules, tables, endpoints, screens, migration and rollback.
+4. **The risks** — security, data integrity, cost, schedule, and what breaks if the choice is wrong.
+5. **Your recommendation** and the reasoning.
+
+Then record the outcome as an `ADR` when it is accepted, or as an `OD-` when it is deferred.
+`DECISIONS.md` §1 governs the format; an accepted `ADR` is immutable and is superseded, never edited.
+
+### 11.4 Boundaries of an approval
+
+- **Silence is not approval.** Neither is an unanswered question, an assumption recorded in a document, or
+  approval of a *different* decision earlier. Approval names the specific change.
+- **An approval covers what it names and nothing else.** "Approved the VAT formula" does not approve a schema
+  change that stores its result differently.
+- **A documented decision that already resolves the question is the approval.** Follow it; do not re-ask.
+- **Approval is needed once per decision, not once per edit.** After it is recorded, implement normally.
+- If work must pause for approval, record the blocker as `OD-` with an owner and proposed default, and continue
+  on what is not blocked.
+
 ## 12. Open items to be aware of
 
 Eleven business decisions remain open (see [DECISIONS §5](docs/engineering/DECISIONS.md)). The four that can block work: OD-002 (VAT/invoicing boundary, blocks MS-4), OD-004 (publication gate values, blocks MS-3), OD-005 (discount approver, blocks MS-4), OD-009 (hosting/domain/SMTP, blocks staging). Do not resolve these by assumption.
 
 ---
 
-*Last verified: 2026-11-30 · Applies to the whole repository · Supersedes nothing (first version).*
+*Last verified: 2026-12-08 · Applies to the whole repository · Supersedes nothing (first version).*
+
+**This file is the standing contract, not a status report.** Dated facts — counts, milestone position, which
+feature is built — live in [HANDOFF.md](docs/engineering/HANDOFF.md) and the newest journal entry, and are
+superseded there. When the two disagree about status, the handoff wins; when they disagree about a rule, this
+file wins, and the discrepancy is a defect to raise. Change a rule here only with a recorded decision (§11), and
+update the "Last verified" line when you do.
