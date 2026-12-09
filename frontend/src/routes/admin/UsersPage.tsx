@@ -6,6 +6,7 @@ import type { UserStatus } from "@/features/admin/types";
 import { UserStatusBadge } from "@/components/feedback/UserStatusBadge";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
+import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 
 /**
@@ -179,16 +180,4 @@ export default function UsersPage() {
       )}
     </main>
   );
-}
-
-/** en-GB formatting with an absolute date and time; never a raw ISO string in the UI. */
-export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/London",
-  }).format(new Date(iso));
 }

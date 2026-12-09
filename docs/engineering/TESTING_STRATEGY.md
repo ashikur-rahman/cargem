@@ -70,6 +70,17 @@ No test depends on wall-clock time, external network access (except the SMTP stu
 | TST-AUTH-013 | CSRF: state-changing request without a token returns 403; with a valid token succeeds | FR-AUTH-010 |
 | TST-AUTH-014 | Login and logout require CSRF too (no exclusions) | SECURITY §5 |
 | TST-AUTH-015 | Password policy: length, blocklist, email-local-part rejection, reuse of the last three | AC-US-AUTH-009-03, AC-US-AUTH-005-03 |
+| TST-AUTH-016 | TOTP matches the RFC 4226 published vectors; generated secrets are 160-bit Base32 and round-trip; the step advances every 30 s | AC-US-AUTH-011-01 |
+| TST-AUTH-017 | TOTP accepts one step of drift either side and rejects two; malformed codes are refused rather than guessed; a step that authenticated once is refused on replay | AC-US-AUTH-011-02 |
+| TST-AUTH-018 | Enrolment is not trusted until a code confirms it; confirming bumps the security version; a confirmed factor cannot be re-enrolled without an administrator reset | AC-US-AUTH-010-02, -03, -04 |
+| TST-AUTH-019 | A temporary credential is single-use, expires exactly at its deadline, forces a password change, clears a lockout on issue, and is replaced rather than duplicated on re-issue | AC-US-AUTH-012-02, -03, -04, -05 |
+| TST-AUTH-020 | A restricted session reaches only its allow-list; an unknown restriction fails closed; logout, `me` and `csrf` are always reachable so a restriction cannot trap a session | AC-US-AUTH-011-03, AC-US-AUTH-012-02, AC-US-AUTH-013-02 |
+| TST-AUTH-021 | Recovery endpoints require `users.manage`; the temporary password appears only in the issuing response and in no audit row | AC-US-AUTH-014-01, -02, AC-US-AUTH-012-01 |
+
+**Implemented today** (`backend/src/test/java`): `TotpTest` (TST-AUTH-016, 017), `LoginPolicyTest` (the full
+decision matrix behind TST-AUTH-011, 019), `RestrictionPolicyTest` (TST-AUTH-020), `UserAccountRecoveryTest`
+(TST-AUTH-019, 018). The HTTP-level assertions in TST-AUTH-021 and the audit-row assertion in TST-AUTH-019 are
+specified but not yet automated — they need the integration suite, which is tracked separately.
 
 ### 4.2 Authorization and RBAC
 

@@ -2,6 +2,7 @@ package com.cargem.identity.internal.web;
 
 import com.cargem.identity.api.AuthDtos;
 import com.cargem.identity.internal.security.CargemPrincipal;
+import com.cargem.identity.internal.service.AccountRecoveryService;
 import com.cargem.identity.internal.service.AuthenticationService;
 import com.cargem.identity.internal.service.PasswordService;
 import com.cargem.identity.internal.service.UserAdminService;
@@ -44,6 +45,7 @@ public class AuthController {
   private final AuthenticationService authService;
   private final PasswordService passwordService;
   private final UserAdminService userAdminService;
+  private final AccountRecoveryService recoveryService;
   private final RateLimitService rateLimit;
   private final CargemProperties properties;
 
@@ -51,11 +53,13 @@ public class AuthController {
       AuthenticationService authService,
       PasswordService passwordService,
       UserAdminService userAdminService,
+      AccountRecoveryService recoveryService,
       RateLimitService rateLimit,
       CargemProperties properties) {
     this.authService = authService;
     this.passwordService = passwordService;
     this.userAdminService = userAdminService;
+    this.recoveryService = recoveryService;
     this.rateLimit = rateLimit;
     this.properties = properties;
   }
@@ -83,7 +87,11 @@ public class AuthController {
 
     AuthenticationService.AuthenticatedUser authenticated =
         authService.authenticate(
-            request.identifier(), request.password(), ip, servletRequest.getHeader("User-Agent"));
+            request.identifier(),
+            request.password(),
+            request.totpCode(),
+            ip,
+            servletRequest.getHeader("User-Agent"));
 
     // Rotate the session id: authenticate into a brand-new session, never reuse the anonymous one.
     HttpSession oldSession = servletRequest.getSession(false);
@@ -108,6 +116,7 @@ public class AuthController {
             summary(principal),
             List.copyOf(principal.sortedPermissions()),
             principal.sortedPermissions(),
+            principal.restriction(),
             expiresAt));
   }
 
@@ -188,6 +197,56 @@ public class AuthController {
     return ResponseEntity.accepted().build();
   }
 
+  // --- Second factor: self-service enrolment ---------------------------------
+
+  /**
+   * Starts enrolment for the signed-in user. Returns the secret and provisioning URI exactly once.
+   * Reachable from a restricted session, because enrolling is how the restriction is cleared.
+   */
+  @PostMapping("/totp/enrol")
+  public AuthDtos.TotpEnrolmentResponse enrolTotp() {
+    return recoveryService.beginTotpEnrolment(requirePrincipal().userId());
+  }
+
+  /**
+   * Confirms enrolment with one valid code. Confirmation bumps the security version, so every
+   * session — including this one — is invalidated: the user signs in again, now with the second
+   * factor.
+   */
+  @PostMapping("/totp/confirm")
+  public ResponseEntity<Void> confirmTotp(@Valid @RequestBody TotpCodeRequest request) {
+    recoveryService.confirmTotpEnrolment(requirePrincipal().userId(), request.code());
+    return ResponseEntity.noContent().build();
+  }
+
+  // --- Administrator-assisted recovery --------------------------------------
+
+  /**
+   * Issues a temporary credential. Returned once in this response and never again: it is the
+   * out-of-band channel an administrator uses when the user has no email address.
+   *
+   * <p>Response bodies on this endpoint must never be logged. It contains a live credential.
+   */
+  @PostMapping("/users/{id}/temporary-password")
+  @org.springframework.security.access.prepost.PreAuthorize(
+      "hasAuthority('" + com.cargem.identity.api.Permissions.USERS_MANAGE + "')")
+  public AuthDtos.TemporaryPasswordResponse issueTemporaryPassword(
+      @PathVariable long id, @RequestBody(required = false) RecoveryReasonRequest request) {
+    String reason = request == null || request.reason() == null ? "unspecified" : request.reason();
+    return recoveryService.issueTemporaryPassword(id, reason);
+  }
+
+  /** Administrator-authorised second-factor reset. The user must re-enrol at the next sign-in. */
+  @PostMapping("/users/{id}/totp-reset")
+  @org.springframework.security.access.prepost.PreAuthorize(
+      "hasAuthority('" + com.cargem.identity.api.Permissions.USERS_MANAGE + "')")
+  public ResponseEntity<Void> resetTotp(
+      @PathVariable long id, @RequestBody(required = false) RecoveryReasonRequest request) {
+    String reason = request == null || request.reason() == null ? "unspecified" : request.reason();
+    recoveryService.resetTotp(id, reason);
+    return ResponseEntity.noContent().build();
+  }
+
   // --- helpers -------------------------------------------------------------
 
   private static CargemPrincipal requirePrincipal() {
@@ -227,7 +286,15 @@ public class AuthController {
    * {@code @Email}: requiring an address here is precisely what the username model removes.
    */
   public record LoginRequest(
-      @NotBlank @Size(max = 254) String identifier, @NotBlank String password) {}
+      @NotBlank @Size(max = 254) String identifier,
+      @NotBlank String password,
+      @Size(max = 10) String totpCode) {}
+
+  /** A 6-digit authenticator code. */
+  public record TotpCodeRequest(@NotBlank @Size(min = 6, max = 10) String code) {}
+
+  /** Why an administrator is acting. Recorded in the audit trail; never used for authorisation. */
+  public record RecoveryReasonRequest(@Size(max = 255) String reason) {}
 
   /**
    * Reset request. Accepts a username or an address. The response is identical in every case, so

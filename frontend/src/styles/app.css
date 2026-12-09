@@ -113,6 +113,13 @@ code {
   color: var(--color-text-muted);
 }
 
+/* Guidance under a field, e.g. that the authenticator code is optional until enrolled. */
+.field-hint {
+  margin: 6px 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
 .field input {
   width: 100%;
   padding: 9px 12px;

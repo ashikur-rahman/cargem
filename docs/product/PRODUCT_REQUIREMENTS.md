@@ -83,13 +83,17 @@ Priorities use MoSCoW. `MS-n` is the milestone that delivers the requirement (se
 | FR-AUTH-009 | Five consecutive failed logins lock the account for 15 minutes. Login is rate limited per IP and per email; lockout events are audited. | Must | Public | MS-1 |
 | FR-AUTH-010 | Every state-changing request requires a valid CSRF token; the token is exposed to the SPA via a readable cookie and bootstrapped through `GET /api/v1/auth/csrf`. | Must | All | MS-1 |
 | FR-AUTH-011 | Passwords must be at least 12 characters, pass a common-password blocklist, and must not match the previous three passwords. Passwords are hashed with Argon2id. | Must | All | MS-1 |
+| FR-AUTH-012 | The sign-in identity is a company username; an email address is optional contact data. Normal authentication is username + password + TOTP. A TOTP code is 6 digits, 30-second period, accepted one step either side of now, and a step that has authenticated once cannot be reused. | Must | All | MS-R1 |
+| FR-AUTH-013 | A user who has not enrolled a second factor receives a restricted session that can reach only the enrolment endpoints, logout, `me` and `csrf`; every other endpoint returns 403 `RESTRICTED_SESSION`. A temporary password produces an equivalent restriction that permits only a password change. | Must | All | MS-R1 |
+| FR-AUTH-014 | An authorised administrator can issue a temporary credential for any user. It is returned exactly once, expires (default 24 h), is single-use, and forces a password change at the next sign-in. Every issuance is audited without the credential. This is the recovery path for a user with no email address. | Must | `users.manage` | MS-R1 |
+| FR-AUTH-015 | An authorised administrator can reset a user's second factor. The secret, enrolment and last-used step are cleared, sessions are revoked, and the user must re-enrol at the next sign-in. Resetting an unenrolled user is idempotent and audited. | Must | `users.manage` | MS-R1 |
 
 ### 6.2 Users, roles and permissions (`FR-RBAC`)
 
 | ID | Requirement | Priority | Actors / permission | MS |
 |---|---|---|---|---|
 | FR-RBAC-001 | An authorised user can list users with search, status filter, role filter and pagination, and see last login and account status. | Must | `users.view` | MS-1 |
-| FR-RBAC-002 | An authorised user can create a user with first name, last name, email, optional phone/job title, and role assignments; creation sends an invitation. | Must | `users.manage` | MS-1 |
+| FR-RBAC-002 | An authorised user can create a user with username, first name, last name, optional email/phone/job title, and role assignments. The username is mandatory and unique; the email is optional contact data and is never required to create, sign in or recover an account. | Must | `users.manage` | MS-1 |
 | FR-RBAC-003 | An authorised user can edit a user's profile details and email (email uniqueness enforced case-insensitively). | Must | `users.manage` | MS-1 |
 | FR-RBAC-004 | An authorised user can activate, suspend or disable an account, with a mandatory reason for suspension/disable. | Must | `users.manage` | MS-1 |
 | FR-RBAC-005 | An authorised user can assign and revoke roles. A user must hold at least one role while active. | Must | `users.manage` | MS-1 |

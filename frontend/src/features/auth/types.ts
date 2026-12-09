@@ -13,10 +13,20 @@ export interface UserSummary {
   mustChangePassword: boolean;
 }
 
+/**
+ * Null for a full session. Otherwise the session exists only to replace a temporary password or to
+ * enrol a second factor, and the API refuses everything else with 403 RESTRICTED_SESSION.
+ */
+export type SessionRestriction =
+  | null
+  | "cargem:restricted:password"
+  | "cargem:restricted:totp";
+
 export interface MeResponse {
   user: UserSummary;
   roles: string[];
   permissions: string[];
+  restriction: SessionRestriction;
   lastLoginAt: string | null;
   sessionExpiresAt: string | null;
 }
@@ -25,6 +35,7 @@ export interface LoginResponse {
   user: UserSummary;
   roles: string[];
   permissions: string[];
+  restriction: SessionRestriction;
   expiresAt: string;
 }
 

@@ -1,10 +1,13 @@
 # Defect Register
 
 > **Purpose:** record defects found while working, whether or not they are fixed, so none is lost in a chat log.
-> A defect that is fixed stays listed with its resolution — the register is a history, not a to-do list.
-> **Why a file rather than an issue:** the governance brief requires a GitHub issue per defect, but this
-> environment has no `gh` CLI or API token. These entries are written so they can be filed verbatim once a
-> token is available. **They are not closed until they exist as issues.**
+> A defect that is fixed stays listed with its resolution and evidence — the register is a history, not a
+> to-do list.
+>
+> **GitHub status:** the governance brief requires one issue per defect. This environment has **no `gh` CLI and
+> no API token**, so issues cannot be filed from here. Each entry that is ready to file has a matching body in
+> [`docs/engineering/issues/`](./issues/), written to be pasted verbatim. **No issue is claimed to exist.**
+> A defect is only closed in GitHub when someone files it there and closes it.
 
 ---
 
@@ -12,44 +15,46 @@
 
 | | |
 |---|---|
-| **Found** | 2026-12-08 |
-| **Severity** | **Blocker** — the delivered foundation could not be built |
+| **Found** | 2026-12-08 · **Severity** Blocker · **Status** **FIXED** |
 | **Where** | `RoleAdminController.delete` → `RoleAdminService.delete(long)` |
-| **Status** | **FIXED** |
 
-`RoleAdminController` called `service.delete(id)` at `HEAD`. No such method had ever existed in
-`RoleAdminService`, so `./gradlew build` failed with `cannot find symbol`. The endpoint
-`EP-ROLE-005 DELETE /roles/{id}` **is** specified in `API_SPECIFICATION`, so the correct fix was to implement
-the service method, not to remove the call.
+`RoleAdminController` called `service.delete(id)` at `HEAD`. No such method had ever existed, so
+`./gradlew build` failed with `cannot find symbol`. `EP-ROLE-005` **is** specified, so the correct fix was to
+implement the service method, not to remove the endpoint.
 
 **Resolution.** Implemented `RoleAdminService.delete`: 404 for an unknown role, `SYSTEM_ROLE_IMMUTABLE` for a
 system role, `ROLE_IN_USE` (409) while any user holds it, then delete its grant rows and the role, and record
-`ROLE_DELETED`. Covered by the existing build; **no behavioural test yet** — see D-005.
+`ROLE_DELETED`.
 
-**Why it matters.** This means any earlier statement that the backend was green was wrong. It was found by
-running the build in this session, not by reading the code.
+**Evidence.** `./gradlew build` → `BUILD SUCCESSFUL`. Behavioural tests still absent → **D-005**.
 
 ---
 
-## D-002 — `npm run lint` cannot run at all
+## D-002 — `npm run lint` cannot run
 
 | | |
 |---|---|
-| **Found** | 2026-12-08 |
-| **Severity** | High — the PR template requires a passing lint |
-| **Where** | `frontend/package.json` |
-| **Status** | **OPEN** |
+| **Found** | 2026-12-08 · **Severity** High · **Status** **FIXED** |
+| **Where** | `frontend/package.json`, `frontend/eslint.config.js` |
 
-The script `"lint": "eslint . --max-warnings 0"` exists, but `eslint` is not in `devDependencies` and there is
-no `eslint.config.*`. Running it prints `'eslint' is not recognized`.
+The script `"lint": "eslint . --max-warnings 0"` existed, but `eslint` was not installed and there was no
+configuration, so it printed `'eslint' is not recognized`.
 
-**Why it is not fixed here.** Adding ESLint and its plugins is a dependency change, and `AGENTS.md` §2 forbids
-adding a dependency without a recorded decision. It would also surface an unknown number of existing
-violations, which is a piece of work in its own right.
+**Resolution.** Installed and configured a real toolchain rather than deleting the script:
 
-**Proposed resolution.** Add an ADR for the lint toolchain, then add `eslint`, `typescript-eslint`,
-`eslint-plugin-react-hooks`, `eslint-plugin-react-refresh` and `eslint-plugin-jsx-a11y`, with a flat config.
-Until then the PR template's lint checkbox cannot be honestly ticked.
+- `eslint@9` with flat config, `@eslint/js`, `typescript-eslint@8`,
+  `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `eslint-plugin-jsx-a11y`, `globals`
+- `frontend/eslint.config.js` ignores build output and the generated client, applies the recommended JS and TS
+  sets, React hooks, React Fast Refresh and accessibility rules, allows `_`-prefixed unused parameters, and
+  gives Node globals to `e2e/`, config files and `scripts/`
+- Three genuine findings were fixed rather than suppressed:
+  1. `formatDate` lived inside `UsersPage` and was imported by `UserDetailPage` — moved to `src/lib/format.ts`
+     as `AGENTS.md` §7 requires, which also removed a Fast Refresh violation
+  2. `autoFocus` on the login identifier field failed `jsx-a11y/no-autofocus`; removed
+  3. Node tooling scripts were being linted with browser globals; scoped correctly
+
+**Evidence.** `cd frontend && npm run lint` → exit 0, **0 errors, 0 warnings**. `npm run build` and `npm test`
+still pass.
 
 ---
 
@@ -57,19 +62,16 @@ Until then the PR template's lint checkbox cannot be honestly ticked.
 
 | | |
 |---|---|
-| **Found** | 2026-12-08 |
-| **Severity** | Medium — a test command people learn to ignore |
+| **Found** | 2026-12-08 · **Severity** Medium · **Status** **FIXED** |
 | **Where** | `frontend/vite.config.ts` |
-| **Status** | **FIXED** |
 
 Vitest had no `include`/`exclude`, so it collected `e2e/*.spec.ts` and failed with
 `Playwright Test did not expect test.describe() to be called here`.
 
-**Resolution.** `include: ["src/**/*.{test,spec}.{ts,tsx}"]`, `exclude: ["node_modules/**","dist/**","e2e/**"]`,
-and `passWithNoTests: true` so the command reports honestly rather than failing for having nothing to run.
+**Resolution.** `include: ["src/**/*.{test,spec}.{ts,tsx}"]`, `exclude: [node_modules, dist, e2e]`,
+`passWithNoTests: true` so the command is honest when there is nothing to run.
 
-**Related gap.** There were **zero** frontend unit tests. One was added
-(`src/styles/tokens.test.ts`, 13 assertions) but React components remain untested.
+**Evidence.** `npm test` → 13/13. The frontend now has one real suite (`tokens.test.ts`) instead of none.
 
 ---
 
@@ -77,55 +79,102 @@ and `passWithNoTests: true` so the command reports honestly rather than failing 
 
 | | |
 |---|---|
-| **Found** | 2026-12-08 |
-| **Severity** | Low — documentation vs build mismatch |
-| **Where** | `AGENTS.md` §3 lists `./gradlew spotlessApply checkstyleMain` |
-| **Status** | **OPEN** |
+| **Found** | 2026-12-08 · **Severity** Low · **Status** **FIXED (documentation corrected)** |
+| **Where** | `AGENTS.md` §3 |
 
-`checkstyleMain` is not a task; Gradle reports `Task 'checkstyleMain' not found`. Either the Checkstyle plugin
-was never applied or the command list is aspirational.
+**Investigation.** Checkstyle was never configured:
 
-**Proposed resolution.** Decide whether Checkstyle is wanted. If yes, apply the plugin and add a config. If no,
-correct `AGENTS.md` so nobody repeats the failed command.
+- `backend/build.gradle.kts` applies `java`, Spring Boot, dependency-management and **Spotless** — no Checkstyle
+  plugin
+- `glob checkstyle*.xml|properties` → **no files**
+- `./gradlew tasks --all | grep checkstyle` → **no task**
+
+So the documented command could never have worked.
+
+**Resolution.** Corrected `AGENTS.md` to reference the tasks that exist. Formatting is already enforced by
+Spotless (`googleJavaFormat 1.22.0`, `removeUnusedImports`, `trimTrailingWhitespace`, `endWithNewline`), which
+is a formatting tool, not a rules engine. Adding Checkstyle would be a new quality gate with its own ruleset
+decision, so it is **not** claimed here; if wanted, it needs its own record.
+
+**Evidence.** `./gradlew spotlessApply` → `BUILD SUCCESSFUL`; `./gradlew build` → `BUILD SUCCESSFUL`.
 
 ---
 
-## D-005 — Role deletion and role creation have no behavioural test
+## D-005 — Role create/delete refusals have no behavioural test
 
 | | |
 |---|---|
-| **Found** | 2026-12-08 |
-| **Severity** | Medium — security-adjacent behaviour unverified |
+| **Found** | 2026-12-08 · **Severity** Medium · **Status** **OPEN** |
 | **Where** | `RoleAdminService.delete`, `RoleAdminService.create` |
-| **Status** | **OPEN** |
 
-`delete` implements three refusals that are the whole point of the endpoint (system role, role in use, unknown
-role) and none is asserted. In a system where an incorrect refusal is a lockout and an incorrect permit is an
-escalation, this belongs in the permission matrix.
+`delete` implements three refusals that are the whole point of the endpoint, and none is asserted. In a system
+where a wrong refusal is a lockout and a wrong permit is an escalation, this belongs in the permission matrix.
 
-**Proposed resolution.** Add integration tests to the role suite:
-system role → 403 `SYSTEM_ROLE_IMMUTABLE`; role with a holder → 409 `ROLE_IN_USE`; unknown id → 404; a custom
-role with no holders → 204 and a `ROLE_DELETED` audit row.
+**Proposed resolution.** Integration tests: system role → 403 `SYSTEM_ROLE_IMMUTABLE`; role with a holder → 409
+`ROLE_IN_USE`; unknown id → 404; custom role with no holders → 204 plus a `ROLE_DELETED` audit row.
 
 ---
 
-## D-006 — The username model leaves a password-recovery gap for accounts with no email
+## D-006 — No password recovery for an account without an email — **RESOLVED by decision**
 
 | | |
 |---|---|
-| **Found** | 2026-12-08 |
-| **Severity** | Medium — a real user-facing gap, deliberately not hidden |
-| **Where** | `PasswordService` |
-| **Status** | **OPEN — by design, pending TOTP** |
+| **Found** | 2026-12-08 · **Approved** 2026-12-08 · **Status** **RESOLVED — implemented** |
+| **Decision** | Administrator-assisted account recovery (`ADR-075`) |
+| **Where** | `AccountRecoveryService`, `AuthenticationService`, `LoginPolicy`, `Totp`, `RestrictionPolicy` |
 
-With email optional (`ADR-073`), an account with no address cannot receive an invitation or a reset link. The
-endpoints now return `EMAIL_REQUIRED` (422) rather than mailing nowhere, and `forgot-password` still returns 202
-so nothing is disclosed. But a user with no address has **no self-service recovery**, and an administrator has
-no way to set their first password.
+**The defect.** With email optional (`ADR-073`), an account with no address could not receive an invitation or
+reset link and had **no** recovery path.
 
-**Proposed resolution.** TOTP (Phase 1 §5) supplies the non-email recovery path. Until then, either an
-admin-issued one-time password shown once, or a policy that an address is required at creation. This needs a
-decision — it is not a bug to be silently patched.
+**The approved decision, implemented.**
+
+1. An email address is never required to create an employee account.
+2. Normal authentication is company username + password + **TOTP**.
+3. Initial credentials and forgotten passwords are issued by an authorised administrator as a **temporary
+   credential** — single-use, expiring, and forcing a change at the next sign-in.
+4. A lost authenticator requires an **administrator-authorised reset** and re-enrolment.
+5. **Every recovery action is audited**, without the credential or secret.
+
+**What this changed in code.**
+
+| Area | Change |
+|---|---|
+| Schema | `V15`: `totp_secret`, `totp_enrolled_at`, `totp_required`, `totp_last_step`, `password_expires_at` |
+| TOTP | `Totp` — RFC 6238/4226, 6 digits, 30 s, ±1 step, replay-protected by stored step |
+| Decision | `LoginPolicy` — pure, exhaustive matrix |
+| Confinement | `RestrictionPolicy` + `RestrictedSessionFilter` — a restricted session reaches only its allow-list |
+| Recovery | `AccountRecoveryService` — issue temporary credential, reset factor, enrol, confirm |
+| API | `EP-AUTH-011…014`; login gains `totpCode`; responses gain `restriction` |
+| Audit | `TOTP_ENROLLED`, `TOTP_RESET`, `TOTP_REQUIREMENT_CHANGED`, `TEMPORARY_PASSWORD_ISSUED` |
+| UI | Login code field; admin "Issue temporary password" and "Reset authenticator"; second-factor status |
+
+**Residual limitation, recorded not hidden.** The TOTP secret is **not encrypted at rest**
+(`SECURITY_DESIGN` AR-08). Database or backup access yields the second factor. Encryption depends on key
+management (`OD-009`) and is required before production — tracked as `RISK-TOTP-1`.
+
+**Evidence.** See §Test evidence below.
+
+---
+
+## Test evidence
+
+`backend/src/test/java` — 55 tests, all passing (`./gradlew test`):
+
+| Suite | Cases | Covers |
+|---|---|---|
+| `TotpTest` | 9 | RFC 4226 published vectors for counters 0–9, Base32 round-trip, ±1 step drift, malformed input refused, replay window, provisioning URI |
+| `LoginPolicyTest` | 13 | The full decision matrix: wrong password, disabled, expired temporary credential, missing/wrong/replayed code, valid code, must-enrol, waived, must-change-password precedence |
+| `RestrictionPolicyTest` | 7 | Allow-list per restriction, unknown restriction fails closed, always-reachable set, authority discovery |
+| `UserAccountRecoveryTest` | 11 | Temporary credential single-use, expiry at the exact deadline, cleared on change, replaces on re-issue, clears lockout; enrolment not trusted until confirmed; reset clears everything; security version bumps |
+| `PermissionsCatalogTest` | 5 | 44 codes, every constant catalogued, every code reachable |
+| `MoneyTest`, `ModuleBoundaryTest` | 12 | Unchanged regression |
+
+`frontend` — 13 tests passing (`npm test`), lint 0/0 (`npm run lint`), typecheck and build clean.
+
+**Not yet automated**, and therefore still open in the integration suite: the HTTP-level assertions for
+`EP-AUTH-011…014` (403 on a restricted session, the temporary password appearing in no audit row). The pure
+logic that decides those outcomes is fully covered; the wiring is not. See `D-005` for the same gap in role
+administration.
 
 ---
 

@@ -145,7 +145,9 @@ Every route is lazy-loaded. `Permission` is the server-enforced capability that 
 
 | ROUTE | Path | Page | Permission | Layout | States |
 |---|---|---|---|---|---|
-| ROUTE-01 | `/login` | Login | public | auth | invalid credentials, locked, rate-limited, session expired notice |
+| ROUTE-01 | `/login` | Login | public | auth | invalid credentials, wrong/missing authenticator code, expired temporary password, locked, rate-limited, session expired notice |
+| ROUTE-01a | `/change-password` | Change temporary password | any authenticated session with `restriction = password` | auth | expired credential, weak password, reused password |
+| ROUTE-01b | `/enrol-authenticator` | Enrol an authenticator | any authenticated session with `restriction = totp`, or from Profile | auth | invalid code, enrolment already confirmed, enrolment not started |
 | ROUTE-02 | `/forgot-password` | Forgot password | public | auth | submitted (uniform), rate-limited |
 | ROUTE-03 | `/reset-password?token=` | Reset password | public | auth | invalid/expired token, reused password, success |
 | ROUTE-04 | `/accept-invitation?token=` | Accept invitation | public | auth | expired token, weak password |
@@ -188,11 +190,33 @@ Rules:
 ### 5.1 ROUTE-01 Login
 
 - Layout: centred card (400 px) on canvas; product name, one-line description; no marketing copy.
-- Fields: email, password (with show/hide), "Forgot password?" link.
+- Fields: **username or email**, password (with show/hide), **authenticator code (optional)**, "Forgot password?" link.
+- The authenticator field is always visible, with the hint *"Leave blank if you have not set up an authenticator yet."* It cannot be shown conditionally: the server reports a missing or wrong code with the same uniform error as a wrong password, so the client is never told whether an account is enrolled.
 - Actions: Sign in (primary, full width, loading state disables and shows a spinner).
-- Errors: inline alert `Invalid email or password` for 401; `Account locked. Try again in 15 minutes.` for 423; `Too many attempts.` for 429 with countdown.
-- Security: CSRF token fetched before the first POST; password field never autocompleted with `current-password` on the reset pages.
-- Accessibility: labels above inputs, `autofocus` on email, error announced via `role="alert"`, form submits on Enter.
+- Errors: inline alert `Invalid username or password` for 401 — **one message for every refusal**, including a wrong or missing authenticator code and an expired temporary password; `Account locked. Try again in 15 minutes.` for 423; `Too many attempts.` for 429 with countdown.
+- Security: CSRF token fetched before the first POST; the password field never autocompletes with `current-password` on the reset pages; **no autofocus** (it disorients screen-reader users — `jsx-a11y/no-autofocus`).
+- Accessibility: labels above inputs, error announced via `role="alert"`, form submits on Enter, the code input has `inputMode="numeric"`, `autoComplete="one-time-code"` and a `field-hint` described by `aria-describedby`.
+- **After success**: navigate to `returnTo` only when `restriction` is null. A non-null restriction routes to §5.1a or §5.1b instead — the user would receive 403 on every page otherwise.
+
+### 5.1a ROUTE-01a Change temporary password
+
+Shown when `restriction = cargem:restricted:password`. A short page, not a modal: the rest of the application is
+refusing every request, so a dismissible dialog would leave the user on a broken screen.
+
+- Copy: *"You signed in with a temporary password. Choose a new password to continue."* plus the expiry of the current one, if known.
+- Fields: new password, confirm; the policy is stated inline (12+ characters, not a common password, not your username).
+- The temporary credential is shown never; it is already spent by this screen.
+- On success: all sessions are revoked, so the app signs out and returns to `/login` with *"Password changed. Sign in again."*
+
+### 5.1b ROUTE-01b Enrol an authenticator
+
+Shown when `restriction = cargem:restricted:totp`, and reachable from Profile at any time.
+
+- Step 1: *"Set up your authenticator"* — the secret is displayed **once** as grouped Base32 and as an `otpauth://` URI; a copy button. No QR renderer is shipped in this milestone, so the URI is copyable text; a QR can be added without an API change.
+- Step 2: a 6-digit code field confirms possession.
+- Copy must be explicit that the secret is shown once and cannot be retrieved later: *"This is the only time this key is shown. If you lose it, an administrator must reset your authenticator."*
+- On success: the session is invalidated; return to `/login` with *"Authenticator set up. Sign in with a code."*
+- The secret is held in component state only — never in `localStorage`, never in a query cache that persists.
 
 ### 5.2 ROUTE-05 Dashboard
 
@@ -270,9 +294,21 @@ Four steps, one page, stepper at the top, save-as-draft allowed after step 1.
 
 ### 5.8 ROUTE-22–25 Admin pages
 
-**Users list** — columns: Name, Email, Roles (chips), Status (badge), Last login, Actions. Filters: search, status, role. Primary "Invite user".
+**Users list** — columns: Name, **Username**, Email, Roles (chips), Status (badge), Last login, Actions. Filters: search, status, role. Primary "Invite user". Username is the identity column; a missing address renders as *"No address"*, never as an empty cell or a dash.
 
-**User detail** — profile form, roles panel with immediate save, status panel with suspend/disable dialogs requiring a reason, "Send password reset", activity tab (audit events for this user, requires `audit.view`). Self-editing shows role controls disabled with an explanatory note.
+**User detail** — profile form (username editable; changing it signs the user out everywhere), roles panel with immediate save, status panel with suspend/disable dialogs requiring a reason, **Second factor: Enrolled / Not enrolled**, and the recovery actions:
+
+| Action | Visible when | Behaviour |
+|---|---|---|
+| Send password reset | always | Emails a link; requires an address, returns `EMAIL_REQUIRED` otherwise |
+| **Issue temporary password** | always | Returns the credential **once** in a warning panel: *"It works once, must be changed at the next sign-in, and expires …"* plus a copy button. Never re-fetchable |
+| **Reset authenticator** | only when enrolled | Confirmation dialog with a reason; after success the user must re-enrol |
+
+The temporary password panel is the only place a credential is ever rendered, it is `role="status"`, it uses the
+monospace `secret-once` style with `user-select: all`, and it disappears on navigation. It must never be placed in
+a toast, which other browser tabs or screen recorders can capture after the page is left.
+
+Self-editing shows role controls disabled with an explanatory note.
 
 **Roles list** — role, description, user count, system badge, permission count.
 

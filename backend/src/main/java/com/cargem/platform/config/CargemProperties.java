@@ -7,7 +7,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record CargemProperties(
     Security security, Email email, Bootstrap bootstrap, Storage storage, App app) {
 
-  public record Security(Session session, Password password, Login login, RateLimit rateLimit) {}
+  public record Security(
+      Session session, Password password, Login login, RateLimit rateLimit, Recovery recovery) {}
+
+  /** Administrator-assisted recovery. */
+  public record Recovery(int temporaryPasswordHours, int temporaryPasswordBytes) {}
 
   /** Sender identity for transactional mail. The transport itself is configuration (OD-009). */
   public record Email(String from) {}

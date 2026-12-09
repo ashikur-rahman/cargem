@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api-client";
 export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -23,8 +24,11 @@ export default function LoginPage() {
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    // exactOptionalPropertyTypes: omit the property rather than sending `undefined`, which the API
+    // would treat as a JSON null.
+    const code = totpCode.trim();
     login.mutate(
-      { identifier: identifier.trim(), password },
+      code ? { identifier: identifier.trim(), password, totpCode: code } : { identifier: identifier.trim(), password },
       {
         onSuccess: () => navigate(returnTo, { replace: true }),
         onError: (err) => setError(err instanceof ApiError ? err : null),
@@ -51,7 +55,6 @@ export default function LoginPage() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              autoFocus
               required
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
@@ -69,6 +72,25 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+          </div>
+
+          <div className="field">
+            <label htmlFor="totpCode">Authenticator code</label>
+            <input
+              id="totpCode"
+              name="totpCode"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={6}
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+              aria-describedby="totp-hint"
+            />
+            <p id="totp-hint" className="field-hint">
+              Leave blank if you have not set up an authenticator yet.
+            </p>
           </div>
 
           {error && (

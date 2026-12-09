@@ -9,6 +9,8 @@ import com.cargem.identity.internal.repo.LoginAttemptRepository;
 import com.cargem.identity.internal.repo.RoleRepository;
 import com.cargem.identity.internal.repo.UserAccountRepository;
 import com.cargem.identity.internal.security.CargemPrincipal;
+import com.cargem.identity.internal.security.RestrictionPolicy;
+import com.cargem.identity.internal.security.Totp;
 import com.cargem.platform.api.error.DomainException;
 import com.cargem.platform.api.error.ErrorCode;
 import com.cargem.platform.config.CargemProperties;
@@ -60,13 +62,13 @@ public class AuthenticationService {
   }
 
   /**
-   * Verifies credentials and returns the principal to place in the session.
+   * Verifies credentials and, when enrolled, the second factor.
    *
-   * @throws DomainException with {@code INVALID_CREDENTIALS} for every failure mode
+   * @throws DomainException with {@code INVALID_CREDENTIALS} for every refusal
    */
   @Transactional
   public AuthenticatedUser authenticate(
-      String rawIdentifier, String rawPassword, String ip, String ua) {
+      String rawIdentifier, String rawPassword, String totpCode, String ip, String ua) {
     Instant now = clock.instant();
     String identifier = rawIdentifier == null ? "" : rawIdentifier.trim().toLowerCase();
 
@@ -90,14 +92,44 @@ public class AuthenticationService {
     boolean passwordOk =
         encoder.matches(rawPassword == null ? "" : rawPassword, user.getPasswordHash());
 
-    if (!passwordOk) {
+    // The second factor is only evaluated when the password is right: an attacker with the wrong
+    // password learns nothing, and a valid code cannot be burned by guessing passwords.
+    boolean enrolled = user.isTotpEnrolled();
+    boolean codeSupplied = totpCode != null && !totpCode.isBlank();
+    long matchedStep = -1;
+    boolean codeValid = false;
+    boolean replayed = false;
+    if (passwordOk && enrolled && codeSupplied) {
+      matchedStep = Totp.matchStep(user.getTotpSecret(), totpCode, now.getEpochSecond());
+      codeValid = matchedStep >= 0;
+      replayed =
+          codeValid && user.getTotpLastStep() != null && matchedStep <= user.getTotpLastStep();
+    }
+
+    LoginPolicy.Decision decision =
+        LoginPolicy.decide(
+            new LoginPolicy.Facts(
+                passwordOk,
+                user.isPasswordExpired(now),
+                user.getStatus().canAuthenticate(),
+                user.isMustChangePassword(),
+                enrolled,
+                user.isTotpRequired(),
+                codeSupplied,
+                codeValid,
+                replayed));
+
+    if (decision.outcome() == LoginPolicy.Outcome.INVALID) {
+      // Every refusal counts toward the lockout. Counting only bad passwords would let an attacker
+      // hold a valid password and grind the six-digit space without ever tripping the lock.
       user.registerFailedLogin(
           properties.security().login().maxFailures(),
           now,
           properties.security().login().lockoutMinutes());
       users.save(user);
-      recordAttempt(identifier, user.getId(), ip, ua, false, "BAD_PASSWORD", now);
-      audit.record(AuditAction.AUTH_LOGIN_FAILED, "USER", user.getId(), null, "bad password", null);
+      recordAttempt(identifier, user.getId(), ip, ua, false, decision.auditReason(), now);
+      audit.record(
+          AuditAction.AUTH_LOGIN_FAILED, "USER", user.getId(), null, decision.auditReason(), null);
       if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
         audit.record(
             AuditAction.LOGIN_LOCKED, "USER", user.getId(), null, "lockout threshold", null);
@@ -105,13 +137,11 @@ public class AuthenticationService {
       throw new DomainException(ErrorCode.INVALID_CREDENTIALS);
     }
 
-    if (!user.getStatus().canAuthenticate()) {
-      recordAttempt(identifier, user.getId(), ip, ua, false, "NOT_ACTIVE", now);
-      audit.record(AuditAction.AUTH_LOGIN_FAILED, "USER", user.getId(), null, "not active", null);
-      throw new DomainException(ErrorCode.INVALID_CREDENTIALS);
-    }
-
     user.registerSuccessfulLogin(now, ip);
+    if (matchedStep >= 0) {
+      // Replay protection: this time step can never authenticate a second time.
+      user.recordTotpStep(matchedStep, now);
+    }
     users.save(user);
     recordAttempt(identifier, user.getId(), ip, ua, true, null, now);
     audit.recordForActor(
@@ -120,9 +150,20 @@ public class AuthenticationService {
         AuditAction.AUTH_LOGIN_SUCCEEDED,
         "USER",
         user.getId(),
-        null);
+        decision.outcome() == LoginPolicy.Outcome.SUCCESS
+            ? null
+            : "restricted: " + decision.outcome().name());
 
-    return new AuthenticatedUser(toPrincipal(user), user.getLastLoginAt());
+    return new AuthenticatedUser(
+        toPrincipal(user, restrictionFor(decision.outcome())), user.getLastLoginAt());
+  }
+
+  private static String restrictionFor(LoginPolicy.Outcome outcome) {
+    return switch (outcome) {
+      case MUST_CHANGE_PASSWORD -> RestrictionPolicy.MUST_CHANGE_PASSWORD;
+      case MUST_ENROL_TOTP -> RestrictionPolicy.MUST_ENROL_TOTP;
+      default -> null;
+    };
   }
 
   @Transactional(readOnly = true)
@@ -138,16 +179,16 @@ public class AuthenticationService {
             principal.firstName(),
             principal.lastName(),
             principal.status(),
-            false),
+            RestrictionPolicy.MUST_CHANGE_PASSWORD.equals(principal.restriction())),
         roleCodes,
         principal.sortedPermissions(),
+        principal.restriction(),
         null,
         sessionExpiry);
   }
 
-  private CargemPrincipal toPrincipal(UserAccount user) {
+  private CargemPrincipal toPrincipal(UserAccount user, String restriction) {
     var permissionCodes = roles.findPermissionCodesForUser(user.getId());
-    var roleCodes = roles.findRolesForUser(user.getId()).stream().map(r -> r.getCode()).toList();
     return new CargemPrincipal(
         user.getId(),
         user.getPublicId().toString(),
@@ -158,11 +199,12 @@ public class AuthenticationService {
         user.getLastName(),
         user.getStatus().name(),
         user.getSecurityVersion(),
-        new java.util.HashSet<>(permissionCodes));
+        new java.util.HashSet<>(permissionCodes),
+        restriction);
   }
 
   private void recordAttempt(
-      String email,
+      String identifier,
       Long userId,
       String ip,
       String ua,
@@ -170,7 +212,8 @@ public class AuthenticationService {
       String reason,
       Instant now) {
     attempts.save(
-        new LoginAttempt(email, userId, ip == null ? "0.0.0.0" : ip, ua, success, reason, now));
+        new LoginAttempt(
+            identifier, userId, ip == null ? "0.0.0.0" : ip, ua, success, reason, now));
   }
 
   /** The result of a successful authentication, before the session is established. */

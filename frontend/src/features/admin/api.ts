@@ -4,6 +4,7 @@ import type {
   PermissionSummary,
   RoleDetail,
   RoleSummary,
+  TemporaryCredential,
   UserDetail,
   UserStatus,
   UserSummary,
@@ -60,6 +61,18 @@ export const usersApi = {
   sendInvitation: (id: number) => api.post<void>(`/auth/users/${id}/invitation`),
 
   sendPasswordReset: (id: number) => api.post<void>(`/auth/users/${id}/password-reset`),
+
+  /**
+   * Administrator-assisted recovery. The temporary password is in the response exactly once and is
+   * never retrievable again — it must be handed over out of band and must not be shown on screen
+   * longer than necessary.
+   */
+  issueTemporaryPassword: (id: number, reason: string) =>
+    api.post<TemporaryCredential>(`/auth/users/${id}/temporary-password`, { reason }),
+
+  /** Removes the second factor. The user re-enrols at the next sign-in. */
+  resetTotp: (id: number, reason: string) =>
+    api.post<void>(`/auth/users/${id}/totp-reset`, { reason }),
 };
 
 export const rolesApi = {

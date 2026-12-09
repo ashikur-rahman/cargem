@@ -41,6 +41,8 @@ public final class AdminDtos {
       Instant createdAt,
       Instant updatedAt,
       boolean mustChangePassword,
+      /** Whether a second factor is enrolled. Never the secret itself. */
+      boolean totpEnrolled,
       long version) {}
 
   /**

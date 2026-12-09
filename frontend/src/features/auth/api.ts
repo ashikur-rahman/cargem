@@ -15,9 +15,17 @@ export async function bootstrapCsrf(): Promise<void> {
 /**
  * Signs in with a username or, for accounts that have one, an email address. The two namespaces are
  * disjoint — a username can never contain `@` — so the server resolves without ambiguity.
+ *
+ * `totpCode` is the 6-digit authenticator code. It is optional on the wire because an account may not
+ * have enrolled yet; the server refuses a missing code once one is enrolled, with the same uniform
+ * error as a wrong password so the response cannot confirm a credential.
  */
-export async function login(identifier: string, password: string): Promise<LoginResponse> {
-  return api.post<LoginResponse>("/auth/login", { identifier, password });
+export async function login(
+  identifier: string,
+  password: string,
+  totpCode?: string,
+): Promise<LoginResponse> {
+  return api.post<LoginResponse>("/auth/login", { identifier, password, totpCode });
 }
 
 export async function logout(): Promise<void> {

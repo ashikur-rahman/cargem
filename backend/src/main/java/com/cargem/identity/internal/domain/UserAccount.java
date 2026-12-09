@@ -74,6 +74,30 @@ public class UserAccount {
   @Column(name = "must_change_password", nullable = false)
   private boolean mustChangePassword;
 
+  /**
+   * When an administrator-issued temporary credential stops working. Null on a normal password.
+   * Cleared the moment the user sets their own.
+   */
+  @Column(name = "password_expires_at")
+  private Instant passwordExpiresAt;
+
+  /**
+   * Base32 TOTP secret. Present before enrolment is confirmed; never returned after confirmation.
+   */
+  @Column(name = "totp_secret", length = 64)
+  private String totpSecret;
+
+  /** Set once the user has proved possession of the authenticator. */
+  @Column(name = "totp_enrolled_at")
+  private Instant totpEnrolledAt;
+
+  @Column(name = "totp_required", nullable = false)
+  private boolean totpRequired = true;
+
+  /** Last accepted time step, so a code cannot be replayed inside its window. */
+  @Column(name = "totp_last_step")
+  private Long totpLastStep;
+
   @Column(name = "deleted_at")
   private Instant deletedAt;
 
@@ -172,6 +196,73 @@ public class UserAccount {
   public void changePassword(String newHash, Instant now) {
     this.passwordHash = newHash;
     this.mustChangePassword = false;
+    // A temporary credential is spent by the change: it cannot be reused and it no longer expires.
+    this.passwordExpiresAt = null;
+    bumpSecurityVersion();
+    touch(now);
+  }
+
+  // --- Temporary credentials and second factor -----------------------------
+
+  public boolean isPasswordExpired(Instant now) {
+    return passwordExpiresAt != null && !passwordExpiresAt.isAfter(now);
+  }
+
+  /**
+   * Issues a temporary credential. It is single-use ({@code mustChangePassword}), it expires, and
+   * it cannot be replayed because replacing it bumps the security version.
+   */
+  public void issueTemporaryPassword(String hash, Instant expiresAt, Instant now) {
+    this.passwordHash = hash;
+    this.mustChangePassword = true;
+    this.passwordExpiresAt = expiresAt;
+    this.failedAttempts = 0;
+    this.lockedUntil = null;
+    bumpSecurityVersion();
+    touch(now);
+  }
+
+  public boolean isTotpEnrolled() {
+    return totpSecret != null && totpEnrolledAt != null;
+  }
+
+  /** Starts enrolment: stores the secret but does not trust it until a code proves possession. */
+  public void beginTotpEnrolment(String base32Secret, Instant now) {
+    this.totpSecret = base32Secret;
+    this.totpEnrolledAt = null;
+    this.totpLastStep = null;
+    touch(now);
+  }
+
+  /**
+   * Confirms enrolment. The supplied step is recorded so the code cannot be replayed at sign-in.
+   */
+  public void confirmTotpEnrolment(long acceptedStep, Instant now) {
+    this.totpEnrolledAt = now;
+    this.totpLastStep = acceptedStep;
+    bumpSecurityVersion();
+    touch(now);
+  }
+
+  /**
+   * Removes the second factor after an administrator-authorised reset. The user is left unenrolled
+   * and the restricted-session rule forces re-enrolment at the next sign-in.
+   */
+  public void resetTotp(Instant now) {
+    this.totpSecret = null;
+    this.totpEnrolledAt = null;
+    this.totpLastStep = null;
+    bumpSecurityVersion();
+    touch(now);
+  }
+
+  public void recordTotpStep(long step, Instant now) {
+    this.totpLastStep = step;
+    touch(now);
+  }
+
+  public void setTotpRequired(boolean required, Instant now) {
+    this.totpRequired = required;
     bumpSecurityVersion();
     touch(now);
   }
@@ -260,6 +351,26 @@ public class UserAccount {
 
   public boolean isMustChangePassword() {
     return mustChangePassword;
+  }
+
+  public Instant getPasswordExpiresAt() {
+    return passwordExpiresAt;
+  }
+
+  public String getTotpSecret() {
+    return totpSecret;
+  }
+
+  public Instant getTotpEnrolledAt() {
+    return totpEnrolledAt;
+  }
+
+  public boolean isTotpRequired() {
+    return totpRequired;
+  }
+
+  public Long getTotpLastStep() {
+    return totpLastStep;
   }
 
   public void setMustChangePassword(boolean value) {

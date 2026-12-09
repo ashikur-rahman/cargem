@@ -12,8 +12,8 @@
 [DEVELOPMENT_READINESS.md](./DEVELOPMENT_READINESS.md) — it states what is ready per area, the four questions
 that would improve the build, and the recommended first milestone (`MS-R1` authorisation core).
 
-Quick position: **414 requirements · 219 stories · 644 acceptance criteria · 309 tests · 152 endpoints ·
-44 permissions · 74 ADRs · 206 parity rows.** `doc-lint` passes; `verify-vat-examples.mjs` passes.
+Quick position: **418 requirements · 224 stories · 662 acceptance criteria · 315 tests · 156 endpoints ·
+44 permissions · 75 ADRs · 206 parity rows.** `doc-lint` passes; `verify-vat-examples.mjs` passes.
 
 **Both identity blockers are now resolved in code.**
 
@@ -29,10 +29,26 @@ Quick position: **414 requirements · 219 stories · 644 acceptance criteria · 
 Both were verified against a real PostgreSQL 16 — fresh install **and** the upgrade path with seeded users —
 not merely reviewed.
 
-**Read `DEFECT_REGISTER.md` before trusting the build.** It records `D-001`: the backend **did not compile at
-`HEAD`** (`RoleAdminController.delete` called a service method that never existed). Fixed here. Also open:
-`D-002` (`npm run lint` cannot run — ESLint is declared but never installed) and `D-006` (no password recovery
-for an account without an email, pending TOTP).
+**Read `DEFECT_REGISTER.md` before trusting the build.** It records what was broken and what is still open:
+`D-001` (the backend did not compile at `HEAD`) and `D-002`/`D-004` (missing ESLint, nonexistent Checkstyle task)
+are **fixed**; `D-005` (role create/delete refusals untested) is open.
+
+**Authentication is now complete enough to build on.** `ADR-075` approved TOTP for all staff and
+administrator-assisted recovery, superseding `ADR-027` and closing `OD-001`:
+
+- **Username + password + TOTP**; an email address is never required at any point (`ADR-073`).
+- **Recovery is administrator-assisted**: a temporary credential returned once (single-use, expiring, forcing a
+  change) and a second-factor reset that requires re-enrolment. Audited, never logging the secret.
+- **Restricted sessions** are a real mechanism, not a hint: `RestrictionPolicy` is an allow-list and
+  `RestrictedSessionFilter` denies by default.
+- **Read `docs/product/ACCOUNT_RECOVERY.md`** before touching any of it.
+
+**Two gaps to know before starting UI work:**
+
+1. **ROUTE-01a and ROUTE-01b are specified but not built.** The server enforces the restriction correctly, so a
+   restricted user currently meets a 403 rather than the screen that fixes it.
+2. **The TOTP secret is not encrypted at rest** (`AR-08`, `RISK-TOTP-1`). Required before production; needs the
+   key-management decision `OD-009`.
 
 **Four questions are outstanding** — three answerable by the client, one by the accountant:
 

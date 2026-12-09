@@ -24,7 +24,7 @@
 
 | Epic | Theme | Stories | Milestone |
 |---|---|---|---|
-| EP-AUTH | Authentication and account security | US-AUTH-001 … 009 | MS-1 |
+| EP-AUTH | Authentication and account security | US-AUTH-001 … 014 | MS-1 |
 | EP-RBAC | Roles, permissions, user administration | US-RBAC-001 … 007 | MS-1 |
 | EP-DASH | Dashboard | US-DASH-001 … 004 | MS-6 |
 | EP-VEH | Vehicle inventory | US-VEH-001 … 007 | MS-2 |
@@ -60,6 +60,11 @@
 | US-AUTH-007 | Accept an invitation | Invited staff | FR-AUTH-007 | 3 | Must | MS-1 |
 | US-AUTH-008 | Suspend or disable an account | Admin | FR-AUTH-008, FR-RBAC-011 | 2 | Must | MS-1 |
 | US-AUTH-009 | Be protected from brute force | All staff | FR-AUTH-009, FR-AUTH-011 | 3 | Must | MS-1 |
+| US-AUTH-010 | Enrol an authenticator | All staff | FR-AUTH-012 | 3 | Must | MS-R1 |
+| US-AUTH-011 | Sign in with a second factor | All staff | FR-AUTH-012, FR-AUTH-013 | 3 | Must | MS-R1 |
+| US-AUTH-012 | Recover access without an email address | Staff with no email, Admin | FR-AUTH-014 | 5 | Must | MS-R1 |
+| US-AUTH-013 | Reset a lost authenticator | Admin | FR-AUTH-015 | 3 | Must | MS-R1 |
+| US-AUTH-014 | Be denied recovery I am not entitled to | All staff | FR-AUTH-014, FR-AUTH-015 | 2 | Must | MS-R1 |
 | US-RBAC-001 | Browse and search users | Admin, Director | FR-RBAC-001, FR-RBAC-009 | 3 | Must | MS-1 |
 | US-RBAC-002 | Create a user and assign roles | Admin | FR-RBAC-002 | 5 | Must | MS-1 |
 | US-RBAC-003 | Edit a user's details | Admin | FR-RBAC-003 | 2 | Must | MS-1 |
@@ -444,6 +449,115 @@ Then the response is 429 RATE_LIMITED before the password is evaluated, and RATE
 AC-US-AUTH-009-03
 Given a password shorter than 12 characters or on the blocklist
 Then creation/reset returns 422 with fieldErrors for password
+```
+
+**US-AUTH-010 — Enrol an authenticator** (3 pts)
+
+```gherkin
+AC-US-AUTH-010-01
+Given an ACTIVE user who has signed in and has no confirmed second factor
+When they POST /api/v1/auth/totp/enrol
+Then they receive a Base32 secret and an otpauth:// URI exactly once
+And the secret is stored, but the account is not yet enrolled
+
+AC-US-AUTH-010-02
+Given an enrolment has been started
+When the user POSTs a valid 6-digit code to /api/v1/auth/totp/confirm
+Then the account becomes enrolled, TOTP_ENROLLED is audited, and the security version is bumped so every session — including the current one — must sign in again
+
+AC-US-AUTH-010-03
+Given an enrolment has been started
+When the user supplies an invalid code
+Then the response is 401 INVALID_TOTP, the account remains unenrolled, and nothing is audited as success
+
+AC-US-AUTH-010-04
+Given the user is already enrolled
+When they call /api/v1/auth/totp/enrol
+Then the response is 409 TOTP_ALREADY_ENROLLED: only an administrator reset can replace a confirmed factor
+```
+
+**US-AUTH-011 — Sign in with a second factor** (3 pts)
+
+```gherkin
+AC-US-AUTH-011-01
+Given an enrolled ACTIVE user
+When they POST username, password and a valid current TOTP code
+Then they receive a full session, and the accepted time step is recorded so the same code cannot be used again
+
+AC-US-AUTH-011-02
+Given an enrolled user
+When the code is missing, wrong, or a step already used
+Then the response is 401 INVALID_CREDENTIALS — identical to a wrong password — and the audit reason is TOTP_MISSING, TOTP_INVALID or TOTP_REPLAY
+
+AC-US-AUTH-011-03
+Given a user with no confirmed factor and totp_required true
+When they sign in with a correct password
+Then they receive a restricted session that can reach only the enrolment endpoints, logout, me and csrf; every other endpoint returns 403 RESTRICTED_SESSION
+
+AC-US-AUTH-011-04
+Given a user with no confirmed factor and totp_required waived by an administrator
+When they sign in with a correct password
+Then they receive a full session, and the waiver is visible in the user detail as "not enrolled"
+```
+
+**US-AUTH-012 — Recover access without an email address** (5 pts)
+
+```gherkin
+AC-US-AUTH-012-01
+Given an actor with users.manage and a user with no email address
+When they POST /api/v1/auth/users/{id}/temporary-password
+Then the response contains a temporary password exactly once, an expiry, and the audit event TEMPORARY_PASSWORD_ISSUED without the credential itself
+
+AC-US-AUTH-012-02
+Given a temporary password has been issued
+When the user signs in with it
+Then they receive only a restricted session that can change the password, and every other endpoint returns 403 until the password is changed
+
+AC-US-AUTH-012-03
+Given a temporary password has been issued
+When the user changes their password
+Then the temporary credential is spent — it can never be used again, its expiry is cleared, and all sessions are revoked
+
+AC-US-AUTH-012-04
+Given a temporary password has passed its expiry
+When the user attempts to sign in with it
+Then the response is 401 INVALID_CREDENTIALS with audit reason PASSWORD_EXPIRED, and a new credential must be issued
+
+AC-US-AUTH-012-05
+Given a temporary password has been issued for an account that was locked
+Then the lockout is cleared, because the administrator has verified the person out of band
+```
+
+**US-AUTH-013 — Reset a lost authenticator** (3 pts)
+
+```gherkin
+AC-US-AUTH-013-01
+Given an actor with users.manage and an enrolled user who has lost their device
+When they POST /api/v1/auth/users/{id}/totp-reset
+Then the secret, enrolment timestamp and last used step are cleared, sessions are revoked, and TOTP_RESET is audited
+
+AC-US-AUTH-013-02
+Given the reset has been performed
+When the user next signs in
+Then they receive a restricted session that can only enrol a new factor, and cannot reach any business endpoint
+
+AC-US-AUTH-013-03
+Given the user was not enrolled
+When an administrator calls the reset endpoint
+Then it succeeds idempotently and is audited with alreadyUnenrolled true, so acting on stale information is never an error
+```
+
+**US-AUTH-014 — Be denied recovery I am not entitled to** (2 pts)
+
+```gherkin
+AC-US-AUTH-014-01
+Given an actor without users.manage
+When they call either recovery endpoint
+Then the response is 403 and ACCESS_DENIED is audited
+
+AC-US-AUTH-014-02
+Given a recipient tries to fetch the temporary password again
+Then there is no endpoint that returns it: the value exists only in the issuing response
 ```
 
 ### 4.2 EP-RBAC

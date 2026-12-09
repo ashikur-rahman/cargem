@@ -32,8 +32,15 @@ export function useSessionQuery() {
 export function useLoginMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ identifier, password }: { identifier: string; password: string }) =>
-      loginRequest(identifier, password),
+    mutationFn: ({
+      identifier,
+      password,
+      totpCode,
+    }: {
+      identifier: string;
+      password: string;
+      totpCode?: string;
+    }) => loginRequest(identifier, password, totpCode),
     onSuccess: async () => {
       // Wait for /me to resolve before the caller navigates. If we navigate first, the route guard
       // still sees the previous "signed out" state and bounces the user back to /login.

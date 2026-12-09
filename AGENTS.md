@@ -60,7 +60,8 @@ docker compose down -v             # Destroy local data
 ./gradlew test                     # Unit tests
 ./gradlew integrationTest          # Testcontainers integration tests
 ./gradlew securityTest             # Permission matrix, lifecycle, concurrency
-./gradlew spotlessApply checkstyleMain
+./gradlew spotlessApply            # Format (googleJavaFormat). This is the only style gate configured
+./gradlew spotlessCheck
 ./gradlew build                    # Full build
 
 # Frontend (from frontend/)
@@ -133,6 +134,17 @@ Hard rules, enforced by Spring Modulith `verify()` and ArchUnit in CI:
 
 ### 6.1 Authorization
 
+- **Authentication is username + password + TOTP** (`ADR-075`). An email address is optional contact data and is
+  never required to create, sign in or recover an account (`ADR-073`).
+- **A missing or wrong second factor returns the same `INVALID_CREDENTIALS` as a wrong password.** Do not add a
+  distinct "TOTP required" response: it confirms a valid password to an attacker. The reason belongs in the audit
+  trail only.
+- **A restricted session is not a full session.** `RestrictionPolicy` is an allow-list and the filter denies by
+  default; if you add an endpoint, assume it is already denied to a restricted session unless you deliberately
+  add it.
+- **Recovery is administrator-assisted and audited.** A temporary credential is returned **once**, never emailed,
+  never logged and never audited; it is single-use, expires, and forces a change. A second-factor reset never
+  grants access — it moves the user to the enrolment restriction.
 - Every endpoint carries an explicit capability check — `@PreAuthorize("@authz.has('module','ACTION')")` — or is explicitly public (login, forgot/reset password, accept invitation, CSRF bootstrap, token seam). The build fails on an unannotated mutating endpoint.
 - **Capabilities** are defined in module metadata; **grants** live in the database and are editable at runtime by an administrator ([SECURITY_DESIGN](docs/architecture/SECURITY_DESIGN.md), ADR-042). Never hard-code an access decision from a role name; never accept a capability from the client for a decision.
 - A role change is a security change: metadata + migration + API + UI map + the generated authorization-matrix tests, in one pull request. The matrix must pass for all 28 privilege sets.

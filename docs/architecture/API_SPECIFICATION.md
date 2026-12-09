@@ -101,16 +101,31 @@
 
 | EP | Method & path | Purpose | Permission | Request | Success | Errors |
 |---|---|---|---|---|---|---|
-| EP-AUTH-001 | `POST /auth/login` | Authenticate | public, rate-limited | `{identifier, password}` — `identifier` is a username or an email address | `200` `{user, permissions, expiresAt}` + session cookie | 401 `INVALID_CREDENTIALS`, 423, 429 |
+| EP-AUTH-001 | `POST /auth/login` | Authenticate | public, rate-limited | `{identifier, password, totpCode?}` — `identifier` is a username or an email address | `200` `{user, permissions, restriction, expiresAt}` + session cookie | 401 `INVALID_CREDENTIALS` (uniform for every refusal), 429 |
 | EP-AUTH-002 | `POST /auth/logout` | End session | authenticated | — | `204` | 401 |
 | EP-AUTH-003 | `GET /auth/csrf` | Bootstrap CSRF token | public | — | `200` `{token, headerName}` and sets cookie | — |
-| EP-AUTH-004 | `GET /me` | Current identity | authenticated | — | `200` `MeResponse` | 401 |
-| EP-AUTH-005 | `POST /auth/forgot-password` | Request reset | public, rate-limited | `{email}` | `202` empty (uniform) | 429 |
+| EP-AUTH-004 | `GET /auth/me` | Current identity | authenticated | — | `200` `MeResponse` including `restriction` | 401 |
+| EP-AUTH-005 | `POST /auth/forgot-password` | Request reset | public, rate-limited | `{identifier}` — username or email | `202` empty (uniform, whether or not an address exists) | 429 |
 | EP-AUTH-006 | `POST /auth/reset-password` | Set password with token | public | `{token, newPassword}` | `204` | 400, 422 `PASSWORD_REUSED` |
-| EP-AUTH-007 | `POST /auth/change-password` | Change own password | authenticated | `{currentPassword, newPassword}` | `204` | 403 `INVALID_CURRENT_PASSWORD`, 422 |
+| EP-AUTH-007 | `POST /auth/change-password` | Change own password | authenticated (permitted from a restricted session) | `{currentPassword, newPassword}` | `204` | 403 `INVALID_CURRENT_PASSWORD`, 422 |
 | EP-AUTH-008 | `POST /auth/accept-invitation` | Activate invited account | public | `{token, newPassword}` | `204` | 400, 422 |
 | EP-AUTH-009 | `POST /users/{id}/invitation` | (Re)send invitation | `users.manage` | — | `202` | 404, 409 |
-| EP-AUTH-010 | `POST /users/{id}/password-reset` | Send reset to a user | `users.manage` | — | `202` | 404 |
+| EP-AUTH-010 | `POST /users/{id}/password-reset` | Send reset to a user | `users.manage` | — | `202` | 404, 422 `EMAIL_REQUIRED` |
+| EP-AUTH-011 | `POST /auth/totp/enrol` | Start second-factor enrolment | authenticated (permitted from a restricted session) | — | `200` `{secret, otpauthUri}` — **returned once** | 409 `TOTP_ALREADY_ENROLLED` |
+| EP-AUTH-012 | `POST /auth/totp/confirm` | Confirm enrolment with a code | authenticated (permitted from a restricted session) | `{code}` | `204`; invalidates all sessions | 401 `INVALID_TOTP` |
+| EP-AUTH-013 | `POST /auth/users/{id}/temporary-password` | Issue a temporary credential | `users.manage` | `{reason?}` | `200` `{temporaryPassword, expiresAt}` — **returned once** | 404 |
+| EP-AUTH-014 | `POST /auth/users/{id}/totp-reset` | Reset a user's second factor | `users.manage` | `{reason?}` | `204` (idempotent) | 404 |
+
+**Restricted sessions.** While `restriction` is not null, every endpoint except the ones listed for that
+restriction returns `403 RESTRICTED_SESSION`:
+
+| `restriction` | Reachable |
+|---|---|
+| `cargem:restricted:password` | `POST /auth/change-password`, `/auth/totp/enrol`, `/auth/totp/confirm`, `/auth/logout`, `/auth/me`, `/auth/csrf` |
+| `cargem:restricted:totp` | `/auth/totp/enrol`, `/auth/totp/confirm`, `/auth/logout`, `/auth/me`, `/auth/csrf` |
+
+**Credential-shaped responses.** `EP-AUTH-011` and `EP-AUTH-013` return a secret exactly once. They must never
+be logged by the application, the reverse proxy or an APM tool, and no endpoint returns the value again.
 
 **`POST /auth/login`**
 
@@ -829,7 +844,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **152** |
+| **Total** | **156** |
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

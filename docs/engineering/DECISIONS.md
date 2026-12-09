@@ -91,6 +91,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-072 | The `crm-dashboard` skill is authoritative for design conflicts; Ocean Teal is the primary palette | Accepted | Continuous |
 | ADR-073 | The username is the sign-in identity; email is optional contact data | Accepted | 2026-12-08 |
 | ADR-074 | All 44 permission codes are seeded before the features that consume them | Accepted | 2026-12-08 |
+| ADR-075 | TOTP is the second factor for all staff; recovery is administrator-assisted | Accepted — supersedes ADR-027 | 2026-12-08 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1201,6 +1202,50 @@ could exist in the database and be unreachable in code, denying everyone silentl
 **Consequences.** `DIRECTOR` deliberately does **not** gain the CRM or documents codes. Whether the owner should
 hold them is a business decision, not a technical one; it is recorded here so nobody "fixes" it by accident.
 
+### ADR-075 — TOTP is the second factor for all staff; recovery is administrator-assisted
+
+**Context.** `ADR-027` deferred MFA and accepted risk AR-01/RISK-006 with compensating controls, and `OD-001`
+tracked the decision. The client has now approved a different position: normal authentication is **company
+username + password + TOTP**, and an employee must never be required to have an email address.
+
+Those two requirements interact. Every conventional recovery path — invitation, reset link, "forgot password" —
+is email-based. Removing the email dependency while adding a second factor means every recovery path must have an
+administrator-assisted form, or a user with no address is stranded the first time they forget a password or lose
+a phone.
+
+**Decision.**
+
+1. **TOTP for all staff.** RFC 6238 over RFC 4226 HMAC-SHA1, 6 digits, 30-second period, one step of drift.
+2. **Replay-protected.** The accepted step is stored; a code at or below it is refused even inside its own window.
+3. **Enrolment is not trusted until confirmed.** The secret is written first, then a code proves possession.
+4. **Re-enrolment requires an administrator reset**, so a stolen password cannot silently replace the factor.
+5. **Every recovery path is administrator-assisted** and audited: temporary credential, second-factor reset.
+6. **Temporary credentials expire (24 h default), are single-use, and force a change at the next sign-in.**
+7. **A restricted session** confines a user who must change a password or enrol a factor, enforced by a filter.
+8. **Uniform failure is preserved.** A missing or wrong code returns the same `INVALID_CREDENTIALS` as a wrong
+   password; the specific reason exists only in the audit trail.
+
+**Why the algorithm is implemented rather than imported.** RFC 6238 is about sixty lines with published test
+vectors, and `AGENTS.md` §2 forbids a new dependency without a record. A library would add supply-chain surface
+for an algorithm already exercised against the RFC's own vectors in `TotpTest`.
+
+**Why there is no QR renderer yet.** A QR library is a dependency. The enrolment response carries the
+`otpauth://` URI and the Base32 secret, both copyable, so the flow is complete and a QR can be added later
+without an API change. Recorded as a deliberate limitation, not an oversight.
+
+**Known limitation, recorded openly.** The TOTP secret is stored as Base32 in the database, not encrypted at
+rest. Database or backup access therefore yields the second factor. Encrypting it with an application key is
+required before production and is tracked as `RISK-TOTP-1`; it depends on key management, which is a deployment
+decision (`OD-009`).
+
+**Consequences.**
+
+- `ADR-027` is superseded; `OD-001` is closed by this decision.
+- A user with no email address is fully supported: create the account, issue a temporary credential, hand it
+  over, and reset the factor when a device is lost.
+- The restricted-session filter denies by default, so a new endpoint is protected without anyone remembering.
+- Support load grows: every lost phone is an administrator action. That was the trade the client accepted.
+
 ## 4. Superseded planning assumptions
 
 | Planning draft | Superseded by | Reason |
@@ -1228,7 +1273,7 @@ These require business or owner approval. Each lists the default in force until 
 
 | ID | Decision needed | Owner | Default if unresolved | Required by |
 |---|---|---|---|---|
-| OD-001 | Enable MFA (TOTP) after MVP? | Director / Admin | No MFA, compensating controls (AR-01) | Post-MVP |
+| OD-001 | Enable MFA (TOTP) after MVP? | Director / Admin | No MFA, compensating controls (AR-01) | **CLOSED 2026-12-08 — approved, see ADR-075** |
 | OD-002 | Confirm VAT invoices are issued by an external accounting system, and that stock is sold under the margin scheme | Finance / Director | VAT recorded as metadata only; no invoices generated | MS-4 |
 | OD-003 | Reservation policy: default expiry, deposit requirements, cancellation and refund terms | Sales Manager | 7 days, deposit optional, terms configurable | MS-5 |
 | OD-004 | Publication gate values: minimum images, required documents, approval requirements | Inventory Manager | 3 images, `V5C` + `HPI_CHECK`, gates configurable | MS-3 |

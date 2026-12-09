@@ -52,6 +52,8 @@ public enum ErrorCode {
   EMAIL_ALREADY_EXISTS(409, "This email address is already in use."),
   USERNAME_ALREADY_EXISTS(409, "This username is already in use."),
   EMAIL_REQUIRED(422, "This account has no email address, so a link cannot be sent to it."),
+  INVALID_TOTP(401, "That authenticator code is not valid."),
+  TOTP_ALREADY_ENROLLED(409, "A second factor is already enrolled for this account."),
   VEHICLE_ALREADY_SOLD(409, "This vehicle already has a sale."),
   VEHICLE_ALREADY_RESERVED(409, "This vehicle is already reserved."),
   VEHICLE_ALREADY_PURCHASED(409, "This vehicle already has a purchase line."),

@@ -2,6 +2,15 @@
 
 export type UserStatus = "INVITED" | "ACTIVE" | "SUSPENDED" | "DISABLED";
 
+/**
+ * An administrator-issued temporary credential. It exists in this response only: it is never stored
+ * client-side, never re-fetchable, and expires at `expiresAt`.
+ */
+export interface TemporaryCredential {
+  temporaryPassword: string;
+  expiresAt: string;
+}
+
 export interface RoleSummary {
   id: number;
   code: string;
@@ -43,6 +52,8 @@ export interface UserDetail {
   createdAt: string;
   updatedAt: string;
   mustChangePassword: boolean;
+  /** Whether a second factor is enrolled. The secret is never returned. */
+  totpEnrolled: boolean;
   version: number;
 }
 

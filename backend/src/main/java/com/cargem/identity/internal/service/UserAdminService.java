@@ -519,6 +519,7 @@ public class UserAdminService {
         user.getCreatedAt(),
         user.getUpdatedAt(),
         user.isMustChangePassword(),
+        user.isTotpEnrolled(),
         user.getVersion());
   }
 }

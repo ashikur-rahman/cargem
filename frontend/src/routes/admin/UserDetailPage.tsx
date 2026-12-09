@@ -7,7 +7,7 @@ import { UserStatusBadge } from "@/components/feedback/UserStatusBadge";
 import { ErrorState } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { P, useCan, useSession } from "@/lib/permissions";
-import { formatDate } from "./UsersPage";
+import { formatDate } from "@/lib/format";
 
 /**
  * User detail (ROUTE-23).
@@ -68,6 +68,23 @@ export default function UserDetailPage() {
 
   const sendReset = useMutation({
     mutationFn: () => usersApi.sendPasswordReset(id),
+    onError,
+  });
+
+  /**
+   * The temporary password is held in memory only for as long as this page is open. It is never
+   * written to storage, never logged, and the server cannot return it again.
+   */
+  const issueTemporaryPassword = useMutation({
+    mutationFn: () =>
+      usersApi.issueTemporaryPassword(id, "administrator-assisted recovery from the user detail page"),
+    onError,
+  });
+
+  const resetTotp = useMutation({
+    mutationFn: () =>
+      usersApi.resetTotp(id, "administrator-authorised second-factor reset from the user detail page"),
+    onSuccess: invalidate,
     onError,
   });
 
@@ -147,6 +164,12 @@ export default function UserDetailPage() {
             <dd>{user.email ?? <span className="text-subtle">No address on file</span>}</dd>
           </div>
           <div>
+            <dt>Second factor</dt>
+            <dd>
+              {user.totpEnrolled ? "Enrolled" : <span className="text-subtle">Not enrolled</span>}
+            </dd>
+          </div>
+          <div>
             <dt>Last login</dt>
             <dd>{user.lastLoginAt ? formatDate(user.lastLoginAt) : "Never"}</dd>
           </div>
@@ -179,10 +202,44 @@ export default function UserDetailPage() {
             >
               Send password reset
             </button>
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => issueTemporaryPassword.mutate()}
+              disabled={issueTemporaryPassword.isPending}
+            >
+              Issue temporary password
+            </button>
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => resetTotp.mutate()}
+              disabled={resetTotp.isPending || !user.totpEnrolled}
+            >
+              Reset authenticator
+            </button>
           </div>
         )}
         {sendInvite.isSuccess && <p className="text-muted">Invitation sent.</p>}
         {sendReset.isSuccess && <p className="text-muted">Reset link sent.</p>}
+
+        {issueTemporaryPassword.isSuccess && (
+          <div className="notice notice-warning" role="status">
+            <p>
+              Temporary password for <strong>{user.username}</strong>. It works once, must be changed
+              at the next sign-in, and expires{" "}
+              {formatDate(issueTemporaryPassword.data.expiresAt)}. It cannot be shown again.
+            </p>
+            <p>
+              <code className="secret-once">{issueTemporaryPassword.data.temporaryPassword}</code>
+            </p>
+          </div>
+        )}
+        {resetTotp.isSuccess && (
+          <p className="text-muted">
+            Authenticator reset. The user must enrol a new device at the next sign-in.
+          </p>
+        )}
       </section>
 
       <section className="card">

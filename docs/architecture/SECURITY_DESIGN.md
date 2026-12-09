@@ -26,7 +26,7 @@ Scope: internet-facing SPA + API on a single VPS, authenticated staff users, thr
 
 | ID | STRIDE | Threat | Control | Residual |
 |---|---|---|---|---|
-| T-01 | Spoofing | Credential stuffing against staff accounts | Argon2id, 12-char minimum, blocklist, per-IP + per-account throttling, lockout, uniform errors, session rotation | Medium — no MFA (RISK-006) |
+| T-01 | Spoofing | Credential stuffing against staff accounts | Argon2id, 12-char minimum, blocklist, per-IP + per-account throttling, lockout, uniform errors, session rotation, **TOTP second factor** | Medium — **MFA now in scope (ADR-075)** |
 | T-02 | Spoofing | Session hijack via XSS or cookie theft | `HttpOnly` + `Secure` + `SameSite=Lax`, strict CSP, no tokens in `localStorage`, 30 min idle timeout | Low |
 | T-03 | Spoofing | Forged reset/invite links | 256-bit random tokens, stored as SHA-256 hash, single use, 60 min / 7 day TTL, invalidate prior tokens, `no-store`/`no-referrer` | Low |
 | T-04 | Tampering | Client calls an endpoint it should not | Server-side `@PreAuthorize` on every method; ArchUnit fails build on an unannotated mutating route; parameterised permission-matrix tests | Low |
@@ -61,6 +61,9 @@ Server-side sessions, not JWT. Rationale in ADR-002: an internal staff tool bene
 | Concurrent sessions | 3 per user; 1 for `SYSTEM_ADMIN` |
 | Invalidation | Delete by principal name on logout, password change/reset, role change, status change, account disable |
 | Authority freshness | `security_version` on `users`; a filter compares the session's copy with a 30 s cached DB value and rejects stale sessions with `401 SESSION_REVOKED` |
+| Sign-in identity | **Company username**, mandatory and unique. Email is optional contact data (ADR-073) |
+| Second factor | **TOTP** (RFC 6238), 6 digits, 30-second period, one step of drift, replay-protected (ADR-075) |
+| Restricted sessions | A session established with a temporary password, or before enrolment, may reach only the endpoints that clear the restriction (`RestrictionPolicy`) |
 
 ### 3.2 Login flow
 
@@ -70,37 +73,49 @@ sequenceDiagram
     participant C as Caddy
     participant A as Auth API
     participant D as PostgreSQL
-    B->>C: POST /api/v1/auth/login (JSON)
+    B->>C: POST /api/v1/auth/login {identifier, password, totpCode?}
     C->>A: forward (X-Forwarded-* set by Caddy)
-    A->>A: rate-limit check (IP 5/min, email 5/5min)
+    A->>A: rate-limit check (IP 5/min, identifier 10/5min)
     alt rate limited
         A-->>B: 429 RATE_LIMITED
     end
-    A->>D: select user by lower(email)
+    A->>D: select user by username, then email
     A->>A: Argon2id verify (constant time, dummy hash when user missing)
-    alt invalid, wrong password or non-ACTIVE
+    alt enrolled and code supplied
+        A->>A: TOTP match, ±1 step; reject a step already used
+    end
+    A->>A: LoginPolicy decides (pure, unit-tested)
+    alt invalid, wrong password, wrong/missing/replayed code, expired temporary password, or non-ACTIVE
         A->>D: increment failed_attempts; lock at 5 for 15 min
-        A->>D: audit AUTH_LOGIN_FAILED / LOGIN_LOCKED
+        A->>D: audit AUTH_LOGIN_FAILED / LOGIN_LOCKED with the specific reason
         A-->>B: 401 INVALID_CREDENTIALS (uniform)
     end
-    A->>D: reset failed_attempts, set last_login_at
-    A->>A: new session id, authorities loaded from DB
+    A->>D: reset failed_attempts, set last_login_at, record accepted TOTP step
+    A->>A: new session id, authorities loaded from DB, restriction marker if any
     A->>D: audit AUTH_LOGIN_SUCCEEDED
-    A-->>B: 200 user summary + Set-Cookie session + readable XSRF-TOKEN cookie
+    A-->>B: 200 user summary + restriction + Set-Cookie session + readable XSRF-TOKEN cookie
 ```
 
-Uniform failure behaviour is mandatory: identical status, body, headers and comparable timing whether the account exists, is disabled or the password is wrong. A dummy Argon2id verification runs when the user is not found.
+Uniform failure behaviour is mandatory: identical status, body, headers and comparable timing whether the
+account exists, is disabled, the password is wrong, or the second factor is missing or wrong. A dummy Argon2id
+verification runs when the user is not found.
+
+**Why there is no "TOTP required" response.** A distinct code after a correct password tells an attacker that
+the password is right. `LoginPolicy` therefore refuses a missing code with the same `INVALID_CREDENTIALS` as a
+wrong one, and the real reason exists only in the audit trail. The cost is that a legitimate user with a
+mistyped password and a valid code cannot tell which failed; the lockout counter covers both.
 
 ### 3.3 Password policy
 
 | Rule | Value |
 |---|---|
 | Minimum length | 12 characters, maximum 128 |
-| Composition | No forced character classes; blocklist of common/pwned-style passwords and the user's email local part |
+| Composition | No forced character classes; blocklist of common/pwned-style passwords and the user's username and email local part |
 | Reuse | Cannot match the previous 3 hashes (`password_history`) |
 | Hashing | Argon2id, m=19456 KiB, t=2, p=1; re-hash on login when parameters change |
 | Reset token | 32 bytes random, SHA-256 stored, single use, 60 min TTL |
 | Invite token | Same generation, 7 day TTL |
+| Temporary credential | URL-safe base64 of 18 random bytes; **single use**, **24 h TTL by default** (`TEMP_PASSWORD_HOURS`), **forces a change at the next sign-in**, cleared on use |
 | Transport | HTTPS only (HSTS with 1-year max-age) |
 
 ### 3.4 Account lifecycle
@@ -113,6 +128,54 @@ DISABLED --reactivate--> ACTIVE        (administrator only, audited)
 ```
 
 `DISABLED` is used for leavers and is accompanied by anonymisation (optional, §12). All transitions delete sessions.
+
+### 3.5 Second factor (TOTP)
+
+All staff authenticate with **username + password + TOTP** (`ADR-075`, superseding `ADR-027`).
+
+| Concern | Decision |
+|---|---|
+| Algorithm | RFC 6238 over RFC 4226 HMAC-SHA1, 6 digits, 30-second period. Implemented in ~60 lines with no new dependency; verified against the RFC 4226 published vectors |
+| Drift | One step either side of now |
+| Replay | The accepted step is stored in `users.totp_last_step`; a code at or below it is refused even inside its own window |
+| Secret | 20 random bytes, Base32. Stored in `users.totp_secret`; **never returned after confirmation, never audited, never logged** |
+| Enrolment | `POST /auth/totp/enrol` returns the secret and `otpauth://` URI **once**; `POST /auth/totp/confirm` proves possession. Confirmation bumps `security_version`, so every session — including the current one — must sign in again |
+| Re-enrolment | Refused with `409 TOTP_ALREADY_ENROLLED` while a factor is confirmed. Only an administrator reset may replace it |
+| Waiver | `users.totp_required` may be set false by an administrator for a break-glass account; the change is audited as `TOTP_REQUIREMENT_CHANGED` |
+
+> **Known limitation, recorded rather than hidden.** The TOTP secret is stored as Base32 in the database, not
+> encrypted at rest. Database and backup access therefore yields the second factor. Encrypting it with an
+> application key is required before production and is tracked as `RISK-TOTP-1`; it was not done here because
+> key management is a deployment decision (`OD-009`), not a code decision.
+
+### 3.6 Restricted sessions
+
+A session is real but confined when the user has not finished setting up their account. The restriction is a
+marker authority on the principal, and a filter refuses any request outside the allow-list with
+`403 RESTRICTED_SESSION`. Enforcement in a filter means a **new endpoint is denied by default**.
+
+| Restriction | Issued when | May reach |
+|---|---|---|
+| `cargem:restricted:password` | A temporary credential authenticated | `POST /auth/change-password`, `/auth/totp/{enrol,confirm}`, `/auth/logout`, `/auth/me`, `/auth/csrf` |
+| `cargem:restricted:totp` | Password valid, no confirmed factor, factor required | `/auth/totp/{enrol,confirm}`, `/auth/logout`, `/auth/me`, `/auth/csrf` |
+
+`LoginPolicy` decides which restriction applies, and `RestrictionPolicy` is the allow-list. Both are pure and
+unit-tested: a wrong allow-list is either a lockout or a bypass, and both are silent.
+
+### 3.7 Administrator-assisted recovery
+
+Because an email address is never required (`ADR-073`), every recovery path has an administrator-assisted form.
+The full workflows, with actors and audit events, are in [ACCOUNT_RECOVERY](../product/ACCOUNT_RECOVERY.md).
+
+| Situation | Mechanism | Endpoint | Permission |
+|---|---|---|---|
+| First access, or a forgotten password, with no email | Temporary credential, handed over out of band | `POST /auth/users/{id}/temporary-password` | `users.manage` |
+| Lost or replaced authenticator device | Second factor reset; user re-enrols at next sign-in | `POST /auth/users/{id}/totp-reset` | `users.manage` |
+| Account locked through failed attempts | Issuing a temporary credential clears the lock | as above | `users.manage` |
+
+**The temporary credential is returned exactly once**, in the issuing response. There is no endpoint that
+returns it again, it is never emailed, never written to the audit trail, and never logged. The audit event
+records who issued it, to whom, why, and when it expires — not the value.
 
 ## 4. Authorization
 
@@ -314,7 +377,8 @@ No signed URLs in MVP; a signed URL would bypass the audit point. If a future CD
 | Group | Actions |
 |---|---|
 | Auth | `AUTH_LOGIN_SUCCEEDED`, `AUTH_LOGIN_FAILED`, `LOGIN_LOCKED`, `AUTH_LOGOUT`, `PASSWORD_CHANGED`, `PASSWORD_RESET`, `TOKEN_ISSUED`, `TOKEN_CONSUMED`, `SESSION_REVOKED` |
-| Users & roles | `USER_CREATED`, `USER_UPDATED`, `USER_INVITED`, `USER_ACTIVATED`, `USER_SUSPENDED`, `USER_DISABLED`, `USER_REACTIVATED`, `ROLE_ASSIGNED`, `ROLE_REVOKED`, `ROLE_CREATED`, `ROLE_PERMISSIONS_CHANGED` |
+| Recovery and second factor | `TOTP_ENROLLED`, `TOTP_RESET`, `TOTP_REQUIREMENT_CHANGED`, `TEMPORARY_PASSWORD_ISSUED` |
+| Users & roles | `USER_CREATED`, `USER_UPDATED`, `USER_INVITED`, `USER_ACTIVATED`, `USER_SUSPENDED`, `USER_DISABLED`, `USER_REACTIVATED`, `ROLE_ASSIGNED`, `ROLE_REVOKED`, `ROLE_CREATED`, `ROLE_DELETED`, `ROLE_PERMISSIONS_CHANGED` |
 | Vehicles | `VEHICLE_CREATED`, `VEHICLE_UPDATED`, `VEHICLE_DELETED`, `VEHICLE_SUBMITTED`, `VEHICLE_REJECTED`, `VEHICLE_PURCHASE_APPROVED`, `VEHICLE_ARCHIVED`, `VEHICLE_UNARCHIVED`, `VEHICLE_PUBLISHED`, `VEHICLE_UNPUBLISHED`, `VEHICLE_RESERVED`, `VEHICLE_DELIVERED` |
 | Lifecycle | `STATUS_CHANGED` (from/to), `INSPECTION_STARTED`, `INSPECTION_RECORDED`, `INSPECTION_PASSED`, `PREPARATION_STARTED`, `PREPARATION_COMPLETED` |
 | Commercial | `PRICE_CHANGED`, `PRICE_OVERRIDE_APPROVED`, `SALE_RECORDED`, `SALE_CANCELLED`, `RESERVATION_CREATED`, `RESERVATION_CANCELLED`, `RESERVATION_EXPIRED`, `DELIVERY_SCHEDULED` |
@@ -334,7 +398,9 @@ No signed URLs in MVP; a signed URL would bypass the audit point. If a future CD
 
 `changes` stores before/after for an explicit allow-list of fields: prices, statuses, ids, role codes, quantities, dates. Anything else is recorded as `{"changed": true}`.
 
-Never recorded: passwords, password hashes, tokens, session ids, file bytes, full `internal_notes`, customer address, customer email, customer phone, document contents. Email addresses of actors are recorded; customer PII is referenced by id only.
+Never recorded: passwords, password hashes, **temporary passwords, TOTP secrets and authenticator codes**, tokens, session ids, file bytes, full `internal_notes`, customer address, customer email, customer phone, document contents. Email addresses of actors are recorded; customer PII is referenced by id only.
+
+`TEMPORARY_PASSWORD_ISSUED` records the issuer, the recipient's username, the stated reason and the expiry — never the credential. `TOTP_ENROLLED` and `TOTP_RESET` record the username and the reason, never the secret.
 
 ## 8. Input handling and API safety
 
@@ -435,7 +501,8 @@ Target baseline: OWASP ASVS Level 1 with selected Level 2 controls (authenticati
 
 | ID | Risk | Justification | Compensating control | Review |
 |---|---|---|---|---|
-| AR-01 | No MFA | MVP scope; cost of hardware/authenticator support and recovery flows | VPN or IP allow-list for admin and cost-bearing views in production; strong passwords; short sessions; rate limits; full audit; 1 concurrent admin session | Post-MVP (OD-001) |
+| AR-01 | ~~No MFA~~ **CLOSED** | — | TOTP is now the normal second factor (ADR-075) | **Resolved 2026-12-08** |
+| AR-08 | TOTP secret stored unencrypted at rest | Implemented without at-rest encryption because key management is a deployment decision (OD-009) | Database and backup access is restricted to the operations role; secret never logged or audited; encryption required before production (`RISK-TOTP-1`) | Before production |
 | AR-02 | ~~No row-level data scoping~~ | **Withdrawn 2026-12-04** — multi-tenancy makes tenant isolation mandatory (ADR-045) | RLS + application guard + isolation test suite per endpoint | Closed |
 | AR-07 | Platform support staff cannot read tenant data without a grant | Tenant-visible, time-boxed, audited support access (ADR-051) | Read-only default, 60-minute expiry, audit on grant and use | Revisit at MS-R8 |
 | AR-03 | Single VPS is a single point of failure | MVP cost/ops constraint | Nightly encrypted backups off-box; RTO 4 h documented and drilled | Post-MVP HA option |

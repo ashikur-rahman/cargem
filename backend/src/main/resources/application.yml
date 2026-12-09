@@ -110,6 +110,11 @@ cargem:
     rate-limit:
       login-per-minute-per-ip: ${RATE_LIMIT_LOGIN_PER_MINUTE:5}
       forgot-password-per-hour-per-ip: ${RATE_LIMIT_FORGOT_PER_HOUR:3}
+    recovery:
+      # An administrator-issued temporary credential. Short by design: it is meant to be used in the
+      # same conversation in which it was issued, and replaced immediately.
+      temporary-password-hours: ${TEMP_PASSWORD_HOURS:24}
+      temporary-password-bytes: 18
   email:
     from: ${SMTP_FROM:no-reply@cargem.local}
   bootstrap:

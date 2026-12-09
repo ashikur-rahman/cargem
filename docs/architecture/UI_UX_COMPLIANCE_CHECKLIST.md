@@ -113,7 +113,7 @@ Which rules apply to which Phase 1 screen. **A blank is a gap to note, not a pas
 | Screen | Tokens | Type | Layout | Components | Motion | A11y | State |
 |---|---|---|---|---|---|---|---|
 | Sign in | 1–11 | 12–19 | 20–21 | 28–31 | 40, 42 | 44–51 | Implemented; accent pending |
-| 2FA verify / enrol (new) | 1–11 | 12–19 | — | 28–31 | 40, 42 | 44–51 | **Not built** |
+| 2FA verify / enrol | 1–11 | 12–19 | — | 28–31 | 40, 42 | 44–51 | Sign-in has the code field; **enrolment and restricted-session pages not built** |
 | Dashboard | 1–11 | 12–19 | 20–27 | 33 | 38, 40, 42 | 44–51 | Implemented; 38 CONFLICT |
 | Users list / detail | 1–11 | 12–19 | 20–27 | 31, 37 | 40, 42 | 44–51 | Implemented |
 | Roles / permissions | 1–11 | 12–19 | 20–27 | 28–37 | 40, 42 | 44–51 | Implemented |

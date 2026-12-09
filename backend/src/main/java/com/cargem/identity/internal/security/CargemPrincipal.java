@@ -28,6 +28,12 @@ public class CargemPrincipal implements UserDetails {
   private final long securityVersion;
   private final Set<String> permissions;
 
+  /**
+   * Null, or one of {@link RestrictionPolicy#MUST_CHANGE_PASSWORD} / {@link
+   * RestrictionPolicy#MUST_ENROL_TOTP}.
+   */
+  private final String restriction;
+
   public CargemPrincipal(
       long userId,
       String publicId,
@@ -39,6 +45,32 @@ public class CargemPrincipal implements UserDetails {
       String status,
       long securityVersion,
       Set<String> permissions) {
+    this(
+        userId,
+        publicId,
+        username,
+        email,
+        passwordHash,
+        firstName,
+        lastName,
+        status,
+        securityVersion,
+        permissions,
+        null);
+  }
+
+  public CargemPrincipal(
+      long userId,
+      String publicId,
+      String username,
+      String email,
+      String passwordHash,
+      String firstName,
+      String lastName,
+      String status,
+      long securityVersion,
+      Set<String> permissions,
+      String restriction) {
     this.userId = userId;
     this.publicId = publicId;
     this.username = username;
@@ -50,6 +82,11 @@ public class CargemPrincipal implements UserDetails {
     this.enabled = "ACTIVE".equals(status);
     this.securityVersion = securityVersion;
     this.permissions = Set.copyOf(permissions);
+    this.restriction = restriction;
+  }
+
+  public String restriction() {
+    return restriction;
   }
 
   public long userId() {
@@ -91,7 +128,17 @@ public class CargemPrincipal implements UserDetails {
 
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
-    return permissions.stream().map(SimpleGrantedAuthority::new).toList();
+    // A restricted session carries a marker authority as well as whatever it holds. The marker is
+    // what
+    // RestrictedSessionFilter checks; the permission set is untouched so that clearing the
+    // restriction
+    // needs no re-grant.
+    java.util.List<GrantedAuthority> authorities = new java.util.ArrayList<>();
+    permissions.stream().map(SimpleGrantedAuthority::new).forEach(authorities::add);
+    if (restriction != null) {
+      authorities.add(new SimpleGrantedAuthority(restriction));
+    }
+    return List.copyOf(authorities);
   }
 
   @Override

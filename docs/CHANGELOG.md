@@ -3,6 +3,88 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-08 — D-006 approved: administrator-assisted recovery and TOTP
+
+**Why:** the client approved `D-006` and specified the model — no email address required at any point, normal
+authentication is company username + password + TOTP, and every recovery action is administrator-assisted and
+audited. `ADR-075` records it, supersedes `ADR-027` ("No MFA in MVP") and closes `OD-001`.
+
+### The decision interacted with itself
+
+Every conventional recovery path — invitation, reset link, forgot-password — is email-based. Removing the email
+dependency while **adding** a second factor means a user with no address is stranded the first time they forget a
+password or drop a phone. So every recovery path gained an administrator-assisted form. That is what was built.
+
+### What exists now
+
+| Concern | Implementation |
+|---|---|
+| Second factor | `Totp` — RFC 6238 over RFC 4226 HMAC-SHA1, 6 digits, 30 s, ±1 step, replay-protected. **No new dependency** |
+| Decision | `LoginPolicy` — pure, exhaustively tested; the service gathers facts, the policy decides |
+| Confinement | `RestrictionPolicy` + `RestrictedSessionFilter` — allow-list, **fails closed** on an unknown restriction |
+| Recovery | `AccountRecoveryService` — temporary credential, factor reset, enrol, confirm |
+| Schema | `V15` — `totp_secret`, `totp_enrolled_at`, `totp_required`, `totp_last_step`, `password_expires_at` |
+| API | `EP-AUTH-011…014`; login gains `totpCode`; responses gain `restriction` |
+| Audit | `TOTP_ENROLLED`, `TOTP_RESET`, `TOTP_REQUIREMENT_CHANGED`, `TEMPORARY_PASSWORD_ISSUED` — no secret recorded |
+
+**The temporary credential is returned exactly once**, in the issuing response. No endpoint returns it again, it
+is never emailed, never logged, never audited. `UserAccountRecoveryTest` asserts it expires at the exact deadline,
+is single-use, forces a change, replaces rather than duplicates on re-issue, and clears a lockout.
+
+**Uniform failure is preserved.** A missing or wrong code returns the same `INVALID_CREDENTIALS` as a wrong
+password; a distinct "TOTP required" response would confirm a valid password to an attacker.
+
+### Hand-written TOTP, on purpose
+
+RFC 6238 is sixty lines with published vectors, and `AGENTS.md` §2 forbids a new dependency without a record. The
+test runs the RFC 4226 vectors for counters 0–9, so the HMAC, dynamic truncation and modulus are proven rather
+than assumed.
+
+### Three defects closed
+
+**`D-002` ESLint.** The script had always existed; ESLint never had. Installed a real toolchain and fixed three
+genuine findings rather than suppressing them: `formatDate` moved from `UsersPage` to `src/lib/format.ts` as
+`AGENTS.md` §7 requires (which also removed a Fast Refresh violation), `autoFocus` removed from the login field,
+and Node globals scoped for tooling scripts. `npm run lint` → **0 errors, 0 warnings**.
+
+**`D-004` Checkstyle.** Investigated three ways: no plugin in `build.gradle.kts`, no config file, no task — the
+documented command could never have worked. Corrected `AGENTS.md` and recorded that Spotless is the only style
+gate. **Adding a Checkstyle ruleset is a separate quality-gate decision and is not claimed as done.**
+
+**`D-006`.** Closed by decision, with the residual limitation stated below.
+
+### What I could not do, stated plainly
+
+> "Record the resolution and test evidence in GitHub. Do not silently close either defect."
+
+There is **no `gh` CLI and no API token** in this environment, so no issue can be filed from here. Rather than
+skip it or claim it, each issue body is written verbatim in `docs/engineering/issues/` and the register says
+explicitly that **no issue is claimed to exist**. Filing needs a token; the content is complete.
+
+### Residual limitation — do not overlook
+
+The TOTP secret is stored **unencrypted at rest** (`SECURITY_DESIGN` AR-08, `RISK-TOTP-1`). Database or backup
+access yields the second factor. Encryption depends on key management (`OD-009`) and is **required before
+production**.
+
+### Verification
+
+`./gradlew build` successful · `./gradlew test` **55/55** · `npm run lint` 0/0 · `npm run build` clean ·
+`npm test` 13/13 · `doc-lint` passes with 418 FRs, 224 stories, 662 acceptance criteria, 315 tests, 156
+endpoints, 38 diagrams.
+
+**Migrations verified on a throwaway `postgres:16-alpine`, not reviewed.** All 15 apply on a fresh database; the
+five columns have the right nullability; `totp_required` defaults true; a user with no email and no factor
+inserts; `totp_enrolled_at` without a secret is **rejected** by constraint; secret-without-enrolment and both-set
+are both accepted; `password_expires_at` round-trips. Container removed afterwards.
+
+### Open
+
+1. `RISK-TOTP-1` / AR-08 — encrypt the secret at rest before production.
+2. ROUTE-01a / ROUTE-01b are **specified, not built**. The restriction is enforced server-side today, so a
+   restricted user currently meets a 403 rather than the screen that fixes it. This is the next UI task.
+3. Integration tests for the new endpoints; role create/delete refusals (`D-005`).
+
 ## 2026-12-08 — Username is the sign-in identity; all 44 permissions seeded
 
 **Why:** two client decisions. **B** — "add a username column, allow either; email becomes optional contact
