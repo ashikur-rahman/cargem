@@ -88,6 +88,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-069 | Integrations are adapters behind one gateway; provider capabilities are never assumed | Accepted | MS-R6 |
 | ADR-070 | Stage deletion is permitted after lead migration; the stage row is retired, not erased | Accepted | MS-R3 |
 | ADR-071 | A deal holds one or many vehicles through a join, each with its own snapshots | **Provisional — blocked on accountant confirmation** | MS-R3 |
+| ADR-072 | The `crm-dashboard` skill is authoritative for design conflicts; Ocean Teal is the primary palette | Accepted | Continuous |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1070,6 +1071,61 @@ financial transaction. That means the platform can produce **one invoice per dea
 without a schema change — the accounting layer is a projection over the lines, not a property of the header.
 
 So the CRM layer is buildable now; only the invoicing and VAT projection waits.
+
+### ADR-072 — The skill is authoritative for design conflicts; Ocean Teal is primary
+
+**Context.** Three design sources existed and disagreed: the approved `UI_UX_SPECIFICATION` (deep racing
+green, Inter), the client's `DESIGN_REFERENCE.md` (teal, Inter), and the `crm-dashboard` skill (four pastel
+palettes, Funnel Display + Schibsted Grotesk, 18px cards, animated counters and confetti). `DESIGN_CONFLICTS.md`
+recorded eleven points of difference without choosing.
+
+**Decision (client, 2026-12-08).** *"If there is anything conflicted take the final decision from Skill.md
+file"* — and **Ocean Teal is the primary palette**. So:
+
+| Aspect | Decision |
+|---|---|
+| Design authority on conflict | **`SKILL.md`** |
+| Palette | **Ocean Teal**, light default, dark supported |
+| Body / display type | **Schibsted Grotesk** / **Funnel Display** — the skill explicitly forbids Inter |
+| Radius | Cards 18px, pills/buttons 10px, chips 7px, drawers 20px |
+| Sidebar | 228px |
+| Animated counters, confetti | **Permitted** — the skill requires them, and that supersedes the earlier prohibition |
+
+**Palette tokens** are applied through two attributes on `<html>`: `data-palette="ocean"` and
+`data-theme="light|dark"`. The other three palettes from the skill slot into the same selectors without a
+component change.
+
+**Fonts are self-hosted**, not linked from Google. `vite.config.ts` sets `font-src 'self' data:`; a third-party
+font host would be blocked by that policy, and widening the policy would send every visitor's IP to Google —
+inappropriate for a system holding customer data. The files live in `frontend/public/fonts/` and are generated
+by `frontend/scripts/fetch-fonts.mjs`.
+
+**Three of the skill's own light-mode foregrounds fail WCAG AA** and were darkened minimally, keeping the hue:
+
+| Pair | Skill value | Ratio | Adopted | Ratio |
+|---|---|---|---|---|
+| Danger text on its soft background | `#D64545` | 3.54:1 | `#B83B3B` | 4.56:1 |
+| Warning text on its soft background | `#A26A00` | 4.04:1 | `#956200` | 4.62:1 |
+| Success text on its soft background | `#4D7A1F` | 4.39:1 | `#4B761E` | 4.63:1 |
+| Secondary text on white | `#8A928E` | 3.19:1 | `#6A706D` | 4.64:1 |
+
+This is a **correction of the skill, not a rejection of it** — the skill itself says to check `--ink` on `--hl`
+reaches 4.5:1, so it intends to be accessible; it simply had not measured its own status foregrounds.
+`frontend/src/styles/tokens.test.ts` asserts every pair so the correction cannot regress.
+
+**A separate token role was introduced: `--color-on-accent`.** The implemented screens used white text on a
+dark accent; Ocean Teal's `--hl` is a light pastel, so white would have measured about 1.3:1. Accent is now a
+**fill** with `--ink` text, and accent-coloured *text* uses `--color-accent-text`.
+
+**Alternatives.** Keep the deep green because it is implemented: rejected by the client, and the green was the
+delivery team's choice, not a client instruction. Adopt `DESIGN_REFERENCE.md` over the skill: rejected — the
+client named the skill as the tie-breaker. Link Google Fonts and widen the CSP: rejected as a privacy and
+security regression.
+
+**Consequences.** Every implemented screen is restyled; the four that exist are sign-in, dashboard, users and
+roles. Because 12 of 14 Phase 1 screens do not exist yet, the change is far cheaper now than after they are
+built. Dark mode is wired with a pre-paint script reading `localStorage`, so there is no white flash. The other
+three palettes remain available for a theme switcher.
 
 ## 4. Superseded planning assumptions
 

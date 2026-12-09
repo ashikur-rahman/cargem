@@ -10,21 +10,36 @@
 
 ## 1. Design direction
 
-The reference is a premium fleet-management SaaS, not a generic admin template. Concretely:
+**Superseded 2026-12-08 by `ADR-072`.** The client decided that where the design sources conflict,
+`.commandcode/skills/crm-dashboard/SKILL.md` is authoritative, and that **Ocean Teal is the primary palette**.
+`frontend/src/styles/tokens.css` is now generated from that decision; the rules below describe the retained
+intent, and §2's colour table is historical.
+
+What survives from the original direction, and is unchanged by the decision:
 
 - **Content-first.** The vehicle list and the vehicle detail page are the product. Navigation, chrome and secondary tools stay quiet.
-- **Neutral surface, one accent.** Warm-grey canvas, white cards, a single deep accent for primary actions, semantic colour only for status.
-- **Dense but calm.** Daily users scan 25 tables rows at a time; row height 48 px, generous column padding, no zebra striping, hairline dividers.
+- **Neutral surface, one accent.** Tinted canvas, white cards, a single accent for primary actions, semantic colour only for status.
+- **Dense but calm.** Daily users scan 25 table rows at a time; row height 48 px, generous column padding, no zebra striping, hairline dividers.
 - **Data honesty.** Numbers are monospaced-aligned, currency right-aligned with two decimals, and no metric is displayed that the server did not return.
-- **No decoration that costs a click.** No carousel dashboards, no animated counters, no gradients, no hero images, no illustrations except empty states.
+- **No decoration that costs a click.** No carousel dashboards, no gradients, no hero images, no illustrations except empty states.
 
-What to avoid explicitly: gradient buttons, glassmorphism, drop shadows deeper than `sm`, animated KPI counters, confetti, more than three accent colours, tables with vertical grid lines.
+What changed: the accent is **Ocean Teal**, the typeface is **Schibsted Grotesk with Funnel Display**, cards are
+**18px**, the sidebar is **228px**, and **animated counters and confetti are now permitted** — the skill requires
+them, and `ADR-072` records the reversal explicitly rather than leaving two documents in disagreement.
+
+What must still be avoided: gradient buttons, glassmorphism, drop shadows deeper than `--shadow-md`, more than
+three accent colours, tables with vertical grid lines, coloured left-borders marking a selected row, and
+zero-padded numbers under 10.
 
 ## 2. Design tokens
 
-Defined once in `src/styles/tokens.css` and consumed via Tailwind theme extension. No page may hardcode a hex value.
+Defined once in `src/styles/tokens.css` and consumed by every stylesheet. No page may hardcode a hex value.
 
-### 2.1 Colour
+**The canonical palette is now Ocean Teal, selected by two attributes on `<html>`: `data-palette="ocean"` and
+`data-theme="light|dark"`.** The table below records the *superseded* green palette for history; see
+`tokens.css` for the live values and `ADR-072` for the decision.
+
+### 2.1 Colour (superseded — retained for history)
 
 | Token | Value | Use |
 |---|---|---|

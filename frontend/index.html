@@ -1,10 +1,37 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-palette="ocean" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
     <title>Cargem Inventory</title>
+
+    <!--
+      Ocean Teal is the primary palette (client decision 2026-12-08; the skill is authoritative where the
+      design sources conflict). Funnel Display and Schibsted Grotesk per SKILL.md §2 — the skill forbids the
+      "overused AI defaults" (Inter, DM Sans, Plus Jakarta, Figtree).
+
+      Fonts are SELF-HOSTED from /fonts/ (see src/styles/fonts.css) because the CSP sets
+      `font-src 'self' data:`. Linking fonts.googleapis.com would be blocked by the policy, and widening the
+      policy would send every visitor's IP to Google.
+    -->
+
+    <!--
+      Re-apply the stored theme before first paint, so a dark-mode user never sees a white flash.
+      Reads only a palette/theme string — no personal data.
+    -->
+    <script>
+      (function () {
+        try {
+          var p = localStorage.getItem("cargem.palette") || "ocean";
+          var t = localStorage.getItem("cargem.theme") || "light";
+          document.documentElement.setAttribute("data-palette", p);
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {
+          /* localStorage unavailable: fall back to the markup defaults */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

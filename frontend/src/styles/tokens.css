@@ -1,58 +1,171 @@
 /*
- * Design tokens (UI_UX_SPECIFICATION §2).
+ * Design tokens.
  *
- * A raw hex value anywhere outside this file is a review rejection: the palette is defined once so
- * that a theme change is one edit, and so that contrast was verified in one place.
+ * CANONICAL SOURCE: `.commandcode/skills/crm-dashboard/SKILL.md` §3 (the client's decision, 2026-12-08:
+ * where the design sources conflict, the skill wins) with the palette fixed to **Ocean Teal**.
+ *
+ * Palette is selected by two attributes on <html>: data-palette and data-theme. Ocean Teal is the primary and
+ * currently the only palette wired; the other three from the skill (lime-mint, lilac-sky, peach-sand) slot into
+ * the same selectors without touching a component.
+ *
+ * A raw hex value anywhere OUTSIDE this file is a review rejection.
  */
 
 :root {
-  /* Surfaces */
-  --color-canvas: #f7f7f5;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f1f1ee;
-  --color-border: #e3e3de;
-  --color-border-strong: #c9c9c2;
-
-  /* Text */
-  --color-text: #17191c;
-  --color-text-muted: #5f646b;
-  --color-text-subtle: #8a8f96;
-
-  /* Accent: deep racing green */
-  --color-accent: #14413b;
-  --color-accent-hover: #0e2f2a;
-  --color-accent-soft: #e7efec;
-
-  /* Semantic */
-  --color-danger: #b42318;
-  --color-danger-soft: #fef3f2;
-  --color-warning: #b54708;
-  --color-warning-soft: #fffaeb;
-  --color-success: #067647;
-  --color-success-soft: #ecfdf3;
-  --color-info: #175cd3;
-  --color-info-soft: #eff8ff;
-
-  /* Type */
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Type — the skill forbids the "overused AI defaults" (Inter, DM Sans, Plus Jakarta, Figtree). */
+  --font-ui: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Funnel Display", ui-sans-serif, system-ui, sans-serif;
+  /* Money and tabular figures stay monospaced: Cargem's data-honesty rule, and no conflict with the skill. */
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Type scale (skill: body 14, labels 12–13, section labels 11.5) */
   --text-xs: 12px;
   --text-sm: 13px;
   --text-base: 14px;
-  --text-lg: 16px;
+  --text-lg: 17px;
   --text-xl: 20px;
   --text-2xl: 24px;
-  --text-3xl: 30px;
+  --text-3xl: 28px;
 
-  /* Shape */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
-  --shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
+  /* Radius — skill: cards 18, drawers 20, tiles 12–14, pills/buttons 10, chips 7 */
+  --radius-chip: 7px;
+  --radius-sm: 10px;   /* buttons, inputs, pills */
+  --radius-md: 18px;   /* cards */
+  --radius-lg: 20px;   /* drawers, sheets */
+  --radius-tile: 12px;
 
-  /* Layout */
-  --sidebar-width: 248px;
+  /* Elevation — nearly flat. Only floating things get --shadow-lift. */
+  --shadow-sm: 0 1px 2px rgb(16 24 20 / 4%), 0 0 0 1px rgb(16 24 20 / 2%);
+  --shadow-md: 0 14px 34px rgb(16 24 20 / 12%), 0 2px 6px rgb(16 24 20 / 6%);
+
+  /* Layout (skill: sidebar ~228px) */
+  --sidebar-width: 228px;
   --topbar-height: 56px;
   --content-max: 1440px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------------------------------------------------------------------------
+ * Ocean Teal — light (primary theme)
+ * bg #F2F6F7 · surface-2 #F7FAFB · hl #BDEBF0 · hl2 #8ED8E2 · ink #0E2A2E
+ * c1 #CFEDE7 · c2 #8FD3C7 · c3 #A9C8DA · c4 #EAF4F5 · tint #DDF3F5
+ * ------------------------------------------------------------------------- */
+html[data-palette="ocean"][data-theme="light"] {
+  /* Surfaces */
+  --color-canvas: #f2f6f7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f7fafb;
+  --color-border: #eef1ef;
+  --color-border-strong: #dde3e0;
+
+  /* Text
+     `--color-text-muted` is 4.5:1 on BOTH the white surface and the tinted canvas. The skill's own
+     #8A928E measures 3.19:1 on white and 2.93:1 on canvas, so it was darkened 23% toward black.
+     Measured, not assumed — see src/styles/tokens.test.ts. */
+  --color-text: #1e2321;
+  --color-text-muted: #6a706d;
+  --color-text-subtle: #8a928e;
+
+  /* Accent. `--color-accent` is a FILL, never a text colour on a light surface —
+     it is a pastel. Use --color-accent-text for accent-coloured text, and
+     --color-on-accent for text sitting on an accent fill. */
+  --color-accent: #bdebf0;
+  --color-accent-hover: #8ed8e2;
+  --color-accent-soft: #ddf3f5;
+  --color-accent-text: #0e2a2e;
+  --color-on-accent: #0e2a2e;
+
+  /* Semantic — soft pastel fills with matching readable text.
+     The skill's own foregrounds measured 3.54 / 4.04 / 4.39 against their soft backgrounds, i.e. below
+     WCAG AA for normal text. Each is darkened only as far as 4.5:1 requires, keeping the hue. */
+  --color-danger: #b83b3b;
+  --color-danger-soft: #fce1e1;
+  --color-warning: #956200;
+  --color-warning-soft: #fff0cc;
+  --color-success: #4b761e;
+  --color-success-soft: #ddf6c8;
+  --color-info: #2f6572;
+  --color-info-soft: #eaf4f5;
+
+  /* Skill token roles, for the CRM pipeline screens */
+  --hl: #bdebf0;
+  --hl2: #8ed8e2;
+  --ink: #0e2a2e;
+  --c1: #cfede7;
+  --c2: #8fd3c7;
+  --c3: #a9c8da;
+  --c4: #eaf4f5;
+  --tint: #ddf3f5;
+  --ok: color-mix(in srgb, var(--c2) 72%, var(--color-text));
+  --up-bg: #ddf6c8;
+  --up-fg: #4b761e;
+  --down-bg: #fce1e1;
+  --down-fg: #b83b3b;
+  --warn-bg: #fff0cc;
+  --warn-fg: #956200;
+  --dot: #f04438;
+  --overlay: rgb(20 26 23 / 28%);
+
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------------------
+ * Ocean Teal — dark
+ * bg #0D1314 · surface-2 #1A2325 · hl #6FD3E0 · hl2 #3FB2C2 · ink #06191C
+ * c1 #4DBFAE · c2 #2D8C80 · c3 #6C98B3 · c4 #1F2C2F · tint #172C30
+ * ------------------------------------------------------------------------- */
+html[data-palette="ocean"][data-theme="dark"] {
+  --color-canvas: #0d1314;
+  --color-surface: #151c1e;
+  --color-surface-muted: #1a2325;
+  --color-border: #222d30;
+  --color-border-strong: #2e3b3f;
+
+  --color-text: #e8ecea;
+  --color-text-muted: #8b9591;
+  --color-text-subtle: #6f7875;
+
+  --color-accent: #6fd3e0;
+  --color-accent-hover: #3fb2c2;
+  --color-accent-soft: #172c30;
+  --color-accent-text: #6fd3e0;
+  --color-on-accent: #06191c;
+
+  --color-danger: #ff8a8a;
+  --color-danger-soft: #3a1d1d;
+  --color-warning: #f2c14e;
+  --color-warning-soft: #3a2e12;
+  --color-success: #9bdb6a;
+  --color-success-soft: #1f3317;
+  --color-info: #9fc4dd;
+  --color-info-soft: #1f2c2f;
+
+  --hl: #6fd3e0;
+  --hl2: #3fb2c2;
+  --ink: #06191c;
+  --c1: #4dbfae;
+  --c2: #2d8c80;
+  --c3: #6c98b3;
+  --c4: #1f2c2f;
+  --tint: #172c30;
+  --ok: var(--c1);
+  --up-bg: #1f3317;
+  --up-fg: #9bdb6a;
+  --down-bg: #3a1d1d;
+  --down-fg: #ff8a8a;
+  --warn-bg: #3a2e12;
+  --warn-fg: #f2c14e;
+  --dot: #ff5a4f;
+  --overlay: rgb(0 0 0 / 55%);
+
+  --shadow-sm: 0 0 0 1px rgb(255 255 255 / 4%);
+  --shadow-md: 0 18px 40px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 6%);
+
+  color-scheme: dark;
+}
+
+/* Fallback: if data-theme is absent, light Ocean Teal applies. */
+html[data-palette="ocean"]:not([data-theme]) {
+  color-scheme: light;
 }

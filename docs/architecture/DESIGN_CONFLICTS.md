@@ -1,7 +1,12 @@
 # Design Reference — Conflict and Reconciliation
 
+> **Status: RESOLVED 2026-12-08.** The client decided: **where the design sources conflict, `SKILL.md` wins**,
+> and **Ocean Teal is the primary palette**. Recorded as `ADR-072` and implemented in
+> `frontend/src/styles/tokens.css`. This document is retained as the record of what conflicted and why, not as
+> an open question.
+>
 > **Purpose:** record the supplied design references, how they compare to what is already implemented,
-> and the conflicts that require a decision. **Nothing has been changed in the implementation yet.**
+> and the conflicts that required a decision.
 > **Supplied:** `DESIGN.md` (design guidelines) and `SKILL.md` (CRM dashboard skill), 2026-12-08
 > **Related:** [UI_UX_SPECIFICATION](./UI_UX_SPECIFICATION.md) · `frontend/src/styles/tokens.css`
 
@@ -86,23 +91,42 @@ interaction versus a form-heavy detail page. It is reasonable for them to differ
 Both draw from **one token file**; the pipeline dialect adds stage and health tokens rather than replacing the
 core palette. That is the only way two styles stay coherent across six years.
 
-## 5. What I need from you
+## 5. The decision — made 2026-12-08
 
-**One question, and it is a question of identity rather than engineering:**
+> *"If there is anything conflicted take the final decision from Skill.md file."*
+> *"…and I want `data-palette="ocean"` … this palette to implement primarily."*
+
+**Option B was chosen: the skill is authoritative, Ocean Teal is primary.**
+
+| Aspect | Resolved to |
+|---|---|
+| Design authority on conflict | **`SKILL.md`** |
+| Accent | **Ocean Teal** — `#BDEBF0` light, `#6FD3E0` dark |
+| Body / display type | **Schibsted Grotesk** / **Funnel Display** (Inter removed) |
+| Card radius | **18px** |
+| Sidebar | **228px** |
+| Animated counters, confetti | **Permitted** — supersedes the earlier prohibition |
+| Dark mode | **Wired**, with a pre-paint script and no flash |
+
+**Documented deviation — accessibility.** Four of the skill's light-mode foregrounds measured below WCAG AA
+and were darkened minimally, keeping the hue. `ADR-072` lists the before/after ratios;
+`frontend/src/styles/tokens.test.ts` asserts them so they cannot regress.
+
+**A new token role, `--color-on-accent`.** The implemented screens used white text on a dark accent; Ocean
+Teal's highlight is a light pastel, so white would have measured about 1.3:1. Accent is now a **fill** with
+`--ink` text, and accent-coloured *text* uses `--color-accent-text`.
+
+## 5a. The superseded question, retained for the record
 
 > **Which accent does Cargem's product carry — the deep racing green that is implemented today, or the teal
 > from the new design?**
 
-| Option | Consequence |
+| Option | Outcome |
 |---|---|
-| **A. Deep green** (`#14413B`), keep Inter | Nothing changes; the new skill's *structure* is adopted but its palette is not. The existing screens stay as they are. |
-| **B. Teal** (`#3DBFAA`) + Schibsted Grotesk / Funnel Display | Matches the new references exactly. **Every implemented screen is restyled** — sign-in, dashboard, users, roles — and `tokens.css` is rewritten. |
-| **C. Teal accent, keep Inter** | Half-way: new colour, existing type. Cheap, but neither document's recommendation. |
-| **D. Two dialects** (§4.2) — core screens keep green, CRM boards use the pipeline palette | Coherent if named; more tokens to maintain. |
-
-**My recommendation is B**, because the client has now twice sent design references with a teal/mint family and
-the green was my own choice rather than a client instruction. But it is a visible change to work you may already
-have shown someone, so I will not make it silently.
+| A. Deep green (`#14413B`), keep Inter | Not taken |
+| **B. Skill authoritative, Ocean Teal + Schibsted Grotesk / Funnel Display** | **CHOSEN 2026-12-08** |
+| C. Teal accent, keep Inter | Not taken — would match neither document |
+| D. Two named dialects (core green, CRM pipeline palette) | Not taken — one system is simpler to keep coherent |
 
 ## 6. Also required before UI work, and not yet supplied
 

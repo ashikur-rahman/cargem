@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 /**
@@ -42,5 +42,17 @@ export default defineConfig({
   },
   build: {
     sourcemap: true,
+  },
+  test: {
+    /*
+     * Vitest must NOT collect the Playwright specs in e2e/. It did, and `npm test` failed with
+     * "Playwright Test did not expect test.describe() to be called here" — a toolchain defect that made
+     * the unit-test command always red, which trains people to ignore it.
+     */
+    include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    exclude: ["node_modules/**", "dist/**", "e2e/**"],
+    // The frontend currently has few unit tests; a green command that honestly says
+    // "nothing to run" is better than a red one that trains people to ignore it.
+    passWithNoTests: true,
   },
 });

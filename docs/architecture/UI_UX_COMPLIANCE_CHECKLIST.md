@@ -2,8 +2,9 @@
 
 > **Purpose:** map every design rule from the client's `DESIGN_REFERENCE.md` and the `crm-dashboard` skill to the
 > screens that must obey it, and mark the points where the two sources disagree.
-> **Status:** drafted against the design sources only. **Blocked on `DESIGN_CONFLICTS.md` §5** for the accent and
-> typeface; every rule marked **CONFLICT** below waits on that decision.
+> **Status: RESOLVED 2026-12-08.** `ADR-072`: the skill is authoritative on conflict, **Ocean Teal** is primary.
+> Every row marked **CONFLICT** below is now resolved in favour of the skill; the marks are retained to show
+> what was decided and why. Implementation status is tracked in the screen matrix (§8).
 > **How to use it:** a screen is not complete until every applicable row is ticked. It is a review instrument,
 > not decoration.
 

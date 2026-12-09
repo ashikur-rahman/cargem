@@ -295,20 +295,29 @@ A milestone is not complete until it is demonstrable in a browser with a written
 Provide the URL, the logins for the key privilege sets, and step-by-step expected outcomes; keep the
 guide in `docs/demos/` and assert its key outcomes with a verify script.
 
-## 8c. Design sources — three, and they disagree
+## 8c. Design sources — the skill wins
 
-Before designing **any** interface, read both:
+**Resolved 2026-12-08 (`ADR-072`).** Where the design sources conflict, `.commandcode/skills/crm-dashboard/SKILL.md`
+is **authoritative**, and **Ocean Teal is the primary palette**.
 
-1. [DESIGN_REFERENCE.md](docs/architecture/DESIGN_REFERENCE.md) — the client's supplied visual style guide.
-2. [DESIGN_CONFLICTS.md](docs/architecture/DESIGN_CONFLICTS.md) — where it, the `crm-dashboard` skill and the
-   approved `UI_UX_SPECIFICATION` contradict one another.
+Before designing **any** interface:
 
-The `crm-dashboard` skill in `.commandcode/skills/` is a **build playbook** for the pipeline screens.
+1. Read [DESIGN_REFERENCE.md](docs/architecture/DESIGN_REFERENCE.md) — the client's visual style guide.
+2. Read [DESIGN_CONFLICTS.md](docs/architecture/DESIGN_CONFLICTS.md) — how the three sources compared and how
+   the conflict was resolved. It is now a **record**, not an open question.
+3. Follow `frontend/src/styles/tokens.css`. **Never** hardcode a colour, font, radius or shadow outside it.
 
-**Known conflicts, unresolved pending a client decision:** accent colour (deep green vs teal), typeface
-(Inter vs Schibsted Grotesk), animated counters and confetti (forbidden by the spec, required by the skill),
-card radius, and sidebar width. **Do not pick one silently** — `DESIGN_CONFLICTS.md` §5 records the decision
-required and §4 the recommended structure.
+**The live decisions:** Ocean Teal, `data-palette="ocean"` + `data-theme="light|dark"`; Schibsted Grotesk and
+Funnel Display (Inter is forbidden by the skill); cards 18px, pills 10px, chips 7px; sidebar 228px; animated
+counters and confetti **permitted**.
+
+**Two rules that are easy to get wrong.** `--color-accent` is a **fill** — it is a pastel, so use
+`--color-on-accent` for text on it and `--color-accent-text` for accent-coloured text. And **four of the skill's
+light-mode foregrounds were darkened to reach WCAG AA**; `frontend/src/styles/tokens.test.ts` asserts every
+contrast pair, so a careless palette edit fails the build rather than shipping unreadable text.
+
+**Fonts are self-hosted** in `frontend/public/fonts/` because the CSP sets `font-src 'self' data:`. Do not link a
+third-party font host, and do not widen the CSP to allow one.
 
 ## 9. Definition of done
 
