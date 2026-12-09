@@ -93,3 +93,43 @@ git diff --name-only          documentation only
 
 Answer the clarification register, correct the factual defects, and stand up CI before the next feature
 milestone. Do not begin CRM or invoicing until `Q-002`, `Q-003` and `Q-007` are answered.
+
+---
+
+## 10. Clarification answers received (same session)
+
+Six of the most blocking questions were answered and applied.
+
+| Question | Answer | Recorded |
+|---|---|---|
+| `Q-001` `Report` | **A functionality, not a status** — cross-module reporting across CRM, inventory, users, logistics and workshop | `ADR-080` |
+| `Q-002` team | **A role in the system** — no `teams` table; manager/controller assign members | `ADR-078` |
+| `Q-003` invoice | **The platform issues it** — zero balance, no pending tasks, physical checks done; **gate-pass barcode** on issue | `ADR-077`; `NG1` superseded |
+| `Q-007` quotation | **A Deal Builder document**, sent and printable — not a stage | `ADR-079`; stage renamed `BOOKING_VIEWING` |
+| `Q-009` hold | **Two-stage:** £99 for two days; £401 + signed order form for `DEPOSIT` | `ADR-081` |
+| `Q-011` queue | **Yes** — multiple reservations, position 1 holds | `FR-LIFE-004` corrected |
+
+**What this changed in the documents**
+
+- `WORKFLOWS` §2.2 — `Report` removed from the label layer; six labels, not seven.
+- `END_TO_END_FLOW` §4 — same correction on the label note.
+- `M-CRM-CONFIG` §3.0 — stage 3 renamed `BOOKING_VIEWING`; quotation is a document, not a stage.
+- `PRODUCT_REQUIREMENTS` — `FR-LIFE-004` and `FR-LIFE-005` rewritten; `NG1` and `NG5` marked superseded.
+- `DECISIONS` — `ADR-077` … `ADR-081` added.
+- `CLARIFICATION_REGISTER` — six answered, `Q-017` (gate pass) and `Q-018` (report catalogue) added.
+- `REQUIREMENTS_RECONCILIATION` — class 6 reduced to zero; new `SR-E-10` and `SR-G-11…15`.
+- `PRODUCTION_READINESS_ASSESSMENT` — blocker list updated.
+- `DOCUMENTATION_DEFECTS` — `DD-03` and `DD-15` closed.
+
+**Two consequences the answers exposed, recorded rather than invented:**
+
+1. **`invoice.create` does not exist** in the 44-code catalog, yet the client has now specified who may issue
+   invoices. Adding a capability is a security change: catalog + migration + grants + matrix tests.
+2. **There is no Sales Controller role** among the nine modelled roles. `Q-006` must add it, or the client's
+   "sales controller" maps onto an existing role.
+3. **The gate-pass barcode is a brand-new capability** with no model at all — `Q-017` asks the four questions
+   needed to specify it (what it encodes, single-use, expiry, scanner, offline).
+
+**What is left:** `Q-004`, `Q-005`, `Q-006` (role list), `Q-008`, `Q-010`, `Q-012`, `Q-013`, `Q-014`, `Q-015`,
+`Q-016`, `Q-017`, `Q-018`. The accountant's batch remains `Q-010`, `Q-013`, `Q-014` plus `OD-VAT-1`,
+`OD-PAY-1`, `BD-012`, `BD-019`.

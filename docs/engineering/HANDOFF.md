@@ -22,9 +22,17 @@
 21 of 316 documented tests automated, **no CI workflows**, and no OpenAPI client despite the API document
 claiming one.
 
-**Four decisions now recorded:** roles stay at 9 but runtime-editable (`Q-006` outstanding); the seven
-vehicle labels are a display layer over the 17-value enum (`WORKFLOWS` §2.2); six provisional CRM stages
-(`M-CRM-CONFIG` §3.0); **four-year retention from the sale date** (`ADR-076`).
+**Ten decisions now recorded** (four structural, six clarification answers): roles stay at 9 but
+runtime-editable (`Q-006` outstanding); six vehicle status labels over the 17-value enum (`WORKFLOWS` §2.2);
+six provisional CRM stages (`M-CRM-CONFIG` §3.0); **four-year retention from the sale date** (`ADR-076`);
+**`Report` is a reporting capability, not a status** (`ADR-080`); **sales team is a role, not an entity**
+(`ADR-078`); **the platform issues the invoice and a gate-pass barcode** (`ADR-077`, supersedes `NG1`);
+**quotation is a Deal Builder document** (`ADR-079`); the **hold is two-stage** (`ADR-081`); **a vehicle may
+queue reservations** (`FR-LIFE-004`).
+
+**Next work is blocked on:** the Sales Controller role and the `invoice.create` capability that `ADR-077`
+needs, the **gate-pass design** (`Q-017`), and the accountant's batch (`Q-010`, `Q-013`, `Q-014`, `OD-VAT-1`,
+`OD-PAY-1`, `BD-012`, `BD-019`).
 
 Before anything else, read
 [DEVELOPMENT_READINESS.md](./DEVELOPMENT_READINESS.md) — it states what is ready per area, the four questions

@@ -117,7 +117,7 @@ its position in the same narrative. A board may add further stages (`CFG-R-2`); 
 |---|---|---|---|---|---|
 | 1 | `NEW_LEAD` | New Lead | 10% | 3 | Enquiry received and owned, not yet contacted |
 | 2 | `QUALIFIED` | Qualified — Communication Started | 25% | 7 | Contact made and the need understood; a two-way conversation is live |
-| 3 | `BOOKING_QUOTE` | Booking / Viewing & Quotation | 50% | 14 | A viewing, test drive or booking is arranged, and/or a quotation has been produced |
+| 3 | `BOOKING_VIEWING` | Booking / Viewing | 50% | 14 | A viewing, test drive or booking is arranged. **Not** a quotation — that is a Deal Builder document (`Q-007`, `ADR-079`) |
 | 4 | `RESERVED_DEPOSIT` | Reserved / Deposit | 80% | 21 | The customer has committed money — the £99 reservation or the £500 total deposit |
 | 5 | `WON` | Won / Sold | 100% | — | The sale is agreed. Terminal success |
 | 6 | `LOST` | Lost | 0% | — | Closed without a sale. Terminal. Requires a configured lost reason (`CFG-R-24`) |
@@ -133,9 +133,10 @@ phrasing ("lead in", "qualification") is recorded as the stage *meaning* rather 
 - `CFG-R-23…27` still hold: `LOST` requires a reason from the configured list, with an optional comment.
 - `CFG-R-19` still holds: these six are pre-set, so they may be renamed, reordered or deactivated but never
   deleted.
-- A quotation at stage 3 is **not** the Deal Builder quote. The printable, versioned quote is
-  `FR-NEWIN-010/011`; this stage records that a view/quote conversation happened. Whether they should be
-  linked is `Q-007`.
+- **A quotation is not a stage.** Decided 2026-12-09 (`Q-007`, `ADR-079`): the printable, versioned
+  quotation is the Deal Builder artefact (`FR-NEWIN-010/011`), produced and sent to the customer while a
+  salesperson is in communication. The stage records that a view/booking happened; the document records what
+  was offered. This is why stage 3 is `BOOKING_VIEWING` and not `BOOKING_QUOTE`.
 - The probabilities and rotting days are **seed values only**. `OD-CFG-2` still decides whether probability
   is used at all, and `OD-CFG-3` decides the real rotting thresholds; until they are answered the numbers
   are visible and editable, not authoritative.

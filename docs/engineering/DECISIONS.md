@@ -93,6 +93,11 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-074 | All 44 permission codes are seeded before the features that consume them | Accepted | 2026-12-08 |
 | ADR-075 | TOTP is the second factor for all staff; recovery is administrator-assisted | Accepted — supersedes ADR-027 | 2026-12-08 |
 | ADR-076 | Vehicle history is retained for four years from the sale date | Accepted — legal sign-off open (OD-006) | 2026-12-09 |
+| ADR-077 | The platform issues the customer invoice and a gate-pass barcode | Accepted — supersedes NG1; permission gap open | 2026-12-09 |
+| ADR-078 | "Sales team" is derived from sales roles, not a separate entity | Accepted | 2026-12-09 |
+| ADR-079 | A quotation is a Deal Builder document, not a pipeline stage | Accepted | 2026-12-09 |
+| ADR-080 | Reporting is a cross-module capability, not a vehicle status | Accepted | 2026-12-09 |
+| ADR-081 | The reservation hold is two-stage: £99 for two days, £401 for the deposit | Accepted | 2026-12-09 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1278,6 +1283,102 @@ accountant and legal sign-off.
 - `OD-006` — "documented but unenforced" — **stays open**. This ADR supplies the number it was missing; it
   does not supply the accountant's and director's sign-off, and it is not legal advice.
 - A future purge job needs an index on `sold_at` and a documented, audited command. Neither exists today.
+
+### ADR-077 — The platform issues the customer invoice and a gate-pass barcode
+
+**Context.** The documents held two opposite positions. `PRODUCT_REQUIREMENTS` `NG1` said the customer invoice
+stayed in Cargem's accounting system (`OD-002`); `ADR-060` and `M-PAYMENT` specified an internal invoice command
+with a zero-balance gate. The stakeholder meeting resolved it.
+
+**Decision (2026-12-09, `Q-003`).** The platform **issues the customer invoice**, under conditions:
+
+- Issued by a **sales team member, sales manager, sales controller or administrator**.
+- Only when **no pending tasks remain**, all **physical checks are complete**, and the **balance due is zero**.
+  The balance may be settled by part exchange, deposit, reservation, cash or bank transfer.
+- On issue the platform generates a **barcode** scanned at the gate to release the vehicle from the yard.
+
+This supersedes `NG1`. `ADR-060` (invoice only at zero balance) survives and is now enforced by the platform
+rather than described as an external rule. **`OD-VAT-1`** (how a margin invoice presents tax) and **`OD-PAY-1`**
+(the tax point) stay with the accountant.
+
+**Why the barcode matters.** The invoice is the last gate before a car physically leaves. A paper invoice can be
+shown and reused; a scan tied to the invoice and vehicle is the only way the gate knows the car in front of it
+is the car that was paid for.
+
+**Consequences and open work.**
+
+- `invoice.create` and `payment.record` are cited by six requirements but **are not in the 44-code catalog**.
+  Adding them is a security change: catalog + migration + grants + permission-matrix tests, in one change.
+- There is **no Sales Controller role** among the nine modelled roles. `Q-006` must add it or map it.
+- The gate pass itself is unspecified — see `Q-017`. At minimum it needs to decide what the barcode encodes,
+  whether it is single-use, how it expires, what scans it and what happens offline.
+
+### ADR-078 — "Sales team" is derived from sales roles, not a separate entity
+
+**Context.** Three requirement families assumed a team — lead assignment, controller visibility and stage scope
+— but no `teams` table or `team_id` exists anywhere. `OD-ASSIGN-1` had been open since the CRM walkthrough.
+
+**Decision (2026-12-09, `Q-002`).** A "sales team" and a "sales team member" are **roles in the system**, not an
+organisation entity. Sales staff hold the sales role; users assigned by the **sales manager or sales controller**
+also act as sales team members.
+
+**Consequences.** No `teams` table, no `team_id`, no membership migration. `ASSIGN-R-2` is satisfied by existing
+user/role structures, exactly as it required. Team scoping means "users holding a sales role" and must be
+expressed as a query over grants, not a join. The role list still needs the **Sales Controller** that `Q-003`
+names.
+
+**Alternatives.** A `teams` table: rejected — it adds a second source of truth for something roles already
+express, and a person can only hold one team, which the client did not ask for. Deriving team from "reports to a
+manager": rejected as narrower than the client's answer, which is explicitly role-based.
+
+### ADR-079 — A quotation is a Deal Builder document, not a pipeline stage
+
+**Context.** The stakeholder notes listed "Quotation" among CRM stages. The repository had no quotation stage,
+no `deal_quotes` table and no quotation document category; the only quotation artefact was the printable,
+versioned Deal Builder quote.
+
+**Decision (2026-12-09, `Q-007`).** A quotation is **a document produced by the Deal Builder**, sent to the
+customer while a salesperson is in communication, and printable. It is **not** a board stage. The provisional
+stage `BOOKING_QUOTE` becomes `BOOKING_VIEWING`.
+
+**Consequences.** `NEWIN-R-20` still holds — a quotation is not a sale and creates no obligation. The stage
+records that a viewing happened; the document records what was offered. Sending the document belongs to the
+communication channel, which is why the message API gap matters more now.
+
+### ADR-080 — Reporting is a cross-module capability, not a vehicle status
+
+**Context.** The meeting notes listed "Report" among seven vehicle statuses. Nothing in the enum, the database
+check, the legacy lifecycle or any module matched it.
+
+**Decision (2026-12-09, `Q-001`).** `Report` is **not a status, label or transition**. Reporting is a
+**capability present in every module**:
+
+- **CRM** — sales-team performance, revenue earned, won and lost deals, and an accumulated sales graph for all
+  members, visible to a sales manager and an administrator, with filters.
+- **Inventory** — car status and financial gains.
+- **Users** — user activity.
+- **Logistics** — jobs.
+- **Workshop** — parts inventory and work done.
+
+**Consequences.** The status enum is unchanged at 17 values. The reporting requirements gain a named catalogue;
+`Q-018` decides whether that is a generic report runner with configured reports (recommended) or a bespoke
+screen each. `OD-MET-3` (manager vs director visibility) now applies to a larger set.
+
+### ADR-081 — The reservation hold is two-stage
+
+**Context.** `M-BOOKING` said a reservation holds the car for **two days**; `FR-LIFE-005` said reservations
+expire after a **configured period, default seven days**. Both were normative.
+
+**Decision (2026-12-09, `Q-009`).** The two figures describe different stages:
+
+- **£99 reservation** → `RESERVED`, held for **two days**.
+- **A further £401** (total £500) **and a signed order form** → `DEPOSIT`, held for **longer**, and the £401 is
+  **non-refundable**.
+
+**Consequences.** `FR-LIFE-005` must be rewritten to describe a two-stage hold rather than one configured
+period. `BOOK-R-1` stays correct for the reservation stage. The `DEPOSIT` transition timing still depends on
+`BD-011` (payment vs signed form) for the exact order of TR-014a — the client has now said the form is part of
+it, which narrows `BD-011` to "which comes first".
 
 ## 4. Superseded planning assumptions
 

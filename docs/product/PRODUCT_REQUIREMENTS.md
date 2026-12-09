@@ -33,11 +33,11 @@ Explicitly **not** built in this MVP. These are recorded so that scope cannot dr
 
 | # | Not in MVP | Consequence |
 |---|---|---|
-| NG1 | VAT **invoice generation** | VAT arithmetic is implemented (see [VAT_AND_MARGIN_MODEL](./VAT_AND_MARGIN_MODEL.md)); the customer invoice remains in Cargem's accounting system (OD-VAT-1) |
+| NG1 | ~~VAT **invoice generation**~~ **Superseded 2026-12-09 (`ADR-077`, `Q-003`)** | The platform **does** issue the customer invoice, gated on zero balance, completed physical checks and no pending tasks, and generates a gate-pass barcode on issue. *How* a margin-scheme invoice presents VAT remains with the accountant (`OD-VAT-1`), as does the tax point (`OD-PAY-1`) |
 | NG2 | Public customer-facing portal or marketing website | Internal staff only |
 | NG3 | Payroll calculations (PAYE/NI, pension, RTI, statutory pay) in this phase | Deferred to post-cutover (ADR-038); HR **records** ship, payroll does not |
 | NG4 | Inter-entity accounting: transfers between legal entities, entity-level ledgers, consolidation eliminations | One entity today (ADR-049); the columns and reference data exist, the behaviour is post-cutover |
-| NG5 | MFA, SSO, social login | Accepted risk RISK-006 with compensating controls |
+| NG5 | ~~MFA, SSO, social login~~ **MFA superseded 2026-12-09 (`ADR-075`)** | **TOTP is the normal second factor**; SSO and social login remain out of scope |
 | NG6 | The mobile app itself | The API contract is prepared for it (ADR-041); nothing is built |
 | NG7 | Any AI feature that auto-commits a business change | AI output is suggest-only (ADR-034) |
 | NG8 | Bulk edit and CSV import (UI) | Post-MVP convenience, not parity |
@@ -155,8 +155,8 @@ Priorities use MoSCoW. `MS-n` is the milestone that delivers the requirement (se
 | FR-LIFE-001 | Only transitions listed in the matrix in [WORKFLOWS.md](./WORKFLOWS.md) succeed; all others return `422 INVALID_TRANSITION`. | Must | Per transition | MS-3 |
 | FR-LIFE-002 | Every status change is appended to vehicle history with from, to, actor, reason and timestamp; history is never updated or deleted. | Must | `inventory.view` | MS-3 |
 | FR-LIFE-003 | Publication requires selling price > 0, a minimum selling price, at least the configured number of images (default 3), the configured required documents and a valid inspection. | Must | `inventory.publish` | MS-3 |
-| FR-LIFE-004 | A reservation can be created only for a sellable vehicle, by a permitted user, naming a customer; at most one active reservation exists per vehicle. | Must | `inventory.reserve` | MS-5 |
-| FR-LIFE-005 | Reservations expire after the configured period (default 7 days) and automatically restore the vehicle's prior sellable status. | Must | System | MS-5 |
+| FR-LIFE-004 | A reservation can be created only for a sellable vehicle, by a permitted user, naming a customer. **Multiple reservations may exist per vehicle as a dated queue; position 1 is unique and holds the vehicle** (`ADR-062`, confirmed 2026-12-09). | Must | `inventory.reserve` | MS-5 |
+| FR-LIFE-005 | **The hold is two-stage** (`ADR-081`): a £99 reservation sets `RESERVED` for **two days**; a further **£401 with a signed order form** sets `DEPOSIT` (non-refundable) and holds for longer. Expiry restores the vehicle's prior sellable status. | Must | System | MS-5 |
 | FR-LIFE-006 | A sale is created in one transaction that writes the sale, moves the vehicle to `SOLD` and appends history; no vehicle can have two live sales. | Must | `inventory.sell` | MS-5 |
 | FR-LIFE-007 | Cancelling a sale records a reason, restores the vehicle to a sellable status and permits a subsequent sale. | Must | `inventory.sell` | MS-5 |
 | FR-LIFE-008 | Archiving removes a vehicle from operational lists but keeps all records; archived vehicles can be unarchived, restoring the previous status. | Must | `inventory.archive` | MS-3 |

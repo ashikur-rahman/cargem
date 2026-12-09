@@ -266,9 +266,10 @@ unreportable.
 **Rule of thumb for readers of this document:** a car can be `In Stock` *and* `Priority`, or `Reserved`
 *and* `Viewing`. Those are not contradictions; they are different questions.
 
-The working names in this table are **labels**, not enum values. The authoritative mapping from the seven
-labels staff use (`New In`, `Due In`, `On Stock`, `Reserve`, `Report`, `Sold`, `Archived`) to the enum is in
-[WORKFLOWS §2.2](./WORKFLOWS.md). `Report` is unmapped pending `Q-001`.
+The working names in this table are **labels**, not enum values. The authoritative mapping from the six
+labels staff use (`New In`, `Due In`, `On Stock`, `Reserve`, `Sold`, `Archived`) to the enum is in
+[WORKFLOWS §2.2](./WORKFLOWS.md). **`Report` is not a status** — it is a cross-module reporting capability
+(`ADR-080`).
 
 ## 5. What is specified today, and what is not
 

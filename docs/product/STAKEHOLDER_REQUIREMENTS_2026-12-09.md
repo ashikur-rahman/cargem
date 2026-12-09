@@ -30,9 +30,15 @@ Every `SR-` row states **what was asked**, **what already exists**, and **what h
 | # | Question | Decision | Recorded in |
 |---|---|---|---|
 | 1 | How many roles? | **Nine modelled now.** Map the 23 legacy privilege sets onto them, keep the model runtime-editable, and add the client's further roles when the screenshots arrive. Do not hard-code the count. | `SR-A-01`, `Q-006` |
-| 2 | Vehicle statuses | The stakeholder's **seven labels are a display layer over the 17-value lifecycle**. No status is removed. `Report` is unmapped. | `WORKFLOWS` §2.2, `Q-001` |
-| 3 | CRM stages | Provisional six-stage seed: `NEW_LEAD`, `QUALIFIED`, `BOOKING_QUOTE`, `RESERVED_DEPOSIT`, `WON`, `LOST`. | `M-CRM-CONFIG` §3.0 |
+| 2 | Vehicle statuses | The stakeholder's **six labels are a display layer over the 17-value lifecycle**. No status is removed. | `WORKFLOWS` §2.2 |
+| 3 | CRM stages | Provisional six-stage seed: `NEW_LEAD`, `QUALIFIED`, `BOOKING_VIEWING`, `RESERVED_DEPOSIT`, `WON`, `LOST`. | `M-CRM-CONFIG` §3.0 |
 | 4 | Retention | **Four years from the sale date**, covering vehicle status history, change log and vehicle audit events. | `ADR-076`, `SECURITY_DESIGN` §11.1 |
+| 5 | What is "Report"? | **A functionality, not a status.** Reporting is cross-module: CRM performance/revenue/won/lost and per-member sales graph, inventory status and financial gain, user activity, logistics jobs, workshop parts and work done. | `ADR-080`, `SR-G-11…15` |
+| 6 | What is a "sales team"? | **A role in the system**, not an entity. Sales staff hold the sales role; users assigned by the sales manager or sales controller also act as members. No `teams` table. | `ADR-078` |
+| 7 | Who issues the customer invoice? | **The platform**, by a sales team member, manager, controller or admin — only when no pending tasks, all physical checks are done, and the balance is zero. A **gate-pass barcode** is generated on issue. | `ADR-077`, `SR-E-10`, `Q-017` |
+| 8 | Can a vehicle be reserved more than once? | **Yes** — the `ADR-062` queue stands; position 1 holds the car. | `Q-011`, `DD-03` |
+| 9 | How long is a hold? | **Two days at £99** (`RESERVED`); longer at a further **£401 plus a signed order form** (`DEPOSIT`, non-refundable). | `ADR-081` |
+| 10 | Is "Quotation" a stage? | **No — a Deal Builder document**, sent to the customer and printable. Stage 3 is `BOOKING_VIEWING`. | `ADR-079` |
 
 ---
 
@@ -61,13 +67,13 @@ No role is added, renamed or removed by this document.
 | `SR-B-01` | Proposed statuses: New In, Due In, On Stock, Reserve, Report, Sold, Archived | 17-value enum, 27 transitions, all specified; **no code** | Decision 2. Labels mapped in `WORKFLOWS` §2.2; no enum value removed |
 | `SR-B-02` | Status transition rules | `WORKFLOWS` §4 matrix, guards P1–P8, command-only changes, no override | Class **3**: fully specified, zero implementation |
 | `SR-B-03` | Vehicle availability | *Available/sellable* = `READY_FOR_SALE`, `PUBLISHED`; defined once in `WORKFLOWS` §2 | Class **3** |
-| `SR-B-04` | Vehicle reservations and release | `RESERVED` + reservation row + queue (`ADR-062`); release via TR-016; expiry job specified | Class **3**, with a live conflict on multiplicity (`Q-011`) and hold length (`Q-009`) |
+| `SR-B-04` | Vehicle reservations and release | `RESERVED` + reservation row + queue (`ADR-062`); release via TR-016; expiry job specified | **Answered** — queue confirmed (`Q-011`); hold is two-stage (`Q-009`, `ADR-081`) |
 | `SR-B-05` | Stock acquisition | Due-In → promotion creates the vehicle; purchase invoice captured atomically (`DUE-R-7`) | Class **3** |
 | `SR-B-06` | Vehicle history | `vehicle_status_history` + `change_log` specified, append-only | Class **3**; retention now defined by `ADR-076` |
 | `SR-B-07` | Links between vehicles, leads, customers and deals | `lead_vehicles`, `sale_vehicles`, `customer_vehicles` join tables specified; lead and deal each hold many vehicles | Class **3**; ERD still shows single `vehicle_id` columns in places — documentation defect |
 | `SR-B-08` | Audit events | Audit catalogue covers vehicle and commercial actions | Class **3**: six transition events named in the matrix are absent from `AuditAction` (schema gap) |
 | `SR-B-09` | Historical records | Append-only, retained per `ADR-076` | Class **3** for storage; retention **Decided** |
-| `SR-B-10` | `Report` status | **No equivalent anywhere** | Class **7** — `Q-001` |
+| `SR-B-10` | `Report` status | **Not a status.** Reporting is a cross-module capability (`Q-001`, `ADR-080`) | **Answered** — removed from the label layer |
 
 **Preserved:** all 17 statuses, all 27 transitions, the publication guards, the reservation queue and the
 append-only histories. The label layer is additive.
@@ -80,12 +86,12 @@ append-only histories. The label layer is additive.
 |---|---|---|---|
 | `SR-C-01` | Stages: Lead In, qualification, sales stages, Quotation, Sold/Won, Lost | **No stage names existed**; boards are configurable reference data | Decision 3 seeds six provisional stages |
 | `SR-C-02` | Lead creation | Intake via connectors and manual sources specified (`CRM-R-8…12`) | Class **3**; no `POST /leads` endpoint exists |
-| `SR-C-03` | Lead ownership, assignment, reassignment | `ASSIGN-R-1…9`, append-only `lead_assignments`, bulk with per-item results | Class **3**; blocked conceptually by `Q-002` (team) |
+| `SR-C-03` | Lead ownership, assignment, reassignment | `ASSIGN-R-1…9`, append-only `lead_assignments`, bulk with per-item results | Class **3**; team is **role-derived** (`Q-002`, `ADR-078`), so no team table is needed |
 | `SR-C-04` | Employee ownership | Salesperson sees own leads only (`ASSIGN-R-6`) | Class **3** |
 | `SR-C-05` | Follow-up activities | `crm_activities`, `ACT-R-1…8`, reminder lead times, overdue, never deleted | Class **3** |
 | `SR-C-06` | Communication history | `lead_messages` with SMS/WhatsApp/email/phone-note channels | Class **4**: table specified, **no API**, no adapter |
 | `SR-C-07` | Customer history | Customer entity + `customer_vehicles` + activity history | Class **3** |
-| `SR-C-08` | Quotation management | Only the Deal Builder printable, versioned quote (`FR-NEWIN-010/011`) | Class **5 / 6** — `Q-007` |
+| `SR-C-08` | Quotation management | **A Deal Builder document**, not a stage — printable, versioned, sent while in communication (`Q-007`, `ADR-079`) | **Answered**; the artefact already exists as `FR-NEWIN-010/011` |
 | `SR-C-09` | Deal progression | Configurable deal board, `PIPE-R-*`, conversion command `EP-LEAD-006` | Class **3**; `ADR-071` provisional on multi-vehicle accounting |
 | `SR-C-10` | Lost reasons | Configurable list, mandatory reason on lost (`CFG-R-23…27`) | Class **3**; no `lost_reasons` table, reference list unanswered (`OD-CFG-4`) |
 | `SR-C-11` | Conversion tracking | Conversion by source, distinct customers, reservations converted | Class **4**: metrics defined; no funnel or by-stage report (`Q-012`) |
@@ -116,15 +122,16 @@ assumed.
 
 | SR | What was asked | What exists | Next |
 |---|---|---|---|
-| `SR-E-01` | Accounting functionality | Explicitly out of MVP scope (`NG1`); module boundary reserved | Class **7** — `Q-003` |
+| `SR-E-01` | Accounting functionality | Invoicing is **in scope** and platform-issued (`ADR-077`); double-entry accounting, ledgers and consolidation remain out (`NG4`, `ADR-049`) | Class **5** for the invoice module; `Q-013` for adjustments |
 | `SR-E-02` | VAT calculation and treatment by transaction type | 14 `VAT-*` rules, both schemes, worked examples, verified by script | Class **2**: arithmetic correct; code still uses `vat_flag` rather than `stock_scheme` |
 | `SR-E-03` | Purchase invoices | Captured from the supplier: number, date, fees, VAT flags, computed total (`M-DUE_IN`) | Class **3** |
-| `SR-E-04` | Sales invoices | Contradiction: `NG1` says external, `ADR-060`/`M-PAYMENT` specify an internal command | Class **6** — `Q-003` |
-| `SR-E-05` | Credit notes | Mentioned once as the correction route; **no entity, table, endpoint or rule** | Class **5**, blocked by `Q-003` |
+| `SR-E-04` | Sales invoices | **The platform issues them** (`Q-003`, `ADR-077`): zero balance, no pending tasks, physical checks done, issued by a sales role or admin | **Answered** — supersedes `NG1`; `invoice.create` capability still to add |
+| `SR-E-05` | Credit notes | Mentioned once as the correction route; **no entity, table, endpoint or rule** | Class **5** — now needed, because invoices are issued internally |
 | `SR-E-06` | Financial adjustments | No concept; deductions are lines, not adjustments (`PAY-R-10`) | Class **7** — `Q-013` |
-| `SR-E-07` | CRM/accounting and inventory/accounting integration | Not specified; no provider named anywhere | Class **7** — `Q-003` |
+| `SR-E-07` | CRM/accounting and inventory/accounting integration | Not specified; no provider named anywhere | Class **7** — `Q-014` |
 | `SR-E-08` | Financial reports | No P&L, no VAT return, no ledger export; 8 operational reports only | Class **5** — `Q-014` |
 | `SR-E-09` | Accounting audit history | `change_log` + append-only audit; invoice immutability specified | Class **3**; retention now `ADR-076` |
+| `SR-E-10` | **Gate-pass barcode** (new, from the invoice answer) | Nothing exists | Class **5** — generated on invoice issue, scanned at the gate to release the vehicle; mechanics in `Q-017` |
 
 **Preserved:** every VAT formula. No rate, base or scheme is changed here. All unanswered VAT questions are
 carried to the clarification register, not guessed.
@@ -157,15 +164,20 @@ scope. Nothing is reduced.
 | SR | What was asked | What exists | Next |
 |---|---|---|---|
 | `SR-G-01` | Management dashboard | `FR-DASH-001…005`, 16 KPIs, routes, endpoints, caching rules | Class **3**: specified, not built |
-| `SR-G-02` | Lead assignment reporting | **Nothing.** Only "lead response time" exists | Class **5** — `Q-015` |
-| `SR-G-03` | Lead conversion reporting | Conversion by source, distinct customers | Class **4**: no funnel or stage reporting |
-| `SR-G-04` | Individual employee sales reports | **Nothing.** Attribution columns exist; no report | Class **5** — `Q-015` |
+| `SR-G-02` | Lead assignment reporting | **Nothing.** Only "lead response time" exists | Class **5** — scope set by `SR-G-11`; `Q-018` for columns |
+| `SR-G-03` | Lead conversion reporting | Conversion by source, distinct customers | Class **4**: no funnel or stage reporting (`Q-012`) |
+| `SR-G-04` | Individual employee sales reports | **Nothing.** Attribution columns exist; no report | Class **5** — now **required** by `SR-G-11`; `Q-015` for columns |
 | `SR-G-05` | Consolidated sales reports | Sold-vehicles report + sales KPIs | Class **4**: row list, not a period consolidation |
-| `SR-G-06` | Employee performance | **Nothing.** No target, ranking or per-person metric | Class **5** — `Q-015`, `Q-016` |
-| `SR-G-07` | Sales pipeline reporting | **No stage, pipeline-value, velocity or win-rate metric** | Class **5** — `Q-012` |
+| `SR-G-06` | Employee performance | **Nothing.** No target, ranking or per-person metric | Class **5** — performance/revenue graph **required** (`SR-G-11`); targets still `Q-016` |
+| `SR-G-07` | Sales pipeline reporting | **No stage, pipeline-value, velocity or win-rate metric** | Class **5** — won/lost counts **required** (`SR-G-11`); `Q-012` for the rest |
 | `SR-G-08` | Date-based reporting | Period + as-at, both periods shown, reports take `from`/`to` | Class **4**: custom-range comparison undefined |
 | `SR-G-09` | Filtering and export | 8 reports, CSV/XLSX, injection guard, 50k cap, export audit | Class **3**; 5 of 8 reports have no defined columns |
-| `SR-G-10` | Clarify "team" and employee assignment | No `teams` table, no `team_id` anywhere; three families assume it | Class **7** — `Q-002` |
+| `SR-G-10` | Clarify "team" and employee assignment | Team is **role-derived** (`Q-002`, `ADR-078`); no `teams` table needed | **Answered** |
+| `SR-G-11` | **CRM reports:** sales-team performance, revenue earned, won deals, lost deals, accumulated sales graph for all members; visible to sales manager and admin, with all filters | Conversion-by-source and lead-response metrics exist; no per-member report | Class **5** — the named catalogue; `Q-018` decides runner vs bespoke |
+| `SR-G-12` | **Inventory reports:** car status, financial gains | Status report and margin KPIs specified, not built | Class **4** — extra financial-gain view |
+| `SR-G-13` | **User activity reports** | `user-activity` report key exists (`FR-RPT-002`) | Class **3** |
+| `SR-G-14` | **Logistics job reports** | `M-JOBS`/`M-LOGISTICS` specify moves completed; no report | Class **4** — report undefined |
+| `SR-G-15` | **Workshop reports:** parts inventory and work done | Workshop module not specified; `M-NEW_IN` covers tasks and parts ordering | Class **5** — parts-stock reporting is new |
 
 ---
 

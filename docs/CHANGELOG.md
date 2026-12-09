@@ -3,6 +3,27 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-09 (later) — Six clarification answers applied
+
+Six of the blocking questions were answered: `Report` is a **reporting capability, not a status**
+(`ADR-080`); a **sales team is a role**, with no `teams` table (`ADR-078`); the **platform issues the customer
+invoice** under hard conditions and generates a **gate-pass barcode** on issue (`ADR-077`, supersedes `NG1`); a
+**quotation is a Deal Builder document**, not a stage (`ADR-079`, stage renamed `BOOKING_VIEWING`); the
+**reservation hold is two-stage** — £99 for two days, £401 plus a signed order form for the deposit
+(`ADR-081`); and **a vehicle may hold a reservation queue** (`FR-LIFE-004` corrected).
+
+**What changed:** `WORKFLOWS` §2.2 (six labels, Report removed), `END_TO_END_FLOW` §4, `M-CRM-CONFIG` §3.0,
+`PRODUCT_REQUIREMENTS` (`FR-LIFE-004/005`, `NG1`/`NG5` superseded), `DECISIONS` (`ADR-077…081`),
+`CLARIFICATION_REGISTER` (six answered, `Q-017`/`Q-018` added), `REQUIREMENTS_RECONCILIATION` (class 6 now
+zero; new `SR-E-10`, `SR-G-11…15`), `PRODUCTION_READINESS_ASSESSMENT`, `DOCUMENTATION_DEFECTS` (`DD-03`,
+`DD-15` closed).
+
+**Two gaps the answers exposed, recorded not invented:** `invoice.create` is absent from the 44-code catalog;
+and there is **no Sales Controller role** among the nine, which `Q-006` must add. The gate-pass barcode is a
+new capability with no model — `Q-017`.
+
+**Validation:** `node scripts/doc-lint.mjs` — all checks passed.
+
 ## 2026-12-09 — Stakeholder reconciliation, documentation alignment and readiness
 
 **Why:** the client supplied handwritten meeting notes covering user management, inventory, CRM,

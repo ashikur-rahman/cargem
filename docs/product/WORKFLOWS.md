@@ -60,7 +60,7 @@ Stored in `vehicles.status`. This list is identical in [ERD.md §4.4](../archite
 
 ### 2.2 Operational labels over the lifecycle
 
-**Decided 2026-12-09.** Staff describe a vehicle with **seven working labels**. Those labels are a **display
+**Decided 2026-12-09.** Staff describe a vehicle with **six working labels**. Those labels are a **display
 layer over the 17-value enum**, not a replacement for it. No status value is removed, no transition changes,
 and no report filters on a label — they filter on the enum. The mapping exists so the UI can speak the
 business's language without weakening the model.
@@ -71,15 +71,19 @@ business's language without weakening the model.
 | **Due In** | `PURCHASED`, `AWAITING_ARRIVAL` (and the **purchase record's** `DUE_IN`/`BOOKED`/`DELAYED`) | Primarily a *purchase-record* state, not a vehicle state; the vehicle only exists after promotion |
 | **On Stock** | `READY_FOR_SALE`, `PUBLISHED` | The existing "available / sellable" classification (§2) |
 | **Reserve** | `RESERVED`, `DEPOSIT` | Both commercial holds; `DEPOSIT` is the further £401 to £500 |
-| **Report** | **Unmapped — `Q-001`** | No equivalent exists in the enum, the database check, the legacy lifecycle or any module. Must not be guessed |
 | **Sold** | `SOLD`, `AWAITING_DELIVERY`, `DELIVERED` | Collapses three enum values, including delivery and handover |
 | **Archived** | `ARCHIVED` | Exact match; restore via TR-023 (§4) |
+
+**`Report` is not a label and not a status.** The client was explicit on 2026-12-09: reporting is a
+**functionality present in every module**, not a state a vehicle passes through (`ADR-080`). It was listed
+among the working names at the meeting and is therefore recorded here only to prevent someone adding it to the
+enum. The report catalogue it implies lives with the reporting requirements, not with the lifecycle.
 
 **Rules.**
 
 1. A label is derived from the enum, never stored on the vehicle. There is no `operational_label` column.
 2. One enum value belongs to exactly one label, so the label layer cannot be ambiguous.
-3. `Report` has no mapping until `Q-001` is answered. Until then it appears in no filter, badge or report.
+3. `Report` is not a label, a status or a transition. If someone asks for a "Report" filter, they mean a report.
 4. If a label is ever promoted to a stored status, that is a lifecycle change: enum + migration + a `TR-`
    row per edge + tests (§4 rules), and it needs an approved `ADR`. It cannot be done by adding a label.
 

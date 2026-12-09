@@ -17,7 +17,8 @@
 |---|---|---|---|
 | **DD-04** | `WORKFLOWS` §2 heading said "Status enum (**16** values)" over a table with **17** rows (`DEPOSIT` was added as row 12a without renumbering) | Heading vs rows 25–41 | Heading now says 17. **No enum change** — the value already existed |
 | **DD-05** | `WORKFLOWS` §2 claimed the list is "identical in ERD.md **§5.2**"; ERD §5.2 is `vehicle_purchases`. The vehicle table is **§4.4** | `ERD.md` section headings | Cross-reference corrected to §4.4 |
-| **DD-24a** | `END_TO_END_FLOW` §4 "five status layers" omitted `DEPOSIT`, contradicting its own §2 stage 20c | §2 vs §4 | `DEPOSIT` added; a note now states the labels are a display layer and points at `WORKFLOWS` §2.2 |
+| **DD-03** | `FR-LIFE-004` and `FR-LIFE-005` forbade the reservation queue and stated a single 7-day hold | `PRODUCT_REQUIREMENTS.md` | **Corrected 2026-12-09** — `Q-011` and `Q-009` confirmed the queue and the two-stage hold; both requirements rewritten |
+| **DD-15** | Invoicing was simultaneously external (`NG1`) and internal (`ADR-060`, `M-PAYMENT`) | `PRODUCT_REQUIREMENTS` §3 vs `M-PAYMENT` | **Resolved 2026-12-09** — `Q-003`, `ADR-077`; `NG1` superseded |
 
 ---
 
@@ -27,7 +28,6 @@
 |---|---|---|---|---|
 | **DD-01** | Endpoint total says **156** but the listed rows sum to **152**; the same section says the total "moved from 100 to **124**" | `API_SPECIFICATION.md` §9 vs its own tables | Recount from the rows and state one number. Do not adjust rows to fit the total | Nothing, but an unreliable count undermines `doc-lint`'s endpoint check |
 | **DD-02** | The documented migration sequence (`V6__inventory_lookups`, `V8__files`, `V13__audit`, `V14__notifications_settings`, …) does not match the 15 files that exist (`V6__audit`, `V8__system_settings`, `V13__username_identity`, `V14__permission_catalog_44`, `V15__totp_and_recovery`) | `ERD.md` §12 vs `db/migration/` | Replace the planned list with the applied list plus the planned remainder | MS-R0 migration harness work |
-| **DD-03** | `FR-LIFE-004` ("at most one active reservation") and the TR-014 guard still forbid what `ADR-062` requires (a dated queue with positions 2..n) | `PRODUCT_REQUIREMENTS.md`, `WORKFLOWS.md` TR-014 | Rewrite `FR-LIFE-004` to "position 1 is unique per vehicle". **This is `Q-011`** — the decision exists, the requirement text was never updated | Reservation module |
 | **DD-06** | The lifecycle diagram has **no `DEPOSIT` edges**, though TR-014a/b/c exist | `WORKFLOWS.md` §3 | Add the three edges | None; the matrix is authoritative |
 | **DD-07** | `DEPOSIT` is missing from the ERD status enum, the API filter enum and the **applied** DB check constraint (`V10` lists 16 values) | `ERD.md`, `API_SPECIFICATION.md`, `V10__inventory_core.sql` | New migration (`V16+`) dropping and re-adding `ck_vehicles_status`. **Never edit `V10`** | MS-R3 |
 | **DD-08** | ERD still models `leads.vehicle_id` and `sales.vehicle_id` as single columns while `lead_vehicles` and `sale_vehicles` join tables are specified | `ERD.md` §6a.5, §6b.5 | Remove the single column from the specification; keep the join | CRM/deal build |
@@ -69,11 +69,11 @@ but a wrong profit formula costs money.
 
 | Status | Count | Ids |
 |---|---|---|
-| Corrected this pass | 3 | DD-04, DD-05, DD-24a |
+| Corrected / resolved this pass | 5 | DD-03, DD-04, DD-05, DD-15, DD-24a |
 | Open — factual | 21 | DD-01, 02, 06…14, 16…22, 25…27 |
-| Open — business-rule conflict (needs `Q-`) | 3 | DD-03 (`Q-011`), DD-15 (`Q-003`), DD-23 (`Q-004`) |
+| Open — business-rule conflict (needs `Q-`) | 1 | DD-23 (`Q-004`) |
 
-The three business-rule items are **deliberately not corrected**, because choosing one side is a business
+The remaining business-rule item is **deliberately not corrected**, because choosing one side is a business
 decision, not a documentation fix.
 
 *Version 1.0 · 2026-12-09 · owner: Technical Lead*

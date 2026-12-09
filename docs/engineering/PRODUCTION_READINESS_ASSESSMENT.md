@@ -38,14 +38,14 @@ clarification questions gate correctness of work that has not started.
 
 | Area | Status (§9.1) | Priority | Blocking issues |
 |---|---|---|---|
-| **Requirements completeness** | Specified | **Stakeholder decision** | `Q-001`, `Q-002`, `Q-003`, `Q-011` unresolved; 4 areas explicitly "not walked through" |
+| **Requirements completeness** | Specified | **Stakeholder decision** | `Q-004`, `Q-010`, `Q-017`, `Q-018` unresolved; four areas explicitly "not walked through". Six questions answered on 2026-12-09 |
 | **Documentation completeness** | Specified | **High** | 24 open documentation defects, 3 of them business-rule conflicts; counts drift from artefacts |
 | **Architecture consistency** | Specified | **Medium** | Module boundaries defined and tested; 17 of 20 modules have no package; entitlement tables absent |
 | **User management and permissions** | **Tested** | — | Built and verified. `Q-006` still needed for the final role list |
 | **Authentication and security controls** | **Tested** | **High** | Built. Residual: TOTP secret unencrypted at rest (`AR-08`); no CSP verification in CI |
 | **Inventory** | **Designed** | **Production blocker** | Schema only; 17 statuses / 27 transitions unimplemented; `DEPOSIT` absent from the DB check |
 | **CRM and pipeline** | **Specified** | **Production blocker** | No code, no tables, no endpoints; no message API; stage seed provisional |
-| **Accounting and VAT** | **Specified** (arithmetic verified) | **Production blocker** | Invoice boundary unresolved (`Q-003`); no invoice, credit-note, adjustment or financial-report capability; no VAT engine code |
+| **Accounting and VAT** | **Specified** (arithmetic verified) | **Production blocker** | Invoicing is now **in scope** (`ADR-077`): no invoice table, no `invoice.create` capability, no gate-pass design. `OD-VAT-1` and `OD-PAY-1` still with the accountant |
 | **API and integration** | **Specified** | **Production blocker** | 0 of 9 integration endpoints built; no external-auth scheme; no inbound webhook contract |
 | **Reporting** | **Specified** | **Production blocker** | No dashboard, no reports, no read views; no per-employee, assignment or pipeline metrics |
 | **Audit logging** | **Implemented** (write only) | **High** | Write path built; **no read API or UI**; `DENIED`/`FAILED` outcomes never written; six transition events missing from the enum |
@@ -61,16 +61,15 @@ clarification questions gate correctness of work that has not started.
 
 1. **Every business module is unbuilt.** Inventory, CRM, deals, documents, reports and integrations are
    specification only. This is the dominant blocker by a wide margin.
-2. **`Q-003` — the invoicing boundary.** Two authoritative documents disagree about whether the platform
-   issues invoices. Building either way risks throwing the work away.
-3. **`Q-011` — reservation multiplicity.** The requirements forbid what the latest decision requires. The
-   reservation module cannot be built correctly until the requirement text is corrected.
-4. **`Q-001` — `Report` has no definition.** Every status-filtered report depends on the status list.
-5. **No CI pipeline.** `CICD_STRATEGY.md` describes one; `.github/workflows` is empty. Nothing enforces
+2. **`Q-017` — the gate-pass barcode is unspecified.** The invoice decision made it the mechanism that releases
+   a car from the yard; nothing models the pass, the scanner or the offline case.
+3. **The invoice capability does not exist.** `invoice.create` is cited by six requirements and absent from the
+   44-code catalog; there is also no Sales Controller role to grant it to (`Q-006`).
+4. **No CI pipeline.** `CICD_STRATEGY.md` describes one; `.github/workflows` is empty. Nothing enforces
    `doc-lint`, the build, the tests or the migration checks on a pull request.
-6. **No audit read surface.** An audit trail that cannot be read is not an audit trail for compliance
+5. **No audit read surface.** An audit trail that cannot be read is not an audit trail for compliance
    purposes. The write path exists; the query API and UI do not.
-7. **TOTP secrets are stored unencrypted** (`AR-08`, `RISK-TOTP-1`). Acceptable in development, not in
+6. **TOTP secrets are stored unencrypted** (`AR-08`, `RISK-TOTP-1`). Acceptable in development, not in
    production with real staff accounts.
 
 ---
@@ -115,25 +114,27 @@ clarification questions gate correctness of work that has not started.
 
 | Question | Why it blocks production |
 |---|---|
-| `Q-001` | Defines a status staff use; every report filters on it |
-| `Q-002` | Defines the assignment and reporting hierarchy |
-| `Q-003` | Defines whether invoicing is in scope at all |
 | `Q-004` | Which `BD-004` refund status is current |
 | `Q-005` | Exact retention scope beyond the three named tables |
-| `Q-006` | The final role list |
-| `Q-007` | Whether Quotation is a stage, a document or both |
+| `Q-006` | The final role list, including the Sales Controller |
 | `Q-008` | Which command sets `SOLD` |
-| `Q-009` | Reservation hold length |
 | `Q-010` | Legal/accounting confirmation of four years vs six |
 | `Q-012` | Which pipeline reporting is wanted |
 | `Q-013` | Whether financial adjustments exist as a concept |
 | `Q-014` | Which financial reports the platform must produce |
-| `Q-015` | What employee and assignment reporting means |
+| `Q-015` | What assignment reporting means |
 | `Q-016` | Whether targets and performance ranking are wanted |
+| `Q-017` | Gate-pass mechanics — **new**, created by the invoice decision |
+| `Q-018` | Report catalogue shape |
 
-Plus the pre-existing blockers that remain open: `OD-002` (invoice boundary), `OD-004` (publication gates),
-`OD-005` (discount approver), `OD-009` (hosting/domain/SMTP), `OD-PAY-1` (tax point), `BD-012` (dealer-margin
-base), `BD-017` (mailbox provider).
+**Answered on 2026-12-09:** `Q-001` reporting is a capability (`ADR-080`), `Q-002` team is role-derived
+(`ADR-078`), `Q-003` invoicing is platform-issued (`ADR-077`), `Q-007` quotation is a document (`ADR-079`),
+`Q-009` two-stage hold (`ADR-081`), `Q-011` queue confirmed.
+
+Plus the pre-existing blockers that remain open: `OD-004` (publication gates), `OD-005` (discount approver),
+`OD-009` (hosting/domain/SMTP), `OD-PAY-1` (tax point), `OD-VAT-1` (margin-invoice presentation), `BD-012`
+(dealer-margin base), `BD-017` (mailbox provider). `OD-002` is answered for invoice issuing by `ADR-077`; the
+accounting treatment in `BD-019` is still with the accountant.
 
 ---
 

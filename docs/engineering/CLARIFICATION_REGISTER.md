@@ -33,7 +33,23 @@ Ordered by blast radius: architecture and money first, presentation last.
 | **Recommendation** | **(a) or (d)** — the evidence in the module specs points to a report *artefact*, not a state. Do not add a status without a transition matrix |
 | **Impact if wrong** | A new enum value with no transitions and no guards; every report that filters status has to be re-specified; the DB check constraint and the UI palette change |
 | **Dependency** | `OD-NEWIN-1` (the real status list). This is narrower and can be answered independently |
-| **Approval** | **OPEN** — client / stock manager |
+| **Approval** | **ANSWERED 2026-12-09** |
+
+**Answer.** `Report` is **a functionality, not a vehicle status.** It is a cross-module reporting capability
+present in every module, and it must be removed from the status/label layer entirely.
+
+The requested report set, in the client's words:
+
+- **CRM** — sales-team performance, revenue earned, lost deals, won deals, and an accumulated sales graph for
+  all members, so a sales manager and an administrator can see every member's sales and lead status. All
+  filters.
+- **Inventory** — car status, financial gains.
+- **Users** — user activity.
+- **Logistics** — jobs.
+- **Workshop** — parts inventory and work done.
+
+Recorded as `ADR-080`; `WORKFLOWS` §2.2 no longer lists `Report` as a label. The detailed report catalogue is
+tracked under `Q-012`/`Q-015` and `SR-G-11…15`.
 
 ### Q-002 — Is a sales "team" a real Cargem concept today?
 
@@ -45,7 +61,16 @@ Ordered by blast radius: architecture and money first, presentation last.
 | **Recommendation** | **(b)** — it needs no schema and matches the manager → controller → representative hierarchy the client described. Promote to (a) only if a person can belong to more than one team |
 | **Impact if wrong** | Assignment, team filtering and every per-team report change shape; a wrong choice is a migration, not a rename |
 | **Dependency** | Blocks the whole distribution model; `OD-ASSIGN-1` is the same question |
-| **Approval** | **OPEN** — client (already raised as one of the four outstanding questions) |
+| **Approval** | **ANSWERED 2026-12-09** |
+
+**Answer.** A **"sales team" / "sales team member" is a role in the system**, not a separate organisation
+entity. The members of sales hold the sales role, and users assigned by the **sales manager or sales
+controller** can act as sales team members too.
+
+There is therefore **no `teams` table and no `team_id`**. Team membership is derived from the roles and grants
+that already exist, which is exactly what `ASSIGN-R-2` requires ("expressed through existing user, role and
+team structures"). Recorded as `ADR-078`. The residual is the role list itself: the nine modelled roles do not
+include a **Sales Controller**, which `Q-006` must settle when the screenshots arrive.
 
 ### Q-003 — Invoicing: external accounting system, or platform-issued invoice?
 
@@ -57,7 +82,31 @@ Ordered by blast radius: architecture and money first, presentation last.
 | **Recommendation** | **(a)**, which is what `NG1` and `OD-002` already say, with the zero-balance gate kept as a *business* rule that blocks the external invoice request. This preserves `ADR-060`'s arithmetic and removes the contradiction |
 | **Impact if wrong** | If (b) or (c): an invoice entity, numbering, immutability, credit notes, a permission and a tax-point model are all added to scope, and the accountant's numbering series is duplicated |
 | **Dependency** | `BD-019` (accounting treatment) and `OD-PAY-1` (tax point) are the same conversation |
-| **Approval** | **OPEN** — accountant and director |
+| **Approval** | **ANSWERED 2026-12-09** |
+
+**Answer — Cargem issues the invoice itself (interpretation (b)), under hard conditions.**
+
+- **Who may issue:** a **sales team member, sales manager, sales controller, or administrator**.
+- **When:** only when **no pending tasks remain**, all **physical checks are complete**, and there is **no
+  outstanding balance**. The client restated the rule: *"by any means the due will be zero while invoice is
+  generating."*
+- **What the balance may include:** part exchange, deposit, reservation, cash and bank transfer — the deduction
+  stack already specified in `M-PAYMENT`.
+- **On issue:** the system **generates a barcode** used at the gate to clear the vehicle from the yard —
+  "pass the barricade or gate".
+
+Recorded as `ADR-077`. This **supersedes `NG1`**, which said the customer invoice remained in the accounting
+system. `OD-002` is answered for the invoice-issuing question; `OD-VAT-1` (how a margin-scheme invoice presents
+tax) and `OD-PAY-1` (the tax point) remain with the accountant.
+
+**Two consequences that are not yet build-ready, and are not invented here:**
+
+1. **The permission does not exist.** `invoice.create` is cited by six requirements but is absent from the
+   44-code catalog; `SECURITY_DESIGN` §4.2 must gain it, with a documented grant set, in a migration and the
+   permission matrix.
+2. **There is no Sales Controller role** among the nine modelled roles. `Q-006` must add it or map the client's
+   "sales controller" onto an existing role.
+3. **The gate-pass barcode is a new capability** with no specification at all — see `Q-017`.
 
 ### Q-004 — Which `BD-004` refund status is current?
 
@@ -105,7 +154,15 @@ Ordered by blast radius: architecture and money first, presentation last.
 | **Recommendation** | **(c)** — the stage records progress, the document records what was offered, and a link makes the stage drillable. This does not change `NEWIN-R-20` |
 | **Impact if wrong** | A stage with no artefact is unverifiable; an artefact with no stage is invisible on the board |
 | **Dependency** | `Q-003` is unrelated; this can be answered independently |
-| **Approval** | **OPEN** — client |
+| **Approval** | **ANSWERED 2026-12-09** |
+
+**Answer — quotation is a document, not a stage.** It is produced by the **Deal Builder** feature and sent to
+the customer while a sales team member is in communication with them. It can also be printed.
+
+Recorded as `ADR-079`. The provisional stage `BOOKING_QUOTE` is renamed `BOOKING_VIEWING` ("Booking / Viewing")
+and no longer implies a quotation; the quotation is the existing versioned Deal Builder artefact
+(`FR-NEWIN-010/011`), sent through the communication channel. `NEWIN-R-20` still holds — a quotation is not a
+sale and creates no obligation.
 
 ### Q-008 — Which command moves a vehicle to `SOLD`?
 
@@ -129,7 +186,15 @@ Ordered by blast radius: architecture and money first, presentation last.
 | **Recommendation** | **(c) with a two-day default** — it is already a setting, so only the default is in dispute |
 | **Impact if wrong** | Every reservation expiry and every queue promotion fires at the wrong time |
 | **Dependency** | `Q-011` |
-| **Approval** | **OPEN** — client |
+| **Approval** | **ANSWERED 2026-12-09** |
+
+**Answer.** **Two days at the £99 reservation**, which sets `RESERVED`. The hold extends when the customer pays
+a further **£401** — making the £500 total — **and signs an order form**; that is the `DEPOSIT` status and it is
+**non-refundable**.
+
+So the two figures are not in conflict: `BOOK-R-1`'s two days and `FR-LIFE-005`'s seven days describe different
+stages. Recorded as `ADR-081`; `FR-LIFE-005` must be rewritten to state the two-stage hold rather than a single
+"configured period".
 
 ### Q-010 — Does four years satisfy the dealership's legal and accounting obligations?
 
@@ -153,7 +218,11 @@ Ordered by blast radius: architecture and money first, presentation last.
 | **Recommendation** | **(a)** — it is the later decision and the client described first-come-first-served queueing explicitly |
 | **Impact if wrong** | Either the queue cannot exist, or a second customer is told they may have a car that is already held |
 | **Dependency** | `Q-009` |
-| **Approval** | **ANSWERED in ADR-062; the requirements were never corrected** — this is a documentation defect to close, `DD-03` |
+| **Approval** | **ANSWERED 2026-12-09 — yes** |
+
+**Answer.** **Yes** — more than one customer may reserve the same vehicle; the queue model in `ADR-062`
+stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text must be corrected to "position
+1 is unique per vehicle" (`DD-03`).
 
 ### Q-012 — What pipeline reporting is wanted?
 
@@ -215,22 +284,52 @@ Ordered by blast radius: architecture and money first, presentation last.
 | **Dependency** | `Q-015`, `OD-MET-4` |
 | **Approval** | **OPEN** — director |
 
+### Q-017 — What exactly is the gate-pass barcode, and how does it work?
+
+| | |
+|---|---|
+| **Affected** | `SR-E-10` (new), `ADR-077`, vehicle release, gate/security |
+| **Why it is needed** | The client introduced it with the invoice decision: *"after the invoice generates it creates a barcode to check at gates to clear the car from the yard or pass the barricade or gate."* Nothing in the specification models vehicle release, gate checks, scanning or offline operation |
+| **Interpretations** | (a) The barcode encodes the **sale or invoice reference**, scanned by a gate device against the live record; (b) it encodes the **vehicle VRM**; (c) it is a **one-time pass token** with an expiry, so a reprinted barcode cannot release a second car |
+| **Recommendation** | **(a) plus (c)** — the barcode carries an opaque, single-use pass token tied to the invoice and vehicle, with an expiry and a recorded scan. That prevents the obvious abuse: a photographed barcode reused to move another car |
+| **Impact if wrong** | Either the gate cannot verify anything meaningful, or a copied barcode releases a car that is not paid for |
+| **Dependency** | `Q-003` (invoice), and a decision on what device scans it (the mobile apps already exist in `M-MOBILE`) |
+| **Approval** | **OPEN** — client, plus a short design pass |
+
+### Q-018 — Which report is "the" report, and who may see each?
+
+| | |
+|---|---|
+| **Affected** | `SR-G-11…15`, `Q-012`, `Q-015`, `Q-016`, `OD-MET-3` |
+| **Why it is needed** | `Q-001` established that reporting is a cross-module capability and named the areas. It did not fix each report's columns, filters or audience — and `OD-MET-3` already asks which metrics a manager may see versus a director |
+| **Interpretations** | (a) Build a generic report runner over existing views with a fixed catalogue; (b) build each named report individually; (c) generic runner first, named reports as saved configurations of it |
+| **Recommendation** | **(c)** — the report runner, export rules and field gating already exist as requirements; the named reports become configuration, not code |
+| **Impact if wrong** | Either a bespoke screen per report, or a runner nobody can find the report in |
+| **Dependency** | `OD-MET-3`, `Q-012` |
+| **Approval** | **OPEN** — client |
+
 ---
 
 ## 3. Summary
 
 | Status | Count | Questions |
 |---|---|---|
-| OPEN | 13 | Q-001, Q-002, Q-003, Q-004, Q-005, Q-007, Q-008, Q-009, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016 |
-| PARTIALLY ANSWERED | 1 | Q-006 |
-| ANSWERED | 1 | Q-011 (`ADR-062`); the *requirements* still need correcting |
+| ANSWERED | 6 | Q-001 (`ADR-080`), Q-002 (`ADR-078`), Q-003 (`ADR-077`), Q-007 (`ADR-079`), Q-009 (`ADR-081`), Q-011 (`ADR-062`, requirement text still to correct) |
+| PARTIALLY ANSWERED | 1 | Q-006 — model decided as role-based; the role list still outstanding |
+| OPEN | 11 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018 |
 | DEFERRED | 0 | — |
 
-**Four questions gate the majority of the build:** `Q-001` (status meaning), `Q-002` (team), `Q-003`
-(invoice boundary), `Q-011` (reservation multiplicity). `Q-010` gates any retention tooling.
+**What the six answers unlocked:** reporting is a cross-module capability (`Q-001`), the sales team is
+role-derived with no new table (`Q-002`), invoicing is internal under hard conditions with a gate-pass barcode
+(`Q-003`), quotation is a Deal Builder document (`Q-007`), the reservation hold is two-stage (`Q-009`), and a
+vehicle may queue (`Q-011`).
 
-**Answer-owners by role:** client — Q-001, Q-002, Q-004, Q-005, Q-006, Q-007, Q-008, Q-009, Q-012, Q-015,
-Q-016 · accountant — Q-003, Q-010, Q-013, Q-014. The accountant's queue should be sent as one conversation,
-alongside `OD-PAY-1`, `BD-019` and `BD-012`, which are the same subject.
+**What still gates the most work:** `Q-004` (which `BD-004` status is real — refund automation), `Q-010`
+(retention legal sign-off), `Q-017` (gate-pass mechanics — this is new build), and the accountant's batch
+`Q-013`/`Q-014`. `Q-006` (role list) gates the Sales Controller needed by `Q-003`.
+
+**Answer-owners by role:** client — Q-004, Q-005, Q-006, Q-008, Q-012, Q-015, Q-016, Q-017, Q-018 ·
+accountant — Q-010, Q-013, Q-014 (and the tax-point/presentation decisions `OD-VAT-1`, `OD-PAY-1`). The
+accountant's queue should be sent as one conversation, alongside `BD-019` and `BD-012`.
 
 *Version 1.0 · 2026-12-09 · owner: Product*
