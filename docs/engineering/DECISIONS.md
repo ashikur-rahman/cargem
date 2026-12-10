@@ -1508,11 +1508,13 @@ wanted, which is the asset. Notify the customer directly: rejected — an automa
 not ask about is a marketing contact with its own consent basis; the salesperson decides. Match for ever:
 rejected — it produces noise and ignores that people's circumstances change.
 
-**Consequences.** A closed window stops automatic matching; reactivation is explicit and recorded. A
-do-not-contact customer still generates an internal notification to the owner, because the owner may have a
-legitimate relationship reason to call. Matching weights and the score threshold are configuration and must be
-approved (`Q-039`). Mandatory criteria are enforced, optional criteria score, so a broad preference still
-matches without offering an unrelated car (`ENG-R-36…37`).
+**Consequences.** A closed window stops automatic matching. When the customer re-engages, a **new lead** is
+created against the same customer and the lost lead's details remain visible in the activity timeline
+(`Q-040`, 2026-12-10) — the lost record is history, not a queue to be reopened. A do-not-contact customer still
+generates an internal notification to the owner, because the owner may have a legitimate relationship reason to
+call. Matching weights and the score threshold are configuration and must be approved (`Q-039`). Overrides are
+restricted to a **manager or administrator** (`Q-041`). Mandatory criteria are enforced, optional criteria
+score, so a broad preference still matches without offering an unrelated car (`ENG-R-36…37`).
 
 ### ADR-090 — The lead's Invoices tab is a provisional payment summary, not the statutory invoice
 
@@ -1533,8 +1535,10 @@ platform exists to replace.
 
 **Why the typed amounts are acceptable here and nowhere else.** Nothing else in the product lets a price be
 typed; prices come from inventory (`PAY-R-6`). This tab is an explicitly provisional exception, it is
-attributed, and it is replaced by computed figures when the payment module arrives (`Q-044`).
-The moment the statutory invoice exists, the typed fields must become read-only.
+attributed, and it is replaced by computed figures when the payment module arrives. The fields are editable only
+until the mandatory set is complete — customer name, address, phone, vehicle price and due date — after which
+the document is generated and the amounts become **read-only**; a later change is a new version (`Q-044`,
+`CRM-R-121`). That rule exists so a customer holding a PDF cannot be shown a different number later.
 
 **Consequences.** The tab carries a visible "provisional" marker. The PDF uses the document template engine, so
 wording is configuration (`FR-DOC-001`). Nothing in the tab satisfies the zero-balance gate, and nothing about

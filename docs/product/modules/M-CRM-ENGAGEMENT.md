@@ -35,11 +35,11 @@ hand it to the owner.
 
 | ID | Rule |
 |---|---|
-| ENG-R-1 | Matching runs in order: **normalised phone** (E.164-ish), **normalised email** (lower-cased), **external customer identifier**, then name + postcode. **Never name alone** (`FR-CRM-008`). |
-| ENG-R-2 | A person may hold **several phone numbers and several email addresses**, each attributed and dated; matching considers all of them. |
-| ENG-R-3 | A match on a verified identifier **reuses** the profile and creates a new lead (`FR-LEAD-007`); it never overwrites a human-entered value (`FR-LEAD-009`). |
+| ENG-R-1 | A customer profile is **unique**. Matching runs on **either a normalised phone number or a normalised email address** as sufficient evidence (confirmed 2026-12-10), then an external customer identifier, then name + postcode. **Never name alone** (`FR-CRM-008`). |
+| ENG-R-2 | A person may hold **several phone numbers and several email addresses**, each attributed and dated; a match on any of them is a match on the person. |
+| ENG-R-3 | A match on a verified identifier **reuses the profile** and records the new **vehicle interest** against it — it does not open a second profile, and it creates a new lead for the new enquiry (`Q-040`). A match never overwrites a human-entered value (`FR-LEAD-009`). |
 | ENG-R-4 | An **ambiguous** match — two candidates, or one weak signal — routes to a **controlled review queue**. People are never auto-merged (`FR-LEAD-008`). |
-| ENG-R-5 | A merge is an explicit, audited action by someone with the capability. It records both source ids, the actor, the timestamp and the reason, and it **never deletes** either record's history. |
+| ENG-R-5 | A merge remains available for **legacy duplicates** created before this rule, as an explicit, audited action. It records both source ids, the actor, the timestamp and the reason, and it **never deletes** either record's history. It is a correction path, not a routine one. |
 | ENG-R-6 | Un-merging is not offered; a wrong merge is corrected by a recorded note and, if necessary, a split action that preserves both histories. |
 | ENG-R-7 | The lead screen always shows **who else owns or has touched** the customer, before the new enquiry is saved. |
 | ENG-R-8 | A new enquiry for a customer who already has an owner **notifies the owner**; the acting salesperson must consciously reassign or attach, never silently take over (`ENG-R-11`). |
@@ -68,7 +68,7 @@ usability bug.
 | ENG-R-15 | Where the customer already has an owner, a new enquiry **defaults to that owner** and the acting salesperson is told, rather than the lead entering the general pool. |
 | ENG-R-16 | Ownership transfer is a recorded decision, never a side effect of opening a screen. |
 | ENG-R-17 | Incoming central telephone calls are handled **first-come-first-served** among available salespeople; claiming a call is recorded, and the claim is what creates ownership. |
-| ENG-R-18 | When a salesperson leaves, their open leads are **not** orphaned: they return to the manager's distribution queue with the previous owner kept in history (`Q-042`). |
+| ENG-R-18 | When a salesperson leaves, their open leads are **transferable by configuration**: the administrator or sales manager assigns a new salesperson to those leads from the settings area, and the previous owner stays in history. Leads are never orphaned (`Q-042`). |
 
 ---
 
@@ -88,7 +88,7 @@ One week is an **example**, not a constant.
 | ENG-R-21 | The nudge is **in-app**, addressed to the assigned owner; a manager sees overdue nudges for their scope. |
 | ENG-R-22 | A nudge is satisfiable by a **recorded interaction** (call, email, WhatsApp, note, activity), not by dismissing it. |
 | ENG-R-23 | A nudge may be **snoozed** with a reason and a new date; snoozing is recorded and visible to the manager. |
-| ENG-R-24 | Nudges **repeat** while the lead stays silent, up to a configured maximum, then escalate to the owner's manager (`Q-043`). |
+| ENG-R-24 | Nudges **repeat** while the lead stays silent, up to a configured maximum, then escalate to the **sales manager, sales controller and administrator** — all three, for every escalation (confirmed 2026-12-10). |
 | ENG-R-25 | The nudge is derived from the last interaction timestamp — never a stored "days since" counter — so the board, the report and the alert agree (`AGE-R-2` discipline). |
 | ENG-R-26 | A closed lead (won or lost) raises no nudge. |
 | ENG-R-27 | A customer marked "do not contact" suppresses customer-facing follow-up but **not** the internal reminder: the owner still has to decide what to do. |
@@ -115,9 +115,9 @@ A lost lead is therefore **an opportunity in hibernation**, not a dead record.
 | ENG-R-29 | At loss, the lead records the reason, the date, the vehicle(s) enquired about and the **retained vehicle preferences**. |
 | ENG-R-30 | Retained preferences are: make, model, body type, fuel, transmission, year range, mileage range, budget range, plus free-text requirements. Each is optional; a preference that was never expressed is **absent**, not guessed. |
 | ENG-R-31 | A lost lead carries a **matching window** — configurable, seeded at 30 days — during which new stock is matched against its preferences. |
-| ENG-R-32 | After the window closes, automatic matching stops. The customer and their history remain; the lead can be **reactivated** explicitly, which starts a new window and is recorded. |
+| ENG-R-32 | After the window closes, automatic matching stops. When the customer **re-engages**, a **new lead** is created against the same customer (`Q-040`); the lost lead is not reopened, and its details remain visible on the customer's **activity timeline** so the new salesperson can see what was wanted before. |
 | ENG-R-33 | A match notifies the **responsible salesperson** (or the manager if there is none). It **never contacts the customer** automatically (`ADR-089`). |
-| ENG-R-34 | A customer's contact preference, "do not contact", and any data-protection restriction apply to reactivation exactly as they do to any other contact. |
+| ENG-R-34 | A customer's contact preference, "do not contact", and any data-protection restriction apply to any follow-up exactly as they do to any other contact. |
 | ENG-R-35 | One notification per (lost lead, vehicle) — a re-run of the matcher does not re-notify (`ENG-R-38`). |
 
 ### 5.2 Matching rules
@@ -128,7 +128,7 @@ A lost lead is therefore **an opportunity in hibernation**, not a dead record.
 | ENG-R-37 | A candidate below the configured score threshold is **not** notified; it is recorded as considered, so the matcher's behaviour is explainable. |
 | ENG-R-38 | Matching is idempotent per (lead, vehicle); re-running it produces no duplicate notification. |
 | ENG-R-39 | The matcher runs when a vehicle becomes **available for sale** — not on creation and not on every edit. |
-| ENG-R-40 | A manager may **override** a suppression (window closed, low score) with a recorded reason, and the override is audited. |
+| ENG-R-40 | A **manager or administrator** may **override** a suppression (window closed, low score) with a recorded reason, and the override is audited (confirmed 2026-12-10). A salesperson may not. |
 | ENG-R-41 | Sold vehicles are never offered as matches; a vehicle that sells before the notification is handled does not produce a second match (`FR-LEAD-005` keeps the history). |
 | ENG-R-42 | The score weights are **configuration**, and the client must approve the seed (`Q-039`). No weighting is invented as business policy. |
 

@@ -401,7 +401,20 @@ invoice exists (`Q-044`).
 | **Recommendation** | **(a)** — one figure, one source; the provisional tab is a bridge, not a second pricing path |
 | **Impact if wrong** | A salesperson quotes one number and the system reports another |
 | **Dependency** | `ADR-077`, `ADR-060`, `BD-011` |
-| **Approval** | **OPEN** — client |
+| **Approval** | **ANSWERED 2026-12-10** |
+
+**Answer — the fields lock when the mandatory set is complete.** The provisional document may be edited until
+its **mandatory fields** are filled: customer name, address, phone, **vehicle price** and **due date** (and the
+deposit/due figures). Once those are present and the document is generated, the amounts become **read-only**;
+a later change is a new version, not an edit (`CRM-R-121`).
+
+**Why this is the right shape.** A typed figure that can change after the customer has been given a PDF is worse
+than no figure at all — the two documents disagree and nobody knows which is current. Locking on completion
+makes the document a record rather than a draft.
+
+**What this does not settle:** the *statutory* invoice still replaces these typed amounts with computed ones
+when the payment module lands (`ADR-077`, `ADR-060`). That hand-over is a build task under `ADR-090`, not an
+open question.
 
 ---
 
@@ -415,24 +428,24 @@ ours to investigate with the client's infrastructure, and a **blocked** item can
 
 | ID | Question | Category | Priority | Owner | Status | Related |
 |---|---|---|---|---|---|---|
-| `Q-026` | Is an Auto Trader "deal" the same object as a CARGEM lead, or a different entity? | Business decision | High | Client | **OPEN** | `FR-CRM-052`, `ACQ-R-2` |
+| `Q-026` | Is an Auto Trader "deal" the same object as a CARGEM lead, or a different entity? | Business decision | High | Client | **DEFERRED 2026-12-10** — *"wait till Auto Traders replied"* | `FR-CRM-052`, `ACQ-R-2` |
 | `Q-027` | Which of the desired lead fields does each provider actually return? | External API confirmation | High | Client → provider | **BLOCKED** (no API docs) | `FR-CRM-052` |
-| `Q-028` | Can the message body be retrieved, and by which mechanism — list, detail endpoint, or conversation reference? | External API confirmation | High | Client → provider | **BLOCKED** | `FR-CRM-052`, `ACQ-R-4` |
-| `Q-029` | Do telephone enquiries expose customer details, or only a tracking number? | External API confirmation | High | Client → provider | **BLOCKED** | `ACQ-R-6…7` |
+| `Q-028` | Can the message body be retrieved, and by which mechanism — list, detail endpoint, or conversation reference? | External API confirmation | High | Client → provider | **ANSWERED 2026-12-10** — yes, **via the API**; the exact mechanism comes from the provider documentation | `FR-CRM-052`, `ACQ-R-4` |
+| `Q-029` | Do telephone enquiries expose customer details, or only a tracking number? | External API confirmation | High | Client → provider | **ANSWERED 2026-12-10** — retrieve **both** where the API allows: the tracking number *and* the customer details | `ACQ-R-6…7` |
 | `Q-030` | Which endpoints expose buying signals, and is the intent score available? | External API confirmation | Medium | Client → provider | **BLOCKED** | `FR-CRM-053` |
 | `Q-031` | Are advert metrics on a separate endpoint, and what period do they describe? | External API confirmation | Low | Client → provider | **BLOCKED** | `FR-CRM-060` |
 | `Q-032` | How much history is available on first connection — days, months, or all? | External API confirmation | Medium | Client → provider | **BLOCKED** | `ACQ-R-23` |
 | `Q-033` | Does either provider support webhooks, and with what signature scheme? | Technical investigation | Medium | Engineering + client | **OPEN** | `ACQ-R-22` |
-| `Q-034` | How are duplicate customers reviewed — who merges, and what evidence is shown? | Business decision | High | Client | **OPEN** | `FR-CRM-057`, `ENG-R-4…6` |
+| `Q-034` | How are duplicate customers reviewed — who merges, and what evidence is shown? | Business decision | High | Client | **ANSWERED 2026-12-10** — match on **phone or email**; the profile is unique, so a known customer gets the new vehicle interest and **no second profile** | `FR-CRM-057`, `ENG-R-1…6` |
 | `Q-035` | Which telephony system runs the central number, and which integration path does it support (PBX, SIP, CTI, provider API)? | Technical investigation | High | Client + telephony provider | **BLOCKED** (system unknown) | `FR-CRM-058` |
 | `Q-036` | Can call recordings be retrieved by API, and with what identifiers? | External API confirmation | Medium | Client → provider | **BLOCKED** | `FR-CRM-059` |
 | `Q-037` | What is the lawful basis and retention period for recordings linked to a customer profile? | Business decision | High | Director + DPO | **OPEN** | `FR-CRM-059`, `ENG-R-48…50` |
 | `Q-038` | What follow-up interval applies per stage, and after how many nudges does it escalate? | Business decision | Medium | Client | **OPEN** | `FR-CRM-054`, `ENG-R-20…24` |
 | `Q-039` | What weights and score threshold should stock matching seed with? | Business decision | Medium | Client | **OPEN** | `FR-CRM-056`, `ENG-R-36…42` |
-| `Q-040` | When a lost customer re-engages, is that a new lead or a reactivation of the lost one? | Business decision | Medium | Client | **OPEN** | `ENG-R-32`, `ACQ-R-20` |
-| `Q-041` | Who may override a suppressed stock match, and is it manager-only? | Business decision | Low | Client | **OPEN** | `ENG-R-40` |
-| `Q-042` | When a salesperson leaves, do their open leads go to the manager, the team, or the customer's original owner? | Business decision | High | Client | **OPEN** | `ENG-R-18` |
-| `Q-043` | Which line manager receives an escalated nudge, and is it in-app only? | Business decision | Low | Client | **OPEN** | `ENG-R-24` |
+| `Q-040` | When a lost customer re-engages, is that a new lead or a reactivation of the lost one? | Business decision | Medium | Client | **ANSWERED 2026-12-10** — **a new lead**; the previous details remain and are visible in the activity timeline | `ENG-R-32`, `ACQ-R-20` |
+| `Q-041` | Who may override a suppressed stock match, and is it manager-only? | Business decision | Low | Client | **ANSWERED 2026-12-10** — **manager and admin** | `ENG-R-40` |
+| `Q-042` | When a salesperson leaves, do their open leads go to the manager, the team, or the customer's original owner? | Business decision | High | Client | **ANSWERED 2026-12-10** — the **admin or sales manager transfers them from settings**, assigning a new salesperson; transfer is configuration | `ENG-R-18` |
+| `Q-043` | Which line manager receives an escalated nudge, and is it in-app only? | Business decision | Low | Client | **ANSWERED 2026-12-10** — **sales manager, sales controller and admin**, for every nudge | `ENG-R-24` |
 
 **Already resolved by existing decisions, recorded here so they are not re-asked:** adapters behind one gateway
 (`ADR-069`), source survives later contact (`FR-INT-018`), never auto-merge customers (`FR-LEAD-008`), Lost is
@@ -445,16 +458,21 @@ terminal (`ADR-082`), provider intelligence kept distinct (`ADR-088`), lost lead
 
 | Status | Count | Questions |
 |---|---|---|
-| ANSWERED | 8 | Q-001, Q-002, Q-003, Q-007, Q-009, Q-011, Q-024 (`CRM-R-115`), Q-025 (`ADR-090`) |
+| ANSWERED | 16 | Q-001, Q-002, Q-003, Q-007, Q-009, Q-011, Q-024, Q-025, Q-028, Q-029, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044 |
 | PARTIALLY ANSWERED | 1 | Q-006 — model decided as role-based; the role list still outstanding |
-| OPEN | 27 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023, Q-026, Q-033, Q-034, Q-037, Q-038, Q-039, Q-040, Q-041, Q-042, Q-043, Q-044 |
-| BLOCKED (external API or unknown infrastructure) | 8 | Q-027, Q-028, Q-029, Q-030, Q-031, Q-032, Q-035, Q-036 — see §3 for the category of each |
-| DEFERRED | 0 | — |
+| OPEN | 20 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023, Q-033, Q-037, Q-038, Q-039 |
+| BLOCKED (external API or unknown infrastructure) | 6 | Q-027, Q-030, Q-031, Q-032, Q-035, Q-036 |
+| DEFERRED | 1 | Q-026 — client is waiting for Auto Trader's reply |
 
-**What the six answers unlocked:** reporting is a cross-module capability (`Q-001`), the sales team is
-role-derived with no new table (`Q-002`), invoicing is internal under hard conditions with a gate-pass barcode
-(`Q-003`), quotation is a Deal Builder document (`Q-007`), the reservation hold is two-stage (`Q-009`), and a
-vehicle may queue (`Q-011`).
+**What the answers have settled so far:** reporting is a cross-module capability (`Q-001`); a sales team is
+role-derived (`Q-002`); the platform issues the invoice with a gate-pass barcode (`Q-003`); a quotation is a
+document (`Q-007`); the hold is two-stage (`Q-009`); reservations queue (`Q-011`); the signature is the user's
+(`Q-024`); the invoice tab is a provisional typed summary (`Q-025`); the message body **is** retrievable by API
+(`Q-028`); telephone leads yield both tracking number and customer details where the API allows (`Q-029`);
+customer identity is unique and matched on phone or email (`Q-034`); re-engagement is a **new lead** over the
+same history (`Q-040`); match overrides are manager and admin (`Q-041`); a leaver's leads are transferred from
+settings (`Q-042`); escalations go to sales manager, controller and admin (`Q-043`); and the provisional
+invoice locks once its mandatory fields are complete (`Q-044`).
 
 **What still gates the most work:** `Q-004` (which `BD-004` status is real — refund automation), `Q-010`
 (retention legal sign-off), `Q-017` (gate-pass mechanics — this is new build), and the accountant's batch

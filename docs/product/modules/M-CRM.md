@@ -383,7 +383,7 @@ description, and what each part means:
 | **Communication** | Tabs for **Send email**, **WhatsApp**, **Log note**, **Activities**; a chronological timeline below | Every outbound message is recorded with channel, direction, actor and timestamp |
 | **Activity** | Scheduled calls, emails, meetings, tasks with due time and owner | `ACT-R-*`; overdue is visible |
 | **Outcome** | Advance stage, or **Mark lost** with a reason | `LEAD-R-20…25`; Lost leaves the board |
-| **Invoices** | The vehicle VRM and the customer details, with editable **vehicle price**, **total deposit** and **total due**, and a **Generate PDF** action | `CRM-R-117…120`; a provisional document, not the statutory invoice (`ADR-090`) |
+| **Invoices** | The vehicle VRM and the customer details, with editable **vehicle price**, **total deposit** and **total due**, a **Generate PDF** action, and the mandatory-field check before generation | `CRM-R-117…121`; a provisional document, not the statutory invoice (`ADR-090`) |
 
 | ID | Rule |
 |---|---|
@@ -407,6 +407,7 @@ description, and what each part means:
 | CRM-R-118 | For this phase it carries **three editable amounts**: vehicle price, total deposit and total due. They are typed, stored against the lead and shown with their last edit time and actor, because nothing yet computes them (`ADR-090`). |
 | CRM-R-119 | **Generate PDF** renders those four facts — customer, VRM, price, deposit, due — into a document from a template, so the wording and layout are configuration, not code (`FR-DOC-001`). |
 | CRM-R-120 | This document is **provisional and clearly labelled as such**. It is **not** the statutory invoice: that still requires a zero balance and the payment module (`ADR-077`, `ADR-060`). The tab must never present itself as a tax invoice. |
+| CRM-R-121 | Generation requires the **mandatory fields**: customer name, address, phone, vehicle price and due date. Until they are complete the tab is editable and shows what is missing; once generated, the amounts become **read-only**, and a later change is a **new version** rather than an edit (confirmed 2026-12-10). |
 
 **The screenshots changed three things and confirmed four.** Confirmed: lost reasons are managed in company
 settings, a reason is required and a comment is optional, labels are name-plus-palette-colour, and history is

@@ -35,6 +35,15 @@ criteria / 324 tests / 206 parity rows. No id or count was edited to reconcile t
 **Validation:** `node scripts/doc-lint.mjs` passes; `verify-vat-examples.mjs` 14/14. Documentation only — no
 source changed.
 
+**Answers applied after the meeting:** message body **confirmed retrievable by API** (`Q-028`); telephone leads
+return both tracking number and caller details (`Q-029`); customer profiles are **unique**, matched on phone or
+email (`Q-034`); re-engagement is a **new lead** over the same history, replacing the "reactivate the lost lead"
+wording in `ENG-R-32` and `ADR-089` (`Q-040`); match overrides are manager and admin (`Q-041`); a leaver's leads
+are transferred from settings (`Q-042`); nudges escalate to sales manager, controller and admin (`Q-043`); the
+provisional invoice locks once its mandatory fields are complete (`Q-044`); and the Auto Trader deal-vs-lead
+question waits for the provider's reply (`Q-026`, deferred). Register now **16 answered · 1 partial · 20 open ·
+6 blocked · 1 deferred**.
+
 ## 2026-12-10 — CRM specification completed; CRM core built
 
 **Scope fixed by the client:** *"focus on only Admin panel … and the fully functional CRM"*. Full inventory is

@@ -85,32 +85,36 @@ Grouped by what they are for. Every row is *wanted*; confirmation is per provide
 **ACQ-R-3.** A field that is absent from the provider response is **stored as absent** and shown as unknown. It
 is never filled with a guess, a default or a value from another lead.
 
-### 3.3 The message body — the requirement most likely to disappoint
+### 3.3 The message body — confirmed retrievable by API
 
-A message ID is not a message. The client asked for the customer's words.
+A message ID is not a message. The client asked for the customer's words, and confirmed on 2026-12-10 that the
+body **is available through the API** (`Q-028`). What remains open is only the *mechanism*, which the provider
+documentation will settle.
 
 | Possibility | Consequence for the build |
 |---|---|
 | The list endpoint returns the body | Simplest: store on ingest |
 | A body endpoint exists per message | One extra adapter call per lead; cache the body |
-| A message ID links to a conversation URL | Store the reference and deep-link; the body may not be retrievable |
 | The API returns a truncated preview | Store the preview **and** say it is truncated |
 | Bodies are permissioned or subscription-gated | Record the limitation; a human opens the Sales Hub |
 
-**ACQ-R-4.** The adapter reports **which** of these applies. The ingestion record distinguishes `FULL`,
-`TRUNCATED`, `REFERENCE_ONLY` and `UNAVAILABLE`, so a salesperson knows whether they are reading the whole
-message.
+**ACQ-R-4.** The body is **ingested, not referenced**. The adapter records how it was obtained, and the ingestion
+record distinguishes `FULL` and `TRUNCATED`; `UNAVAILABLE` is now an **error condition to investigate**, not an
+expected state, because the client has confirmed the data is reachable.
 
-**ACQ-R-5.** If the body is unavailable, the lead is still created with the other confirmed fields and a link
-to the provider conversation. A lead is never discarded because one field is missing (`FR-INT-011`).
+**ACQ-R-5.** If a particular message still returns no body — a permission gap, a provider fault, a deleted
+conversation — the lead is still created with the other confirmed fields and the message marked `UNAVAILABLE`.
+A lead is never discarded because one field is missing (`FR-INT-011`), and a salesperson must never be shown an
+empty message without being told it is missing rather than empty.
 
 ### 3.4 Telephone enquiries and tracking numbers
 
 The provider may present calls on dynamically allocated **tracking numbers**. A tracking number identifies the
 advert, not necessarily the caller.
 
-**ACQ-R-6.** A call lead carries whatever the provider confirms: the tracking number, the call time and, if
-available, the caller's number. Caller identity is **not assumed**.
+**ACQ-R-6.** A call lead carries **both** the tracking number **and** any customer details the API exposes
+(confirmed 2026-12-10, `Q-029`). The tracking number identifies the advert; the caller details identify the
+person. Where the provider returns only one, the other is stored as absent rather than inferred.
 
 **ACQ-R-7.** Where only a number is known, the lead is still created and flagged **unidentified**. A salesperson
 completes the customer by searching CARGEM or by asking the caller — the manual path is first-class, not an
@@ -240,9 +244,9 @@ disabled (`FR-INT-022`).
 | API documentation obtained | ☐ | ☐ |
 | Authentication method and scope | ☐ | ☐ |
 | Lead list endpoint / payload | ☐ | ☐ |
-| **Message body availability** | ☐ | ☐ |
+| **Message body availability** | ✅ confirmed 2026-12-10 (`Q-028`) — mechanism per docs | ☐ |
 | Enquiry channel values | ☐ | ☐ |
-| Telephone / tracking-number behaviour | ☐ | ☐ |
+| Telephone: tracking number **and** caller details | ✅ direction confirmed (`Q-029`) — fields per docs | ☐ |
 | Finance, reservation, part-exchange data | ☐ | ☐ |
 | Buying signals exposed | ☐ | ☐ |
 | Advert metrics endpoints | ☐ | ☐ |

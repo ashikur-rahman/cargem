@@ -137,3 +137,25 @@ balance, and the payment module does not exist. Rather than ignore that or refus
 satisfies the zero-balance gate. Typed amounts are an explicit, attributed exception to "prices come from
 inventory" — and they must become read-only when the statutory invoice lands (`Q-044`), so two different
 figures for the same sale can never coexist.
+
+## 10. Nine more answers (same day)
+
+| Question | Answer | Effect |
+|---|---|---|
+| `Q-028` message body | **Yes, via the API** | The body is now an **ingest**, not a reference; `UNAVAILABLE` becomes an error to investigate rather than an expected state (`ACQ-R-4`) |
+| `Q-029` telephone leads | **Retrieve both** where the API allows | Tracking number *and* caller details; missing one is absent, never inferred (`ACQ-R-6`) |
+| `Q-034` duplicate customers | Match on **phone or email**; profile is **unique** | A known customer gets the new vehicle interest; no second profile (`ENG-R-1/3`) |
+| `Q-040` re-engagement | **A new lead**, previous details visible in the timeline | Replaces the earlier "reactivate the lost lead" wording (`ENG-R-32`, `ADR-089`) |
+| `Q-041` match override | **Manager and admin** | Salesperson refused (`ENG-R-40`) |
+| `Q-042` leaver's leads | **Admin or sales manager transfers from settings** | Ownership is transferable configuration (`ENG-R-18`) |
+| `Q-043` escalation | **Sales manager, sales controller, admin** — all, every time | `ENG-R-24` |
+| `Q-044` invoice fields | Lock when **mandatory fields are complete** | Customer name, address, phone, price, due date; then read-only, later change is a new version (`CRM-R-121`) |
+| `Q-026` deal vs lead | **Wait for Auto Trader's reply** | Deferred, not assumed (`ACQ-R-2` still stands) |
+
+**The one that changed a decision rather than a detail** is `Q-040`: yesterday's model let a lost lead be
+"reactivated" and start a new matching window. The client's answer is cleaner — re-engagement is a **new lead**
+over the same customer, and the lost record stays as history. `ENG-R-32` and `ADR-089` were both updated so the
+code is never written against the old shape.
+
+**`Q-028` also changes tone.** The message body moved from "most likely to disappoint" to "confirmed available";
+the requirement is now to ingest it and only record why a *particular* message has none.
