@@ -3,6 +3,33 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-10 (fourth) — email-first lead acquisition
+
+**Why:** the client confirmed the channel position. Only **Auto Trader** provides an API. **CarGurus, AA,
+Carwow, Cazoo, eBay Motors Group and ClickDealer** (the Cargem website provider) deliver leads by **email** to
+`sales@cargem.co.uk`; Auto Trader also sends an email copy. Email is therefore the primary acquisition channel,
+not a fallback — and the six parsers need real messages, not API documentation.
+
+**Decision:** `ADR-091`. Source and channel are recorded separately; parsing is per source and fixture-proven;
+an unrecognised format becomes `NEEDS_REVIEW` and is never force-parsed; Auto Trader's API and email copies
+yield **one** lead; provider websites are not scraped; the connector sits behind a mailbox abstraction so the
+provider is configuration.
+
+**Corrected a real contradiction:** `M-INTEGRATION` §2.1 listed CarGurus, AA Cars and Cazoo as **API** sources
+and the website as a form POST. That table now records the seven sources and their actual channels.
+
+**Changed:** `M-INTEGRATION` §2.1 and §4 (new `INT-R-33…37`, seven-source evidence table, nine-item mailbox
+checklist); `M-LEAD-ACQUISITION` retitled, `ACQ-R-24…26`, capability sheet split into API and email columns, and
+three stale `INT-R-` references fixed; `FR-INT-026…028` added at `MS-R4`; `WORKFLOW_REVIEW_2026-12-10.md` amended
+rather than rewritten.
+
+**Register:** `Q-063…Q-068` added. `Q-065` — one real message per source — is what unblocks the parsers;
+`Q-063`/`Q-064` connect the mailbox; `Q-066` settles the Auto Trader duplicate rule. Totals now 16 answered ·
+1 partial · 44 open · 6 blocked · 1 deferred = 68.
+
+**Build order:** the email connector moves into the CRM slice (`MS-R4`); the remaining API adapters stay
+`MS-R6`. Milestone identifiers unchanged (`ADR-061`).
+
 ## 2026-12-10 (third) — full workflow review
 
 **Why:** the client described the whole dealership operation — acquisition and OCR, transport and New In,

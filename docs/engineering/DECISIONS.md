@@ -107,6 +107,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-088 | Provider intelligence is stored as provider data and never merged with platform scoring | Accepted | 2026-12-10 |
 | ADR-089 | Lost leads are retained and matched to new stock, but never contacted automatically | Accepted — matching weights open (Q-039) | 2026-12-10 |
 | ADR-090 | The lead's Invoices tab is a provisional payment summary, not the statutory invoice | Accepted | 2026-12-10 |
+| ADR-091 | Lead acquisition is email-first; only Auto Trader exposes an API | Accepted | 2026-12-10 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1543,6 +1544,46 @@ the document is generated and the amounts become **read-only**; a later change i
 **Consequences.** The tab carries a visible "provisional" marker. The PDF uses the document template engine, so
 wording is configuration (`FR-DOC-001`). Nothing in the tab satisfies the zero-balance gate, and nothing about
 it is reported as a sale.
+
+### ADR-091 — Lead acquisition is email-first; only Auto Trader exposes an API
+
+**Context.** On 2026-12-10 the client stated the channel position. Only **Auto Trader** provides an API.
+**CarGurus, AA, Carwow, Cazoo, eBay Motors Group and ClickDealer** (the Cargem website provider) send leads by
+email to `sales@cargem.co.uk`; Auto Trader also sends an email copy. The specification had assumed a per-provider
+**API** capability sheet for every marketplace (`ACQ-R-1`, `FR-INT-004`) and treated the sales mailbox as one
+connector among several (`INT-R-19…25`), not as the primary one.
+
+**Decision.**
+
+1. The sales mailbox is the **primary acquisition channel** for this phase. Email is not a fallback.
+2. One ingestion service handles API, email and web form (`FR-INT-015`). **Source and channel are recorded
+   separately**, because one mailbox carries several sources.
+3. Parsing is **per source** and fixture-tested against a real message. A format the parser does not recognise
+   becomes `NEEDS_REVIEW`; it never becomes a guessed lead.
+4. The Auto Trader API is an **optimisation, not the entry requirement**. Where the same enquiry arrives by both
+   API and email, ingestion yields **one lead**.
+5. We parse **what the provider sends**. We do **not** scrape provider websites or portals.
+6. The connector is written against a **mailbox abstraction**, so the provider (Microsoft 365/Graph, Google
+   Workspace, IMAP) is configuration, not an architecture change (`FR-INT-024`).
+
+**Why.** The alternative is to wait for six integrations that do not exist. Email is available now, covers every
+source the client named, and the business value is response speed: a lead that sits in an unread inbox is lost
+whether or not an API exists.
+
+**Consequences.**
+
+- The email **format is a contract with no version negotiation**. Parsers are a maintenance surface, and each
+  source needs sample messages before its parser is built (`Q-065`).
+- Every message is archived raw before parsing, so a mapping fix can be replayed (`INT-R-29`).
+- Personal data: least-privilege mailbox access, a retention decision (`Q-067`), and a dedicated address instead
+  of the live shared inbox where that is possible (`Q-064`).
+- Auto Trader duplicates must be reconciled **across channels**, not only within one (`FR-INT-028`).
+- The **email connector slice moves into the CRM delivery** (`MS-R4`); the remaining provider API adapters stay
+  `MS-R6`. This is a build-order change, not a milestone renumber (`ADR-061`).
+
+**Alternatives rejected.** Wait for all provider APIs — indefinite, and six do not exist. Read the live shared
+sales inbox — drags staff correspondence and unnecessary personal data into scope. Scrape provider portals —
+fragile, and likely outside their terms.
 
 ## 4. Superseded planning assumptions
 

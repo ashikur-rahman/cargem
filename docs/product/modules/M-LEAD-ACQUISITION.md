@@ -1,9 +1,11 @@
-# Module: Lead Acquisition — Provider APIs
+# Module: Lead Acquisition — Email and Provider APIs
 
 > **Owner:** Product & Engineering
-> **Status:** Requirements captured 2026-12-10. **No provider API documentation has been supplied**, so every
-> API-level statement below is marked *to confirm*. Do not treat the field list as a contract.
-> **Decisions:** `ADR-069` (adapters behind one gateway), `ADR-088` (provider intelligence kept distinct)
+> **Status:** Requirements captured 2026-12-10. **The channel position is now known** (`ADR-091`): only Auto
+> Trader exposes an API; the other six sources deliver by email. No Auto Trader API documentation has been
+> supplied, so every API-level statement below is marked *to confirm*.
+> **Decisions:** `ADR-069` (adapters behind one gateway), `ADR-088` (provider intelligence kept distinct),
+> `ADR-091` (email-first acquisition)
 > **Related:** [M-INTEGRATION](./M-INTEGRATION.md) · [M-CRM](./M-CRM.md) ·
 > [M-CRM-ENGAGEMENT](./M-CRM-ENGAGEMENT.md) · [M-LEAD-LIFECYCLE](./M-LEAD-LIFECYCLE.md) ·
 > [CRM gap analysis](../../engineering/CRM_GAP_ANALYSIS_2026-12-10.md)
@@ -16,9 +18,18 @@ CARGEM must pull **real customer enquiries** from the advertising platforms — 
 notifications. The distinction matters: a notification tells a salesperson to go and look somewhere else; an
 enquiry carries the customer, the car and the question.
 
-Initial priority: **Auto Trader**, then **CarGurus**, then other marketplaces.
-
 > *"We want the actual inquiry details and customer information, rather than only generic deal notifications."*
+
+**Channel position, confirmed 2026-12-10.** Only **Auto Trader** provides an API. **CarGurus, AA, Carwow, Cazoo,
+eBay Motors Group and ClickDealer** (the Cargem website provider) send leads by **email** to
+`sales@cargem.co.uk`; Auto Trader also sends an email copy. Email is therefore the **primary** acquisition
+channel for this phase (`ADR-091`), and the connector detail lives in [M-INTEGRATION §4](./M-INTEGRATION.md).
+
+| ID | Rule |
+|---|---|
+| ACQ-R-24 | **Source and channel are recorded separately.** One mailbox carries several sources, so "email" is a channel, not a source. |
+| ACQ-R-25 | Auto Trader is **dual-channel**. One enquiry delivered by both API and email yields one lead; the second delivery is a recorded duplicate (`INT-R-35`). |
+| ACQ-R-26 | For the six email-only sources, the evidence required before a parser is built is **a real message sample**, not API documentation (`Q-065`). |
 
 ---
 
@@ -222,9 +233,9 @@ adapter, not a code change in reporting.
 |---|---|
 | Idempotency | Unique `(tenant, connector, external_ref)` (`INT-R-27`) |
 | Duplicate vs repeat enquiry | Same external reference = duplicate; same customer, new reference = new lead (`INT-R-28`) |
-| Raw payload | Stored before parsing, so a mapping fix is replayable (`INT-R-17`) |
-| Retry | Failed items queued with payload, retryable, visible (`INT-R-19`); attempt count and backoff are `OD-INT-4` |
-| States | `RECEIVED`, `IMPORTED`, `DUPLICATE`, `NEEDS_REVIEW`, `FAILED`, `IGNORED` (`INT-R-33`) |
+| Raw payload | Stored before parsing, so a mapping fix is replayable (`INT-R-29`) |
+| Retry | Failed items queued with payload, retryable, visible (`INT-R-32`); attempt count and backoff are `OD-INT-4` |
+| States | `RECEIVED`, `IMPORTED`, `DUPLICATE`, `NEEDS_REVIEW`, `FAILED`, `IGNORED` (`FR-INT-020`) |
 | Polling vs webhook | Provider-specific; a webhook-only provider needs an inbound endpoint and signature verification, **neither of which exists yet** (`ACQ-R-22`) |
 | Credentials | Reference only, never returned, presence-only display (`INT-R-14…18`) |
 
@@ -239,23 +250,26 @@ detail.
 One sheet per provider, completed **before** the adapter is written. Until it is complete, the connector stays
 disabled (`FR-INT-022`).
 
-| Item | AutoTrader | CarGurus |
+| Item | Auto Trader (API) | Email-only sources |
 |---|---|---|
-| API documentation obtained | ☐ | ☐ |
-| Authentication method and scope | ☐ | ☐ |
-| Lead list endpoint / payload | ☐ | ☐ |
-| **Message body availability** | ✅ confirmed 2026-12-10 (`Q-028`) — mechanism per docs | ☐ |
+| API documentation obtained | ☐ | n/a |
+| **Real message sample(s) obtained** | ☐ (email copy) | ☐ — one per source (`Q-065`) |
+| **Source-resolution rule agreed** (sender/envelope → source) | ☐ | ☐ |
+| **Parser fixture captured** from the sample | ☐ | ☐ |
+| Authentication method and scope | ☐ | n/a |
+| Lead list endpoint / payload | ☐ | n/a |
+| **Message body availability** | ✅ confirmed 2026-12-10 (`Q-028`) — mechanism per docs | ✅ the body is the message |
 | Enquiry channel values | ☐ | ☐ |
 | Telephone: tracking number **and** caller details | ✅ direction confirmed (`Q-029`) — fields per docs | ☐ |
 | Finance, reservation, part-exchange data | ☐ | ☐ |
-| Buying signals exposed | ☐ | ☐ |
-| Advert metrics endpoints | ☐ | ☐ |
-| Historical access window | ☐ | ☐ |
-| Rate limits and polling/webhook model | ☐ | ☐ |
+| Buying signals exposed | ☐ | n/a — provider email carries none |
+| Advert metrics endpoints | ☐ | n/a |
+| Historical access window | ☐ | n/a — forward-only from the mailbox |
+| Rate limits and polling/webhook model | ☐ | n/a — governed by mailbox polling |
 | Licensing and commercial terms | ☐ | ☐ |
-| Sandbox availability | ☐ | ☐ |
+| Sandbox availability | ☐ | n/a |
 | Field mapping agreed | ☐ | ☐ |
-| Adapter proven against mock, then sandbox | ☐ | ☐ |
+| Adapter proven against mock, then sandbox | ☐ | ☐ — proven against the stored fixtures |
 
 **ACQ-R-23.** The sheet is evidence. An unchecked line means "unknown", and unknown means **not built**.
 
@@ -275,3 +289,9 @@ Each is tracked with category and owner in the [clarification register](../../en
 | `Q-031` | Are advert metrics on a separate endpoint, and what period do they cover? |
 | `Q-032` | How much history is available on first connection? |
 | `Q-033` | Does either provider support webhooks, and with what signature scheme? |
+| `Q-063` | Which mailbox provider and authentication serves `sales@cargem.co.uk`? |
+| `Q-064` | Do we read the live shared inbox, or a dedicated address fed by forwarding? |
+| `Q-065` | Can the client supply one real message per source, including attachments? |
+| `Q-066` | For Auto Trader, API only, email only, or both with dedupe? |
+| `Q-067` | How long are raw sales emails retained, and on what lawful basis? |
+| `Q-068` | Who triages the `NEEDS_REVIEW` queue, and within what time? |

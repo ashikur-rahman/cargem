@@ -7,6 +7,14 @@
 >
 > **Owner:** Product · **Session:** 2026-12-10 · **Baseline:** `docs/rebaseline` at `d0917c7`
 
+> **Amendment 2026-12-10b — email-first acquisition (`ADR-091`).** After this report was written, the client
+> confirmed the channel position: **only Auto Trader exposes an API**; CarGurus, AA, Carwow, Cazoo, eBay Motors
+> Group and ClickDealer deliver leads by **email** to `sales@cargem.co.uk`, and Auto Trader also emails. Email is
+> therefore the **primary** acquisition channel, not a fallback. What changes here: D2 rows 14–18 need **message
+> samples** rather than API documentation for six of the seven sources; the email connector moves into the CRM
+> slice (`MS-R4`) while the API adapters stay `MS-R6`; and the new questions are `Q-063…Q-068`. Nothing else in
+> this report changes. `Q-065` — one real message per source — is what unblocks the parsers.
+
 ---
 
 ## 0. Input gap — read this first

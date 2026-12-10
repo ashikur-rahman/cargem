@@ -400,6 +400,9 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-INT-008 | A mock connector creates a lead through the same path; it appears in the dashboard like a live connector | AC-US-INT-008-01, AC-US-INT-008-02 |
 | TST-INT-009 | An incomplete readiness checklist blocks enabling and names the outstanding items | AC-US-INT-009-01, AC-US-INT-009-02 |
 | TST-INT-010 | Switching mailbox provider changes the adapter only, with no CRM change | AC-US-INT-010-01 |
+| TST-INT-011 | Seven sources in one mailbox are classified by source, and source is stored apart from channel | AC-US-INT-011-01, AC-US-INT-011-02 |
+| TST-INT-012 | An unrecognised format is preserved, queued for review, and creates no lead | AC-US-INT-012-01 |
+| TST-INT-013 | API and email copies of one Auto Trader enquiry yield one lead and one duplicate | AC-US-INT-013-01 |
 | TST-STAGE-003 | Personal stage visible only to its author; team stage visible to the board; salesperson cannot delete; no approval required | AC-US-STAGE-003-01, AC-US-STAGE-003-02, AC-US-STAGE-003-03, AC-US-STAGE-003-04 |
 | TST-CONV-005 | Each vehicle line carries its own invoice reference and tax point; the CRM shape is independent of accounting | AC-US-CONV-005-01, AC-US-CONV-005-02 |
 | TST-VAT-001 | **Margin scheme, client example:** buy £10,000 no VAT, sell £12,000 → gross margin 2,000.00, VAT payable 333.33, net profit 1,666.67 | AC-US-VAT-001-01, AC-US-VAT-001-02, AC-US-VAT-001-03 |

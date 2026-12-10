@@ -255,6 +255,9 @@
 | US-INT-008 | Prove the pipeline with a mock connector before any provider access | Admin, Engineering | FR-INT-021, FR-INT-023 | 8 | Must | MS-R6 |
 | US-INT-009 | See exactly why a live connector is still disabled | Admin | FR-INT-022, FR-INT-025 | 5 | Must | MS-R6 |
 | US-INT-010 | Change mailbox provider without rebuilding lead ingestion | Admin, Engineering | FR-INT-024 | 5 | Must | MS-R6 |
+| US-INT-011 | Capture every lead from the sales mailbox, whatever the source | Admin, Sales Manager | FR-INT-026 | 8 | Must | MS-R4 |
+| US-INT-012 | See an unrecognised provider email instead of losing it | Sales, Admin | FR-INT-027 | 5 | Must | MS-R4 |
+| US-INT-013 | Not get the same Auto Trader enquiry twice | Sales | FR-INT-028 | 5 | Must | MS-R4 |
 | US-STAGE-003 | Control who sees a stage I create | Sales, Manager | FR-STAGE-005, FR-STAGE-006, FR-STAGE-007 | 5 | Must | MS-R3 |
 | US-CONV-005 | Keep vehicle-level accounting open until the accountant decides | Finance | FR-DEAL-005, FR-DEAL-006 | 5 | Must | MS-R3 |
 | US-VAT-001 | See a margin-scheme vehicle's true profit | Sales Manager, Finance | VAT-1, VAT-8, VAT-12 | 5 | Must | MS-R2 |
@@ -4077,6 +4080,36 @@ Then the reason is stated in words, not implied by a greyed control
 AC-US-INT-010-01
 Given the email connector
 Then switching provider is an adapter and configuration change with no CRM change
+```
+
+**US-INT-011 — Capture every lead from the sales mailbox, whatever the source**
+
+```gherkin
+AC-US-INT-011-01
+Given a message from any of the seven named sources
+Then the source is recorded separately from the email channel
+
+AC-US-INT-011-02
+Given two different sources delivering to the same mailbox
+Then each lead carries its own source and neither is recorded as "email"
+```
+
+**US-INT-012 — See an unrecognised provider email instead of losing it**
+
+```gherkin
+AC-US-INT-012-01
+Given a message whose format no parser recognises
+Then the message is preserved and enters the review queue
+And no lead is created from guessed data
+```
+
+**US-INT-013 — Not get the same Auto Trader enquiry twice**
+
+```gherkin
+AC-US-INT-013-01
+Given the same Auto Trader enquiry delivered by the API and by email
+Then one lead exists
+And the second delivery is recorded as a duplicate of the first
 ```
 
 **US-STAGE-003 — Control who sees a stage I create**

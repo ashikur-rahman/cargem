@@ -84,3 +84,29 @@ report's D7.
 
 **Status of this work: Specified / planned only.** Nothing in this review is implemented, tested or
 demonstrated. The report is a proposal awaiting answers, not a delivery.
+
+## 9. Amendment — email-first acquisition (same day)
+
+After the review was written, the client confirmed the channel position: **only Auto Trader exposes an API.**
+CarGurus, AA, Carwow, Cazoo, eBay Motors Group and **ClickDealer** (the Cargem website provider) send leads by
+email to `sales@cargem.co.uk`, and Auto Trader also sends an email copy. Recorded as **`ADR-091`**.
+
+**What this changed, and what it did not.**
+
+- The mailbox becomes the **primary** channel; `M-INTEGRATION` §2.1 was corrected because it still listed
+  CarGurus, AA Cars and Cazoo as API sources — a real contradiction between the spec and the business.
+- `INT-R-33…37` added: multi-source mailbox, per-source parsing proven against a real message, Auto Trader
+  cross-channel dedupe, customer created only from a verified identifier, and email treated as untrusted input.
+- `ACQ-R-24…26` and `FR-INT-026…028` record the same at module and requirement level, at `MS-R4`.
+- The email connector moves into the CRM slice; the API adapters stay `MS-R6`. Milestones keep their identifiers.
+- I did **not** rewrite the report's D2 or D8: the report is a dated proposal, so it carries an amendment
+  instead (`AGENTS.md` §8.1 discipline applied to a planning document).
+
+**Explicitly not done: no parser was written.** Six parsers built from a description would look finished and fail
+on the first live lead. The unblocking set is `Q-063` (mailbox provider), `Q-064` (live inbox vs dedicated
+address) and **`Q-065` (one real message per source)**. `Q-066` settles the Auto Trader duplicate rule; `Q-067`
+and `Q-068` can follow.
+
+**Words matter here:** the client said "scraping or extracting customer details from the email messages". We
+extract from **what the provider sends**. We do not scrape provider websites or portals — that is a different
+activity, with different terms and different failure modes.

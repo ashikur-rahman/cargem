@@ -71,6 +71,13 @@ the proposal is a read-only `v_workshop_wip` (`Q-045`).
 `R-15` records that gap. **Next session:** answer the four questions, then continue `WP-1` (CRM board and lead
 screen) — do not start Due-In, workshop, WIP or AI work.
 
+**Email-first acquisition, decided 2026-12-10 (`ADR-091`).** Only **Auto Trader** exposes an API; CarGurus, AA,
+Carwow, Cazoo, eBay Motors Group and ClickDealer deliver leads by **email** to `sales@cargem.co.uk`, and Auto
+Trader also emails. The sales mailbox is therefore the **primary** channel, and the email connector moves into
+the CRM slice (`MS-R4`); the remaining API adapters stay `MS-R6`. Rules: `INT-R-33…37`, `FR-INT-026…028`.
+**The parsers cannot be written without one real message per source (`Q-065`)** — that, the mailbox provider
+(`Q-063`) and the live-vs-dedicated inbox choice (`Q-064`) are the unblocking set.
+
 ---
 
 **The 2026-12-09 stakeholder meeting has been reconciled.** Read, in this order:

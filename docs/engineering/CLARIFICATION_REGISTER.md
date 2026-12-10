@@ -488,16 +488,40 @@ lost-lead matching (`ADR-089`), match override (`Q-041`), leaver transfer (`Q-04
 
 ---
 
+## 4a. Email-first acquisition questions (2026-12-10)
+
+The client confirmed that **only Auto Trader exposes an API**; the other six sources deliver to
+`sales@cargem.co.uk` (`ADR-091`). Email parsing cannot be built from a description — it needs the mailbox and
+one real message per source. These six questions are the complete unblocking set.
+
+| ID | Question | Category | Priority | Owner | Status | Related |
+|---|---|---|---|---|---|---|
+| `Q-063` | Which mailbox provider and authentication serves `sales@cargem.co.uk` — Microsoft 365/Graph, Google Workspace, or IMAP? | Technical investigation | High | Client + IT | **OPEN** | `INT-R-19`, `OD-INT-2` |
+| `Q-064` | Do we read the **live shared inbox**, or does a forwarding rule feed a dedicated address (e.g. `leads@`)? | Business / data protection | High | Client + DPO | **OPEN** | `INT-R-19`, `INT-R-36` |
+| `Q-065` | Can you supply **one real message per source** — Auto Trader, CarGurus, AA, Carwow, Cazoo, eBay Motors Group, ClickDealer (one per form) — including any with attachments? | Evidence | Critical | Client | **OPEN** | `INT-R-34`, `ACQ-R-26` |
+| `Q-066` | For Auto Trader, do we use the **API only**, the **email only**, or **both with dedupe**? | Business decision | High | Client | **OPEN** | `INT-R-35`, `FR-INT-028` |
+| `Q-067` | How long are raw sales emails and their attachments retained, and on what lawful basis? | Business / legal | High | Director + DPO | **OPEN** | `INT-R-21`, `ADR-076` |
+| `Q-068` | Who triages the `NEEDS_REVIEW` queue (unrecognised format or incomplete message), and within what time? | Business decision | Medium | Client | **OPEN** | `INT-R-20`, `INT-R-22` |
+
+**`Q-065` is the builder.** `Q-063` and `Q-064` connect the mailbox; the six parsers cannot be written without
+real messages, and inventing formats would produce code that looks finished and fails on the first live lead.
+
+**What this unblocks:** of the six questions, `Q-063` and `Q-064` connect the mailbox; `Q-065` enables the
+parsers; `Q-066` settles the Auto Trader duplicate rule. `Q-067` and `Q-068` can follow without blocking the
+first build.
+
+---
+
 ## 5. Summary
 
 | Status | Count | Questions |
 |---|---|---|
 | ANSWERED | 16 | Q-001, Q-002, Q-003, Q-007, Q-009, Q-011, Q-024, Q-025, Q-028, Q-029, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044 |
 | PARTIALLY ANSWERED | 1 | Q-006 — model decided as role-based; the role list still outstanding |
-| OPEN | 38 | Q-004, Q-005, Q-008, Q-010, Q-012…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062** |
+| OPEN | 44 | Q-004, Q-005, Q-008, Q-010, Q-012…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062**, **Q-063…Q-068** |
 | BLOCKED (external API or unknown infrastructure) | 6 | Q-027, Q-030, Q-031, Q-032, Q-035, Q-036 |
 | DEFERRED | 1 | Q-026 — client is waiting for Auto Trader's reply |
-| **Total** | **62** | — |
+| **Total** | **68** | — |
 
 **What the answers have settled so far:** reporting is a cross-module capability (`Q-001`); a sales team is
 role-derived (`Q-002`); the platform issues the invoice with a gate-pass barcode (`Q-003`); a quotation is a

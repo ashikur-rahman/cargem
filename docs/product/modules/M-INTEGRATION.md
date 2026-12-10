@@ -49,16 +49,21 @@ provider → adapter → normalise → validate → INGESTION SERVICE → lead
 marketplaces behave like AutoTrader will be wrong three times. The framework must let an adapter be
 polling-only, webhook-only, or manual-upload, without the core caring.
 
-### 2.1 The six initial sources
+### 2.1 The seven initial sources
+
+Confirmed by the client on 2026-12-10 (`ADR-091`): **only Auto Trader exposes an API**. The rest deliver to
+the sales mailbox, and Auto Trader also sends an email copy.
 
 | Source | Kind | Note |
 |---|---|---|
-| AutoTrader | API | Existing integration boundary already names it |
-| CarGurus | API | |
-| AA Cars | API | |
-| Cazoo | API | |
-| Cargem website | Web form POST | No credential, but still an adapter so it normalises and is logged like the rest |
-| `sales@cargem.co.uk` | Email | See §4 — a different adapter shape entirely |
+| **Auto Trader** | **API + email** | The only API source; also emails a copy. One lead per enquiry, deduped across channels (`INT-R-35`). |
+| **CarGurus** | **Email** | Delivered to `sales@cargem.co.uk`. |
+| **AA Cars** | **Email** | Delivered to `sales@cargem.co.uk`; the exact product is to confirm (`Q-065`). |
+| **Carwow** | **Email** | Delivered to `sales@cargem.co.uk`. |
+| **Cazoo** | **Email** | Delivered to `sales@cargem.co.uk`; confirm the programme is still active. |
+| **eBay Motors Group** | **Email** | Delivered to `sales@cargem.co.uk`. |
+| **ClickDealer** (Cargem website) | **Email**, optionally web form POST | The website provider. A form POST adapter is a configuration choice, not a second pipeline. |
+| `sales@cargem.co.uk` | **Mailbox** | The transport that carries six sources; it is **not itself a source**. |
 
 | ID | Rule |
 |---|---|
@@ -97,7 +102,19 @@ polling-only, webhook-only, or manual-upload, without the core caring.
 
 ## 4. Email ingestion
 
-`sales@cargem.co.uk`. The mailbox provider is **not stated in the brief** — it says to verify before choosing.
+`sales@cargem.co.uk` is the **primary intake** for six of the seven named sources, and the second channel for
+Auto Trader, which also exposes an API (`ADR-091`). The mailbox provider is **not stated in the brief** — it says
+to verify before choosing.
+
+| Source | Channel | Evidence required before the adapter is enabled |
+|---|---|---|
+| **Auto Trader** | API + email | API documentation; one sample email |
+| **CarGurus** | Email | one sample message |
+| **AA** (AA Cars — product to confirm) | Email | one sample message |
+| **Carwow** | Email | one sample message |
+| **Cazoo** | Email | one sample message; confirm the programme is still active |
+| **eBay Motors Group** | Email | one sample message |
+| **ClickDealer** (Cargem website) | Email | one sample per form — enquiry, finance, part-exchange |
 
 | ID | Rule |
 |---|---|
@@ -108,6 +125,11 @@ polling-only, webhook-only, or manual-upload, without the core caring.
 | INT-R-23 | Extraction is **best-effort with confidence**, not all-or-nothing: whatever is confidently found is populated, and the rest is flagged for a human. |
 | INT-R-24 | An email that produces a lead is recorded in that lead's communication timeline (`CRM-R-96`), so the customer's message is not separated from the context it created. |
 | INT-R-25 | Processing is idempotent on the mailbox's own message identifier, so a re-poll or a retry cannot create a second lead. |
+| INT-R-33 | The mailbox is **multi-source**. Source is resolved from the envelope and sender against a configured rule and stored on the intake item; it is never inferred from body text alone. |
+| INT-R-34 | Parsing is **per source** and fixture-tested against a real message. A message that does not match its source's format becomes `NEEDS_REVIEW`; it is never force-parsed into a lead. |
+| INT-R-35 | Where one source delivers the same enquiry by both API and email (Auto Trader), ingestion yields **one lead**; the second delivery is recorded as a duplicate of the first, not as a second enquiry (`INT-R-27`, `FR-INT-028`). |
+| INT-R-36 | A customer profile is created only from a **verified identifier** extracted from the message. A message with no usable phone or email creates an unidentified lead, never a person record (`ENG-R-1…3`). |
+| INT-R-37 | Inbound email is **untrusted input**: body and headers are stored and rendered as text, never executed, never interpolated into SQL or HTML, and never followed as a link. |
 
 **`INT-R-20` is the rule the brief is most emphatic about, and it is right.** A dealer's sales inbox receives
 enquiries that say "is the blue one still available?" with no name, no phone and no stock number. Discarding
@@ -255,15 +277,20 @@ proof of the whole pipeline before any marketplace grant arrives.
 
 ### `sales@cargem.co.uk`
 
+This mailbox is the intake for **seven named sources** (`ADR-091`), so its checklist now includes per-source
+format proof, not only the mailbox connection.
+
 | # | Item | Status |
 |---|---|---|
 | 1 | Mailbox provider identified | ☐ |
 | 2 | Authentication method confirmed (OAuth application vs app password vs other) | ☐ |
 | 3 | Permissions granted to read the mailbox | ☐ |
-| 4 | Extraction rules agreed for structured and free-text enquiries | ☐ |
-| 5 | Attachment handling and retention agreed | ☐ |
-| 6 | Adapter built and proven against test messages | ☐ |
-| 7 | Live polling enabled and monitored | ☐ |
+| 4 | **Source-resolution rules agreed** — sender/envelope → source, for all seven sources | ☐ |
+| 5 | **One real sample message per source** received and stored as a test fixture | ☐ |
+| 6 | Extraction rules agreed for structured and free-text enquiries | ☐ |
+| 7 | Attachment handling and retention agreed | ☐ |
+| 8 | Adapter built and proven against test messages | ☐ |
+| 9 | Live polling enabled and monitored | ☐ |
 
 ## 9. Open questions
 
