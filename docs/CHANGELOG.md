@@ -3,6 +3,37 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-10 (third) — full workflow review
+
+**Why:** the client described the whole dealership operation — acquisition and OCR, transport and New In,
+workshop and WIP, reservations, reporting and AI — not just CRM. The brief asked for a reconciliation and a
+dependency-aware plan without changing the CRM priority.
+
+**Input gap, recorded first.** The meeting transcript was **not available**. The analysis is against the
+requirement enumeration in the brief, and `R-15` records that any detail beyond it is unanalysed. This is the
+report's most important limitation, not a footnote.
+
+**Delivered:** `WORKFLOW_REVIEW_2026-12-10.md` — ten deliverables: executive summary, a 56-row reconciliation
+matrix using the brief's seven classifications, a 20-stage end-to-end process, a 16-module impact assessment,
+the CRM A/B/C scope split, a data/architecture assessment, 18 new questions, a 17-package roadmap, a 15-risk
+register and a handoff proposal.
+
+**The finding that matters:** WIP needs *committed* spend, but `vehicle_costs` records only *incurred* cost and
+landed cost is the sum of live rows (`ERD` §5.4, `VAT-8`). Writing committed money into that ledger would
+inflate landed cost and every margin. The proposal is a read-only `v_workshop_wip` — a decision, not a
+workaround (`Q-045`).
+
+**Register:** `Q-045…Q-062` added (18 questions, four blocking: `Q-045` WIP, `Q-046` HPI settlement, `Q-055`
+temperature, `Q-059` business customers). Totals now 16 answered · 1 partial · 38 open · 6 blocked · 1 deferred
+= 62. The report used provisional labels; the deferrable set was renumbered sequentially on entry, with the
+mapping recorded in D7.
+
+**Unchanged, deliberately:** no requirement, `ADR`, milestone, module boundary, schema or source file. `MS-R4`
+is still CRM and `MS-R2` still inventory; CRM remains the current slice under `ADR-087`.
+
+**Files:** `docs/engineering/WORKFLOW_REVIEW_2026-12-10.md` (new),
+`docs/engineering/CLARIFICATION_REGISTER.md`, `docs/engineering/HANDOFF.md` (§0.2a), this file, the journal.
+
 ## 2026-12-10 (second) — CRM acquisition and engagement requirements
 
 **Why:** the client meeting of 2026-12-10 covered external lead acquisition (Auto Trader, CarGurus), customer

@@ -454,15 +454,50 @@ terminal (`ADR-082`), provider intelligence kept distinct (`ADR-088`), lost lead
 
 ---
 
-## 4. Summary
+## 4. Workflow review questions (2026-12-10)
+
+These 18 questions come from [WORKFLOW_REVIEW_2026-12-10](./WORKFLOW_REVIEW_2026-12-10.md), which reconciles
+the client's full business operation against the specification. They are **new**; none duplicates `Q-001…Q-044`.
+The four blocking ones are `Q-045`, `Q-046`, `Q-055`, `Q-059`.
+
+| ID | Question | Category | Priority | Owner | Status | Related |
+|---|---|---|---|---|---|---|
+| `Q-045` | Is WIP valued at **committed** (ordered) cost, **incurred** cost, or both side by side? | Business decision | High | Client + accountant | **OPEN** | `NEWIN-R-71a…f`, `ERD` §5.4 |
+| `Q-046` | With outstanding finance, is settlement a **cost line on the vehicle**, a **separate payment**, or both? | Business decision | High | Client + accountant | **OPEN** | `OD-DUE-5`, `DUE-R-*` |
+| `Q-047` | Must MOT be valid **before reservation**, before **deposit**, or only before handover? | Business decision | High | Client | **OPEN** | `MS-R2`, publication gate |
+| `Q-048` | What OCR confidence threshold applies, and must **every** extracted field be confirmed by a human? | Business decision | High | Client | **OPEN** | `M-DUE_IN` OCR, `§6.4` |
+| `Q-049` | Confirm SMS is **disabled at launch** while templates remain configured. | Scope confirmation | Low | Client | **OPEN** | `M-CRM-AUTOMATION`, `Q-019` |
+| `Q-050` | WhatsApp: Cloud API, Business app, or click-to-chat only? | Technical investigation | Medium | Client + provider | **OPEN** | `ENG-R-*`, `Q-019` |
+| `Q-051` | Which vehicle-lookup API (DVLA VES, HPI, CAP) and at what cost? | Technical investigation | Medium | Client | **OPEN** | `DUE-R-*` |
+| `Q-052` | Is in-transit tracking **manual**, provider-fed, or out of scope? | Business decision | Low | Client | **OPEN** | `M-TRANSPORT` |
+| `Q-053` | What tolerance makes a delivery **overdue**? | Business decision | Medium | Client | **OPEN** | `M-TRANSPORT` |
+| `Q-054` | Does "allocated" mean a distinct parts state, or assignment to a task? | Business decision | High | Client + workshop | **OPEN** | `NEWIN-R-71…71f` |
+| `Q-055` | Is Hot/Warm/Cold set **manually**, derived from activity, or imported from the provider? | Business decision | Medium | Client | **OPEN** | `ADR-088`, `FR-CRM-053` |
+| `Q-056` | Who may **set or change a selling price**, and is a second approver required? | Business decision | High | Client | **OPEN** | `SECURITY_DESIGN`, `MS-R2` |
+| `Q-057` | Are body repairs and alloy refurb **subcontracted** (supplier invoice) or internal labour? | Business decision | Medium | Client | **OPEN** | `M-WORKSHOP`, `NEWIN-R-*` |
+| `Q-058` | Is a **viewing** recorded as an activity only, or does it need its own record and report? | Business decision | Medium | Client | **OPEN** | `WORKFLOWS` §4, `M-CRM-ACTIVITIES` |
+| `Q-059` | Is a **business customer** a company record with its own history, or a person with a company-name field? | Business decision | High | Client | **OPEN** | `ENG-R-9…12`, ERD `customers` |
+| `Q-060` | How is **preparation priority** ordered when two reservations compete? | Business decision | Medium | Client + workshop | **OPEN** | `ADR-081`, `M-NEW_IN` |
+| `Q-061` | What is the **funding settlement deadline** rule — days from purchase, or per funder? | Business decision | High | Client + accountant | **OPEN** | funding tables, `M-FINANCE` |
+| `Q-062` | AI assistant: corpus, out-of-hours behaviour, escalation route, and may it quote a price? | Business decision + architecture | Low | Client + Director | **OPEN** | `ai` module, `OD-009` |
+
+**Not asked again, because a decision already answers them:** invoicing conditions and gate pass (`ADR-077`),
+hold amounts (`ADR-081`), quotation form (`ADR-079`), reporting scope (`ADR-080`), retention (`ADR-076`),
+lost-lead matching (`ADR-089`), match override (`Q-041`), leaver transfer (`Q-042`), escalation recipients
+(`Q-043`).
+
+---
+
+## 5. Summary
 
 | Status | Count | Questions |
 |---|---|---|
 | ANSWERED | 16 | Q-001, Q-002, Q-003, Q-007, Q-009, Q-011, Q-024, Q-025, Q-028, Q-029, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044 |
 | PARTIALLY ANSWERED | 1 | Q-006 — model decided as role-based; the role list still outstanding |
-| OPEN | 20 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023, Q-033, Q-037, Q-038, Q-039 |
+| OPEN | 38 | Q-004, Q-005, Q-008, Q-010, Q-012…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062** |
 | BLOCKED (external API or unknown infrastructure) | 6 | Q-027, Q-030, Q-031, Q-032, Q-035, Q-036 |
 | DEFERRED | 1 | Q-026 — client is waiting for Auto Trader's reply |
+| **Total** | **62** | — |
 
 **What the answers have settled so far:** reporting is a cross-module capability (`Q-001`); a sales team is
 role-derived (`Q-002`); the platform issues the invoice with a gate-pass barcode (`Q-003`); a quotation is a
@@ -476,7 +511,9 @@ invoice locks once its mandatory fields are complete (`Q-044`).
 
 **What still gates the most work:** `Q-004` (which `BD-004` status is real — refund automation), `Q-010`
 (retention legal sign-off), `Q-017` (gate-pass mechanics — this is new build), and the accountant's batch
-`Q-013`/`Q-014`. `Q-006` (role list) gates the Sales Controller needed by `Q-003`.
+`Q-013`/`Q-014`. `Q-006` (role list) gates the Sales Controller needed by `Q-003`. From the workflow review,
+**`Q-045`, `Q-046`, `Q-055` and `Q-059` block the affected builds** (WIP, HPI settlement, temperature and the
+business-customer model) — none of them blocks the CRM slice.
 
 **Answer-owners by role:** client — Q-004, Q-005, Q-006, Q-008, Q-012, Q-015, Q-016, Q-017, Q-018 ·
 accountant — Q-010, Q-013, Q-014 (and the tax-point/presentation decisions `OD-VAT-1`, `OD-PAY-1`). The

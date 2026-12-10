@@ -50,6 +50,27 @@ caller-lookup surface (`FR-CRM-058`).
 **Blocked on the client/provider:** message body (`Q-028`), provider field set (`Q-027`), history window
 (`Q-032`), buying signals (`Q-030`), advert metrics (`Q-031`), telephony (`Q-035`), recordings (`Q-036/037`).
 
+### 0.2a Workflow review 2026-12-10 — proposal, not approved
+
+[WORKFLOW_REVIEW_2026-12-10](./WORKFLOW_REVIEW_2026-12-10.md) reconciles the client's **full business
+operation** — acquisition and OCR, transport, New In, workshop and WIP, reservations, reporting and AI —
+against the specification. It is a planning report: **no requirement, `ADR`, milestone or module boundary was
+changed.**
+
+**Four questions block the affected builds:** `Q-045` (WIP basis — committed vs incurred), `Q-046` (HPI/finance
+settlement), `Q-055` (Hot/Warm/Cold ownership), `Q-059` (business customer model). None blocks CRM.
+
+**The CRM slice is unaffected and continues.** Milestones are unchanged: `MS-R2` inventory, `MS-R4` CRM, then
+`MS-R3` deal and `MS-R5` workshop/logistics/OCR.
+
+**The one accounting conflict:** `vehicle_costs` records only *incurred* cost, and landed cost is the sum of
+live rows (`ERD` §5.4, `VAT-8`). WIP needs committed spend, which must **not** be written to that ledger —
+the proposal is a read-only `v_workshop_wip` (`Q-045`).
+
+**The transcript itself was not supplied**, so the analysis is against the brief's requirement enumeration;
+`R-15` records that gap. **Next session:** answer the four questions, then continue `WP-1` (CRM board and lead
+screen) — do not start Due-In, workshop, WIP or AI work.
+
 ---
 
 **The 2026-12-09 stakeholder meeting has been reconciled.** Read, in this order:
