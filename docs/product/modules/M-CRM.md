@@ -393,6 +393,22 @@ description, and what each part means:
 | CRM-R-108 | The activity panel is the audit view for the lead: stage changes, messages, notes, assignments and outcomes all appear, in order. |
 | CRM-R-109 | The screen states the stage's maximum days and days remaining, so the salesperson sees the same clock the manager is alerted on. |
 | CRM-R-110 | A lead flagged **do not contact** hides the send actions and states the reason. |
+| CRM-R-111 | **Mark as Lost** is a dialog, not a status change: the reason is a dropdown from the configured list and is **required**, the comment is optional, and the dialog links to the lost-reasons settings page for anyone holding `crm.configure`. A reason may never be free text alone. |
+| CRM-R-112 | The lead's history is **one feed with filtered tabs** — All, Activities, Notes, Emails, Files, Documents, Invoices, Changelog — not eight separate stores. Every event names its actor and time. |
+| CRM-R-113 | The **Changelog** tab shows field, previous value, new value, actor and time. It reads the `change_log` engine (`ADR-040`), which is **not yet built**; until it is, the tab is absent rather than empty. |
+| CRM-R-114 | The email compose panel has **From** (the rep's profile address, read-only), **To** (prefilled from the lead), Subject, a template picker, an **insert-field picker limited to the automation whitelist**, a body, and the rep's signature. |
+| CRM-R-115 | A **signature belongs to the user profile**, not to a template: two reps sending the same template sign differently. |
+| CRM-R-116 | Attachments in the compose panel come from the lead's **existing files and documents**. The composer does not create a second document store. |
+
+**The screenshots changed three things and confirmed four.** Confirmed: lost reasons are managed in company
+settings, a reason is required and a comment is optional, labels are name-plus-palette-colour, and history is
+tabbed. Changed: the lost dialog now has an explicit contract (`CRM-R-111`), the history tabs are named and
+`Changelog` is recorded as blocked on `change_log` (`CRM-R-113`), and the composer's "insert field" is defined
+as the *same* placeholder whitelist used by automations — one list, two surfaces (`CRM-R-114`).
+
+**Do not build a second placeholder engine for the composer.** If the composer and the automation templates
+accepted different fields, a template would render in one and fail in the other, and nobody would know which
+sent the message.
 
 **Why the sender address is not a form field.** If a rep could type any address, the dealership would be sending
 mail from addresses it does not control, and a reply would go somewhere nobody reads. It is profile data, set

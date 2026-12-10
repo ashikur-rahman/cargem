@@ -358,6 +358,26 @@ stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text
 | **Recommendation** | **(b)** — sending to a customer is a distinct, auditable act; the catalog change is one migration plus matrix tests |
 | **Approval** | **OPEN** — client / security. **Until answered the build gates sending on `crm.manage_activity`** |
 
+### Q-024 — Where does an email signature live, and is it shared?
+
+| | |
+|---|---|
+| **Affected** | `SR-C-14`, `CRM-R-115` |
+| **Why it is needed** | The composer shows a signature block. It could be per user, per team or per dealership, and it may contain job titles |
+| **Interpretations** | (a) per user, editable in their profile; (b) per team; (c) one dealership signature with the rep's name merged in |
+| **Recommendation** | **(a)** — the mail goes from the rep's address, so the signature should be theirs; a shared block follows when teams are managed |
+| **Approval** | **OPEN** — client |
+
+### Q-025 — What fills the Invoices tab on a lead?
+
+| | |
+|---|---|
+| **Affected** | `SR-C-14`, `CRM-R-112` |
+| **Why it is needed** | The history tabs include Invoices, but invoicing is a later module (`ADR-077`) and no invoice entity exists yet |
+| **Interpretations** | (a) hide the tab until invoicing exists; (b) show quotations only; (c) show documents of type INVOICE |
+| **Recommendation** | **(a)** — an empty tab implies a feature that is not there |
+| **Approval** | **OPEN** — client |
+
 ---
 
 ## 3. Summary
@@ -366,7 +386,7 @@ stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text
 |---|---|---|
 | ANSWERED | 6 | Q-001 (`ADR-080`), Q-002 (`ADR-078`), Q-003 (`ADR-077`), Q-007 (`ADR-079`), Q-009 (`ADR-081`), Q-011 (`ADR-062`, requirement text still to correct) |
 | PARTIALLY ANSWERED | 1 | Q-006 — model decided as role-based; the role list still outstanding |
-| OPEN | 16 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023 |
+| OPEN | 18 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023, Q-024, Q-025 |
 | DEFERRED | 0 | — |
 
 **What the six answers unlocked:** reporting is a cross-module capability (`Q-001`), the sales team is

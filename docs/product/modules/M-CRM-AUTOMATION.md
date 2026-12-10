@@ -62,6 +62,10 @@ send time from the lead, the customer, the vehicle and the sender.
 empty string. A template that renders `Hi ,` is worse than a template that refuses to save — it reaches a
 customer.
 
+**One list, two surfaces.** The email composer on the lead screen offers the **same** placeholders through an
+"insert field" picker (`M-CRM` `CRM-R-114`). A second list would let a template render in the composer and fail
+as an automation, so the picker and the validator share one constant.
+
 A placeholder with no value at send time (for example no vehicle attached to the lead) is a **failure**: the
 automation is recorded as failed with the reason, and the message is not sent half-rendered.
 
