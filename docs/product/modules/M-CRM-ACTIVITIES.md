@@ -39,7 +39,34 @@ a time, a person, a nudge.
 as their identity, the feature is unusable without an external account. Storing the activity as its own fact,
 with an optional later link to an external event, keeps both options open at no cost today.
 
-### 2.1 What is deliberately not built
+### 2.1 Stage ageing and the "stuck lead" alert
+
+A lead that sits in one stage produces nothing. Ageing makes that visible before it becomes a lost deal.
+Full rationale in [M-CRM-AUTOMATION](./M-CRM-AUTOMATION.md) §3; the rules live here because they are about
+activity over time.
+
+| ID | Rule |
+|---|---|
+| AGE-R-1 | Each stage carries a configurable **maximum days** (`M-CRM-CONFIG` §3.0a). |
+| AGE-R-2 | Entering a stage records `entered_at` in the stage history; days in stage is derived, never a mutable counter. |
+| AGE-R-3 | The board shows days in stage on every card, computed server-side, so the card and the report cannot disagree. |
+| AGE-R-4 | At or below the configured **warning threshold** (default 2 days remaining) the lead is **at risk** and the manager is notified. |
+| AGE-R-5 | Past the maximum the lead is **breached**: still on the board, flagged, and **never auto-moved**. A human decides. |
+| AGE-R-6 | The warning goes to the sales manager, controller and administrator — not to the salesperson's peers. |
+| AGE-R-7 | A terminal stage (`WON`) has ageing disabled. `Lost` is not a stage (`ADR-082`). |
+| AGE-R-8 | Re-entering a stage starts a fresh clock; the previous segment stays in history. |
+| AGE-R-9 | The alert names the salesperson, the vehicle (VRM and VIN), the stage and the days spent, as the client specified. |
+| AGE-R-10 | The alert body is itself a template with the same placeholder whitelist, so it is rewordable. |
+
+The client's wording, kept verbatim as the requirement:
+
+> *"that particular [sales person] [leads here we will put the car VIN number] are stacked on that [particular
+> stages] for that [certain numbers of] days."*
+
+Because `entered_at` is stored per stage, the **stuck-lead report is a query, not a feature**: leads where
+`now − entered_at > max_days`, ordered by the longest wait, filterable by salesperson and stage.
+
+### 2.2 What is deliberately not built
 
 | Not in this phase | Why |
 |---|---|

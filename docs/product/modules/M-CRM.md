@@ -368,11 +368,49 @@ a **tasks list that includes settlement work**, surfaced where the buying team a
 **Reused, not duplicated:** `customers`, `bookings`, `vehicles`, `tasks`, `notes`, `stored_files`,
 `vehicle_movements`. The CRM module adds leads and conversations; it does not add a second customer.
 
-## 9. Permissions (draft)
+## 8.1 The lead detail page
 
-`crm.lead.view` · `crm.lead.create` · `crm.lead.assign` · `crm.lead.distribute` · `crm.lead.view_all` ·
-`crm.customer.view` · `crm.customer.manage` · `crm.conversation.view` · `crm.ai.insight.view` ·
-`marketing.price.change` · `marketing.price.change_above_threshold`
+A salesperson opens a lead from the board (`FROM BOARD → LEAD`) and works it from one screen. The client's
+description, and what each part means:
+
+| Panel | Contents | Rules |
+|---|---|---|
+| **Customer** | Name, phone, email, the vehicle(s) of interest, lead source, temperature | Contact details are the customer's, not a copy; editing here edits the customer |
+| **Vehicle** | Make, model, variant, VRM, VIN, price, status, location — read-only from inventory | The CRM depends on inventory for **display only** this phase (`ADR-087`) |
+| **Communication** | Tabs for **Send email**, **WhatsApp**, **Log note**, **Activities**; a chronological timeline below | Every outbound message is recorded with channel, direction, actor and timestamp |
+| **Activity** | Scheduled calls, emails, meetings, tasks with due time and owner | `ACT-R-*`; overdue is visible |
+| **Outcome** | Advance stage, or **Mark lost** with a reason | `LEAD-R-20…25`; Lost leaves the board |
+
+| ID | Rule |
+|---|---|
+| CRM-R-101 | The lead screen shows customer contact details, the vehicle of interest and the full communication history without leaving the page. |
+| CRM-R-102 | Email is sent **from the salesperson's own address** (`ADR-085`); the sender address comes from their profile, never from a free-text field. |
+| CRM-R-103 | A salesperson without a sender address configured **cannot send email**; the screen says why rather than failing at send. |
+| CRM-R-104 | A reply received outside the system is **logged by the salesperson** with direction `INBOUND`, the channel, the body and the timestamp. |
+| CRM-R-105 | Every outbound message and every logged reply appears in one chronological timeline, newest last, with actor and time. |
+| CRM-R-106 | A note is attributed and timestamped; notes are never editable by anyone other than their author, and never deleted. |
+| CRM-R-107 | Marking a lead lost requires a reason and removes it from the board immediately, without deleting history. |
+| CRM-R-108 | The activity panel is the audit view for the lead: stage changes, messages, notes, assignments and outcomes all appear, in order. |
+| CRM-R-109 | The screen states the stage's maximum days and days remaining, so the salesperson sees the same clock the manager is alerted on. |
+| CRM-R-110 | A lead flagged **do not contact** hides the send actions and states the reason. |
+
+**Why the sender address is not a form field.** If a rep could type any address, the dealership would be sending
+mail from addresses it does not control, and a reply would go somewhere nobody reads. It is profile data, set
+once by the administrator.
+
+**Unofficial replies are still evidence.** `CRM-R-104` exists because the phase is **outbound only**: the rep
+pastes the customer's reply so the next person can see it. It is manual, and honest about being manual.
+
+## 9. Permissions
+
+The implemented catalog is the 44-code list in [SECURITY_DESIGN §4.2](../../architecture/SECURITY_DESIGN.md).
+CRM uses `crm.view_lead`, `crm.assign_lead`, `crm.move_lead`, `crm.manage_activity`, `crm.configure`.
+
+**Earlier drafts of this section named ten capabilities that do not exist** (`crm.lead.view`, `crm.lead.assign`,
+`crm.lead.create`, `crm.lead.distribute`, `crm.lead.view_all`, `crm.customer.view`, `crm.customer.manage`,
+`crm.conversation.view`, `crm.ai.insight.view`, `marketing.price.change`). They are recorded here as withdrawn,
+not as a parallel catalog: a capability that is not in the catalog denies everyone, and two naming schemes for
+the same decision is how a permission model rots. Sending a message is `Q-023`.
 
 ## 10. Open questions
 

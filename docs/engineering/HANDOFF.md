@@ -8,6 +8,24 @@
 
 ## 0. Where to start, right now
 
+**CRM is specified and its core is built.** Read
+[the 2026-12-10 journal](../journal/2026-12-10-crm-spec-and-core.md) first, then
+[M-CRM-AUTOMATION](../product/modules/M-CRM-AUTOMATION.md).
+
+**Scope is now Admin + CRM** (`ADR-087`); full inventory is deferred. `docs/product/modules/M-CRM.md` §8.1 is
+the lead-screen specification and §5.2 of `M-LEAD-LIFECYCLE` is the Lost rule.
+
+**Built:** `V16`/`V17` (CRM schema + seed), `com.cargem.crm` domain and service, and six endpoints —
+`GET /crm/board`, `GET /crm/leads/{id}`, `POST /crm/leads`, `POST /crm/leads/{id}/stage`, `.../lost`, `.../assign`.
+88 backend tests pass.
+
+**Not built, in order:** the CRM UI (board, lead screen, settings), the automation dispatcher behind
+`EmailPort`/`SmsPort`, activities/messages/reports, weighted round-robin assignment.
+
+**Ask before wiring a real provider:** `Q-019` SMS provider, `Q-020` placeholder list, `Q-023` send capability.
+
+---
+
 **The 2026-12-09 stakeholder meeting has been reconciled.** Read, in this order:
 
 1. [PRODUCTION_READINESS_ASSESSMENT.md](./PRODUCTION_READINESS_ASSESSMENT.md) — the verdict is **not

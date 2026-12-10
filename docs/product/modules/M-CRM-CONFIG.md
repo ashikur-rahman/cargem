@@ -110,17 +110,38 @@ it; that would produce the exact "wrong numbers looking back" the warning warns 
 them, but the labels may still be renamed through the configuration screen — which is exactly what
 `CFG-R-19` permits.
 
-**Lead board** and **deal board** share the same six default stages, because a lead that becomes a deal keeps
-its position in the same narrative. A board may add further stages (`CFG-R-2`); it may not delete these.
+**Lead board** and **deal board** share the same five default **working** stages. A board may add further
+stages (`CFG-R-2`); it may not delete these. `Lost` is **not** a stage — it is a terminal outcome recorded from
+the lead (`ADR-082`).
 
-| # | Code | Label | Probability (seed) | Rotting days (seed) | Meaning |
+| # | Code | Label | Probability (seed) | Max days (seed) | Meaning |
 |---|---|---|---|---|---|
 | 1 | `NEW_LEAD` | New Lead | 10% | 3 | Enquiry received and owned, not yet contacted |
 | 2 | `QUALIFIED` | Qualified — Communication Started | 25% | 7 | Contact made and the need understood; a two-way conversation is live |
 | 3 | `BOOKING_VIEWING` | Booking / Viewing | 50% | 14 | A viewing, test drive or booking is arranged. **Not** a quotation — that is a Deal Builder document (`Q-007`, `ADR-079`) |
 | 4 | `RESERVED_DEPOSIT` | Reserved / Deposit | 80% | 21 | The customer has committed money — the £99 reservation or the £500 total deposit |
 | 5 | `WON` | Won / Sold | 100% | — | The sale is agreed. Terminal success |
-| 6 | `LOST` | Lost | 0% | — | Closed without a sale. Terminal. Requires a configured lost reason (`CFG-R-24`) |
+
+**`Lost` is terminal and off-board** (`ADR-082`). A lost lead leaves the board, keeps its last stage in history
+and records a mandatory reason (`CFG-R-24`), so "which stage did we lose them from" stays answerable.
+
+### 3.0a Stage settings beyond the reference product
+
+The client added four settings the reference product does not expose. They belong to the stage, not to the
+board.
+
+| Setting | Purpose | Rule |
+|---|---|---|
+| **Max days** | The SLA: how long a lead may sit in this stage before it is breached | `AGE-R-1`; reused from the `Rotting in days` column above — one number, one meaning |
+| **Warning threshold** | Days remaining at which the manager is alerted; default **2** | `AGE-R-4` |
+| **Notifications enabled** | Whether breach/warning alerts fire for this stage | `AGE-R-7`; terminal stages default off |
+| **Visible to role / team** | Which roles see this stage on the board | Stored per stage; team dimension is schema-only until `ADR-086` is revisited |
+
+`Max days` drives three things and they must agree: the board's days-in-stage chip, the "stuck lead" report, and
+the breach notification. One value, computed server-side (`AGE-R-3`).
+
+**Teams are schema-only this phase** (`ADR-086`). `teams` and `team_members` exist, but there is no management
+screen and routing remains role-derived (`ADR-078`). Do not build a team picker until that decision is revisited.
 
 **Why the names are past tense.** `CFG-R-*` §3 records the naming advice — a deal *has reached* `Qualified`,
 it is not *doing* "Qualify". The labels above follow that rule, which is why the client's conversational
@@ -130,8 +151,9 @@ phrasing ("lead in", "qualification") is recorded as the stage *meaning* rather 
 
 - `PIPE-R-1` still holds: the lead board and the deal board are independent, and **dragging a lead never
   creates a deal**. `WON` on the lead board is not a sale; conversion is `EP-LEAD-006`.
-- `CFG-R-23…27` still hold: `LOST` requires a reason from the configured list, with an optional comment.
-- `CFG-R-19` still holds: these six are pre-set, so they may be renamed, reordered or deactivated but never
+- `CFG-R-23…27` still hold: a lost lead requires a reason from the configured list, with an optional comment.
+  The reason is recorded by the **Lost action**, not by a board column (`ADR-082`).
+- `CFG-R-19` still holds: these five are pre-set, so they may be renamed, reordered or deactivated but never
   deleted.
 - **A quotation is not a stage.** Decided 2026-12-09 (`Q-007`, `ADR-079`): the printable, versioned
   quotation is the Deal Builder artefact (`FR-NEWIN-010/011`), produced and sent to the customer while a

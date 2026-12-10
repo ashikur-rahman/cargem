@@ -308,6 +308,56 @@ stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text
 | **Dependency** | `OD-MET-3`, `Q-012` |
 | **Approval** | **OPEN** — client |
 
+### Q-019 — Which SMS provider, and is it the same account as the due-in flow?
+
+| | |
+|---|---|
+| **Affected** | `SR-C-12`, `M-CRM-AUTOMATION` §2.2 |
+| **Why it is needed** | Stage automations send SMS. Twilio is used by the legacy due-in flow; no provider account or sender ID has been confirmed for CRM |
+| **Interpretations** | (a) reuse the due-in Twilio account; (b) a separate CRM sender; (c) the provider is configuration behind one adapter |
+| **Recommendation** | **(c) with (a)** — one SMS adapter, configured per tenant, defaulting to the existing account |
+| **Approval** | **OPEN** — client |
+
+### Q-020 — Is the placeholder whitelist complete?
+
+| | |
+|---|---|
+| **Affected** | `SR-C-12`, `M-CRM-AUTOMATION` §2.3 |
+| **Why it is needed** | The seven placeholders were inferred from the client's `[customer_name]` example. A missing one means the manager cannot write the message they want; an extra one means rendering can fail |
+| **Interpretations** | (a) the seven listed are enough; (b) add vehicle price; (c) add stage/days for customer-facing messages |
+| **Recommendation** | **(a)**, with a rule that adding a placeholder later is a code change, not a template edit |
+| **Approval** | **OPEN** — client |
+
+### Q-021 — Where does the stage-breach alert go, and how often?
+
+| | |
+|---|---|
+| **Affected** | `SR-C-13`, `AGE-R-6` |
+| **Why it is needed** | The alert currently defaults to in-app. The client named manager, controller and admin as recipients but not the channel |
+| **Interpretations** | (a) in-app only; (b) in-app plus a daily email digest; (c) in-app plus an immediate email per breach |
+| **Recommendation** | **(b)** — immediate in-app, one digest to avoid alert fatigue |
+| **Approval** | **OPEN** — client |
+
+### Q-022 — May anyone other than `crm.configure` edit templates?
+
+| | |
+|---|---|
+| **Affected** | `SR-C-12`, `M-CRM-AUTOMATION` §2.5 |
+| **Why it is needed** | Templates reach customers. If a controller can edit them, a typo is customer-visible |
+| **Interpretations** | (a) `crm.configure` only; (b) controllers and above; (c) per-template ownership |
+| **Recommendation** | **(a)** — the same capability that governs stages governs the words sent from them |
+| **Approval** | **OPEN** — client |
+
+### Q-023 — Which capability governs sending a message to a customer?
+
+| | |
+|---|---|
+| **Affected** | `SR-C-12`, `M-CRM-AUTOMATION` §2.5 |
+| **Why it is needed** | `crm.manage_activity` covers activities, not outbound customer messages. The 44-code catalog has no send capability |
+| **Interpretations** | (a) reuse `crm.manage_activity`; (b) add `crm.send_message` with a documented grant set |
+| **Recommendation** | **(b)** — sending to a customer is a distinct, auditable act; the catalog change is one migration plus matrix tests |
+| **Approval** | **OPEN** — client / security. **Until answered the build gates sending on `crm.manage_activity`** |
+
 ---
 
 ## 3. Summary
@@ -316,7 +366,7 @@ stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text
 |---|---|---|
 | ANSWERED | 6 | Q-001 (`ADR-080`), Q-002 (`ADR-078`), Q-003 (`ADR-077`), Q-007 (`ADR-079`), Q-009 (`ADR-081`), Q-011 (`ADR-062`, requirement text still to correct) |
 | PARTIALLY ANSWERED | 1 | Q-006 — model decided as role-based; the role list still outstanding |
-| OPEN | 11 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018 |
+| OPEN | 16 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023 |
 | DEFERRED | 0 | — |
 
 **What the six answers unlocked:** reporting is a cross-module capability (`Q-001`), the sales team is

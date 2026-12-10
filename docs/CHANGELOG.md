@@ -3,6 +3,40 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-10 — CRM specification completed; CRM core built
+
+**Scope fixed by the client:** *"focus on only Admin panel … and the fully functional CRM"*. Full inventory is
+deferred (`ADR-087`) — a build order, not a relabel.
+
+**Four decisions taken:** teams are schema-only for now (`ADR-086`); email is **send-only from the
+salesperson's address with replies logged manually** (`ADR-085`), which removed the inbound-mailbox blocker;
+a failed stage automation **never blocks the stage move** (`ADR-083`); **Lost is a terminal outcome, not a
+column** (`ADR-082`).
+
+**Documentation.** New `M-CRM-AUTOMATION.md` — stage-entry triggers, SMS/email templates with a **closed
+placeholder whitelist**, failure and retry, and the stage-ageing clock. Updated `M-CRM-CONFIG` (five working
+stages, SLAs, notification toggle, stage visibility), `M-CRM-ACTIVITIES` (`AGE-R-1…10`), `M-LEAD-LIFECYCLE`
+(`LEAD-R-20…25`, Lost as an outcome), `M-CRM` (lead detail page `CRM-R-101…110`, and the stale "permissions
+(draft)" list corrected). Added `ADR-082…087`, `Q-019…Q-023`, `SR-C-12…18`.
+
+**Built.** Two migrations (V16, V17) creating customers, lead sources, lost reasons, pipeline stages, leads,
+lead↔vehicle links, stage history, assignments, teams (reserved), activity types, activity templates, stage
+automations, activities, messages, and a per-user `sender_email`. Seeded 10 weighted sources, 7 lost reasons,
+5 stages with SLAs, 4 activity types, 2 templates, 1 automation.
+
+`com.cargem.crm` now has the domain, repositories, a pure `StageAgeing` calculator, `LeadService` and
+`CrmController` with board, detail, create, move-stage, mark-lost and assign. **Scope comes from capability,
+not role name**: `crm.assign_lead` sees the board, everyone else sees their own, and out-of-scope leads return
+404 so existence is not disclosed.
+
+**Deliberately deferred and recorded:** no `tenant_id` (the tenancy migration has not landed; adding it to two
+tables would half-introduce RLS), no UI, no automation dispatcher, no inbound email, no weighted round-robin.
+
+**Verified.** `./gradlew test` 88 passing (7 new for ageing); `./gradlew build` clean. All 17 migrations
+applied on a throwaway PostgreSQL 16 and probed: stage count 5, `LOST` rows 0, won+lost rejected, lost without
+reason rejected, email template without subject rejected, malformed sender email rejected, duplicate stage
+automation rejected.
+
 ## 2026-12-09 (later) — Six clarification answers applied
 
 Six of the blocking questions were answered: `Report` is a **reporting capability, not a status**

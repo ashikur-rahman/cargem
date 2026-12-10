@@ -1,0 +1,210 @@
+package com.cargem.crm.internal.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * An enquiry. It points at a customer rather than copying contact details, and it holds a stage
+ * plus an explicit terminal outcome.
+ *
+ * <p>{@code lostAt} / {@code lostReason} are separate from the stage so "which stage did we lose
+ * them from" is answerable (ADR-082). A won or lost lead is terminal but is never deleted.
+ */
+@Entity
+@Table(name = "leads")
+public class Lead {
+
+  public enum Temperature {
+    COLD,
+    WARM,
+    HOT
+  }
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  @Column(name = "public_id", nullable = false, updatable = false)
+  private UUID publicId = UUID.randomUUID();
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "customer_id", nullable = false)
+  private Customer customer;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "source_id", nullable = false)
+  private LeadSource source;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "stage_id", nullable = false)
+  private PipelineStage stage;
+
+  @Column(name = "assigned_user_id")
+  private Long assignedUserId;
+
+  @Column(name = "temperature", nullable = false, length = 8)
+  private String temperature = Temperature.WARM.name();
+
+  /** ADR-084: entering a stage resets the clock. Days in stage is derived from this. */
+  @Column(name = "entered_stage_at", nullable = false)
+  private Instant enteredStageAt = Instant.now();
+
+  @Column(name = "do_not_contact", nullable = false)
+  private boolean doNotContact;
+
+  @Column(name = "won_at")
+  private Instant wonAt;
+
+  @Column(name = "lost_at")
+  private Instant lostAt;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "lost_reason_id")
+  private LostReason lostReason;
+
+  @Column(name = "notes")
+  private String notes;
+
+  @Version
+  @Column(name = "version", nullable = false)
+  private long version;
+
+  @Column(name = "created_at", nullable = false, updatable = false)
+  private Instant createdAt = Instant.now();
+
+  @Column(name = "updated_at", nullable = false)
+  private Instant updatedAt = Instant.now();
+
+  protected Lead() {
+    // for JPA
+  }
+
+  public Lead(Customer customer, LeadSource source, PipelineStage stage, Instant now) {
+    this.customer = customer;
+    this.source = source;
+    this.stage = stage;
+    this.enteredStageAt = now;
+    this.createdAt = now;
+    this.updatedAt = now;
+  }
+
+  /** True when the lead is still on the board. A won or lost lead is terminal. */
+  public boolean isOpen() {
+    return wonAt == null && lostAt == null;
+  }
+
+  public void moveTo(PipelineStage next, Instant now) {
+    requireOpen();
+    if (!next.isActive()) {
+      throw new IllegalStateException("Stage is not active");
+    }
+    this.stage = next;
+    this.enteredStageAt = now;
+    this.updatedAt = now;
+    if (next.isTerminal()) {
+      this.wonAt = now;
+    }
+  }
+
+  /** ADR-082: Lost is an outcome, not a stage. */
+  public void markLost(LostReason reason, Instant now, String note) {
+    requireOpen();
+    this.lostAt = now;
+    this.lostReason = reason;
+    if (note != null && !note.isBlank()) {
+      this.notes = note.trim();
+    }
+    this.updatedAt = now;
+  }
+
+  public void assignTo(Long userId, Instant now) {
+    this.assignedUserId = userId;
+    this.updatedAt = now;
+  }
+
+  public void setTemperature(Temperature value, Instant now) {
+    this.temperature = value.name();
+    this.updatedAt = now;
+  }
+
+  public void setDoNotContact(boolean value, Instant now) {
+    this.doNotContact = value;
+    this.updatedAt = now;
+  }
+
+  private void requireOpen() {
+    if (!isOpen()) {
+      throw new IllegalStateException("Lead is already closed");
+    }
+  }
+
+  public Long getId() {
+    return id;
+  }
+
+  public UUID getPublicId() {
+    return publicId;
+  }
+
+  public Customer getCustomer() {
+    return customer;
+  }
+
+  public LeadSource getSource() {
+    return source;
+  }
+
+  public PipelineStage getStage() {
+    return stage;
+  }
+
+  public Long getAssignedUserId() {
+    return assignedUserId;
+  }
+
+  public String getTemperature() {
+    return temperature;
+  }
+
+  public Instant getEnteredStageAt() {
+    return enteredStageAt;
+  }
+
+  public boolean isDoNotContact() {
+    return doNotContact;
+  }
+
+  public Instant getWonAt() {
+    return wonAt;
+  }
+
+  public Instant getLostAt() {
+    return lostAt;
+  }
+
+  public LostReason getLostReason() {
+    return lostReason;
+  }
+
+  public String getNotes() {
+    return notes;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
+
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
+}

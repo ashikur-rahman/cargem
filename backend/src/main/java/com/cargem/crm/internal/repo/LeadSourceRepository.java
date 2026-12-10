@@ -1,0 +1,10 @@
+package com.cargem.crm.internal.repo;
+
+import com.cargem.crm.internal.domain.LeadSource;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface LeadSourceRepository extends JpaRepository<LeadSource, Long> {
+
+  Optional<LeadSource> findByCodeAndActiveTrue(String code);
+}

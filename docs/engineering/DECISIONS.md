@@ -98,6 +98,12 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-079 | A quotation is a Deal Builder document, not a pipeline stage | Accepted | 2026-12-09 |
 | ADR-080 | Reporting is a cross-module capability, not a vehicle status | Accepted | 2026-12-09 |
 | ADR-081 | The reservation hold is two-stage: £99 for two days, £401 for the deposit | Accepted | 2026-12-09 |
+| ADR-082 | Lost is a terminal outcome, never a pipeline column | Accepted | 2026-12-10 |
+| ADR-083 | Stage-entry automations use whitelisted templates and never block the stage move | Accepted | 2026-12-10 |
+| ADR-084 | Every stage carries a maximum-days SLA with breach notification | Accepted | 2026-12-10 |
+| ADR-085 | Email is sent from the salesperson's address; replies are logged manually | Accepted — inbound sync deferred | 2026-12-10 |
+| ADR-086 | Teams are schema-only this phase; routing remains role-derived | Accepted | 2026-12-10 |
+| ADR-087 | Delivery scope is Admin + CRM; full inventory is deferred | Accepted — build order, not a relabel | 2026-12-10 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1379,6 +1385,90 @@ expire after a **configured period, default seven days**. Both were normative.
 period. `BOOK-R-1` stays correct for the reservation stage. The `DEPOSIT` transition timing still depends on
 `BD-011` (payment vs signed form) for the exact order of TR-014a — the client has now said the form is part of
 it, which narrows `BD-011` to "which comes first".
+
+### ADR-082 — Lost is a terminal outcome, never a pipeline column
+
+**Context.** The 2026-12-09 stage seed included `LOST` as the sixth stage, and the reference screenshots show a
+Lost column on the board. The client then said: *"Lost Stage will not be shown in the pipeline but the leads
+which sales member could not grab a deal will marked as lost deals."*
+
+**Decision.** `LOST` is **not a stage row and not a board column**. It is a terminal outcome recorded from the
+lead, with a mandatory reason from the configured list (`CFG-R-24`). A lost lead leaves the board; it remains
+queryable in reporting.
+
+**Consequences.** The board renders five working stages — `NEW_LEAD`, `QUALIFIED`, `BOOKING_VIEWING`,
+`RESERVED_DEPOSIT`, `WON` — where `WON` is also terminal but stays visible as the outcome column. Stage
+history records `stage` and `outcome` separately: a lost lead has a last stage and a lost timestamp, so
+"where did we lose them" is answerable. Reporting counts lost by the stage they were lost **from**.
+
+### ADR-083 — Stage-entry automations use whitelisted templates and never block the stage move
+
+**Context.** The client wants predefined activity per stage: *"send SMS to client, send a viewing invitation
+through email"*, with wording the manager can edit and placeholders like `[customer_name]`.
+
+**Decision.** An automation is configuration attached to a stage entry. It renders a template with a **closed
+placeholder whitelist** and dispatches by SMS or email. **The stage change always commits first**; a send
+failure is recorded, retried and visible, never blocking the salesperson.
+
+**Alternatives.** Blocking the move until sent: rejected — a provider outage would stop the sales team working.
+Free-text substitution: rejected — an unresolved placeholder reaching a customer is worse than a rejected save.
+Sending on every edit: rejected — it spams.
+
+**Consequences.** One automation per (lead, stage, template) so re-entry does not resend. A missing value is a
+failure, not a partial message. The audit records channel and template, never the body. Sending needs a
+capability decision (`Q-023`) and an SMS provider (`Q-019`).
+
+### ADR-084 — Every stage carries a maximum-days SLA with breach notification
+
+**Context.** The client described a countdown per stage and an alert naming the salesperson, the car and the
+stage when a lead is close to overrunning.
+
+**Decision.** `pipeline_stages` carries `max_days`, a warning threshold and a notification toggle. Entering a
+stage records `entered_at`; days in stage is **derived**, never a mutable counter. At or below the threshold the
+lead is *at risk*; past `max_days` it is *breached*. Both are shown on the board; **nothing is auto-moved**.
+
+**Consequences.** The "stuck lead" report is a query over stage history. A terminal stage disables ageing.
+The notification is a template with the same whitelist, so the manager can reword it. Channel defaults to
+in-app (`Q-021` for a digest).
+
+### ADR-085 — Email is sent from the salesperson's address; replies are logged manually
+
+**Context.** The client requires that mail *"will go from that email address"* of the salesperson, and that
+replies be visible. Inbound mailbox sync was blocked pending a provider (`BD-017`).
+
+**Decision.** Each sales user has a **sender address** on their profile. The platform composes and sends
+**outbound only**; a reply is recorded against the lead by the salesperson (paste-and-log), with channel,
+direction, actor and timestamp. Inbound synchronisation is deferred.
+
+**Consequences.** No IMAP, Graph or Gmail dependency in this phase — which removes the blocker that would
+otherwise have stopped the CRM build. The conversation store already models direction and actor. When a mailbox
+provider is confirmed, inbound sync becomes an adapter behind the same store; nothing in the schema changes.
+`BD-017` stays open for the live mailbox, not for this phase's functionality.
+
+### ADR-086 — Teams are schema-only this phase; routing remains role-derived
+
+**Context.** `ADR-078` concluded a team is a role, not an entity. The next day the client described a sales
+manager creating teams and assigning members — then chose **"teams later"** when asked which applied now.
+
+**Decision.** Create `teams` and `team_members` **tables** so the shape exists, but **no team-management UI and
+no team-based routing** in this phase. `ADR-078` stands: visibility and assignment derive from roles.
+
+**Consequences.** Nothing is built that the UI cannot configure. When team management arrives, routing moves
+from a role query to a membership query in one place. Creating the table now avoids a migration that adds a
+foreign key to a table already holding live rows.
+
+### ADR-087 — Delivery scope is Admin + CRM; full inventory is deferred
+
+**Context.** The client: *"client do not want to implement the full inventory functionality, for now we will
+focus on only Admin panel, from where we can control the user access, API connectors, and the fully functional
+CRM module."*
+
+**Decision.** The next delivery slice is **Admin (user access, roles, API connectors) + CRM**. Inventory is
+limited to the reference data and vehicle fields a lead needs to display and link.
+
+**Consequences.** This is a **build order**, not a relabel: `MS-R2` (inventory) and `MS-R4` (CRM) keep their
+identifiers (`ADR-061`). CRM's dependency on inventory is reduced to a read: make, model and VRM. The
+inventory-complete path is not abandoned, only sequenced after CRM.
 
 ## 4. Superseded planning assumptions
 

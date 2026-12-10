@@ -104,6 +104,24 @@ other is what produces boards that silently lose their history.
 | `TEAM` | Everyone with access to that board | Manager, or a salesperson with the team-board permission | Manager |
 | `COMPANY` | Everyone | Manager or administrator | Manager or administrator |
 
+## 5.2 Lost is a terminal outcome, not a stage
+
+**Decided 2026-12-10 (`ADR-082`).** The client was explicit: *"Lost Stage will not be shown in the pipeline but
+the leads which sales member could not grab a deal will marked as lost deals."*
+
+| ID | Rule |
+|---|---|
+| LEAD-R-20 | `LOST` is **not a stage row and not a board column**; the board shows the five working stages only. |
+| LEAD-R-21 | A lead is marked lost by an explicit **Lost action**, which requires a reason from the configured list and records actor and timestamp. |
+| LEAD-R-22 | A lost lead **leaves the board** but keeps its full stage history, so the stage it was lost *from* is answerable. |
+| LEAD-R-23 | A lost lead is **never deleted**; it is counted in reporting as lost, by stage at loss, salesperson and reason. |
+| LEAD-R-24 | Re-opening a lost lead creates a **new stage-history segment**; it does not rewrite the loss. |
+| LEAD-R-25 | A lead marked "do not contact" can still be lost; the opt-out blocks messaging, not the outcome. |
+
+**Why the distinction matters.** If `LOST` were a column, "where did we lose them" would be answered by a stage
+named `Lost`, which tells you nothing. Recording the *last working stage* plus a reason is the difference
+between a number and a diagnosis.
+
 ## 6. Lead → deal conversion
 
 | ID | Rule |

@@ -39,6 +39,10 @@ Every `SR-` row states **what was asked**, **what already exists**, and **what h
 | 8 | Can a vehicle be reserved more than once? | **Yes** — the `ADR-062` queue stands; position 1 holds the car. | `Q-011`, `DD-03` |
 | 9 | How long is a hold? | **Two days at £99** (`RESERVED`); longer at a further **£401 plus a signed order form** (`DEPOSIT`, non-refundable). | `ADR-081` |
 | 10 | Is "Quotation" a stage? | **No — a Deal Builder document**, sent to the customer and printable. Stage 3 is `BOOKING_VIEWING`. | `ADR-079` |
+| 11 | Do teams exist as an entity? | **Teams later** — the table exists, but membership and routing stay role-derived until a management screen is built. | `ADR-086` |
+| 12 | How does email work per salesperson? | **Send-only from the rep's address; replies are logged manually.** No inbound mailbox sync this phase. | `ADR-085` |
+| 13 | What if a stage automation fails to send? | **Move the stage, log the failure, retry.** Never block the salesperson. | `ADR-083` |
+| 14 | Is `Lost` a board column? | **No — a terminal outcome recorded from the lead**, with a reason. The board shows five working stages. | `ADR-082` |
 
 ---
 
@@ -95,6 +99,13 @@ append-only histories. The label layer is additive.
 | `SR-C-09` | Deal progression | Configurable deal board, `PIPE-R-*`, conversion command `EP-LEAD-006` | Class **3**; `ADR-071` provisional on multi-vehicle accounting |
 | `SR-C-10` | Lost reasons | Configurable list, mandatory reason on lost (`CFG-R-23…27`) | Class **3**; no `lost_reasons` table, reference list unanswered (`OD-CFG-4`) |
 | `SR-C-11` | Conversion tracking | Conversion by source, distinct customers, reservations converted | Class **4**: metrics defined; no funnel or by-stage report (`Q-012`) |
+| `SR-C-12` | **Stage-entry automations:** predefined SMS or viewing-invitation email when a lead enters a stage; wording editable by the manager; placeholders such as `[customer_name]` filled from the customer and car | Nothing exists | Class **5** — `M-CRM-AUTOMATION`, `ADR-083`; SMS provider `Q-019`, placeholders `Q-020`, capability `Q-023` |
+| `SR-C-13` | **Stage ageing:** maximum days per stage, countdown, alert to manager/controller/admin 1–2 days before breach naming salesperson, VIN, stage and days | Nothing exists; `M-METRICS` has no ageing metric | Class **5** — `ADR-084`; channel `Q-021` |
+| `SR-C-14` | **Lead screen:** contact details, vehicle of interest, and communication (email, WhatsApp, notes) in one place | `lead_messages` and activities specified; no lead screen spec | Class **3** — `CRM-R-101…110` |
+| `SR-C-15` | **Per-salesperson email identity** — mail goes from their address and replies are visible | Nothing; `user_profiles` gains `sender_email` in `V17` | Class **5** — `ADR-085`; inbound sync deferred |
+| `SR-C-16` | **Assignment chain:** manager distributes to controllers or members; a controller reassigns within their remit | `ASSIGN-R-1…9` specified; not built | Class **3**; role-derived scope (`ADR-078`) |
+| `SR-C-17` | **Sales reporting:** lead distribution and percentages across the team, per-member performance, won/lost counts, stuck leads, graphs and tables | `M-METRICS` §2.4 has no per-member or stuck-lead metric | Class **5** — `SR-G-11…15`, `Q-018` |
+| `SR-C-18` | **Settings:** manager manages stages, stage notifications and activity templates; member sets their own name, phone and email; member sees their won-deal report | `M-SETTINGS` covers global settings only | Class **5**; member settings partially exist in `user_profiles` |
 
 **Preserved:** lead boards and deal boards remain independent; dragging a lead never creates a deal
 (`PIPE-R-1`); round-robin remains weighted per source (`ADR-053`); conversion is an explicit command.
