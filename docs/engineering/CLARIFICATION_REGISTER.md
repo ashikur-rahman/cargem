@@ -366,16 +366,41 @@ stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text
 | **Why it is needed** | The composer shows a signature block. It could be per user, per team or per dealership, and it may contain job titles |
 | **Interpretations** | (a) per user, editable in their profile; (b) per team; (c) one dealership signature with the rep's name merged in |
 | **Recommendation** | **(a)** — the mail goes from the rep's address, so the signature should be theirs; a shared block follows when teams are managed |
-| **Approval** | **OPEN** — client |
+| **Approval** | **ANSWERED 2026-12-10** |
+
+**Answer — the signature belongs to the user.** Each salesperson's signature is theirs, held on their profile and
+editable there (`CRM-R-115`). It follows the sender address: mail goes from the rep's address, so the block
+under it is the rep's. A shared or dealership-level signature would put one person's name on another's mail.
 
 ### Q-025 — What fills the Invoices tab on a lead?
 
 | | |
 |---|---|
-| **Affected** | `SR-C-14`, `CRM-R-112` |
+| **Affected** | `SR-C-14`, `CRM-R-112`, `CRM-R-117…120` |
 | **Why it is needed** | The history tabs include Invoices, but invoicing is a later module (`ADR-077`) and no invoice entity exists yet |
 | **Interpretations** | (a) hide the tab until invoicing exists; (b) show quotations only; (c) show documents of type INVOICE |
 | **Recommendation** | **(a)** — an empty tab implies a feature that is not there |
+| **Approval** | **ANSWERED 2026-12-10** |
+
+**Answer — show the car and the customer, let the amounts be typed, and generate a PDF.** The tab shows the
+**vehicle VRM** and the **customer details** from the lead, plus three editable fields — **vehicle price**,
+**total deposit** and **total due** — and a **Generate PDF** action.
+
+Recorded as `ADR-090`. The tab is a **provisional payment summary**, clearly labelled: it is not the statutory
+invoice, which still requires a zero balance and the payment module (`ADR-077`, `ADR-060`). The typed amounts are
+an explicit, attributed exception to "prices come from inventory", and they become read-only once the statutory
+invoice exists (`Q-044`).
+
+### Q-044 — When do the provisional invoice fields stop being typed?
+
+| | |
+|---|---|
+| **Affected** | `CRM-R-118`, `ADR-090`, `ADR-077` |
+| **Why it is needed** | The tab exists to unblock the sales team now. Without a defined hand-over, typed figures and computed figures will both exist and disagree — the exact defect the VAT model was corrected for |
+| **Interpretations** | (a) when the payment module lands, the fields become read-only and computed; (b) both exist with the typed value marked "manual"; (c) the tab is retired entirely |
+| **Recommendation** | **(a)** — one figure, one source; the provisional tab is a bridge, not a second pricing path |
+| **Impact if wrong** | A salesperson quotes one number and the system reports another |
+| **Dependency** | `ADR-077`, `ADR-060`, `BD-011` |
 | **Approval** | **OPEN** — client |
 
 ---
@@ -420,9 +445,9 @@ terminal (`ADR-082`), provider intelligence kept distinct (`ADR-088`), lost lead
 
 | Status | Count | Questions |
 |---|---|---|
-| ANSWERED | 6 | Q-001 (`ADR-080`), Q-002 (`ADR-078`), Q-003 (`ADR-077`), Q-007 (`ADR-079`), Q-009 (`ADR-081`), Q-011 (`ADR-062`, requirement text still to correct) |
+| ANSWERED | 8 | Q-001, Q-002, Q-003, Q-007, Q-009, Q-011, Q-024 (`CRM-R-115`), Q-025 (`ADR-090`) |
 | PARTIALLY ANSWERED | 1 | Q-006 — model decided as role-based; the role list still outstanding |
-| OPEN | 28 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023, Q-024, Q-025, Q-026, Q-033, Q-034, Q-037, Q-038, Q-039, Q-040, Q-041, Q-042, Q-043 |
+| OPEN | 27 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023, Q-026, Q-033, Q-034, Q-037, Q-038, Q-039, Q-040, Q-041, Q-042, Q-043, Q-044 |
 | BLOCKED (external API or unknown infrastructure) | 8 | Q-027, Q-028, Q-029, Q-030, Q-031, Q-032, Q-035, Q-036 — see §3 for the category of each |
 | DEFERRED | 0 | — |
 

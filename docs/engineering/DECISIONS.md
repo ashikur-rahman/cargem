@@ -106,6 +106,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-087 | Delivery scope is Admin + CRM; full inventory is deferred | Accepted — build order, not a relabel | 2026-12-10 |
 | ADR-088 | Provider intelligence is stored as provider data and never merged with platform scoring | Accepted | 2026-12-10 |
 | ADR-089 | Lost leads are retained and matched to new stock, but never contacted automatically | Accepted — matching weights open (Q-039) | 2026-12-10 |
+| ADR-090 | The lead's Invoices tab is a provisional payment summary, not the statutory invoice | Accepted | 2026-12-10 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1512,6 +1513,32 @@ do-not-contact customer still generates an internal notification to the owner, b
 legitimate relationship reason to call. Matching weights and the score threshold are configuration and must be
 approved (`Q-039`). Mandatory criteria are enforced, optional criteria score, so a broad preference still
 matches without offering an unrelated car (`ENG-R-36…37`).
+
+### ADR-090 — The lead's Invoices tab is a provisional payment summary, not the statutory invoice
+
+**Context.** The client asked that the lead's Invoices tab show the car's VRM and the customer details, with
+input boxes for the price, the total deposit and the total due, and a way to generate a PDF from those fields.
+`ADR-077` and `ADR-060` separately require that a **statutory** invoice is issued by the platform only when the
+balance due is zero, which needs the payment module that does not exist yet.
+
+**Decision.** The tab is a **provisional payment summary**: customer, VRM, price, total deposit, total due,
+typed by the salesperson, stored against the lead, rendered to PDF from a template. It is **clearly labelled
+provisional** and is never presented as a tax invoice. The statutory invoice remains the zero-balance,
+platform-issued document specified by `ADR-077`; when the payment module exists, this tab **feeds** it rather
+than competing with it.
+
+**Why not simply wait.** The sales team needs a document to put in front of a customer now. Refusing until the
+payment module lands would push them back to a spreadsheet and a hand-typed PDF — exactly the behaviour the
+platform exists to replace.
+
+**Why the typed amounts are acceptable here and nowhere else.** Nothing else in the product lets a price be
+typed; prices come from inventory (`PAY-R-6`). This tab is an explicitly provisional exception, it is
+attributed, and it is replaced by computed figures when the payment module arrives (`Q-044`).
+The moment the statutory invoice exists, the typed fields must become read-only.
+
+**Consequences.** The tab carries a visible "provisional" marker. The PDF uses the document template engine, so
+wording is configuration (`FR-DOC-001`). Nothing in the tab satisfies the zero-balance gate, and nothing about
+it is reported as a sale.
 
 ## 4. Superseded planning assumptions
 

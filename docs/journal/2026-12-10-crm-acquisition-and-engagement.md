@@ -121,3 +121,19 @@ surface.
 **Next action:** build the CRM UI against the API that already exists (`/crm/pipeline`, `/crm/leads/:id`),
 then the provider-independent engagement tables (`V18`–`V20`). Do not write a provider adapter before its
 capability sheet is complete.
+
+## 9. Two answers received after the meeting
+
+**`Q-024` — the signature belongs to the user.** Held on their profile, following the sender address. A shared
+block would put one rep's name on another's mail. `CRM-R-115`.
+
+**`Q-025` — the Invoices tab shows the car and the customer, with typed amounts and a PDF.** VRM and customer
+details come from the lead; vehicle price, total deposit and total due are **typed**, stored and attributed; a
+**Generate PDF** action renders them from a template. Recorded as `ADR-090` and `CRM-R-117…120`.
+
+The reconciliation that mattered: `ADR-077` requires the **statutory** invoice to be issued only at zero
+balance, and the payment module does not exist. Rather than ignore that or refuse the request, the tab is a
+**provisional payment summary**, visibly labelled, that never presents itself as a tax invoice and never
+satisfies the zero-balance gate. Typed amounts are an explicit, attributed exception to "prices come from
+inventory" — and they must become read-only when the statutory invoice lands (`Q-044`), so two different
+figures for the same sale can never coexist.
