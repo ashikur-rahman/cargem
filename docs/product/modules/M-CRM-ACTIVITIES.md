@@ -4,6 +4,9 @@
 > **Canonical artefacts:** activity types, reminder scheduling, the lead and deal boards, stage transitions
 > **Status:** Draft for client review — decisions given 2026-12-06
 > **Related:** [M-CRM](./M-CRM.md) · [M-MOBILE](./M-MOBILE.md) · [ADR-066](../../engineering/DECISIONS.md)
+> **Follow-up nudges** — the automatic reminder when a lead goes quiet — are specified in
+> [M-CRM-ENGAGEMENT](./M-CRM-ENGAGEMENT.md) §4. An activity reminder (`ACT-R-3`) is about work somebody
+> scheduled; a nudge exists because nobody scheduled anything.
 
 ---
 

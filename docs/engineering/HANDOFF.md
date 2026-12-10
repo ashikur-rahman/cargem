@@ -24,6 +24,32 @@ the lead-screen specification and §5.2 of `M-LEAD-LIFECYCLE` is the Lost rule.
 
 **Ask before wiring a real provider:** `Q-019` SMS provider, `Q-020` placeholder list, `Q-023` send capability.
 
+### 0.1 CRM acquisition and engagement — captured 2026-12-10
+
+The 2026-12-10 client meeting added nine requirements. They are **specified, not built**, and most provider
+detail is **blocked on API documentation we do not have**.
+
+| Document | Owns |
+|---|---|
+| [M-LEAD-ACQUISITION](../product/modules/M-LEAD-ACQUISITION.md) | Auto Trader and CarGurus lead fields, message-body availability, channels, buying signals, advert metrics, the per-provider capability sheet |
+| [M-CRM-ENGAGEMENT](../product/modules/M-CRM-ENGAGEMENT.md) | Customer identity across channels, follow-up nudges, lost-lead retention and stock matching, caller identification, recording references, the unified timeline |
+| [CRM_GAP_ANALYSIS_2026-12-10](./CRM_GAP_ANALYSIS_2026-12-10.md) | Requirement-by-requirement reconciliation, API assessment, data-model impact, readiness |
+
+New requirements `FR-CRM-052…060`, stories `US-CRM-028…036`, tests `TST-CRM-028…036`. Decisions `ADR-088`
+(provider intelligence is provider data, never blended with ours) and `ADR-089` (lost leads are retained and
+matched, never auto-contacted).
+
+**The key distinction, do not collapse it:** the client saw fields in the providers' **web interfaces**. That
+proves the providers hold the data, not that an API exposes it. `ACQ-R-1` records this; every provider connector
+stays **disabled** until its capability sheet is complete.
+
+**Buildable now, with no provider dependency:** customer contacts (`FR-CRM-057`), follow-up nudges
+(`FR-CRM-054`), lost-lead retention (`FR-CRM-055`), stock matching behind configuration (`FR-CRM-056`), the
+caller-lookup surface (`FR-CRM-058`).
+
+**Blocked on the client/provider:** message body (`Q-028`), provider field set (`Q-027`), history window
+(`Q-032`), buying signals (`Q-030`), advert metrics (`Q-031`), telephony (`Q-035`), recordings (`Q-036/037`).
+
 ---
 
 **The 2026-12-09 stakeholder meeting has been reconciled.** Read, in this order:
@@ -42,7 +68,8 @@ claiming one.
 
 **Ten decisions now recorded** (four structural, six clarification answers): roles stay at 9 but
 runtime-editable (`Q-006` outstanding); six vehicle status labels over the 17-value enum (`WORKFLOWS` §2.2);
-six provisional CRM stages (`M-CRM-CONFIG` §3.0); **four-year retention from the sale date** (`ADR-076`);
+six provisional CRM stages (`M-CRM-CONFIG` §3.0); **five CRM stages plus Lost as a terminal outcome**
+(`ADR-082`); **four-year retention from the sale date** (`ADR-076`);
 **`Report` is a reporting capability, not a status** (`ADR-080`); **sales team is a role, not an entity**
 (`ADR-078`); **the platform issues the invoice and a gate-pass barcode** (`ADR-077`, supersedes `NG1`);
 **quotation is a Deal Builder document** (`ADR-079`); the **hold is two-stage** (`ADR-081`); **a vehicle may
@@ -56,8 +83,11 @@ Before anything else, read
 [DEVELOPMENT_READINESS.md](./DEVELOPMENT_READINESS.md) — it states what is ready per area, the four questions
 that would improve the build, and the recommended first milestone (`MS-R1` authorisation core).
 
-Quick position: **418 requirements · 224 stories · 662 acceptance criteria · 315 tests · 156 endpoints ·
-44 permissions · 76 ADRs · 206 parity rows.** `doc-lint` passes; `verify-vat-examples.mjs` passes.
+Quick position: **427 requirements · 233 stories · 689 acceptance criteria · 324 tests · 156 endpoints ·
+44 permissions · 89 ADRs · 206 parity rows.** `doc-lint` passes; `verify-vat-examples.mjs` passes.
+*(Measured 2026-12-10. A historical baseline of 252 requirements / 136 stories / 60 ADRs predates nine module
+walkthroughs; the difference is reported in `CRM_GAP_ANALYSIS_2026-12-10` §1 and no register was edited to
+match it.)*
 
 **Both identity blockers are now resolved in code.**
 
@@ -94,42 +124,79 @@ administrator-assisted recovery, superseding `ADR-027` and closing `OD-001`:
 2. **The TOTP secret is not encrypted at rest** (`AR-08`, `RISK-TOTP-1`). Required before production; needs the
    key-management decision `OD-009`.
 
-**Four questions are outstanding** — three answerable by the client, one by the accountant:
+### 0.2 Repository, stage and next session
 
-1. The real **vehicle status list and order** (`OD-NEWIN-1`)
-2. The **dealer margin formula** — 20% of *what*? (`BD-012`, accountant)
-3. Is a **"sales team"** a concept Cargem has today? (`OD-ASSIGN-1`)
-4. The real **sales stages**, in order (`OD-CFG-1`)
+**Repository:** `https://github.com/ashikur-rahman/cargem` · branch **`docs/rebaseline`** · remote in sync at the
+commit named in `git log -1`. Working tree clean as at 2026-12-10. Do not switch branches or reset.
 
-None of them blocks `MS-R1`.
+**Where the programme is:** requirements capture with the first CRM slice **implemented**. `MS-0` and `MS-1`
+delivered; CRM core (`V16`/`V17` + `com.cargem.crm`) built at `MS-R4` scope. The authoritative build order is
+`MS-R0 → MS-R1 → MS-R2 → MS-R4 (CRM) → MS-R3 (deal) → MS-R5 → MS-R6 → MS-R7` (`ADR-061`, `IMPLEMENTATION_ROADMAP`
+§1a), **except that the client's 2026-12-10 decision moves CRM ahead of inventory for this slice** (`ADR-087`):
+`MS-R1` → CRM (`MS-R4`) with admin, then inventory (`MS-R2`). Identifiers are unchanged; only the order moved.
+`MS-R0` is the re-baseline/migration harness and precedes `MS-R1`.
+
+**Next session, in order:**
+
+1. Build the CRM UI against the existing API: `/crm/pipeline` board (five columns, days-in-stage chip, drag to
+   move) and `/crm/leads/:publicId` (customer, vehicle, communication, timeline, Lost dialog). Specification:
+   `M-CRM` §8.1, `CRM-R-101…116`.
+2. Build the provider-independent engagement work: `customer_contacts`, lost-lead retention, follow-up nudges
+   (`FR-CRM-054/055/057`). Migrations `V18`–`V20` as sequenced in the gap analysis §4.5.
+3. Only then the automation dispatcher, behind logging adapters until `Q-019`/`Q-023` answered.
+4. **Do not** build a provider adapter before its capability sheet is complete, and **do not** fill a provider
+   field we have not confirmed.
+
+**Must not change:** the five lead stages or `Lost`-as-outcome (`ADR-082`); the 44-code capability catalog;
+`ADR-069` adapter boundary; the `V16`/`V17` migrations (applied — add new ones).
+
+**Validation before any commit:** `node scripts/doc-lint.mjs`, `cd backend && ./gradlew test`, `./gradlew build`,
+and `cd frontend && npm run lint && npm run build`.
+
+**Session continuity:** the durable record of the 2026-12-10 work — what was read, what changed, which ids,
+which validation ran — is [the journal entry](../journal/2026-12-10-crm-acquisition-and-engagement.md). The
+journal is the history; this file is the operating position. When they disagree about status, the journal's
+date wins for what happened, and this file is corrected.
 
 ---
 
 ## 1. Where the project actually stands
 
 The programme is a **replatform** of a live **FileMaker Pro 12** dealership system (~286,000 vehicle
-records, ~100 tables, 80 accounts), not a greenfield build. It is currently in **requirements capture**:
-the client walks through one module at a time, we write the specification, wire it into the requirement
-chain, and commit. **No application code is being written**, and only MS-0 (walking skeleton) and MS-1
-(identity, RBAC, audit, settings) have been delivered.
+records, ~100 tables, 80 accounts), not a greenfield build. Requirements capture continues module by module, and
+the **first CRM slice is now implemented** (`V16`/`V17` + `com.cargem.crm`): identity, RBAC, audit and settings
+(`MS-0`, `MS-1`) plus the CRM lead board and lead API (`MS-R4` scope).
 
-**The build order was fixed by the client on 2026-12-05: inventory first (MS-R2), then CRM (MS-R4).** Note
-that CRM is **MS-R4**, not MS-R3 — identifiers are permanent and the change is a *build order*, not a
-relabel. The deal module (`MS-R3`) is therefore built after CRM (ADR-061, `IMPLEMENTATION_ROADMAP` §1a).
+**Delivery order is now Admin + CRM.** The client fixed the next slice on 2026-12-10 as the admin panel
+(user access, connectors) plus a fully functional CRM (`ADR-087`); full inventory is deferred behind it. CRM is
+still **MS-R4**, not MS-R3 — identifiers are permanent and a priority change is a *build order*, not a relabel
+(`ADR-061`). The deal module (`MS-R3`) follows CRM; inventory (`MS-R2`) keeps its identifier and is sequenced
+after this slice.
 
 ## 2. What is specified
+
+Rule counts are **measured** from each document, not estimated.
 
 | Module | Document | Rules | State |
 |---|---|---|---|
 | Due-In — purchase intake | `M-DUE_IN` | 49 | Complete |
 | New In — record, arrival, preparation | `M-NEW_IN` | 104 | Complete, awaiting Stock/Marketing depth |
 | Logistics — movement, jobs | `M-LOGISTICS` | 73 | Complete, awaiting open-item answers |
-| Booking, diary, part exchange | `M-BOOKING` | 33 | Complete |
-| CRM — identity, leads, routing | `M-CRM` | 51 | Complete |
-| Deal settlement and invoice | `M-PAYMENT` | 23 | Complete |
+| Booking, diary, part exchange | `M-BOOKING` | 64 | Complete |
+| CRM — identity, leads, routing, lead screen | `M-CRM` | 106 | Complete |
+| CRM — acquisition from Auto Trader / CarGurus | `M-LEAD-ACQUISITION` | 23 | Complete; **provider APIs unconfirmed** |
+| CRM — identity, nudges, lost leads, contact | `M-CRM-ENGAGEMENT` | 57 | Complete |
+| CRM — stage automations, templates, ageing | `M-CRM-AUTOMATION` | 10 (+`AGE-R-1…10`) | Complete |
+| CRM — activities, reminders, pipeline | `M-CRM-ACTIVITIES` | 35 | Complete |
+| CRM — configuration, stages, labels | `M-CRM-CONFIG` | 53 | Complete |
+| CRM — lead lifecycle, conversion | `M-LEAD-LIFECYCLE` | 56 | Complete |
+| Deal settlement and invoice | `M-PAYMENT` | 32 | Complete |
 | Automatic jobs | `M-JOBS` | 33 | Complete |
 | Mobile apps | `M-MOBILE` | 44 | Complete |
 | Admin metrics | `M-METRICS` | 17 | Complete |
+| Documents | `M-DOCUMENTS` | 27 | Complete |
+| Global settings | `M-SETTINGS` | 10 | Complete |
+| Integration connectors | `M-INTEGRATION` | 43 | Complete; live adapters blocked |
 
 Plus the ten-document package in `docs/product/crm-reservation/` — BRD, FSD, TSD, database design,
 workflows, UI, test plan, roadmap, business decisions and traceability, covering customer identity,
@@ -225,10 +292,29 @@ node scripts/doc-lint.mjs           # the requirement chain must pass
 | `OD-NEWIN-1` | The real vehicle status list and order | Lifecycle and every report |
 | `OD-VAT-1` | Margin-scheme invoice presentation | Deal and invoice build |
 | `OD-MIG-1` | FileMaker extraction method and cutover window | MS-R0 |
+| `Q-026` | Is an Auto Trader "deal" the same object as a CARGEM lead | Provider adapter design |
+| `Q-027` | Which fields each provider actually returns | Every provider adapter |
+| `Q-028` | Can the message body be retrieved, and how | The enquiry screen's core value |
+| `Q-029` | Do telephone leads expose customer details | Telephone-lead handling |
+| `Q-030` | Which endpoints expose buying signals | Customer intelligence |
+| `Q-031` | Advert metrics endpoint and period | Advert performance |
+| `Q-032` | How much history is available | Initial sync design |
+| `Q-033` | Webhooks and signature scheme | Inbound ingestion (`ACQ-R-22`) |
+| `Q-034` | Duplicate-customer review and merge authority | Multi-contact identity |
+| `Q-035` | Which telephony system and integration path | Caller identification |
+| `Q-036` | Recording retrieval by API | Recording references |
+| `Q-037` | Lawful basis and retention for recordings | Recording links at all |
+| `Q-038` | Follow-up interval and escalation | Nudges |
+| `Q-039` | Stock-matching weights and threshold | Lost-lead matching |
+| `Q-040` | Reactivation versus a new lead | Lost-lead lifecycle |
+| `Q-041` | Who may override a suppressed match | Matching controls |
+| `Q-042` | Leaver's open leads | Ownership continuity |
+| `Q-043` | Escalation recipient for nudges | Nudge escalation |
 
-118 of 127 recorded `OD-` decisions remain open, but most carry a workable interim default. The ten
-`BD-` decisions have no default at all — they are business policy, and four of them block Phase 2 of the
-reservation package.
+The 64 `OD-` rows in `DECISIONS` §5 remain the standing register; the `Q-` ids are the clarification questions
+raised since 2026-12-09 and are categorised in [CLARIFICATION_REGISTER](./CLARIFICATION_REGISTER.md) §3. Most
+`OD-` rows carry a workable interim default; the eight **BLOCKED** `Q-` rows cannot progress without provider
+documentation or the client's telephony details, and that is the client's action.
 
 ## 9. Known traps — learned painfully
 

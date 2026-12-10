@@ -122,6 +122,10 @@ the leads which sales member could not grab a deal will marked as lost deals."*
 named `Lost`, which tells you nothing. Recording the *last working stage* plus a reason is the difference
 between a number and a diagnosis.
 
+**A lost lead is retained, not closed off.** Its vehicle preferences survive for a configurable matching window
+and new stock is matched against them — specified in [M-CRM-ENGAGEMENT](./M-CRM-ENGAGEMENT.md) §5
+(`ADR-089`). Lost is terminal for the *pipeline*, never for the *customer*.
+
 ## 6. Lead → deal conversion
 
 | ID | Rule |

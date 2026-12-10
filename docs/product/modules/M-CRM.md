@@ -4,6 +4,9 @@
 > **Canonical artefacts:** lead sources and weighting, routing rules, customer profile creation, conversation store, AI assist, the vehicle-record tabs
 > **Status:** Draft for client review — walkthrough (2026-12-05)
 > **Related:** [M-BOOKING](./M-BOOKING.md) · [M-NEW_IN](./M-NEW_IN.md) · [M-DUE_IN](./M-DUE_IN.md) · [PRODUCT_REQUIREMENTS §6.18](../PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../../engineering/PARITY_MATRIX.md)
+> **Lead content and customer intelligence:** [M-LEAD-ACQUISITION](./M-LEAD-ACQUISITION.md) (provider fields,
+> message body, buying signals) · [M-CRM-ENGAGEMENT](./M-CRM-ENGAGEMENT.md) (identity, nudges, lost leads,
+> caller identification). This module owns the lead record and the screens; those own what fills them.
 
 ---
 

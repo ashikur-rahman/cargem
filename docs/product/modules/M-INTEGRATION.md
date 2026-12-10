@@ -4,6 +4,10 @@
 > **Canonical artefacts:** the connector framework, provider adapters, the ingestion engine, delivery guarantees
 > **Status:** Draft for client review — brief supplied 2026-12-07
 > **Related:** [M-CRM](./M-CRM.md) · [SYSTEM_ARCHITECTURE](../../architecture/SYSTEM_ARCHITECTURE.md) · [ADR-069](../../engineering/DECISIONS.md)
+> **Provider lead detail:** [M-LEAD-ACQUISITION](./M-LEAD-ACQUISITION.md) — field lists, message-body
+> availability, buying signals and advert metrics. This module owns the gateway and the ingestion service; that
+> module owns what each provider's leads actually contain.
+> **Gap analysis:** [CRM_GAP_ANALYSIS_2026-12-10](../../engineering/CRM_GAP_ANALYSIS_2026-12-10.md)
 
 ---
 

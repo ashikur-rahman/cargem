@@ -339,6 +339,15 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-CRM-025 | Manager reorder audited with prior order and reason; salesperson refused; queue history visible; date moves leave positions unchanged | AC-US-CRM-025-01, AC-US-CRM-025-02, AC-US-CRM-025-03, AC-US-CRM-025-04 |
 | TST-CRM-026 | Sale reviews each outstanding booking individually; no automatic refund without terms and payment check; full history preserved | AC-US-CRM-026-01, AC-US-CRM-026-02, AC-US-CRM-026-03 |
 | TST-CRM-027 | Hot leads highlighted to managers; no queue position changes as a result | AC-US-CRM-027-01, AC-US-CRM-027-02 |
+| TST-CRM-028 | Provider ingestion stores the confirmed message body with its channel and external id; a truncated or reference-only body is labelled; an absent field stays absent | AC-US-CRM-028-01, AC-US-CRM-028-02, AC-US-CRM-028-03 |
+| TST-CRM-029 | Provider score and signals stored with retrieval time; provider and CARGEM scores never overwrite or average; temperature unchanged by either | AC-US-CRM-029-01, AC-US-CRM-029-02, AC-US-CRM-029-03 |
+| TST-CRM-030 | Nudge raised after the configured silence; satisfied only by a recorded interaction; closed and do-not-contact leads behave as specified | AC-US-CRM-030-01, AC-US-CRM-030-02, AC-US-CRM-030-03 |
+| TST-CRM-031 | Lost lead leaves the board but is retained with reason, date and expressed preferences only; an absent preference is not guessed; a closed window stops matching until reactivated | AC-US-CRM-031-01, AC-US-CRM-031-02, AC-US-CRM-031-03 |
+| TST-CRM-032 | New stock matched to retained preferences with mandatory criteria enforced; owner notified, customer never contacted; re-run produces no duplicate; suppressed match needs an authorised override | AC-US-CRM-032-01, AC-US-CRM-032-02, AC-US-CRM-032-03, AC-US-CRM-032-04 |
+| TST-CRM-033 | Phone or email match reuses the profile; ambiguous match enters review with no auto-merge; merge is audited and both histories survive | AC-US-CRM-033-01, AC-US-CRM-033-02, AC-US-CRM-033-03 |
+| TST-CRM-034 | A known number shows customer, owner and history; an unknown number creates nothing; claiming a call records the claimant and establishes ownership | AC-US-CRM-034-01, AC-US-CRM-034-02, AC-US-CRM-034-03 |
+| TST-CRM-035 | Recording reference stored without audio; opening requires the capability and is audited without the URL; an unlawful link omits the reference only | AC-US-CRM-035-01, AC-US-CRM-035-02, AC-US-CRM-035-03 |
+| TST-CRM-036 | Advert metrics stored per vehicle and period with retrieval time; an unavailable metric renders as unavailable, not zero | AC-US-CRM-036-01, AC-US-CRM-036-02 |
 | TST-PAY-006 | £99 then a separate £401; total displays £500; transactions distinct; a second £401 refused | AC-US-PAY-006-01, AC-US-PAY-006-02, AC-US-PAY-006-03, AC-US-PAY-006-04 |
 | TST-PAY-007 | £401 not refunded on release; £99 per its own terms; £401 refund refused without override | AC-US-PAY-007-01, AC-US-PAY-007-02, AC-US-PAY-007-03 |
 | TST-PAY-008 | Settled £401 generates and emails the order form and moves to DEPOSIT; outstanding form on the worklist | AC-US-PAY-008-01, AC-US-PAY-008-02 |

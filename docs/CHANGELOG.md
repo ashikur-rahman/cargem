@@ -3,6 +3,38 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-10 (second) — CRM acquisition and engagement requirements
+
+**Why:** the client meeting of 2026-12-10 covered external lead acquisition (Auto Trader, CarGurus), customer
+identity across channels, lead ownership, follow-up, lost-lead retention and stock matching, buying signals,
+caller identification, call recordings and advert performance.
+
+**The distinction that shaped the work.** The client demonstrated provider **web interfaces**. That proves the
+providers hold the data, not that an API exposes it. Every provider field is therefore recorded as *desired*,
+not *available* (`ACQ-R-1`), and no connector is enabled until its capability sheet is complete.
+
+**Specified.** New `M-LEAD-ACQUISITION` (23 rules: fields, deal-vs-lead, message body with an availability
+state, channels, buying signals, advert metrics, attribution, a per-provider checklist) and `M-CRM-ENGAGEMENT`
+(57 rules: multi-contact identity and duplicate review, ownership, follow-up nudges, lost-lead retention and
+stock matching, caller lookup, recording references, unified timeline). A consolidated
+`CRM_GAP_ANALYSIS_2026-12-10` maps every client requirement to an existing requirement, classifies it and
+sequencing the data-model impact.
+
+**Requirements added:** `FR-CRM-052…060`, `US-CRM-028…036`, 27 acceptance criteria, `TST-CRM-028…036`, 9 trace
+rows. **Decisions:** `ADR-088` (provider intelligence stays provider data, never blended with CARGEM's score)
+and `ADR-089` (lost leads retained and matched, never auto-contacted).
+
+**Handoff rewritten in place:** §0.1 records the new CRM status, §0.2 the repository, build order and next
+session, §1 corrects "no code is being written", §2 lists the new modules with **measured** rule counts, §8
+carries `Q-026…043` and what each blocks.
+
+**Baseline discrepancy reported, not forced:** the supplied historical figures (60 ADRs / 252 requirements /
+136 stories) predate nine walkthroughs. Measured today: 89 ADRs / 427 requirements / 233 stories / 689
+criteria / 324 tests / 206 parity rows. No id or count was edited to reconcile them.
+
+**Validation:** `node scripts/doc-lint.mjs` passes; `verify-vat-examples.mjs` 14/14. Documentation only — no
+source changed.
+
 ## 2026-12-10 — CRM specification completed; CRM core built
 
 **Scope fixed by the client:** *"focus on only Admin panel … and the fully functional CRM"*. Full inventory is

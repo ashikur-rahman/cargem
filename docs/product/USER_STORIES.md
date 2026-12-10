@@ -41,7 +41,7 @@
 | EP-NEWIN | New In record, arrival and preparation | US-NEWIN-001 … 009 | MS-R3 |
 | EP-LOG | Logistics and vehicle movement | US-LOG-001 … 014 | MS-R6 |
 | EP-BOOK | Booking, diary and part exchange | US-BOOK-001 … 006 | MS-R3 |
-| EP-CRM | CRM, lead intake and routing | US-CRM-001 … 013 | MS-R4 |
+| EP-CRM | CRM, lead intake and routing | US-CRM-001 … 036 | MS-R4 |
 | EP-JOB | Automatic job creation | US-JOB-001 … 006 | MS-R5 |
 | EP-MOB | Driver and workshop mobile apps | US-MOB-001 … 006 | MS-R5 |
 | EP-MET | Admin metrics board | US-MET-001 … 004 | MS-R5 |
@@ -194,6 +194,15 @@
 | US-CRM-025 | Reorder the queue as a manager | Sales Manager | FR-CRM-047, FR-CRM-048 | 8 | Must | MS-R3 |
 | US-CRM-026 | Review every outstanding booking before refunding on sale | Finance, Manager | FR-CRM-046, FR-CRM-051 | 5 | Must | MS-R3 |
 | US-CRM-027 | See hot leads highlighted without affecting order | Sales Manager | FR-CRM-050 | 3 | Must | MS-R3 |
+| US-CRM-028 | Capture the real enquiry, including the customer's words | Sales, Manager | FR-CRM-052 | 8 | Must | MS-R6 |
+| US-CRM-029 | See provider buying signals without confusing them with ours | Sales | FR-CRM-053 | 5 | Must | MS-R6 |
+| US-CRM-030 | Be nudged when a lead goes quiet | Sales | FR-CRM-054 | 5 | Must | MS-R4 |
+| US-CRM-031 | Keep a lost customer's preferences for a future car | Sales, Manager | FR-CRM-055 | 8 | Must | MS-R4 |
+| US-CRM-032 | Be told when new stock matches a retained lost lead | Sales, Manager | FR-CRM-056 | 8 | Must | MS-R4 |
+| US-CRM-033 | Recognise the customer on a second channel | Sales | FR-CRM-057 | 8 | Must | MS-R4 |
+| US-CRM-034 | Know who is calling before I answer | Sales | FR-CRM-058 | 5 | Must | MS-R4 |
+| US-CRM-035 | Link the recording without duplicating it | Manager | FR-CRM-059 | 5 | Must | MS-R4 |
+| US-CRM-036 | See how each advert is performing | Manager, Marketing | FR-CRM-060 | 5 | Should | MS-R6 |
 | US-PAY-006 | Take a £99 reservation then a separate £401 | Sales, Finance | FR-PAY-014, FR-PAY-015, FR-PAY-019 | 8 | Must | MS-R3 |
 | US-PAY-007 | Have the £401 stay non-refundable while the £99 keeps its terms | Finance, Manager | FR-PAY-016 | 5 | Must | MS-R3 |
 | US-PAY-008 | Move to Deposit when the customer confirms | Sales | FR-PAY-017 | 8 | Must | MS-R3 |
@@ -4179,6 +4188,152 @@ Then it is scale 2 HALF_UP and rounding is applied per value
 AC-US-VAT-004-06
 Given the vehicle detail or a profitability report
 Then VAT payable is shown in its own column, separate from profit
+```
+
+### 4.31 EP-CRM / EP-INT (client meeting 2026-12-10 — acquisition, engagement and lost leads)
+
+**US-CRM-028 — Capture the real enquiry, including the customer's words** (8 pts, MS-R6)
+
+```gherkin
+AC-US-CRM-028-01
+Given a provider enquiry with a confirmed message body
+Then the body is stored with its channel, direction, external message id and creation time
+
+AC-US-CRM-028-02
+Given a provider that returns only a truncated preview, or only a message reference
+Then the availability state is recorded as TRUNCATED or REFERENCE_ONLY and shown on the lead, so nobody believes a preview is the whole message
+
+AC-US-CRM-028-03
+Given a provider field that is not returned
+Then it is absent on the lead and is never filled with a guess, a default or a value borrowed from another lead
+```
+
+**US-CRM-029 — See the provider's buying signals without confusing them with ours** (5 pts, MS-R6)
+
+```gherkin
+AC-US-CRM-029-01
+Given a provider enquiry carrying an intent score and signals
+Then the score and classification are stored as provider data with the retrieval timestamp and the lead they belong to
+
+AC-US-CRM-029-02
+Given a provider score and CARGEM's advisory AI score on the same lead
+Then both are shown, labelled by origin, and neither overwrites, averages or derives the other
+
+AC-US-CRM-029-03
+Given provider signals
+Then they never set the lead temperature, which remains a human judgement
+```
+
+**US-CRM-030 — Be nudged when a lead goes quiet** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-030-01
+Given an open lead with no recorded interaction for longer than the configured interval
+Then a nudge is raised to its assigned owner
+
+AC-US-CRM-030-02
+Given a nudge
+Then recording a call, email, WhatsApp, note or activity satisfies it; dismissing it without an interaction does not
+
+AC-US-CRM-030-03
+Given a closed lead or a customer marked do-not-contact
+Then no customer-facing follow-up is raised, and the internal nudge still applies so the owner decides
+```
+
+**US-CRM-031 — Keep a lost customer's preferences for a future car** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-031-01
+Given a lead marked lost
+Then it leaves the board, is never deleted, and retains the reason, date, vehicles enquired about and every preference that was actually expressed
+
+AC-US-CRM-031-02
+Given a preference the customer never expressed
+Then it is absent rather than guessed or defaulted
+
+AC-US-CRM-031-03
+Given the matching window has closed
+Then automatic matching stops while the customer and their history remain, and an explicit reactivation starts a new window
+```
+
+**US-CRM-032 — Be told when new stock matches a retained lost lead** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-032-01
+Given a vehicle becomes available for sale
+Then retained lost-lead preferences are matched, mandatory criteria are enforced and optional criteria score
+
+AC-US-CRM-032-02
+Given a match at or above the configured threshold and inside the window
+Then the responsible salesperson is notified, and the customer is not contacted automatically
+
+AC-US-CRM-032-03
+Given the matcher runs again for the same lead and vehicle
+Then no second notification is produced
+
+AC-US-CRM-032-04
+Given a suppressed match
+Then only an authorised override, with a recorded reason, may notify
+```
+
+**US-CRM-033 — Recognise the customer on a second channel** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-033-01
+Given a new enquiry whose phone or email matches an existing customer
+Then the existing profile is reused, the previous enquiries and owner are shown, and no duplicate is created
+
+AC-US-CRM-033-02
+Given an ambiguous match
+Then the enquiry enters a controlled review queue and nobody is auto-merged
+
+AC-US-CRM-033-03
+Given a merge
+Then it is performed by a person, recorded with both ids, actor, timestamp and reason, and both histories survive
+```
+
+**US-CRM-034 — Know who is calling before I answer** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-034-01
+Given a calling number that matches a customer
+Then the profile, existing owner and recent interactions are shown, and the call can be routed to the owner
+
+AC-US-CRM-034-02
+Given an unknown number
+Then no customer is created automatically; the salesperson chooses search, create or attach
+
+AC-US-CRM-034-03
+Given a claimed incoming call
+Then the claim records who took it, and that claim is what establishes ownership
+```
+
+**US-CRM-035 — Link the recording without duplicating it** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-035-01
+Given a telephony provider that supplies a recording
+Then the platform stores the reference and call metadata only, never a copy of the audio
+
+AC-US-CRM-035-02
+Given a user opening a recording
+Then access requires the capability, and the open is audited without recording the URL or content
+
+AC-US-CRM-035-03
+Given a recording that cannot lawfully be linked
+Then the call is still logged and only the recording reference is omitted
+```
+
+**US-CRM-036 — See how each advert is performing** (5 pts, MS-R6)
+
+```gherkin
+AC-US-CRM-036-01
+Given a provider that supplies advert metrics
+Then views, search appearances and lead counts are stored per vehicle and per period with the retrieval timestamp
+
+AC-US-CRM-036-02
+Given a metric the provider does not supply
+Then the screen says unavailable rather than showing zero
 ```
 
 ## 6. Traceability rule

@@ -104,6 +104,8 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-085 | Email is sent from the salesperson's address; replies are logged manually | Accepted — inbound sync deferred | 2026-12-10 |
 | ADR-086 | Teams are schema-only this phase; routing remains role-derived | Accepted | 2026-12-10 |
 | ADR-087 | Delivery scope is Admin + CRM; full inventory is deferred | Accepted — build order, not a relabel | 2026-12-10 |
+| ADR-088 | Provider intelligence is stored as provider data and never merged with platform scoring | Accepted | 2026-12-10 |
+| ADR-089 | Lost leads are retained and matched to new stock, but never contacted automatically | Accepted — matching weights open (Q-039) | 2026-12-10 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1469,6 +1471,47 @@ limited to the reference data and vehicle fields a lead needs to display and lin
 **Consequences.** This is a **build order**, not a relabel: `MS-R2` (inventory) and `MS-R4` (CRM) keep their
 identifiers (`ADR-061`). CRM's dependency on inventory is reduced to a read: make, model and VRM. The
 inventory-complete path is not abandoned, only sequenced after CRM.
+
+### ADR-088 — Provider intelligence is provider data, never platform scoring
+
+**Context.** The client demonstrated Auto Trader buying signals and an intent score (for example 85). CARGEM
+also produces an advisory AI conversion score (`CRM-R-44`, `ADR-054`). Both describe "how likely is this
+customer to buy", and the obvious shortcut is to blend them into one number.
+
+**Decision.** Provider score, classification and signals are stored **as provider data**, with the retrieval
+timestamp and the originating lead. They are displayed with their origin. CARGEM's own score is a separate
+field with its own label. The two are never averaged, summed, used to overwrite one another, or used to set
+lead temperature.
+
+**Why.** They are not the same measurement. The provider sees search and view behaviour across its marketplace;
+CARGEM sees this dealership's conversations. Blending them produces a number with no owner, no method and no
+accountability — and when the provider changes its algorithm, every historical comparison silently shifts. Kept
+apart, each remains explainable, and a disagreement between them is **information** rather than noise.
+
+**Consequences.** Two scores may be shown side by side. No threshold is invented (`ACQ-R-13`). If the client
+wants a combined view later, it is a decision with a defined formula, not a default.
+
+### ADR-089 — Lost leads are retained and matched to new stock, but never contacted automatically
+
+**Context.** The client's example: a customer wanted a car that had sold; the lead was marked lost; the
+customer still wants something similar; when a similar car arrives, the salesperson should be told. A lost lead
+is therefore an opportunity in hibernation, not a dead record.
+
+**Decision.** A lost lead is **never deleted**. It retains the lost reason, date, vehicles enquired about and
+the preferences the customer actually expressed. For a **configurable matching window** — seeded at 30 days — new
+stock that becomes available for sale is matched against those preferences, and a match notifies the
+**responsible salesperson**. The platform **never contacts the customer automatically**.
+
+**Alternatives.** Delete or archive lost leads: rejected — it destroys the only record of what the customer
+wanted, which is the asset. Notify the customer directly: rejected — an automated message about a car they did
+not ask about is a marketing contact with its own consent basis; the salesperson decides. Match for ever:
+rejected — it produces noise and ignores that people's circumstances change.
+
+**Consequences.** A closed window stops automatic matching; reactivation is explicit and recorded. A
+do-not-contact customer still generates an internal notification to the owner, because the owner may have a
+legitimate relationship reason to call. Matching weights and the score threshold are configuration and must be
+approved (`Q-039`). Mandatory criteria are enforced, optional criteria score, so a broad preference still
+matches without offering an unrelated car (`ENG-R-36…37`).
 
 ## 4. Superseded planning assumptions
 

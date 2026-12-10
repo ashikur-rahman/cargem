@@ -380,13 +380,50 @@ stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text
 
 ---
 
-## 3. Summary
+## 3. Acquisition and engagement questions (2026-12-10)
+
+Raised by the lead-acquisition and engagement requirements
+([M-LEAD-ACQUISITION](../product/modules/M-LEAD-ACQUISITION.md),
+[M-CRM-ENGAGEMENT](../product/modules/M-CRM-ENGAGEMENT.md)). Categories are deliberate: a **business** question
+waits for the client, an **external API** question waits for provider documentation, a **technical** question is
+ours to investigate with the client's infrastructure, and a **blocked** item cannot progress at all yet.
+
+| ID | Question | Category | Priority | Owner | Status | Related |
+|---|---|---|---|---|---|---|
+| `Q-026` | Is an Auto Trader "deal" the same object as a CARGEM lead, or a different entity? | Business decision | High | Client | **OPEN** | `FR-CRM-052`, `ACQ-R-2` |
+| `Q-027` | Which of the desired lead fields does each provider actually return? | External API confirmation | High | Client → provider | **BLOCKED** (no API docs) | `FR-CRM-052` |
+| `Q-028` | Can the message body be retrieved, and by which mechanism — list, detail endpoint, or conversation reference? | External API confirmation | High | Client → provider | **BLOCKED** | `FR-CRM-052`, `ACQ-R-4` |
+| `Q-029` | Do telephone enquiries expose customer details, or only a tracking number? | External API confirmation | High | Client → provider | **BLOCKED** | `ACQ-R-6…7` |
+| `Q-030` | Which endpoints expose buying signals, and is the intent score available? | External API confirmation | Medium | Client → provider | **BLOCKED** | `FR-CRM-053` |
+| `Q-031` | Are advert metrics on a separate endpoint, and what period do they describe? | External API confirmation | Low | Client → provider | **BLOCKED** | `FR-CRM-060` |
+| `Q-032` | How much history is available on first connection — days, months, or all? | External API confirmation | Medium | Client → provider | **BLOCKED** | `ACQ-R-23` |
+| `Q-033` | Does either provider support webhooks, and with what signature scheme? | Technical investigation | Medium | Engineering + client | **OPEN** | `ACQ-R-22` |
+| `Q-034` | How are duplicate customers reviewed — who merges, and what evidence is shown? | Business decision | High | Client | **OPEN** | `FR-CRM-057`, `ENG-R-4…6` |
+| `Q-035` | Which telephony system runs the central number, and which integration path does it support (PBX, SIP, CTI, provider API)? | Technical investigation | High | Client + telephony provider | **BLOCKED** (system unknown) | `FR-CRM-058` |
+| `Q-036` | Can call recordings be retrieved by API, and with what identifiers? | External API confirmation | Medium | Client → provider | **BLOCKED** | `FR-CRM-059` |
+| `Q-037` | What is the lawful basis and retention period for recordings linked to a customer profile? | Business decision | High | Director + DPO | **OPEN** | `FR-CRM-059`, `ENG-R-48…50` |
+| `Q-038` | What follow-up interval applies per stage, and after how many nudges does it escalate? | Business decision | Medium | Client | **OPEN** | `FR-CRM-054`, `ENG-R-20…24` |
+| `Q-039` | What weights and score threshold should stock matching seed with? | Business decision | Medium | Client | **OPEN** | `FR-CRM-056`, `ENG-R-36…42` |
+| `Q-040` | When a lost customer re-engages, is that a new lead or a reactivation of the lost one? | Business decision | Medium | Client | **OPEN** | `ENG-R-32`, `ACQ-R-20` |
+| `Q-041` | Who may override a suppressed stock match, and is it manager-only? | Business decision | Low | Client | **OPEN** | `ENG-R-40` |
+| `Q-042` | When a salesperson leaves, do their open leads go to the manager, the team, or the customer's original owner? | Business decision | High | Client | **OPEN** | `ENG-R-18` |
+| `Q-043` | Which line manager receives an escalated nudge, and is it in-app only? | Business decision | Low | Client | **OPEN** | `ENG-R-24` |
+
+**Already resolved by existing decisions, recorded here so they are not re-asked:** adapters behind one gateway
+(`ADR-069`), source survives later contact (`FR-INT-018`), never auto-merge customers (`FR-LEAD-008`), Lost is
+terminal (`ADR-082`), provider intelligence kept distinct (`ADR-088`), lost leads never auto-contacted
+(`ADR-089`).
+
+---
+
+## 4. Summary
 
 | Status | Count | Questions |
 |---|---|---|
 | ANSWERED | 6 | Q-001 (`ADR-080`), Q-002 (`ADR-078`), Q-003 (`ADR-077`), Q-007 (`ADR-079`), Q-009 (`ADR-081`), Q-011 (`ADR-062`, requirement text still to correct) |
 | PARTIALLY ANSWERED | 1 | Q-006 — model decided as role-based; the role list still outstanding |
-| OPEN | 18 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023, Q-024, Q-025 |
+| OPEN | 28 | Q-004, Q-005, Q-008, Q-010, Q-012, Q-013, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020, Q-021, Q-022, Q-023, Q-024, Q-025, Q-026, Q-033, Q-034, Q-037, Q-038, Q-039, Q-040, Q-041, Q-042, Q-043 |
+| BLOCKED (external API or unknown infrastructure) | 8 | Q-027, Q-028, Q-029, Q-030, Q-031, Q-032, Q-035, Q-036 — see §3 for the category of each |
 | DEFERRED | 0 | — |
 
 **What the six answers unlocked:** reporting is a cross-module capability (`Q-001`), the sales team is
