@@ -110,3 +110,19 @@ and `Q-068` can follow.
 **Words matter here:** the client said "scraping or extracting customer details from the email messages". We
 extract from **what the provider sends**. We do not scrape provider websites or portals — that is a different
 activity, with different terms and different failure modes.
+
+## 10. The flow document had drifted — corrected
+
+The client asked whether today's workflows were reflected in `END_TO_END_FLOW.md`. They were not: it was still
+**v1.14, last updated 2026-12-07**, while four commits today changed lead intake, the invoice tab and the
+lost-lead loop. `AGENTS.md` §8.1 requires the flow to be updated **in the same session** as the change, so this
+was a real breach, not a formatting omission.
+
+**Corrected in v1.15:** lead intake now names email as the primary channel; stages **19a-i** (email intake,
+source ≠ channel), **19a-ii** (Auto Trader API + email, one lead), **19b** (returning lost customer = new lead)
+and **25a** (after-sales) were appended; the provisional invoice tab is explicitly **not** stage 24c; WIP is
+recorded as an open decision with its effect on stages 13–14. No stage was renumbered.
+
+**Why it matters more than it looks.** The flow is the document the client and the delivery team both read. A
+decision recorded in an `ADR` and a module but missing from the flow is half-recorded: the next person reads the
+picture, not the footnotes. The fix is cheap; the habit is the point.

@@ -3,6 +3,29 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-10 (fifth) — end-to-end flow caught up
+
+**Why:** `END_TO_END_FLOW.md` was still at **v1.14 (2026-12-07)** while four commits on 2026-12-10 changed lead
+intake, the invoice tab and the lost-lead loop. `AGENTS.md` §8.1 requires the flow to be updated in the same
+session as the change; it was not, and the client caught it.
+
+**Changed — v1.15:**
+
+- §1 diagram: lead intake now reads *email to `sales@cargem.co.uk` (six sources), Auto Trader API + email,
+  phone, walk-in*.
+- §2 stages: **19a** amended to record **source separately from channel**; **19a-i** email intake; **19a-ii**
+  Auto Trader API + email yielding one lead; **19b** a returning lost customer is a **new** lead; **25a**
+  after-sales. Nothing renumbered.
+- A note distinguishing the lead's **provisional invoice tab** (`ADR-090`) from stage **24c**, the only
+  statutory invoice (`ADR-077`).
+- §5 coverage: lead acquisition and CRM engagement marked specified-not-built; the workflow review marked
+  **proposal, not approved**.
+- §6: WIP recorded as an open decision (`Q-045`), with its effect on stages 13–14 stated.
+- §8: change-log row and version bump.
+
+**Lesson recorded:** the flow document is part of the definition of done, not a summary written afterwards.
+A decision recorded in an `ADR` and a module, but absent from the flow, is half-recorded.
+
 ## 2026-12-10 (fourth) — email-first lead acquisition
 
 **Why:** the client confirmed the channel position. Only **Auto Trader** provides an API. **CarGurus, AA,
