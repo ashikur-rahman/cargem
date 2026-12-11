@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.15 · **Last updated:** 2026-12-10
+> **Version:** 1.16 · **Last updated:** 2026-12-10
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -191,6 +191,7 @@ same four sites are involved at several stages — not that logistics happens on
 | 19a | **Lead intake** *(CRM)* | CRM | Vehicle is live, or an enquiry arrives — email to `sales@cargem.co.uk`, the Auto Trader API, phone or walk-in | Lead captured, matched to vehicle and customer, routed by source weight | `leads` record, intake record with **source and channel**, customer profile, conversation store, AI summary | unchanged |
 | 19a-i | **Email intake** *(ACQ)* | CRM / Integration | A provider email lands in `sales@cargem.co.uk` | Source resolved, message archived, parser applied | Intake item, raw message and attachments, **source ≠ channel**, parser result | unchanged |
 | 19a-ii | **Auto Trader dual channel** *(ACQ)* | CRM / Integration | The same enquiry arrives by API **and** email | One lead exists; the second is recorded as a duplicate | Duplicate link on the intake item | unchanged |
+| 19a-iii | **Third-party push** *(API)* | CRM / Integration | A partner posts to `/api/v1/integration/leads` | API key authenticated, idempotency checked, customer matched | Intake record, customer, lead, initial message; `cgk_test_` stays in sandbox | unchanged |
 | 19b | **Lost lead returns** *(CRM)* | CRM | A lost customer re-engages | A **new** lead is created against the same customer | New lead linked to the customer; the lost lead and its details remain in the timeline | unchanged |
 | 20 | Booking | CRM / Booking | Enquiry becomes an appointment | Date, time and kind chosen | **Viewing** (no hold) or **reservation** (deposit, 2-day hold) | `In Stock` or `Reserved` |
 | 20a | **Multiple reservations** *(RSV)* | CRM / Sales | Another customer wants to hold the same car | A **dated queue** forms; position 1 holds the car, the rest wait | `vehicle_reservations` with `queue_position`; deposit per position | unchanged |
@@ -361,6 +362,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.16 | 2026-12-10 | **Third-party lead intake API** added as stage **19a-iii** (`ADR-092`): a partner pushes to `/api/v1/integration/leads`, authenticated by API key, with idempotency, customer matching and a sandbox selected by key prefix. Mailbox confirmed as **Microsoft 365/Graph, fetch-only**. No existing stage changed or renumbered | Workflow review and lead intake API |
 | 1.15 | 2026-12-10 | **Email is the primary lead channel** (`ADR-091`): only Auto Trader exposes an API; CarGurus, AA, Carwow, Cazoo, eBay Motors Group and ClickDealer email `sales@cargem.co.uk`. New stages **19a-i** (email intake — source ≠ channel), **19a-ii** (Auto Trader API + email, one lead), **19b** (a returning lost customer is a **new** lead) and **25a** (after-sales). The provisional invoice tab is recorded as **not** stage 24c; WIP added as an open decision (`Q-045`). No stage renumbered | Workflow review and email-first acquisition |
 | 1.14 | 2026-12-07 | **Automated lead acquisition**: connectors for four marketplaces, the website and the sales mailbox, one ingestion service, multi-vehicle leads and multi-vehicle deals. Lead stage 19a now begins at ingestion rather than at manual capture | Lead acquisition |
 | 1.13 | 2026-12-06 | **CRM configuration added** from reference screens: configurable stages with probability and rotting days, custom fields, lost reasons, activity types, labels, saved filters and a unified record history. Pre-set items are deactivated, never deleted (`ADR-068`) | CRM configuration |

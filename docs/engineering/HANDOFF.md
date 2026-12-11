@@ -78,6 +78,21 @@ the CRM slice (`MS-R4`); the remaining API adapters stay `MS-R6`. Rules: `INT-R-
 **The parsers cannot be written without one real message per source (`Q-065`)** — that, the mailbox provider
 (`Q-063`) and the live-vs-dedicated inbox choice (`Q-064`) are the unblocking set.
 
+**Mailbox answered 2026-12-10.** Microsoft 365, read through **Graph**, **fetch-only**: `sales@cargem.co.uk` is
+used only to fetch leads and never to send. A new enquiry stores the initial message; replies come from the
+assigned salesperson (`ADR-085`). A known customer gains the vehicle interest; an enquiry about a vehicle they
+already have an open lead for creates no new lead (`INT-R-39`; `Q-069` asks whether the message is archived or
+deleted). **`Q-065` is deferred to parser development**, so the connector is buildable now and the parsers are
+not.
+
+**Third-party lead intake API, specified 2026-12-10 (`ADR-092`).** [M-LEAD-INTAKE-API](../product/modules/M-LEAD-INTAKE-API.md)
+is the partner contract: `POST /api/v1/integration/leads`, hashed API keys (`cgk_live_` / `cgk_test_`),
+idempotency on `externalRef` plus `Idempotency-Key`, customer matching on phone/email, and a sandbox selected by
+the key prefix. **Not implemented.** Open: `Q-070` (API keys vs OAuth2) and `Q-069` (duplicate semantics); the
+stateless chain's CSRF departure is recorded in the ADR and needs explicit sign-off. **Sales Controller is a
+role equivalent to Sales Manager** with a subset of its permissions (`Q-006`), and the first report is a
+filterable table with PDF export (`Q-012`).
+
 ---
 
 **The 2026-12-09 stakeholder meeting has been reconciled.** Read, in this order:

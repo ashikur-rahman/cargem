@@ -142,7 +142,7 @@ tax) and `OD-PAY-1` (the tax point) remain with the accountant.
 | **Recommendation** | **(a) with (b) as exceptions** — map the 23 onto the 9, seed only the ones that carry a distinct grant set, and keep roles data-driven so the rest are a configuration change |
 | **Impact if wrong** | Too few roles forces permission sharing between job functions; too many inflates the permission matrix and the test surface |
 | **Dependency** | Screenshots and the 28-name list from the client |
-| **Approval** | **PARTIALLY ANSWERED 2026-12-09** — model stays dynamic; list outstanding |
+| **Approval** | **ANSWERED 2026-12-10** — the nine modelled roles stand; **Sales Controller is a role equivalent to Sales Manager** with a subset of its permissions, and some settings remain Sales-Manager-only. The exact grant set is described later |
 
 ### Q-007 — Is "Quotation" a board stage, a document, or both?
 
@@ -234,7 +234,7 @@ stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text
 | **Recommendation** | **(b)** at launch — it uses the stage configuration and the stage history that already exist |
 | **Impact if wrong** | Management cannot see the pipeline they described wanting |
 | **Dependency** | `OD-CFG-2` (probability), `OD-CFG-3` (rotting) |
-| **Approval** | **OPEN** — client |
+| **Approval** | **ANSWERED 2026-12-10** — for initial development, a **report table filterable by any parameter, downloadable as PDF**; individual report definitions follow later |
 
 ### Q-013 — Are "financial adjustments" a thing?
 
@@ -270,7 +270,7 @@ stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text
 | **Recommendation** | **(b)** — it answers both the sales and the assignment questions from data the model already holds (`sales.salesperson_user_id`, `lead_assignments`) |
 | **Impact if wrong** | A report nobody trusts, or a per-person ranking the business did not ask for |
 | **Dependency** | `Q-002` (team), `Q-016` (performance) |
-| **Approval** | **OPEN** — client |
+| **Approval** | **DEFERRED 2026-12-10** — report definitions follow with `Q-012` |
 
 ### Q-016 — What does "employee performance" mean, and is it wanted?
 
@@ -282,7 +282,7 @@ stands, with position 1 holding the car. `FR-LIFE-004` and the TR-014 guard text
 | **Recommendation** | **(a)** at launch. Targets and ranking are a management policy with employment implications and should be a deliberate decision, not an inferred feature |
 | **Impact if wrong** | A ranking becomes a de-facto performance-management tool that nobody designed or approved |
 | **Dependency** | `Q-015`, `OD-MET-4` |
-| **Approval** | **OPEN** — director |
+| **Approval** | **DEFERRED 2026-12-10** — report definitions follow with `Q-012` |
 
 ### Q-017 — What exactly is the gate-pass barcode, and how does it work?
 
@@ -496,12 +496,14 @@ one real message per source. These six questions are the complete unblocking set
 
 | ID | Question | Category | Priority | Owner | Status | Related |
 |---|---|---|---|---|---|---|
-| `Q-063` | Which mailbox provider and authentication serves `sales@cargem.co.uk` — Microsoft 365/Graph, Google Workspace, or IMAP? | Technical investigation | High | Client + IT | **OPEN** | `INT-R-19`, `OD-INT-2` |
-| `Q-064` | Do we read the **live shared inbox**, or does a forwarding rule feed a dedicated address (e.g. `leads@`)? | Business / data protection | High | Client + DPO | **OPEN** | `INT-R-19`, `INT-R-36` |
-| `Q-065` | Can you supply **one real message per source** — Auto Trader, CarGurus, AA, Carwow, Cazoo, eBay Motors Group, ClickDealer (one per form) — including any with attachments? | Evidence | Critical | Client | **OPEN** | `INT-R-34`, `ACQ-R-26` |
+| `Q-063` | Which mailbox provider and authentication serves `sales@cargem.co.uk` — Microsoft 365/Graph, Google Workspace, or IMAP? | Technical investigation | High | Client + IT | **ANSWERED 2026-12-10** — **Microsoft 365, read through Graph** | `INT-R-19`, `OD-INT-2` |
+| `Q-064` | Do we read the **live shared inbox**, or does a forwarding rule feed a dedicated address (e.g. `leads@`)? | Business / data protection | High | Client + DPO | **ANSWERED 2026-12-10** — read **`sales@cargem.co.uk` directly**, used **only to fetch leads**. Replies are sent from the assigned salesperson's address (`ADR-085`) | `INT-R-19`, `INT-R-36` |
+| `Q-065` | Can you supply **one real message per source** — Auto Trader, CarGurus, AA, Carwow, Cazoo, eBay Motors Group, ClickDealer (one per form) — including any with attachments? | Evidence | Critical | Client | **DEFERRED 2026-12-10** — formats will be supplied **when parser development starts**. Parsers therefore remain blocked; the connector and review queue are not | `INT-R-34`, `ACQ-R-26` |
 | `Q-066` | For Auto Trader, do we use the **API only**, the **email only**, or **both with dedupe**? | Business decision | High | Client | **OPEN** | `INT-R-35`, `FR-INT-028` |
 | `Q-067` | How long are raw sales emails and their attachments retained, and on what lawful basis? | Business / legal | High | Director + DPO | **OPEN** | `INT-R-21`, `ADR-076` |
 | `Q-068` | Who triages the `NEEDS_REVIEW` queue (unrecognised format or incomplete message), and within what time? | Business decision | Medium | Client | **OPEN** | `INT-R-20`, `INT-R-22` |
+| `Q-069` | When a known customer emails about a vehicle **they already have an open lead for**, does "discard" mean no new lead (message archived on the existing lead) or deleting the message entirely? | Business decision / data protection | High | Client | **OPEN** | `INT-R-39`, `INT-R-20` |
+| `Q-070` | Which authentication model for the third-party lead API — hashed API keys per client, or OAuth2 client credentials? | Security decision | High | Client + Engineering | **OPEN** | `ADR-092`, `M-LEAD-INTAKE-API` |
 
 **`Q-065` is the builder.** `Q-063` and `Q-064` connect the mailbox; the six parsers cannot be written without
 real messages, and inventing formats would produce code that looks finished and fails on the first live lead.
@@ -516,12 +518,11 @@ first build.
 
 | Status | Count | Questions |
 |---|---|---|
-| ANSWERED | 16 | Q-001, Q-002, Q-003, Q-007, Q-009, Q-011, Q-024, Q-025, Q-028, Q-029, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044 |
-| PARTIALLY ANSWERED | 1 | Q-006 — model decided as role-based; the role list still outstanding |
-| OPEN | 44 | Q-004, Q-005, Q-008, Q-010, Q-012…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062**, **Q-063…Q-068** |
+| ANSWERED | 20 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-028, Q-029, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064 |
+| OPEN | 40 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-070** |
 | BLOCKED (external API or unknown infrastructure) | 6 | Q-027, Q-030, Q-031, Q-032, Q-035, Q-036 |
-| DEFERRED | 1 | Q-026 — client is waiting for Auto Trader's reply |
-| **Total** | **68** | — |
+| DEFERRED | 4 | Q-015, Q-016, Q-026 (waiting for Auto Trader), Q-065 (formats at parser development) |
+| **Total** | **70** | — |
 
 **What the answers have settled so far:** reporting is a cross-module capability (`Q-001`); a sales team is
 role-derived (`Q-002`); the platform issues the invoice with a gate-pass barcode (`Q-003`); a quotation is a

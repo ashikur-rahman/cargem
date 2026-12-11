@@ -258,6 +258,9 @@
 | US-INT-011 | Capture every lead from the sales mailbox, whatever the source | Admin, Sales Manager | FR-INT-026 | 8 | Must | MS-R4 |
 | US-INT-012 | See an unrecognised provider email instead of losing it | Sales, Admin | FR-INT-027 | 5 | Must | MS-R4 |
 | US-INT-013 | Not get the same Auto Trader enquiry twice | Sales | FR-INT-028 | 5 | Must | MS-R4 |
+| US-INT-014 | Push a lead into CARGEM from my marketplace | Partner, Admin | FR-INT-029, FR-INT-033 | 8 | Must | MS-R4 |
+| US-INT-015 | Retry a push without creating a duplicate | Partner | FR-INT-030 | 5 | Must | MS-R4 |
+| US-INT-016 | Test my integration without touching live data | Partner | FR-INT-031, FR-INT-032 | 8 | Must | MS-R4 |
 | US-STAGE-003 | Control who sees a stage I create | Sales, Manager | FR-STAGE-005, FR-STAGE-006, FR-STAGE-007 | 5 | Must | MS-R3 |
 | US-CONV-005 | Keep vehicle-level accounting open until the accountant decides | Finance | FR-DEAL-005, FR-DEAL-006 | 5 | Must | MS-R3 |
 | US-VAT-001 | See a margin-scheme vehicle's true profit | Sales Manager, Finance | VAT-1, VAT-8, VAT-12 | 5 | Must | MS-R2 |
@@ -4110,6 +4113,53 @@ AC-US-INT-013-01
 Given the same Auto Trader enquiry delivered by the API and by email
 Then one lead exists
 And the second delivery is recorded as a duplicate of the first
+```
+
+**US-INT-014 — Push a lead into CARGEM from my marketplace**
+
+```gherkin
+AC-US-INT-014-01
+Given a valid API key with leads:write
+When I push an enquiry with a new customer and a vehicle
+Then a customer and one lead exist
+And the initial message is stored on the lead
+
+AC-US-INT-014-02
+Given a customer already known by phone or email
+When I push an enquiry about a different vehicle
+Then no second customer is created
+And a new lead is created
+```
+
+**US-INT-015 — Retry a push without creating a duplicate**
+
+```gherkin
+AC-US-INT-015-01
+Given a push that succeeded
+When I retry it with the same externalRef and body
+Then I receive the original result
+And no second lead exists
+
+AC-US-INT-015-02
+Given a push that succeeded
+When I reuse the externalRef with a different body
+Then the request is refused with 409
+```
+
+**US-INT-016 — Test my integration without touching live data**
+
+```gherkin
+AC-US-INT-016-01
+Given a cgk_test_ key
+When I push a lead
+Then the record is visible only in the sandbox
+And it appears in no production board or report
+And no message is sent
+
+AC-US-INT-016-02
+Given a revoked or out-of-scope key
+When I call any endpoint
+Then the request is refused and audited
 ```
 
 **US-STAGE-003 — Control who sees a stage I create**

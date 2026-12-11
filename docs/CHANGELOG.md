@@ -3,6 +3,33 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-10 (sixth) — mailbox answered; third-party lead API specified
+
+**Answers recorded.** `Q-063`/`Q-064`: Microsoft 365, read through **Graph**, **fetch-only** — `sales@cargem.co.uk`
+fetches leads and never sends; replies come from the assigned salesperson (`ADR-085`). `Q-006`: **Sales
+Controller is a role equivalent to Sales Manager** with a subset of its permissions. `Q-012`: the first report
+is a **filterable table with PDF export**; `Q-015`/`Q-016` follow. `Q-065`: email formats are **deferred to
+parser development**, so the connector is buildable and the parsers are not.
+
+**New scope — `M-LEAD-INTAKE-API` (`ADR-092`).** Partners may push leads over
+`POST /api/v1/integration/leads`: hashed API keys with scopes, rotation and revocation; idempotency on
+`externalRef` plus `Idempotency-Key`; customer matching on verified phone/email; initial message stored; a
+sandbox selected by the `cgk_test_` prefix with data excluded from the board, reports and outbound delivery;
+rate and payload limits; `application/problem+json` errors. The full contract, field rules, data-model impact
+and test list are in the module document.
+
+**One deliberate departure, recorded not hidden.** The API path runs on a separate stateless security chain
+that accepts no session cookie and disables CSRF **for that chain only**. `AGENTS.md` §6.7 says CSRF stays
+enabled with no exclusions; the ADR records why this does not weaken the browser surface and needs sign-off.
+
+**New:** `FR-INT-029…033`, `US-INT-014…016`, `TST-INT-014…016`, trace rows, `EP-INT-001…004`.
+**Register:** 20 answered · 40 open · 6 blocked · 4 deferred = 70; `Q-069` (duplicate semantics) and `Q-070`
+(auth model) are the two new decisions.
+
+**Not built.** No code, migration or endpoint changed. The build slice is `V18` (`api_clients`,
+`api_client_keys`, `lead_intake`, additive `leads.sandbox`), the API-key filter, the intake service and its
+tests; it starts once `Q-070` and the CSRF departure are signed off.
+
 ## 2026-12-10 (fifth) — end-to-end flow caught up
 
 **Why:** `END_TO_END_FLOW.md` was still at **v1.14 (2026-12-07)** while four commits on 2026-12-10 changed lead

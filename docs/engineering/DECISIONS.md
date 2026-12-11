@@ -108,6 +108,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-089 | Lost leads are retained and matched to new stock, but never contacted automatically | Accepted — matching weights open (Q-039) | 2026-12-10 |
 | ADR-090 | The lead's Invoices tab is a provisional payment summary, not the statutory invoice | Accepted | 2026-12-10 |
 | ADR-091 | Lead acquisition is email-first; only Auto Trader exposes an API | Accepted | 2026-12-10 |
+| ADR-092 | Third parties may push leads over a documented REST API, with a sandbox | Accepted — auth model `Q-070`; CSRF departure for the API chain approved here | 2026-12-10 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ## 3. ADR details
@@ -1584,6 +1585,43 @@ whether or not an API exists.
 **Alternatives rejected.** Wait for all provider APIs — indefinite, and six do not exist. Read the live shared
 sales inbox — drags staff correspondence and unnecessary personal data into scope. Scrape provider portals —
 fragile, and likely outside their terms.
+
+### ADR-092 — Third parties may push leads over a documented REST API, with a sandbox
+
+**Context.** Partners (marketplaces and website providers) asked whether they can push leads into CARGEM
+instead of emailing them. `ADR-091` makes email the primary channel, but an API is the correct channel for a
+partner that can integrate. The platform currently has **no external authentication** — sessions only — no
+idempotency column, and no integration module.
+
+**Decision.**
+
+1. Expose **one** write endpoint, `POST /api/v1/integration/leads`, plus a scoped lookup and a health check.
+   The caller supplies enquiries; the platform decides stage, ownership and duplicates.
+2. Authenticate with **opaque API keys** (`cgk_live_`/`cgk_test_`), stored as SHA-256 hashes, with scopes,
+   rotation, revocation, `last_used_at` and audited attempts. Plaintext is shown once and never logged.
+3. Serve the path on a **separate stateless security chain** that accepts no session cookie and disables CSRF
+   **for that chain only**. CSRF protects cookie authentication; this path has none. This is the one deliberate
+   departure from `AGENTS.md` §6.7 and is recorded here rather than done quietly.
+4. Prove idempotency twice: `externalRef` unique per client, and an optional `Idempotency-Key` bound to a body
+   hash. A replay returns the original result; reuse with a different body is `409`.
+5. Use the **same intake service** as email and the existing CRM create path (`FR-INT-015`). No second pipeline.
+6. Provide a **sandbox** selected by the key prefix, with `sandbox = true` rows excluded from the board,
+   reports, routing and outbound delivery. Same contract, same code, different data set.
+7. Ship **disabled by default**: no active client, no traffic.
+
+**Why API keys.** The partners are small integration teams pushing one endpoint. OAuth2 client credentials
+adds a token endpoint, clock handling and secret rotation for no security gain at this scale. The contract is
+one header. `Q-070` records the choice for approval; OAuth2, if required later, is an adapter in front of the
+same intake service.
+
+**Why a separate chain rather than exempting a URL in the session chain.** The existing chain's CSRF token
+mechanism would block every stateless POST, and loosening it globally would weaken the browser surface. A
+dedicated chain keeps the browser protections intact and makes the API's trust model explicit.
+
+**Consequences.** A new `api_clients`/`api_client_keys` pair and a `lead_intake` table; an additive
+`leads.sandbox` column; a new external authentication path to test and monitor; a published contract partners
+will code against, so a breaking change needs a version. The intake service must stop creating a customer per
+call and start matching on phone/email (`LI-R-14`), which the email channel needs anyway.
 
 ## 4. Superseded planning assumptions
 

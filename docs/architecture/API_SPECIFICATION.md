@@ -754,6 +754,22 @@ Export limits: 50,000 rows (`report_export_row_cap`), 2 concurrent per user set,
 
 Secrets are write-only: sending `smtp.password` stores/forwards it but `GET /settings` returns `"••••••••"`.
 
+### 2.11 Third-party lead intake (`/integration`) — added 2026-12-10, **not implemented**
+
+Authentication for this family is an **API key**, not a session: `Authorization: Bearer cgk_live_…` or
+`cgk_test_…`. The path runs on a separate stateless chain; a session cookie is ignored. Full contract, field
+rules, limits and sandbox behaviour are in [M-LEAD-INTAKE-API](../product/modules/M-LEAD-INTAKE-API.md).
+
+| EP | Method and path | Scope | Success | Notes |
+|---|---|---|---|---|
+| `EP-INT-001` | `POST /api/v1/integration/leads` | `leads:write` | `201`, or `200` on replay | Creates one lead; `externalRef` unique per client; `Idempotency-Key` optional |
+| `EP-INT-002` | `GET /api/v1/integration/leads/{externalRef}` | `leads:read` | `200` | Scoped to the calling client; another client's reference is `404` |
+| `EP-INT-003` | `GET /api/v1/integration/health` | any valid key | `200` | Proves authentication and routing only |
+| `EP-INT-004` | `POST /api/v1/integration/sandbox/reset` | session + `integrations.manage` | `204` | Administrator-only; clears that client's sandbox data |
+
+Errors use the same `application/problem+json` envelope and stable codes as §1.1–1.2. Rate limit: `429` with
+`Retry-After`. The API is **disabled until a client is provisioned** (`ADR-092`).
+
 ## 3. DTO field gating summary
 
 | Endpoint family | Requires `inventory.view_cost` | Requires `inventory.view_profit` |

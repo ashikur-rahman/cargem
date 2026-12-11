@@ -403,6 +403,9 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-INT-011 | Seven sources in one mailbox are classified by source, and source is stored apart from channel | AC-US-INT-011-01, AC-US-INT-011-02 |
 | TST-INT-012 | An unrecognised format is preserved, queued for review, and creates no lead | AC-US-INT-012-01 |
 | TST-INT-013 | API and email copies of one Auto Trader enquiry yield one lead and one duplicate | AC-US-INT-013-01 |
+| TST-INT-014 | A valid push creates one customer, lead and initial message; a known customer gains a new lead, not a second profile | AC-US-INT-014-01, AC-US-INT-014-02 |
+| TST-INT-015 | Same `externalRef` and body replays the original result; a different body gives 409; no duplicate lead | AC-US-INT-015-01, AC-US-INT-015-02 |
+| TST-INT-016 | Test keys are isolated from live data and send nothing; revoked or out-of-scope keys are refused and audited | AC-US-INT-016-01, AC-US-INT-016-02 |
 | TST-STAGE-003 | Personal stage visible only to its author; team stage visible to the board; salesperson cannot delete; no approval required | AC-US-STAGE-003-01, AC-US-STAGE-003-02, AC-US-STAGE-003-03, AC-US-STAGE-003-04 |
 | TST-CONV-005 | Each vehicle line carries its own invoice reference and tax point; the CRM shape is independent of accounting | AC-US-CONV-005-01, AC-US-CONV-005-02 |
 | TST-VAT-001 | **Margin scheme, client example:** buy £10,000 no VAT, sell £12,000 → gross margin 2,000.00, VAT payable 333.33, net profit 1,666.67 | AC-US-VAT-001-01, AC-US-VAT-001-02, AC-US-VAT-001-03 |

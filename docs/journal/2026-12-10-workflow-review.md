@@ -126,3 +126,36 @@ recorded as an open decision with its effect on stages 13–14. No stage was ren
 **Why it matters more than it looks.** The flow is the document the client and the delivery team both read. A
 decision recorded in an `ADR` and a module but missing from the flow is half-recorded: the next person reads the
 picture, not the footnotes. The fix is cheap; the habit is the point.
+
+## 11. Mailbox answered; the third-party API becomes scope
+
+The client answered the mailbox questions and opened a new one: partners want to **push leads over a REST API**.
+
+**Mailbox.** Microsoft 365, read through **Graph**, **fetch-only** — `sales@cargem.co.uk` is used to fetch and
+never to send. A new enquiry creates the customer and the lead and stores the **initial message**; once assigned,
+the rest of the conversation is sent from the salesperson's address (`ADR-085`). A known customer gains the new
+inventory interest; an enquiry about a vehicle they already have an open lead for creates **no new lead**.
+`INT-R-38…42` record this. `Q-065` (message formats) is deferred to parser development, so the **connector** is
+buildable now and the **parsers** are not — the distinction matters.
+
+**Roles and reporting.** `Q-006`: Sales Controller is a role equivalent to Sales Manager with a subset of its
+permissions; the exact grants come later. `Q-012`: the first report is a **filterable table with PDF export**;
+the individual report definitions follow. Both were open questions that gated the matrix and the report screen;
+neither gates the pipeline.
+
+**New scope.** `M-LEAD-INTAKE-API` and `ADR-092`: `POST /api/v1/integration/leads`, hashed API keys with scopes,
+rotation and revocation, idempotency on `externalRef` plus `Idempotency-Key`, customer matching on verified
+phone/email, a sandbox selected by the key prefix, rate and payload limits, and `application/problem+json`
+errors. The document is written so it can be handed to a partner unchanged.
+
+**Two things I flagged rather than decided.**
+- The client said a duplicate enquiry is "discarded". `INT-R-20` says an inbound email is never discarded.
+  I recorded the safe default — **no new lead, message archived on the existing lead** — and asked `Q-069`
+  whether they really mean delete.
+- The API needs a **stateless chain with CSRF disabled for that path**. `AGENTS.md` §6.7 forbids CSRF
+  exclusions. The exception is justified (no cookie, no CSRF surface) but recorded in `ADR-092` for sign-off,
+  not slipped into `SecurityConfig`.
+
+**Not built, deliberately.** No code, migration or endpoint. An external authentication path is an
+approval-gated security change (`AGENTS.md` §11.2); `Q-070` selects API keys or OAuth2. The build slice is
+defined: `V18`, the key filter, the intake service, the sandbox flag and their tests.

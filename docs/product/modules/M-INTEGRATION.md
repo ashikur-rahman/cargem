@@ -103,8 +103,8 @@ the sales mailbox, and Auto Trader also sends an email copy.
 ## 4. Email ingestion
 
 `sales@cargem.co.uk` is the **primary intake** for six of the seven named sources, and the second channel for
-Auto Trader, which also exposes an API (`ADR-091`). The mailbox provider is **not stated in the brief** — it says
-to verify before choosing.
+Auto Trader, which also exposes an API (`ADR-091`). **Confirmed 2026-12-10:** the mailbox is **Microsoft 365,
+read through Graph**, and it is used **only to fetch leads** — not to send.
 
 | Source | Channel | Evidence required before the adapter is enabled |
 |---|---|---|
@@ -118,7 +118,7 @@ to verify before choosing.
 
 | ID | Rule |
 |---|---|
-| INT-R-19 | The mailbox provider and its authentication are **established before the integration is built**; Microsoft 365 suggests Graph, but that is a hypothesis, not a decision. |
+| INT-R-19 | The mailbox is **Microsoft 365**, read through **Graph** with an application permission scoped to `sales@cargem.co.uk` alone (Application Access Policy). No other mailbox is readable. |
 | INT-R-20 | An inbound email is **never discarded for lacking information**. Incomplete emails go to a review queue. |
 | INT-R-21 | The original message is preserved — sender, recipient, subject, received time, body, attachments — whether or not it becomes a lead. |
 | INT-R-22 | A **non-sales email** is recognised and excluded from the lead flow without being deleted; "we could not classify it" and "it is not a sales enquiry" are different outcomes. |
@@ -130,6 +130,11 @@ to verify before choosing.
 | INT-R-35 | Where one source delivers the same enquiry by both API and email (Auto Trader), ingestion yields **one lead**; the second delivery is recorded as a duplicate of the first, not as a second enquiry (`INT-R-27`, `FR-INT-028`). |
 | INT-R-36 | A customer profile is created only from a **verified identifier** extracted from the message. A message with no usable phone or email creates an unidentified lead, never a person record (`ENG-R-1…3`). |
 | INT-R-37 | Inbound email is **untrusted input**: body and headers are stored and rendered as text, never executed, never interpolated into SQL or HTML, and never followed as a link. |
+| INT-R-38 | The mailbox is **fetch-only**. `sales@cargem.co.uk` is never a sending identity; outbound email comes from the **assigned salesperson's** address (`ADR-085`). |
+| INT-R-39 | An enquiry from an **existing customer** about a vehicle they already have an **open lead** for creates **no new lead**. The message is archived and attached to the existing lead; it is not deleted (`Q-069`). |
+| INT-R-40 | A **new** lead stores the **initial message** in the conversation store at creation, with channel, direction and arrival time. |
+| INT-R-41 | A new customer is created only when no profile matches on a **verified phone or email** (`ENG-R-1…3`). An existing profile gains the new vehicle interest instead. |
+| INT-R-42 | Mailbox parsing is **additive**: a source whose format is unknown still produces an intake item in `NEEDS_REVIEW`. `Q-065` defers the formats, not the connector. |
 
 **`INT-R-20` is the rule the brief is most emphatic about, and it is right.** A dealer's sales inbox receives
 enquiries that say "is the blue one still available?" with no name, no phone and no stock number. Discarding
