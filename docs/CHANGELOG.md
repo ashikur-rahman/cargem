@@ -3,6 +3,38 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-11 — CRM module plan: audit, gaps and proposed extension
+
+**Why:** the client supplied a full CRM brief — roles, acquisition, identity, communications, distribution,
+dashboards, deal conversion, multi-lead vehicles, vehicle reporting and invoices. The task was reconciliation,
+not a rebuild.
+
+**Delivered:** `CRM_MODULE_PLAN_2026-12-11.md` with D1–D12 —
+
+- **D1** audit of 23 CRM features against their owning requirement, with measured implementation status.
+- **D2** gap analysis using the seven asked-for classifications.
+- **D3/D4** eight new requirements `FR-CRM-061…070` and ten stories `US-CRM-037…046`, **allocated** with
+  Given/When/Then criteria, tests and traceability rows.
+- **D5** RBAC matrix for Administrator, Sales Manager, Controller, Salesperson and Receptionist, including the
+  boundary between **performance visibility** and **customer-data access**.
+- **D6** ten Mermaid process diagrams; **D7** data-model impact; **D8** integration status; **D9** reporting
+  metric definitions; **D10** decisions; **D11** dependencies; **D12** readiness.
+
+**Defect found:** `FR-CRM-056` cites `crm.view_lead_all` and `FR-CRM-057` cites `crm.customer.manage`, but the
+catalogue has only `crm.view_lead`, `crm.move_lead`, `crm.assign_lead`, `crm.manage_activity`, `crm.configure`.
+Two requirements name permissions that do not exist.
+
+**What is already covered, deliberately unchanged:** pipeline and stages, Lost as an outcome with a mandatory
+reason, reservation queue, invoice gate, lost-lead retention, email sender, templates, SLA. The brief's
+requirements were mapped to these rather than duplicated.
+
+**New questions:** `Q-071…Q-077` (Receptionist grants, Controller cross-team scope, deal conversion, viewing
+interval, counting definition, name fallback, weighted round-robin). `Q-037/038/039` keep their IDs and status.
+Register now 22 answered · 45 open · 6 blocked · 4 deferred = 77.
+
+**No application code, migration, role or permission changed.** HANDOFF §0.2b records the proposal and keeps
+`WP-1` (CRM board and lead screen) as the next task.
+
 ## 2026-12-10 (seventh) — third-party lead intake API: first slice built
 
 **Decisions closed.** `Q-070` — **API keys**. `Q-069` — **do nothing**: a duplicate enquiry (same customer, same

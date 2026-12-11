@@ -96,6 +96,27 @@ the key prefix.
 applied; the PostgreSQL integration suite was not run (Docker was unavailable).** **Not built:** admin key
 issuance, sandbox reset, rate limiting, and the integration tests. Do not issue a live key yet.
 
+### 0.2b CRM module plan 2026-12-11 — proposal
+
+[CRM_MODULE_PLAN_2026-12-11](./CRM_MODULE_PLAN_2026-12-11.md) audits the CRM against the client's expanded
+brief: 23 features classified, 10 process diagrams, an RBAC matrix, a reporting specification and readiness by
+story. **The business rules are a proposal; the requirements and stories are allocated.**
+`FR-CRM-061…070`, `US-CRM-037…046`, `TST-CRM-037…046` and their trace rows were added. No role or permission
+was seeded.
+
+**Most of the brief is already specified**, not missing: pipeline, lost reasons, acquisition, identity,
+nudges, reservations and invoicing all have owners. The genuinely new work is the **Receptionist role and
+walk-in flow**, the **Controller cross-team performance grant**, a **configurable viewing interval**, an
+explicit **lead → deal conversion trigger**, and **vehicle-level reporting**.
+
+**Defect found:** requirements cite `crm.customer.manage` and `crm.view_lead_all`, but the catalogue contains
+only five CRM codes. Do not seed either code until the owning requirement is corrected and approved.
+
+**Seven questions block the new work:** `Q-071` Receptionist grants · `Q-072` Controller cross-team scope ·
+`Q-073` deal conversion · `Q-074` viewing interval · `Q-075` performance counting · `Q-076` name fallback ·
+`Q-077` weighted round-robin. **Next task remains `WP-1`** (CRM board and lead screen); do not implement the
+receptionist flow, round-robin, or deal conversion before these are answered.
+
 ---
 
 **The 2026-12-09 stakeholder meeting has been reconciled.** Read, in this order:

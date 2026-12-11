@@ -348,6 +348,16 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-CRM-034 | A known number shows customer, owner and history; an unknown number creates nothing; claiming a call records the claimant and establishes ownership | AC-US-CRM-034-01, AC-US-CRM-034-02, AC-US-CRM-034-03 |
 | TST-CRM-035 | Recording reference stored without audio; opening requires the capability and is audited without the URL; an unlawful link omits the reference only | AC-US-CRM-035-01, AC-US-CRM-035-02, AC-US-CRM-035-03 |
 | TST-CRM-036 | Advert metrics stored per vehicle and period with retrieval time; an unavailable metric renders as unavailable, not zero | AC-US-CRM-036-01, AC-US-CRM-036-02 |
+| TST-CRM-037 | A walk-in creates a WALK_IN customer and a visit; a known customer is reused with its original source unchanged | AC-US-CRM-037-01, AC-US-CRM-037-02 |
+| TST-CRM-038 | A Controller with the performance grant sees counts only; without it the report is refused and no customer data leaks | AC-US-CRM-038-01, AC-US-CRM-038-02 |
+| TST-CRM-039 | A reserved vehicle carries a marker on every lead; a viewing without deposit is labelled Viewing | AC-US-CRM-039-01, AC-US-CRM-039-02 |
+| TST-CRM-040 | A second viewing inside the configured interval is refused with the conflicting date; the first is unchanged | AC-US-CRM-040-01 |
+| TST-CRM-041 | The summary shows request, vehicle, interactions and next action; the underlying messages remain readable | AC-US-CRM-041-01 |
+| TST-CRM-042 | One conversion trigger creates one linked deal; a second trigger creates nothing and the lead history survives | AC-US-CRM-042-01, AC-US-CRM-042-02 |
+| TST-CRM-043 | Vehicle report returns leads, unique customers, viewings, reservations, deposits and outcomes per vehicle, and flags multi-lead vehicles | AC-US-CRM-043-01 |
+| TST-CRM-044 | Dashboard cards, tasks and pipeline totals equal the manager report for the same scope and period | AC-US-CRM-044-01 |
+| TST-CRM-045 | Weighted cursor assigns per rule and skips unavailable staff without losing their turn; no eligible staff leaves the lead unassigned and alerts | AC-US-CRM-045-01, AC-US-CRM-045-02 |
+| TST-CRM-046 | An unsplittable name is preserved verbatim in full_name with no guessed components | AC-US-CRM-046-01 |
 | TST-PAY-006 | £99 then a separate £401; total displays £500; transactions distinct; a second £401 refused | AC-US-PAY-006-01, AC-US-PAY-006-02, AC-US-PAY-006-03, AC-US-PAY-006-04 |
 | TST-PAY-007 | £401 not refunded on release; £99 per its own terms; £401 refund refused without override | AC-US-PAY-007-01, AC-US-PAY-007-02, AC-US-PAY-007-03 |
 | TST-PAY-008 | Settled £401 generates and emails the order form and moves to DEPOSIT; outstanding form on the worklist | AC-US-PAY-008-01, AC-US-PAY-008-02 |

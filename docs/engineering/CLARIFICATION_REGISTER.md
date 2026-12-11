@@ -514,15 +514,32 @@ first build.
 
 ---
 
+## 4b. CRM module questions (2026-12-11)
+
+From [CRM_MODULE_PLAN_2026-12-11](./CRM_MODULE_PLAN_2026-12-11.md). Existing `Q-037`, `Q-038` and `Q-039`
+keep their IDs and status; these seven are new.
+
+| ID | Question | Category | Priority | Owner | Status | Related |
+|---|---|---|---|---|---|---|
+| `Q-071` | What is the Receptionist's exact grant set, and does the role exist per site? | Security / business | High | Client + Director | **OPEN** | `FR-CRM-061`, `FR-CRM-062` |
+| `Q-072` | May a Controller see another team's **aggregate performance only**, or staff-level rows too? Customer data is excluded either way. | Business / security | High | Client | **OPEN** | `FR-CRM-064` |
+| `Q-073` | Which single event converts a lead to a deal — deposit, zero balance, handover or Won — and can a lead have more than one deal? | Business | High | Client + Director | **OPEN** | `FR-CRM-066`, `ADR-071` |
+| `Q-074` | Is the two-day viewing gap calendar days, business days or 48 hours, and measured from the viewing date or the booking date? | Business | High | Client | **OPEN** | `FR-CRM-065`, `ADR-052` |
+| `Q-075` | Does the performance matrix count leads **currently** in a stage or leads that **ever reached** it? | Business / reporting | High | Client | **OPEN** | `FR-CRM-068`, `M-METRICS` |
+| `Q-076` | Is a single `full_name` fallback acceptable, or must title and middle name always be captured? | Business | Medium | Client | **OPEN** | `FR-CRM-063` |
+| `Q-077` | In weighted round-robin, does source weight change **eligibility order** or only **frequency**, and what happens when eligible staff run out? | Business | High | Client + Sales Manager | **OPEN** | `ADR-053`, `US-CRM-045` |
+
+---
+
 ## 5. Summary
 
 | Status | Count | Questions |
 |---|---|---|
 | ANSWERED | 22 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-028, Q-029, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064, Q-069, Q-070 |
-| OPEN | 38 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068** |
+| OPEN | 45 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068**, **Q-071…Q-077** |
 | BLOCKED (external API or unknown infrastructure) | 6 | Q-027, Q-030, Q-031, Q-032, Q-035, Q-036 |
 | DEFERRED | 4 | Q-015, Q-016, Q-026 (waiting for Auto Trader), Q-065 (formats at parser development) |
-| **Total** | **70** | — |
+| **Total** | **77** | — |
 
 **What the answers have settled so far:** reporting is a cross-module capability (`Q-001`); a sales team is
 role-derived (`Q-002`); the platform issues the invoice with a gate-pass barcode (`Q-003`); a quotation is a

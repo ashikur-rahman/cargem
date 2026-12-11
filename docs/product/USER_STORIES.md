@@ -203,6 +203,16 @@
 | US-CRM-034 | Know who is calling before I answer | Sales | FR-CRM-058 | 5 | Must | MS-R4 |
 | US-CRM-035 | Link the recording without duplicating it | Manager | FR-CRM-059 | 5 | Must | MS-R4 |
 | US-CRM-036 | See how each advert is performing | Manager, Marketing | FR-CRM-060 | 5 | Should | MS-R6 |
+| US-CRM-037 | Register a walk-in customer without duplicating | Receptionist, Sales | FR-CRM-061, FR-CRM-062 | 8 | Must | MS-R4 |
+| US-CRM-038 | See another team's performance without their customers | Controller | FR-CRM-064 | 5 | Must | MS-R4 |
+| US-CRM-039 | Never miss that a vehicle is reserved | Sales, Manager | FR-CRM-069 | 5 | Must | MS-R4 |
+| US-CRM-040 | Book a second viewing without a clash | Sales | FR-CRM-065 | 5 | Must | MS-R3 |
+| US-CRM-041 | Understand a customer in one screen | Sales | FR-CRM-070 | 5 | Should | MS-R4 |
+| US-CRM-042 | Convert a lead into a deal once | Sales, Manager | FR-CRM-066 | 8 | Must | MS-R3 |
+| US-CRM-043 | Report leads and deals per vehicle | Manager, Admin | FR-CRM-067 | 8 | Must | MS-R4 |
+| US-CRM-044 | See my day | Sales | FR-CRM-068 | 5 | Must | MS-R4 |
+| US-CRM-045 | Assign by weighted round-robin | Manager | FR-CRM-005 | 8 | Must | MS-R4 |
+| US-CRM-046 | Keep an unsplittable name intact | Sales, Admin | FR-CRM-063 | 3 | Must | MS-R4 |
 | US-PAY-006 | Take a £99 reservation then a separate £401 | Sales, Finance | FR-PAY-014, FR-PAY-015, FR-PAY-019 | 8 | Must | MS-R3 |
 | US-PAY-007 | Have the £401 stay non-refundable while the £99 keeps its terms | Finance, Manager | FR-PAY-016 | 5 | Must | MS-R3 |
 | US-PAY-008 | Move to Deposit when the customer confirms | Sales | FR-PAY-017 | 8 | Must | MS-R3 |
@@ -4417,6 +4427,117 @@ Then views, search appearances and lead counts are stored per vehicle and per pe
 AC-US-CRM-036-02
 Given a metric the provider does not supply
 Then the screen says unavailable rather than showing zero
+```
+
+**US-CRM-037 — Register a walk-in customer without duplicating** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-037-01
+Given a receptionist registers a new walk-in
+Then the customer is created with source WALK_IN
+And a visit activity is recorded and a salesperson can be assigned
+
+AC-US-CRM-037-02
+Given the customer already exists by phone or email
+Then the existing profile is reused
+And its original source is unchanged
+And a visit activity is added
+```
+
+**US-CRM-038 — See another team's performance without their customers** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-038-01
+Given a controller holds the performance-report grant
+Then team and individual counts are visible for the permitted scope
+And no customer name, contact detail or lead record is returned
+
+AC-US-CRM-038-02
+Given the grant is absent
+Then the same report returns 403
+```
+
+**US-CRM-039 — Never miss that a vehicle is reserved** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-039-01
+Given a vehicle has an active reservation or deposit
+Then every lead for that vehicle shows a status marker
+
+AC-US-CRM-039-02
+Given a viewing is booked but no deposit is taken
+Then the marker states Viewing, not Reserved
+```
+
+**US-CRM-040 — Book a second viewing without a clash** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-040-01
+Given a vehicle has a viewing on date D
+When another viewing is proposed earlier than the configured interval
+Then it is refused with the conflicting date
+And the existing appointment is unchanged
+```
+
+**US-CRM-041 — Understand a customer in one screen** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-041-01
+Given a lead with history
+Then a summary shows request, vehicle, interactions, outstanding actions and next action
+And every underlying message remains available
+```
+
+**US-CRM-042 — Convert a lead into a deal once** (8 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-042-01
+Given a lead reaches the approved conversion trigger
+Then exactly one deal is created and linked
+And the lead remains readable with its full history
+
+AC-US-CRM-042-02
+Given the trigger is reached twice
+Then no second deal is created
+```
+
+**US-CRM-043 — Report leads and deals per vehicle** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-043-01
+Given a date range
+Then each vehicle shows leads, unique customers, viewings, reservations, deposits, won and lost
+And vehicles with more than one lead are identifiable
+```
+
+**US-CRM-044 — See my day** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-044-01
+Given an assigned lead set
+Then cards, today's tasks, upcoming appointments and the pipeline use the same counts as the manager report
+```
+
+**US-CRM-045 — Assign by weighted round-robin** (8 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-045-01
+Given eligible salespeople and a source weight
+Then the next lead is assigned by the documented cursor rule
+And an unavailable salesperson is skipped without losing their turn
+
+AC-US-CRM-045-02
+Given no eligible salesperson
+Then the lead stays unassigned and the manager is notified
+```
+
+**US-CRM-046 — Keep an unsplittable name intact** (3 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-046-01
+Given an inbound name that cannot be split reliably
+Then the complete original name is stored in full_name
+And no component is guessed or discarded
 ```
 
 ## 6. Traceability rule
