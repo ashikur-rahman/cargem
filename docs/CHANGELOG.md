@@ -12,8 +12,10 @@ This is the quick "what changed since last time" view; the full narrative is in 
   submitted automatically, with a manager/admin **Refund** button when several reservations exist.
 - **Payment:** `OD-PAY-1` the tax point is the **date of final payment**.
 - **Metrics:** `OD-MET-2` a wash is the procedure a car undergoes when bought, sold or before handover.
-- **Lifecycle:** `OD-NEWIN-1` the client named New-In, Due-In, In Stock, Reserved, Purchase, Sold, Handover —
-  a mix of phases and statuses. The mapping to the 17-value enum is **not** assumed; `Q-078` asks for it.
+- **Lifecycle:** `OD-NEWIN-1` **answered 2026-12-11 — keep the stages as described**: New-In, Due-In, In Stock,
+  Reserved, Purchase, Sold, Handover. They remain operational labels over the 17-value enum; `Purchase`, `Sold`
+  and `Handover` are a display split of values the enum already holds. No status or transition changes;
+  `Q-078` is closed. `Archived` is retained as a system label outside the seven.
 - **Migration:** `OD-MIG-1` not needed now.
 
 **Provider questions.** `Q-026` answered: a **deal** is a completed lead that resulted in a purchase, stored
@@ -25,7 +27,7 @@ body**, scraped into the initial conversation. `Q-031` all advert metrics, `Q-03
 and caller details. On 2026-12-11 the client corrected it: **only the telephone number** is exposed.
 `M-LEAD-ACQUISITION` `ACQ-R-6` and the register both state the supersession and the withdrawn answer.
 
-**Register:** 25 answered · 45 open · 2 blocked · 6 deferred = 78. New `Q-078` (status mapping).
+**Register:** 26 answered · 44 open · 2 blocked · 6 deferred = 78.
 
 No code, migration, role or permission changed.
 

@@ -60,19 +60,25 @@ Stored in `vehicles.status`. This list is identical in [ERD.md §4.4](../archite
 
 ### 2.2 Operational labels over the lifecycle
 
-**Decided 2026-12-09.** Staff describe a vehicle with **six working labels**. Those labels are a **display
-layer over the 17-value enum**, not a replacement for it. No status value is removed, no transition changes,
-and no report filters on a label — they filter on the enum. The mapping exists so the UI can speak the
-business's language without weakening the model.
+**Decided 2026-12-09; label list confirmed 2026-12-11.** Staff describe a vehicle with **seven working labels** —
+the client's own list, kept as described: **New-In, Due-In, In Stock, Reserved, Purchase, Sold, Handover**. They
+are a **display layer over the 17-value enum**, not a replacement for it. No status value is removed, no
+transition changes, and no report filters on a label — reports filter on the enum. `Q-078` is answered: do not
+remap the labels into a different set.
 
 | Operational label | Enum values it covers | Notes |
 |---|---|---|
-| **New In** | `RECEIVED`, `AWAITING_INSPECTION`, `UNDER_INSPECTION`, `PREPARATION_REQUIRED`, `UNDER_PREPARATION`, `READY_FOR_SALE` | "We own it, we cannot sell it yet" — the whole intake-to-ready band |
-| **Due In** | `PURCHASED`, `AWAITING_ARRIVAL` (and the **purchase record's** `DUE_IN`/`BOOKED`/`DELAYED`) | Primarily a *purchase-record* state, not a vehicle state; the vehicle only exists after promotion |
-| **On Stock** | `READY_FOR_SALE`, `PUBLISHED` | The existing "available / sellable" classification (§2) |
-| **Reserve** | `RESERVED`, `DEPOSIT` | Both commercial holds; `DEPOSIT` is the further £401 to £500 |
-| **Sold** | `SOLD`, `AWAITING_DELIVERY`, `DELIVERED` | Collapses three enum values, including delivery and handover |
-| **Archived** | `ARCHIVED` | Exact match; restore via TR-023 (§4) |
+| **New-In** | `RECEIVED`, `AWAITING_INSPECTION`, `UNDER_INSPECTION`, `PREPARATION_REQUIRED`, `UNDER_PREPARATION`, `READY_FOR_SALE` | "We own it, we cannot sell it yet" — the intake-to-ready band |
+| **Due-In** | `PURCHASED`, `AWAITING_ARRIVAL` (and the **purchase record's** `DUE_IN`/`BOOKED`/`DELAYED`) | Primarily a *purchase-record* state; the vehicle only exists after promotion |
+| **In Stock** | `READY_FOR_SALE`, `PUBLISHED` | The "available / sellable" classification (§2) |
+| **Reserved** | `RESERVED`, `DEPOSIT` | Both commercial holds; `DEPOSIT` is the further £401 to £500 |
+| **Purchase** | `SOLD` | The sale is agreed. A **display split** of a value the enum already holds; it creates no new status |
+| **Sold** | `AWAITING_DELIVERY` | Paid, awaiting handover. Previously collapsed into the single "Sold" label |
+| **Handover** | `DELIVERED` | Handed over; `delivered_at` is immutable |
+| **Archived** | `ARCHIVED` | A **system label outside the seven operational stages**; retained, not removed |
+
+**The Purchase/Sold/Handover split changes the display, not the lifecycle.** If the client later means something
+different by "Purchase", the label moves; the enum and its transitions do not.
 
 **`Report` is not a label and not a status.** The client was explicit on 2026-12-09: reporting is a
 **functionality present in every module**, not a state a vehicle passes through (`ADR-080`). It was listed

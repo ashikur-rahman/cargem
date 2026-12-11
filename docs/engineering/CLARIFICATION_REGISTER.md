@@ -528,7 +528,7 @@ keep their IDs and status; these seven are new.
 | `Q-075` | Does the performance matrix count leads **currently** in a stage or leads that **ever reached** it? | Business / reporting | High | Client | **OPEN** | `FR-CRM-068`, `M-METRICS` |
 | `Q-076` | Is a single `full_name` fallback acceptable, or must title and middle name always be captured? | Business | Medium | Client | **OPEN** | `FR-CRM-063` |
 | `Q-077` | In weighted round-robin, does source weight change **eligibility order** or only **frequency**, and what happens when eligible staff run out? | Business | High | Client + Sales Manager | **OPEN** | `ADR-053`, `US-CRM-045` |
-| `Q-078` | How do the client's vehicle labels — New-In, Due-In, In Stock, Reserved, Purchase, Sold, Handover — map to the 17-value lifecycle? Is "Purchase" a status, and is "Handover" `DELIVERED`? | Business | High | Client | **OPEN** | `OD-NEWIN-1`, `WORKFLOWS` §2 |
+| `Q-078` | How do the client's vehicle labels — New-In, Due-In, In Stock, Reserved, Purchase, Sold, Handover — map to the 17-value lifecycle? Is "Purchase" a status, and is "Handover" `DELIVERED`? | Business | High | Client | **ANSWERED 2026-12-11** — **keep the stages as described**. The seven labels are the operational stage list; they remain a display layer over the 17-value enum, and no status value or transition changes | `OD-NEWIN-1`, `WORKFLOWS` §2 |
 
 ---
 
@@ -536,8 +536,8 @@ keep their IDs and status; these seven are new.
 
 | Status | Count | Questions |
 |---|---|---|
-| ANSWERED | 25 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-026, Q-028, Q-029, Q-031, Q-032, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064, Q-069, Q-070 |
-| OPEN | 45 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068**, **Q-071…Q-078** |
+| ANSWERED | 26 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-026, Q-028, Q-029, Q-031, Q-032, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064, Q-069, Q-070, Q-078 |
+| OPEN | 44 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068**, **Q-071…Q-077** |
 | BLOCKED (external API or unknown infrastructure) | 2 | Q-027, Q-030 |
 | DEFERRED | 6 | Q-015, Q-016, Q-035, Q-036, Q-037, Q-065 |
 | **Total** | **78** | — |

@@ -1681,7 +1681,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-DUE-8 | Who may cancel a paid due-in? | Director | `duein.cancel` holders, audited | MS-R3 |
 | OD-DUE-9 | Does promotion always create the purchase invoice, or can they differ? | Finance | Always created together (atomic) | MS-R3 |
 | OD-DUE-10 | Retention for invoice images and OCR payloads | Director / DPO | Life of vehicle + 1 year, per retention policy | Before release |
-| OD-NEWIN-1 | Confirm the real vehicle status list and order. Does `In Stock` mean available or prepared? | Director / Stock Manager | **ANSWERED 2026-12-11** — the client named New-In, Due-In, In Stock, Reserved, Purchase, Sold and Handover. The list mixes phases and statuses; the mapping to the 17-value enum is **not** assumed (`Q-078`) | MS-R3 |
+| OD-NEWIN-1 | Confirm the real vehicle status list and order. Does `In Stock` mean available or prepared? | Director / Stock Manager | **ANSWERED 2026-12-11** — keep the stages as described: **New-In, Due-In, In Stock, Reserved, Purchase, Sold, Handover**. They are the operational labels over the 17-value enum; no enum value or transition changes (`Q-078`) | MS-R3 |
 | OD-NEWIN-2 | Beyond weekends, are bank holidays excluded from the 48 MPI working hours? | Workshop Manager | Weekends only | MS-R3 |
 | OD-NEWIN-3 | Does "48 hours" mean 48 elapsed working hours or 48 clock hours counted on working days? | Workshop Manager | 48 clock hours counted on working days | MS-R3 |
 | OD-NEWIN-4 | Keep all 11 tabs, or group into identity / paperwork / money / selling / history? | Director | Keep the 11 labels, grouped into 4 sections | MS-R3 |

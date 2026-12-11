@@ -71,8 +71,9 @@ Recorded in their owning documents, not only here:
   details. The client corrected it to **only the telephone number**. `ACQ-R-6` states the supersession and the
   withdrawn answer rather than silently editing the old one.
 - `Q-035/036/037` are deferred; telephony and recordings are not in this phase. `Q-031/032` answered.
-- `OD-NEWIN-1` produced a client list that mixes phases and statuses (New-In, Due-In, In Stock, Reserved,
-  Purchase, Sold, Handover). It is recorded as answered **without** mapping it onto the 17-value enum; `Q-078`
-  asks for that mapping. The lifecycle was not changed.
+- `OD-NEWIN-1` is **answered and closed**: keep the stages as described — New-In, Due-In, In Stock, Reserved,
+  Purchase, Sold, Handover. They are the operational labels over the 17-value enum; the Purchase/Sold/Handover
+  split is a display split of existing values, and no status or transition changes. `Archived` remains a system
+  label outside the seven. `Q-078` is therefore answered, not deferred.
 
-Register: 25 answered · 45 open · 2 blocked · 6 deferred = 78.
+Register: 26 answered · 44 open · 2 blocked · 6 deferred = 78.
