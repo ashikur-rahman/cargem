@@ -33,6 +33,7 @@ public enum AuditAction {
 
   // Vehicles
   VEHICLE_CREATED,
+  LEAD_CREATED,
   VEHICLE_UPDATED,
   VEHICLE_DELETED,
   VEHICLE_SUBMITTED,

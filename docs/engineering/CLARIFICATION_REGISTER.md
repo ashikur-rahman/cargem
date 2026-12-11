@@ -502,8 +502,8 @@ one real message per source. These six questions are the complete unblocking set
 | `Q-066` | For Auto Trader, do we use the **API only**, the **email only**, or **both with dedupe**? | Business decision | High | Client | **OPEN** | `INT-R-35`, `FR-INT-028` |
 | `Q-067` | How long are raw sales emails and their attachments retained, and on what lawful basis? | Business / legal | High | Director + DPO | **OPEN** | `INT-R-21`, `ADR-076` |
 | `Q-068` | Who triages the `NEEDS_REVIEW` queue (unrecognised format or incomplete message), and within what time? | Business decision | Medium | Client | **OPEN** | `INT-R-20`, `INT-R-22` |
-| `Q-069` | When a known customer emails about a vehicle **they already have an open lead for**, does "discard" mean no new lead (message archived on the existing lead) or deleting the message entirely? | Business decision / data protection | High | Client | **OPEN** | `INT-R-39`, `INT-R-20` |
-| `Q-070` | Which authentication model for the third-party lead API — hashed API keys per client, or OAuth2 client credentials? | Security decision | High | Client + Engineering | **OPEN** | `ADR-092`, `M-LEAD-INTAKE-API` |
+| `Q-069` | When a known customer emails about a vehicle **they already have an open lead for**, does "discard" mean no new lead (message archived on the existing lead) or deleting the message entirely? | Business decision / data protection | High | Client | **ANSWERED 2026-12-10** — **do nothing**: the duplicate lead is **not inserted**. The customer already exists and is not duplicated. A new enquiry about a **different** vehicle is a new lead | `INT-R-39`, `LI-R-13` |
+| `Q-070` | Which authentication model for the third-party lead API — hashed API keys per client, or OAuth2 client credentials? | Security decision | High | Client + Engineering | **ANSWERED 2026-12-10** — **API keys** (`ADR-092`) | `ADR-092`, `M-LEAD-INTAKE-API` |
 
 **`Q-065` is the builder.** `Q-063` and `Q-064` connect the mailbox; the six parsers cannot be written without
 real messages, and inventing formats would produce code that looks finished and fails on the first live lead.
@@ -518,8 +518,8 @@ first build.
 
 | Status | Count | Questions |
 |---|---|---|
-| ANSWERED | 20 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-028, Q-029, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064 |
-| OPEN | 40 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-070** |
+| ANSWERED | 22 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-028, Q-029, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064, Q-069, Q-070 |
+| OPEN | 38 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068** |
 | BLOCKED (external API or unknown infrastructure) | 6 | Q-027, Q-030, Q-031, Q-032, Q-035, Q-036 |
 | DEFERRED | 4 | Q-015, Q-016, Q-026 (waiting for Auto Trader), Q-065 (formats at parser development) |
 | **Total** | **70** | — |

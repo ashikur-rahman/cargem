@@ -88,10 +88,13 @@ not.
 **Third-party lead intake API, specified 2026-12-10 (`ADR-092`).** [M-LEAD-INTAKE-API](../product/modules/M-LEAD-INTAKE-API.md)
 is the partner contract: `POST /api/v1/integration/leads`, hashed API keys (`cgk_live_` / `cgk_test_`),
 idempotency on `externalRef` plus `Idempotency-Key`, customer matching on phone/email, and a sandbox selected by
-the key prefix. **Not implemented.** Open: `Q-070` (API keys vs OAuth2) and `Q-069` (duplicate semantics); the
-stateless chain's CSRF departure is recorded in the ADR and needs explicit sign-off. **Sales Controller is a
-role equivalent to Sales Manager** with a subset of its permissions (`Q-006`), and the first report is a
-filterable table with PDF export (`Q-012`).
+the key prefix.
+
+**Built 2026-12-10:** `V18` (`api_clients`, `api_client_keys`, `lead_intake`, additive `leads.vehicle_vrm` and
+`leads.sandbox`), `ApiKeyService` + `ApiKeyAuthenticationFilter` on a separate stateless chain, `LeadIntakeService`,
+`LeadIntakeController` (push, lookup, health), and `LeadIntakeRulesTest`. **`gradlew test` passes; formatting
+applied; the PostgreSQL integration suite was not run (Docker was unavailable).** **Not built:** admin key
+issuance, sandbox reset, rate limiting, and the integration tests. Do not issue a live key yet.
 
 ---
 

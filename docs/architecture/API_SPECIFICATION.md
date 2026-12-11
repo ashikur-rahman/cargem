@@ -754,7 +754,7 @@ Export limits: 50,000 rows (`report_export_row_cap`), 2 concurrent per user set,
 
 Secrets are write-only: sending `smtp.password` stores/forwards it but `GET /settings` returns `"••••••••"`.
 
-### 2.11 Third-party lead intake (`/integration`) — added 2026-12-10, **not implemented**
+### 2.11 Third-party lead intake (`/integration`) — added 2026-12-10, **backend implemented**
 
 Authentication for this family is an **API key**, not a session: `Authorization: Bearer cgk_live_…` or
 `cgk_test_…`. The path runs on a separate stateless chain; a session cookie is ignored. Full contract, field

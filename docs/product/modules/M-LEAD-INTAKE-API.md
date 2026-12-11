@@ -1,9 +1,11 @@
 # Module: Lead Intake API — third-party push
 
 > **Owner:** Product & Engineering
-> **Status:** **Specified 2026-12-10 — not implemented.** This document is the integration contract. It is
-> written to be handed to a third party unchanged, so it states behaviour precisely and names every open
-> decision rather than hiding one.
+> **Status:** **Backend implemented 2026-12-10; partner-facing administration not yet.**
+> `V18` creates the tables; the API-key filter, intake service and three endpoints are built, and the unit
+> suite passes. **Not built:** admin key issuance (no endpoint or screen), sandbox reset, rate limiting
+> enforcement, and PostgreSQL integration tests. Do not hand a key to a partner until issuance and the
+> integration tests exist.
 > **Decisions:** `ADR-069` (adapters behind one gateway), `ADR-091` (email-first), `ADR-092` (this API)
 > **Related:** [M-INTEGRATION](./M-INTEGRATION.md) · [M-LEAD-ACQUISITION](./M-LEAD-ACQUISITION.md) ·
 > [M-CRM](./M-CRM.md) · [API_SPECIFICATION](../../architecture/API_SPECIFICATION.md) ·
@@ -160,7 +162,7 @@ It proves authentication and routing, nothing else.
 | LI-R-10 | `externalRef` is unique **per client**. A replay with the same body returns the original result with `200`, never a second lead. |
 | LI-R-11 | An optional `Idempotency-Key` header is supported. The key is bound to a hash of the request body: same key + same body replays; same key + different body returns `409 IDEMPOTENCY_KEY_REUSED`. |
 | LI-R-12 | The raw request is stored **before** processing, so a mapping defect can be replayed. |
-| LI-R-13 | **Duplicate enquiry:** if the customer already has an **open lead for the same vehicle**, no new lead is created. The response is `200` with `status: DUPLICATE` and `duplicateOf` set. Whether the message is attached to the existing lead or discarded is `Q-069`; until it is answered the message is **archived and attached** (the safer default). |
+| LI-R-13 | **Duplicate enquiry:** if the customer already has an **open lead for the same vehicle**, the platform does **nothing** — the duplicate lead is not inserted, the customer is not duplicated, and no conversation entry is added. The response is `200` with `status: DUPLICATE` and `duplicateOf` set. The raw intake record is kept for idempotency and audit only (`Q-069`). |
 | LI-R-14 | A **new vehicle interest** for a known customer creates a new lead and adds the vehicle interest; it never creates a second customer. |
 | LI-R-15 | A repeat enquiry about a **different** vehicle is a new lead, not a duplicate (`INT-R-28`). |
 | LI-R-16 | A failed request may be retried with the same `externalRef`; the intake record distinguishes `REJECTED` (validation) from `FAILED` (transient). |
@@ -274,7 +276,7 @@ mapping instead of widening the CRM table.
 
 | ID | Question | Effect |
 |---|---|---|
-| `Q-070` | API keys (recommended) or OAuth2 client credentials? | Changes §2; the intake service is unaffected |
-| `Q-069` | Duplicate email enquiry: archive on the existing lead (recommended) or discard? | Changes `LI-R-13` only |
+| `Q-070` | API keys (recommended) or OAuth2 client credentials? | **ANSWERED 2026-12-10 — API keys** |
+| `Q-069` | Duplicate email enquiry: archive on the existing lead or discard? | **ANSWERED 2026-12-10 — do nothing; the duplicate lead is not inserted** |
 | — | Sandbox tenancy: flag on shared schema now, dedicated tenant when tenancy lands | Confirmed approach is the flag; revisit at `MS-R1` |
 | — | Which partners receive keys first, and who approves issuing one | Operational policy; a key is a security grant and is audited |

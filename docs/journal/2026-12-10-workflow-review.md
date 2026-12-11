@@ -159,3 +159,28 @@ errors. The document is written so it can be handed to a partner unchanged.
 **Not built, deliberately.** No code, migration or endpoint. An external authentication path is an
 approval-gated security change (`AGENTS.md` §11.2); `Q-070` selects API keys or OAuth2. The build slice is
 defined: `V18`, the key filter, the intake service, the sandbox flag and their tests.
+
+## 12. Both decisions answered — first slice built
+
+`Q-070` — **API keys**. `Q-069` — **do nothing** for a duplicate (same customer, same vehicle, open lead): no
+lead, no customer, no message; a different vehicle is a new lead.
+
+**Built:** `V18` (three tables plus `leads.vehicle_vrm` and `leads.sandbox`), `ApiKeyService`,
+`ApiKeyAuthenticationFilter` on a separate stateless chain, `LeadIntakeService`, `LeadIntakeController` and
+`LeadIntakeRulesTest`.
+
+**Two implementation judgements worth naming.**
+
+1. **`leads.vehicle_vrm` is temporary.** The inventory module has no Java mapping, so `lead_vehicles` cannot be
+   read or written yet. The VRM is stored on the lead as the duplicate key. When inventory lands, the link
+   moves to `lead_vehicles` and this column is retired — a recorded migration, not a silent second source.
+2. **The sandbox is a flag, not a deployment.** `leads.sandbox` keeps test rows off the board, out of ageing
+   and out of duplicate checks against live data. The board and ageing queries now filter `sandbox = false`;
+   that filter must be applied to every future query, which is why it is a rule, not a convention.
+
+**Verification.** `gradlew test` passes and `spotlessApply` is clean. **The integration suite did not run —
+Docker was unavailable**, so `V18` has not yet been applied to PostgreSQL. That is the first thing to check
+next session, before any key is issued.
+
+**Still missing:** admin key issuance, sandbox reset, rate limiting, integration tests. The API is code-complete
+for the happy path but not ready for a partner.

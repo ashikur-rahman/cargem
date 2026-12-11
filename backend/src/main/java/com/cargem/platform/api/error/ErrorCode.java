@@ -97,6 +97,9 @@ public enum ErrorCode {
   RATE_LIMITED(429, "Too many requests. Try again shortly."),
   EXPORT_CONCURRENCY_LIMIT(429, "Another export is already running."),
 
+  // Third-party intake (ADR-092)
+  IDEMPOTENCY_KEY_REUSED(409, "This idempotency key was already used with a different request."),
+
   // Server
   INTERNAL_ERROR(500, "Something went wrong. Please quote the request id.");
 

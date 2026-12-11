@@ -75,6 +75,17 @@ public class Lead {
   @Column(name = "notes")
   private String notes;
 
+  /**
+   * The VRM the enquiry named. The inventory module does not exist yet, so this is the matching key
+   * for duplicate detection until lead_vehicles is wired; it is not a second inventory source.
+   */
+  @Column(name = "vehicle_vrm", length = 10)
+  private String vehicleVrm;
+
+  /** Sandbox rows never appear on the board, in reports, routing or outbound delivery (ADR-092). */
+  @Column(nullable = false)
+  private boolean sandbox;
+
   @Version
   @Column(name = "version", nullable = false)
   private long version;
@@ -140,6 +151,23 @@ public class Lead {
   public void setDoNotContact(boolean value, Instant now) {
     this.doNotContact = value;
     this.updatedAt = now;
+  }
+
+  public void setVehicleVrm(String value, Instant now) {
+    this.vehicleVrm = value;
+    this.updatedAt = now;
+  }
+
+  public void setSandbox(boolean value) {
+    this.sandbox = value;
+  }
+
+  public String getVehicleVrm() {
+    return vehicleVrm;
+  }
+
+  public boolean isSandbox() {
+    return sandbox;
   }
 
   private void requireOpen() {

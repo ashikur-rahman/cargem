@@ -3,6 +3,32 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-10 (seventh) — third-party lead intake API: first slice built
+
+**Decisions closed.** `Q-070` — **API keys**. `Q-069` — **do nothing**: a duplicate enquiry (same customer, same
+vehicle, open lead) inserts no lead, no customer and no message; a different vehicle is a new lead.
+
+**Built (backend):**
+
+- `V18__lead_intake_api.sql` — `api_clients`, `api_client_keys`, `lead_intake`, additive `leads.vehicle_vrm`
+  and `leads.sandbox`. Additive only.
+- `ApiKeyService` — SHA-256 hashes at rest, issue-once plaintext, scopes, revocation by lookup, `last_used_at`.
+- `ApiKeyAuthenticationFilter` + `IntegrationApiSecurityConfig` — a separate stateless chain for
+  `/api/v1/integration/**`, no session cookie, CSRF disabled for that chain only (`ADR-092`).
+- `LeadIntakeService` — idempotency on `externalRef` and `Idempotency-Key`, duplicate suppression, customer
+  match on email then phone, lead creation, initial message, audit with the API client as the actor.
+- `LeadIntakeController` — `POST /leads` (201, or 200 on replay/duplicate), `GET /leads/{externalRef}`,
+  `GET /health`.
+- `LeadIntakeRulesTest` — hashing vector, scope parsing, VRM/email/phone normalisation.
+
+**Deliberately not built:** admin key issuance (no endpoint or screen), sandbox reset, rate-limit enforcement,
+and the PostgreSQL integration suite. The API is disabled until a client is provisioned; no live key should be
+issued yet.
+
+**Verification:** `gradlew test` — **BUILD SUCCESSFUL**; `gradlew spotlessApply` applied. The Testcontainers
+integration suite was **not** run because Docker was unavailable, so the migration has not yet been probed
+against PostgreSQL.
+
 ## 2026-12-10 (sixth) — mailbox answered; third-party lead API specified
 
 **Answers recorded.** `Q-063`/`Q-064`: Microsoft 365, read through **Graph**, **fetch-only** — `sales@cargem.co.uk`
