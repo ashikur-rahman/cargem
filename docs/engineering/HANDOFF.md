@@ -117,6 +117,14 @@ only five CRM codes. Do not seed either code until the owning requirement is cor
 `Q-077` weighted round-robin. **Next task remains `WP-1`** (CRM board and lead screen); do not implement the
 receptionist flow, round-robin, or deal conversion before these are answered.
 
+**Answers received 2026-12-11.** Refunds: only the **£99** is refundable (`BD-004`); multiple deposits are
+allowed (`BD-001`); one car sells to one customer (`BD-003`); auto-submit with a manager/admin **Refund** button
+for multiple reservations (`BD-008`). Tax point = final payment (`OD-PAY-1`); wash defined (`OD-MET-2`);
+`OD-MIG-1` closed. A **deal** is a completed lead that produced a purchase (`Q-026`), stored separately with its
+lead count. **`Q-029` supersedes its earlier answer:** telephone leads expose **only the number**, not caller
+details. Telephony and recordings are deferred (`Q-035…037`). `Q-078` asks how the client's seven vehicle
+labels map to the 17-value lifecycle — do not assume the mapping.
+
 ---
 
 **The 2026-12-09 stakeholder meeting has been reconciled.** Read, in this order:

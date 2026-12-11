@@ -1666,7 +1666,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-PRIV-2 | Whether any privilege set needs record-level scoping (e.g. Sales sees only own leads) | Director | Matrix-level only | Post-cutover |
 | OD-VAT-1 | Margin-scheme invoice presentation: VAT on top, or accounted on the margin | Finance / accountant | Both modes available; default VAT on top, `pending_approval` | MS-R3 |
 | OD-VAT-2 | Confirm VAT rate and reclaim treatment per scheme | Finance | 20.00%, flagged `pending_approval` | MS-R2 |
-| OD-MIG-1 | FileMaker extraction method and cutover window | Director / Tech Lead | Harness-driven export; window to be agreed | MS-R0 |
+| OD-MIG-1 | FileMaker extraction method and cutover window | Director / Tech Lead | **CLOSED 2026-12-11 — not needed now** | MS-R0 |
 | OD-AI-1 | AI provider, data residency and PII handling / DPIA | Director / DPO | Provider chosen by env; no PII to third party without DPIA | MS-R4/R5 |
 | OD-INT-1 | Which integrations are active, their accounts and rate limits | Director | Provider-independent adapters; credentials via env | MS-R6 |
 | OD-HR-1 | Payroll compliance scope (PAYE/NI, pension, RTI, statutory pay) | Director / accountant | Deferred post-cutover | Post-cutover |
@@ -1681,7 +1681,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-DUE-8 | Who may cancel a paid due-in? | Director | `duein.cancel` holders, audited | MS-R3 |
 | OD-DUE-9 | Does promotion always create the purchase invoice, or can they differ? | Finance | Always created together (atomic) | MS-R3 |
 | OD-DUE-10 | Retention for invoice images and OCR payloads | Director / DPO | Life of vehicle + 1 year, per retention policy | Before release |
-| OD-NEWIN-1 | Confirm the real vehicle status list and order. Does `In Stock` mean available or prepared? | Director / Stock Manager | Legacy names retained; mapping to the 16-status enum is **not** assumed | MS-R3 |
+| OD-NEWIN-1 | Confirm the real vehicle status list and order. Does `In Stock` mean available or prepared? | Director / Stock Manager | **ANSWERED 2026-12-11** — the client named New-In, Due-In, In Stock, Reserved, Purchase, Sold and Handover. The list mixes phases and statuses; the mapping to the 17-value enum is **not** assumed (`Q-078`) | MS-R3 |
 | OD-NEWIN-2 | Beyond weekends, are bank holidays excluded from the 48 MPI working hours? | Workshop Manager | Weekends only | MS-R3 |
 | OD-NEWIN-3 | Does "48 hours" mean 48 elapsed working hours or 48 clock hours counted on working days? | Workshop Manager | 48 clock hours counted on working days | MS-R3 |
 | OD-NEWIN-4 | Keep all 11 tabs, or group into identity / paperwork / money / selling / history? | Director | Keep the 11 labels, grouped into 4 sections | MS-R3 |

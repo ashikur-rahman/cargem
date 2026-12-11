@@ -151,7 +151,7 @@ availability calculation — a deposit car is far less likely to come back.
 
 | ID | Question | Why it matters |
 |---|---|---|
-| OD-PAY-1 | Is the tax point the date of final payment under this rule, and does the accountant agree? | VAT period attribution |
+| OD-PAY-1 | **Answered 2026-12-11:** the tax point is the **date of final payment**, confirmed by the client. The accountant's concurrence is still recorded as the dependency, but the business answer is no longer open. | VAT period attribution |
 | OD-PAY-2 | What is the treatment of an overpayment — refund, credit against another vehicle, or hold? | `PAY-R-19` |
 | OD-PAY-3 | May a deal be part-paid and the invoice withheld indefinitely, or does it expire? | How long a car sits in "sold, not invoiced" |
 | OD-PAY-4 | Must cash payments above a threshold require a second signatory? | Cash handling control |

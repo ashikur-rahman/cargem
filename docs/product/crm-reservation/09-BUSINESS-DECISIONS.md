@@ -372,17 +372,30 @@ schema change.
 
 ---
 
+## Client answers 2026-12-11
+
+| ID | Answer | Consequence |
+|---|---|---|
+| BD-001 | **Multiple deposits on one vehicle may occur**, and the deposit mode may differ between them. | The secondary-reservation path stays; nothing becomes manager-approved by default. |
+| BD-003 | **One car sells to a single customer.** | The refund recipient is never ambiguous; a "different buyer" is a linked party, not a second owner. |
+| BD-004 | **Only the £99 view/reservation fee is refundable.** The £401 is not. | Refund eligibility is now a rule, not an open question. |
+| BD-008 | Refunds are **submitted automatically**; where several reservations exist, a manager or administrator triggers the refund with an explicit **Refund** button. | Auto-submit for the ordinary case; a recorded human action when multiple reservations compete. |
+
+`BD-002`, `BD-005`, `BD-006`, `BD-007`, `BD-009` and `BD-010` are unchanged by these answers.
+
+---
+
 ## Summary
 
 | ID | Blocks | Status |
 |---|---|---|
-| BD-001 | Multiple secondaries | OPEN |
+| BD-001 | Multiple secondaries | **ANSWERED 2026-12-11** — multiple deposits allowed; modes may differ |
 | BD-002 | Transfer approval | OPEN |
-| BD-003 | Refund recipient | OPEN |
-| BD-004 | Refund eligibility | OPEN |
+| BD-003 | Refund recipient | **ANSWERED 2026-12-11** — one car sells to one customer |
+| BD-004 | Refund eligibility | **ANSWERED 2026-12-11** — only the £99 fee is refundable |
 | BD-005 | Identity model | RECOMMENDED |
 | BD-006 | Duplicate search scope | RECOMMENDED |
 | BD-007 | Publication | RECOMMENDED |
-| BD-008 | Refund automation | OPEN |
+| BD-008 | Refund automation | **ANSWERED 2026-12-11** — automatic attempt; manager/admin button for multiple reservations |
 | BD-009 | Legacy deposits | RECOMMENDED |
 | BD-010 | Secondary deposits | OPEN |

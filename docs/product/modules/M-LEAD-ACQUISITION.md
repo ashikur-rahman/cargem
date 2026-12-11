@@ -96,11 +96,12 @@ Grouped by what they are for. Every row is *wanted*; confirmation is per provide
 **ACQ-R-3.** A field that is absent from the provider response is **stored as absent** and shown as unknown. It
 is never filled with a guess, a default or a value from another lead.
 
-### 3.3 The message body — confirmed retrievable by API
+### 3.3 The message body — API or email
 
-A message ID is not a message. The client asked for the customer's words, and confirmed on 2026-12-10 that the
-body **is available through the API** (`Q-028`). What remains open is only the *mechanism*, which the provider
-documentation will settle.
+A message ID is not a message. The client asked for the customer's words. Confirmed 2026-12-10 that an API
+**can** supply the body, and refined 2026-12-11 (`Q-028`): where the **email** carries the message, the email
+body supplies it, and it is scraped into the **initial conversation** field so it also appears in the activity
+list. The two sources are complementary, not alternatives to choose between.
 
 | Possibility | Consequence for the build |
 |---|---|
@@ -109,9 +110,9 @@ documentation will settle.
 | The API returns a truncated preview | Store the preview **and** say it is truncated |
 | Bodies are permissioned or subscription-gated | Record the limitation; a human opens the Sales Hub |
 
-**ACQ-R-4.** The body is **ingested, not referenced**. The adapter records how it was obtained, and the ingestion
-record distinguishes `FULL` and `TRUNCATED`; `UNAVAILABLE` is now an **error condition to investigate**, not an
-expected state, because the client has confirmed the data is reachable.
+**ACQ-R-4.** The body is **ingested, not referenced**, from the API where one exists and from the **email body**
+otherwise. The adapter records how it was obtained, and the ingestion record distinguishes `FULL` and
+`TRUNCATED`; `UNAVAILABLE` is an **error condition to investigate**, not an expected state.
 
 **ACQ-R-5.** If a particular message still returns no body — a permission gap, a provider fault, a deleted
 conversation — the lead is still created with the other confirmed fields and the message marked `UNAVAILABLE`.
@@ -123,9 +124,9 @@ empty message without being told it is missing rather than empty.
 The provider may present calls on dynamically allocated **tracking numbers**. A tracking number identifies the
 advert, not necessarily the caller.
 
-**ACQ-R-6.** A call lead carries **both** the tracking number **and** any customer details the API exposes
-(confirmed 2026-12-10, `Q-029`). The tracking number identifies the advert; the caller details identify the
-person. Where the provider returns only one, the other is stored as absent rather than inferred.
+**ACQ-R-6.** A telephone lead exposes **only the telephone number** (answered 2026-12-11, `Q-029`, superseding
+the earlier "retrieve both" answer). The number is the identifier from which the customer profile is created; the
+tracking number identifies the advert, not the caller. Caller details are not invented from the number.
 
 **ACQ-R-7.** Where only a number is known, the lead is still created and flagged **unidentified**. A salesperson
 completes the customer by searching CARGEM or by asking the caller — the manual path is first-class, not an

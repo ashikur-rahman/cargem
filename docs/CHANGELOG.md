@@ -3,6 +3,32 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-11 (second) — client decision answers: refunds, deals, statuses
+
+**Answers recorded in their owning documents.**
+
+- **Refunds:** `BD-004` only the **£99** view/reservation fee is refundable; `BD-001` multiple deposits on one
+  vehicle are allowed and the mode may differ; `BD-003` one car sells to **one customer**; `BD-008` refunds are
+  submitted automatically, with a manager/admin **Refund** button when several reservations exist.
+- **Payment:** `OD-PAY-1` the tax point is the **date of final payment**.
+- **Metrics:** `OD-MET-2` a wash is the procedure a car undergoes when bought, sold or before handover.
+- **Lifecycle:** `OD-NEWIN-1` the client named New-In, Due-In, In Stock, Reserved, Purchase, Sold, Handover —
+  a mix of phases and statuses. The mapping to the 17-value enum is **not** assumed; `Q-078` asks for it.
+- **Migration:** `OD-MIG-1` not needed now.
+
+**Provider questions.** `Q-026` answered: a **deal** is a completed lead that resulted in a purchase, stored
+separately and carrying its lead count. `Q-028` refined: the message body comes from the API **or the email
+body**, scraped into the initial conversation. `Q-031` all advert metrics, `Q-032` all customer history.
+`Q-030` still blocked on the endpoint. `Q-035/036/037` deferred — telephony and recordings are not needed now.
+
+**A supersession, recorded not hidden.** `Q-029` previously said telephone leads expose both the tracking number
+and caller details. On 2026-12-11 the client corrected it: **only the telephone number** is exposed.
+`M-LEAD-ACQUISITION` `ACQ-R-6` and the register both state the supersession and the withdrawn answer.
+
+**Register:** 25 answered · 45 open · 2 blocked · 6 deferred = 78. New `Q-078` (status mapping).
+
+No code, migration, role or permission changed.
+
 ## 2026-12-11 — CRM module plan: audit, gaps and proposed extension
 
 **Why:** the client supplied a full CRM brief — roles, acquisition, identity, communications, distribution,

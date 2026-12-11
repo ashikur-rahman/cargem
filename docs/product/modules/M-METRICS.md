@@ -148,7 +148,7 @@ No new transactional tables: every metric is a projection over existing data (`M
 | ID | Question | Why it matters |
 |---|---|---|
 | OD-MET-1 | Should the system maintain a real cash balance, or stay a movement record with a manual opening figure? | `MET-R-6` and whether bank reconciliation is in scope |
-| OD-MET-2 | What is the definition of "a wash" — any completed valeting task, or only a full valet? | The client's own example metric |
+| OD-MET-2 | **Answered 2026-12-11:** a wash is the **procedure a car undergoes when it is bought or sold, or before handover** — done so the car looks good. It is a procedure, not a single valeting task. | The client's own example metric |
 | OD-MET-3 | Which metrics may a non-admin manager see, and which are director-only? | Permission granularity |
 | OD-MET-4 | Are targets set for any metric — washes per day, days-to-sale? | Whether the board shows attainment or only actuals |
 | OD-MET-5 | Should the board be printable or emailed as a daily summary? | Delivery format |

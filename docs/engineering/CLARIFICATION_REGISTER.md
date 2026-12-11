@@ -428,18 +428,18 @@ ours to investigate with the client's infrastructure, and a **blocked** item can
 
 | ID | Question | Category | Priority | Owner | Status | Related |
 |---|---|---|---|---|---|---|
-| `Q-026` | Is an Auto Trader "deal" the same object as a CARGEM lead, or a different entity? | Business decision | High | Client | **DEFERRED 2026-12-10** — *"wait till Auto Traders replied"* | `FR-CRM-052`, `ACQ-R-2` |
+| `Q-026` | Is an Auto Trader "deal" the same object as a CARGEM lead, or a different entity? | Business decision | High | Client | **ANSWERED 2026-12-11** — a **deal** is a lead whose life cycle is complete and the customer has **purchased** the vehicle. It is stored separately and keeps the count of leads that produced it, so the best-selling product can be seen. Narrows `Q-073` | `FR-CRM-052`, `ACQ-R-2` |
 | `Q-027` | Which of the desired lead fields does each provider actually return? | External API confirmation | High | Client → provider | **BLOCKED** (no API docs) | `FR-CRM-052` |
-| `Q-028` | Can the message body be retrieved, and by which mechanism — list, detail endpoint, or conversation reference? | External API confirmation | High | Client → provider | **ANSWERED 2026-12-10** — yes, **via the API**; the exact mechanism comes from the provider documentation | `FR-CRM-052`, `ACQ-R-4` |
-| `Q-029` | Do telephone enquiries expose customer details, or only a tracking number? | External API confirmation | High | Client → provider | **ANSWERED 2026-12-10** — retrieve **both** where the API allows: the tracking number *and* the customer details | `ACQ-R-6…7` |
-| `Q-030` | Which endpoints expose buying signals, and is the intent score available? | External API confirmation | Medium | Client → provider | **BLOCKED** | `FR-CRM-053` |
-| `Q-031` | Are advert metrics on a separate endpoint, and what period do they describe? | External API confirmation | Low | Client → provider | **BLOCKED** | `FR-CRM-060` |
-| `Q-032` | How much history is available on first connection — days, months, or all? | External API confirmation | Medium | Client → provider | **BLOCKED** | `ACQ-R-23` |
+| `Q-028` | Can the message body be retrieved, and by which mechanism — list, detail endpoint, or conversation reference? | External API confirmation | High | Client → provider | **ANSWERED 2026-12-11 (refined)** — where the provider includes the message, it comes from the API **or the email body**; it is scraped into the **initial conversation** field and reflected in the activity list. The 2026-12-10 API answer stands where an API exists | `FR-CRM-052`, `ACQ-R-4` |
+| `Q-029` | Do telephone enquiries expose customer details, or only a tracking number? | External API confirmation | High | Client → provider | **ANSWERED 2026-12-11, supersedes 2026-12-10** — telephone leads expose **only the telephone number**; the profile is created from it. The earlier "retrieve both" answer is withdrawn | `ACQ-R-6…7` |
+| `Q-030` | Which endpoints expose buying signals, and is the intent score available? | External API confirmation | Medium | Client → provider | **BLOCKED 2026-12-11** — the client ties buying intelligence to **deposit paid and all dues paid**, not to an endpoint. Which endpoint exposes it remains unknown | `FR-CRM-053` |
+| `Q-031` | Are advert metrics on a separate endpoint, and what period do they describe? | External API confirmation | Low | Client → provider | **ANSWERED 2026-12-11** — fetch **all** the metrics and attach them to the vehicle later | `FR-CRM-060` |
+| `Q-032` | How much history is available on first connection — days, months, or all? | External API confirmation | Medium | Client → provider | **ANSWERED 2026-12-11** — **all** history with that customer | `ACQ-R-23` |
 | `Q-033` | Does either provider support webhooks, and with what signature scheme? | Technical investigation | Medium | Engineering + client | **OPEN** | `ACQ-R-22` |
-| `Q-034` | How are duplicate customers reviewed — who merges, and what evidence is shown? | Business decision | High | Client | **ANSWERED 2026-12-10** — match on **phone or email**; the profile is unique, so a known customer gets the new vehicle interest and **no second profile** | `FR-CRM-057`, `ENG-R-1…6` |
-| `Q-035` | Which telephony system runs the central number, and which integration path does it support (PBX, SIP, CTI, provider API)? | Technical investigation | High | Client + telephony provider | **BLOCKED** (system unknown) | `FR-CRM-058` |
-| `Q-036` | Can call recordings be retrieved by API, and with what identifiers? | External API confirmation | Medium | Client → provider | **BLOCKED** | `FR-CRM-059` |
-| `Q-037` | What is the lawful basis and retention period for recordings linked to a customer profile? | Business decision | High | Director + DPO | **OPEN** | `FR-CRM-059`, `ENG-R-48…50` |
+| `Q-034` | How are duplicate customers reviewed — who merges, and what evidence is shown? | Business decision | High | Client | **ANSWERED 2026-12-10** — match on **phone or email**; the profile is unique, so a known customer gets the new vehicle interest and **no second profile**. Confirmed again 2026-12-11: multiple phones and emails are allowed, duplicates are not | `FR-CRM-057`, `ENG-R-1…6` |
+| `Q-035` | Which telephony system runs the central number, and which integration path does it support (PBX, SIP, CTI, provider API)? | Technical investigation | High | Client + telephony provider | **DEFERRED 2026-12-11** — client: *"no need now"* | `FR-CRM-058` |
+| `Q-036` | Can call recordings be retrieved by API, and with what identifiers? | External API confirmation | Medium | Client → provider | **DEFERRED 2026-12-11** — client: *"no need now"* | `FR-CRM-059` |
+| `Q-037` | What is the lawful basis and retention period for recordings linked to a customer profile? | Business decision | High | Director + DPO | **DEFERRED 2026-12-11** — not applicable in this phase | `FR-CRM-059`, `ENG-R-48…50` |
 | `Q-038` | What follow-up interval applies per stage, and after how many nudges does it escalate? | Business decision | Medium | Client | **OPEN** | `FR-CRM-054`, `ENG-R-20…24` |
 | `Q-039` | What weights and score threshold should stock matching seed with? | Business decision | Medium | Client | **OPEN** | `FR-CRM-056`, `ENG-R-36…42` |
 | `Q-040` | When a lost customer re-engages, is that a new lead or a reactivation of the lost one? | Business decision | Medium | Client | **ANSWERED 2026-12-10** — **a new lead**; the previous details remain and are visible in the activity timeline | `ENG-R-32`, `ACQ-R-20` |
@@ -528,6 +528,7 @@ keep their IDs and status; these seven are new.
 | `Q-075` | Does the performance matrix count leads **currently** in a stage or leads that **ever reached** it? | Business / reporting | High | Client | **OPEN** | `FR-CRM-068`, `M-METRICS` |
 | `Q-076` | Is a single `full_name` fallback acceptable, or must title and middle name always be captured? | Business | Medium | Client | **OPEN** | `FR-CRM-063` |
 | `Q-077` | In weighted round-robin, does source weight change **eligibility order** or only **frequency**, and what happens when eligible staff run out? | Business | High | Client + Sales Manager | **OPEN** | `ADR-053`, `US-CRM-045` |
+| `Q-078` | How do the client's vehicle labels — New-In, Due-In, In Stock, Reserved, Purchase, Sold, Handover — map to the 17-value lifecycle? Is "Purchase" a status, and is "Handover" `DELIVERED`? | Business | High | Client | **OPEN** | `OD-NEWIN-1`, `WORKFLOWS` §2 |
 
 ---
 
@@ -535,11 +536,11 @@ keep their IDs and status; these seven are new.
 
 | Status | Count | Questions |
 |---|---|---|
-| ANSWERED | 22 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-028, Q-029, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064, Q-069, Q-070 |
-| OPEN | 45 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-037, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068**, **Q-071…Q-077** |
-| BLOCKED (external API or unknown infrastructure) | 6 | Q-027, Q-030, Q-031, Q-032, Q-035, Q-036 |
-| DEFERRED | 4 | Q-015, Q-016, Q-026 (waiting for Auto Trader), Q-065 (formats at parser development) |
-| **Total** | **77** | — |
+| ANSWERED | 25 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-026, Q-028, Q-029, Q-031, Q-032, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064, Q-069, Q-070 |
+| OPEN | 45 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068**, **Q-071…Q-078** |
+| BLOCKED (external API or unknown infrastructure) | 2 | Q-027, Q-030 |
+| DEFERRED | 6 | Q-015, Q-016, Q-035, Q-036, Q-037, Q-065 |
+| **Total** | **78** | — |
 
 **What the answers have settled so far:** reporting is a cross-module capability (`Q-001`); a sales team is
 role-derived (`Q-002`); the platform issues the invoice with a gate-pass barcode (`Q-003`); a quotation is a

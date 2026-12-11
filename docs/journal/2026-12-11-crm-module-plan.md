@@ -54,3 +54,25 @@ Seven new questions, `Q-071…Q-077`; `Q-037/038/039` untouched. Requirements `F
 
 `WP-1` — the CRM board and lead screen against the six built endpoints — remains the build task. The new work
 waits on `Q-071…Q-077`; `Q-073` and `Q-074` also need the Deal and Booking modules, which are `MS-R3`.
+
+## Client answers, same day
+
+Recorded in their owning documents, not only here:
+
+- `BD-004` only the **£99** view/reservation fee is refundable; `BD-001` multiple deposits are allowed and the
+  mode may differ; `BD-003` one car sells to one customer; `BD-008` auto-submit, with a manager/admin **Refund**
+  button when several reservations compete.
+- `OD-PAY-1` tax point is the **date of final payment**; `OD-MET-2` defines a wash as the procedure before
+  handover; `OD-MIG-1` closed as not needed now.
+- `Q-026` defines a **deal** as a completed lead that produced a purchase, stored separately and retaining its
+  lead count. That narrows `Q-073` but does not settle the exact conversion event.
+- `Q-028` adds the **email body** as a source of the initial message; the API remains a source where it exists.
+- **`Q-029` is a supersession:** the earlier answer said telephone leads expose tracking number *and* caller
+  details. The client corrected it to **only the telephone number**. `ACQ-R-6` states the supersession and the
+  withdrawn answer rather than silently editing the old one.
+- `Q-035/036/037` are deferred; telephony and recordings are not in this phase. `Q-031/032` answered.
+- `OD-NEWIN-1` produced a client list that mixes phases and statuses (New-In, Due-In, In Stock, Reserved,
+  Purchase, Sold, Handover). It is recorded as answered **without** mapping it onto the 17-value enum; `Q-078`
+  asks for that mapping. The lifecycle was not changed.
+
+Register: 25 answered · 45 open · 2 blocked · 6 deferred = 78.
