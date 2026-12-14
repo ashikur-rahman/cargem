@@ -398,3 +398,8 @@ sales role only, working today, not on holiday, below a configurable open-lead c
 exactly equal; stopping is the existing on/off setting (`MD-06`). Found: the new system has no rota or holiday data
 yet, so automatic assignment depends on the HR rota/holiday work. Files: `CLARIFICATION_REGISTER`, `MD-06`,
 `CRM_MODULE_PLAN_2026-12-11`, readiness report, `CHANGELOG`, `HANDOFF`. `doc-lint` passed.
+
+## End of day (16:50)
+
+User: "push all the changes in git repo, will develop feature tomorrow". `HANDOFF` §0.00 written as the start point for
+2026-12-15; all commits pushed to `origin` and `office`. Next action: HANDOFF §0.00 list, item 1.

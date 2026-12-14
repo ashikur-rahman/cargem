@@ -8,6 +8,36 @@
 
 ## 0. Where to start, right now
 
+### 0.00 Start here on 2026-12-15 (written at the end of 2026-12-14)
+
+**Where we stopped.** Branch `docs/rebaseline`, pushed to both remotes (`origin` = ashikur-rahman/cargem, `office` =
+cargem/cargem). **Not merged to `main`.** Built and tested today: tenancy `V20`, `V21`, `V21_1`, `V22`, `V22_1`, `V22_2`;
+the `D-015` sign-in lockout fix; the one-time platform bootstrap (`BOOTSTRAP_PLATFORM_ADMINS=gulam,ashikur`). Last full
+run: unit 73/73, integration 41/41, security 51/51, `doc-lint` green. Applied **only to throwaway databases**.
+
+**Answered today, not yet built:** `Q-073` (lead → deal at zero balance), `Q-080` (one deal per lead; a second
+purchase needs a new lead), `Q-077` + `Q-081` (automatic assignment: exact source weight sets the order, equal
+weights round-robin across sales staff who are working today, not on holiday and under a configurable open-lead cap,
+default 15; with nobody eligible, leads wait and are re-checked every 10 minutes; the existing on/off setting stops
+it). Recorded in `CLARIFICATION_REGISTER` and `MANAGEMENT_DECISIONS` `MD-06`.
+
+**Left to do, in order** (detail: [READINESS_BEFORE_DEVELOPMENT_2026-12-14](./READINESS_BEFORE_DEVELOPMENT_2026-12-14.md)):
+
+1. User reviews and merges `docs/rebaseline` into `main`.
+2. **Back up the local `docker_pgdata` database first:** starting the app from this branch applies V20–V22_2 to it
+   automatically (Flyway on start-up). Everyone signs in again afterwards.
+3. Create the `gulam` and `ashikur` accounts so the platform bootstrap can fire.
+4. Browser walkthrough of the tenancy change with a guide in `docs/demos/` (demo gate, `AGENTS` §8b).
+5. Enforce `TQ-8` (dealership admins cannot edit global roles) before any second dealership exists.
+6. **Feature development (planned for 2026-12-15): CRM core (Phase 2)** on the unblocked parts: manual assignment,
+   lead detail, notes and activities, customers; fix `D-017` (lead creation audited as `USER_UPDATED`) first.
+   Lead → deal conversion and the lead–vehicle link can now be designed from `Q-073`/`Q-080`.
+
+**Blocked or not authorised:** automatic assignment also needs HR rota and holiday data, which do not exist yet;
+`V23` row-level security (needs `TQ-7` owner/app database roles and its own approval); platform APIs and screens;
+activity capture (`MD-10`, the user names trigger points); `MD-07` 48-hour review (`Q-079` open). Still open for the
+user: `Q-074`, `Q-075`, `Q-079`, `Q-027` (blocked), `Q-065` (deferred), `Q-050`.
+
 ### 0.0 Baseline verified 2026-12-14 — read this before anything below
 
 [The 2026-12-14 journal](../journal/2026-12-14-baseline-verification.md) is the current position. **Measured,

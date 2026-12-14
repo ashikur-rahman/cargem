@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (fifteenth) — end-of-day handoff
+
+**Changed:** `HANDOFF` §0.00 "Start here on 2026-12-15": where work stopped, what was answered, the ordered list of what is left, and what is blocked. Branch pushed to both remotes.
+
 ## 2026-12-14 (fourteenth) — Q-080 and Q-081 answered
 
 **Answered:** `Q-080` (one deal per lead) and `Q-081` (eligibility: sales role, working today, not on holiday, open-lead cap default 15; exact weights; existing on/off switch). **Changed:** `CLARIFICATION_REGISTER`, `MD-06` (depends on HR rota and holidays, not yet built), `CRM_MODULE_PLAN_2026-12-11`, readiness report.
