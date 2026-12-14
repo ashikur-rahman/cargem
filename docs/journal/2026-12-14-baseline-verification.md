@@ -156,8 +156,18 @@ and a question ledger: 4 answered, 10 open, 5 new (`TQ-14…TQ-18`).
 **Inspected for the role change:** `user_roles` is touched by `RoleRepository` (3 native queries),
 `UserAdminService` (2 writes) and `AdminBootstrapService` (3 statements).
 
+## Tenancy design review, revision 3 (same day) — analysis only
+
+Further answers at 13:05: roles per dealership (agrees with 12:40); a site is where the vehicle physically is,
+with purpose-driven moves (Beckton intake, Canning Town prep/repairs, Rainham reservations, Thames
+overflow/tyres) and per-site latitude, longitude and configurable radius; existing leads → default site Rainham;
+site codes confirmed, configurable from the back end; current users get all four sites; Cargem is both a
+dealership and the product owner.
+
+**Contradiction recorded, not resolved:** `TQ-1` was "multiple memberships" at 12:40 and "one dealership per user"
+at 13:05. Logged as `TQ-1R`; the design supports either and nothing is chosen. New `TQ-19`: separate platform
+capabilities from Cargem's dealership roles. Still open: `TQ-3b`, `TQ-5`, `TQ-7…11`, `TQ-13…18`.
+
 ## Next action
 
-Wait for final approval of revision 2 and answers to the open `TQ-` rows. Then record the decisions, update the
-owning documents, and build V20 with its tests. **Still not authorised:** V20–V23, entity or auth changes,
-applying migrations.
+Wait for `TQ-1R` and `TQ-19` (they block V20) and final design approval. **Still not authorised:** V20–V23, entity or auth changes, applying migrations.

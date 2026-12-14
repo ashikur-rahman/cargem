@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (fifth) — tenancy design review, revision 3 (proposal)
+
+**Changed:** `TENANCY_DESIGN_REVIEW_2026-12-14.md` §0.3, §8, §9 — answers on sites as vehicle position (lat/long/radius), lead backfill to Rainham, site codes, all-sites access for current users; contradiction `TQ-1R` recorded; new `TQ-19`. No code changed.
+
 ## 2026-12-14 (fourth) — tenancy design review, revision 2 (proposal)
 
 **Why:** the user answered `TQ-1`, `TQ-2`, `TQ-12` and part of `TQ-4`, and asked for the concrete design before V20.

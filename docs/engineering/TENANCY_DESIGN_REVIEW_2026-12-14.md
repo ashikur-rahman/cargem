@@ -1,8 +1,9 @@
-# Tenancy Design Review — dealerships, sites, RLS (2026-12-14, revision 2)
+# Tenancy Design Review — dealerships, sites, RLS (2026-12-14, revision 3)
 
 > **Status:** Proposal for approval. **Nothing in this document is implemented.** No migration, entity, endpoint
 > or security behaviour has been changed to produce it.
-> **Revision 2** folds in the user's direction of 2026-12-14 on `TQ-1`, `TQ-2`, `TQ-4` and `TQ-12` (§0.1) and adds
+> **Revision 3** adds the user's further answers of 2026-12-14 13:05 (§0.3) and flags one contradiction on
+> `TQ-1`. **Revision 2** folded in the user's direction of 2026-12-14 on `TQ-1`, `TQ-2`, `TQ-4` and `TQ-12` (§0.1) and adds
 > the outputs the user asked for: proposed ERD, membership, site access and dealership-role models, table
 > structures with constraints, updated RLS, cross-dealership handling, backfill implications and the complete
 > question ledger. Revision 1 is in git history (`3bb2ea0`).
@@ -25,6 +26,17 @@
 | `TQ-2` | **Roles are granted at dealership level; site access is separate.** Example: Sales Manager for Cargem, Rainham and Beckton only. Site access never adds roles or permissions. A dealership administrator may be given all sites. Evaluation = membership ∧ dealership role ∧ site access ∧ ownership. No per-site role definitions without an approved requirement | `user_roles` gains `dealership_id`; `user_sites` holds site access; `dealership_memberships.site_scope` (`ALL`/`LISTED`) expresses "all sites" explicitly (§3, §4). **Supersedes in part** `ADR-048` and `SITE-R-9` (per-site roles) — to be recorded as an ADR on approval |
 | `TQ-12` | **`dealership_id` everywhere** — migrations, entities, queries, API contracts, RLS, ERD, documents. Never both names for one relationship | ERD §6a/§6b and `MULTI_TENANCY` are rewritten from `tenant_id`/`tenants` to `dealership_id`/`dealerships` on approval (§1.3) |
 | `TQ-4` (part) | **Four sites confirmed**, all Cargem: Rainham, Beckton, Canning Town, Thames. **Default site is Rainham**, held as **configurable data**, not hard-coded. **The yard-area-to-site mapping will come from the user; it must not be invented or auto-assigned** | `dealerships.default_site_id` (§4.1). `stock_locations.site_id` stays **null** until the mapping arrives, and its `NOT NULL` is deferred (§8) |
+
+### 0.3 Further answers (2026-12-14, 13:05) — revision 3
+
+| ID | Answer | Effect |
+|---|---|---|
+| `TQ-1` | **"One dealership per user"** — this **contradicts** the 12:40 answer ("support multiple dealership memberships; authorised users such as senior management may belong to several") | **Not resolved; the user must say which stands (`TQ-1R`).** The schema in §4.1 works for both: with "one", a partial unique index `(user_id) WHERE status = 'ACTIVE'` is added and the context switch (§2 rule 3) is not built. Nothing is chosen until answered |
+| `TQ-2` | Roles are per dealership | Consistent with 12:40 — no change |
+| `TQ-3` | **A site is primarily where a vehicle physically is now.** A vehicle moves between sites by purpose — bought at auction and brought to **Beckton**; repairs at the prep centre in **Canning Town**; reserved for a booking → **Rainham**; overflow or tyre changes → **Thames**. Site functions may differ or overlap. **Every site has map coordinates (latitude, longitude) and a configurable radius**, set when the site is configured | `vehicles.current_site_id` is the vehicle's live position, changed only by movement/transfer (`ADR-050`); `sites.geo_lat`, `geo_lng`, `geo_radius_m` are configured per site. **No fixed site function is assumed:** `site_type` stays optional and unseeded. **Not answered:** whether site access restricts which **leads** a manager sees (`TQ-3b`) |
+| `TQ-4b` | Existing leads → **Cargem's default site, Rainham** | Backfill reads `dealerships.default_site_id`; no vehicle-based inference |
+| `TQ-6` | Codes `RAINHAM`, `BECKTON`, `CANNING_TOWN`, `THAMES`; sites **configurable from the back end**; **current users get access to all four sites** | Seeded as data; site administration endpoints are needed (later slice); current users get `site_scope = ALL` |
+| — | **Cargem is both a tenant (a dealership) and the owner/operator of the product** | Cargem staff hold two distinct kinds of authority: dealership roles **in** Cargem, and platform capabilities (issuing grants, onboarding dealerships). These must stay separate: a Cargem dealership administrator is not automatically a platform operator (`TQ-19`) |
 
 ### 0.2 Findings that still stand (verified, §6.4)
 
@@ -446,21 +458,21 @@ first V23 test.
 | Area | Implication | Blocked on |
 |---|---|---|
 | Dealership | Seed `CARGEM` (name "Cargem", legal name per `ADR-049` later) | — |
-| Sites | Seed Rainham, Beckton, Canning Town, Thames under Cargem; codes as `TQ-6`; `site_type` **null** until answered | `TQ-6` (codes, types) |
+| Sites | Seed `RAINHAM`, `BECKTON`, `CANNING_TOWN`, `THAMES` under Cargem; `site_type` null (optional, `TQ-3`); coordinates and radius null until configured through site administration | — (answered) |
 | Default site | `dealerships.default_site_id` = Rainham, set as data in V20 | — (answered) |
 | Memberships | Every non-deleted user → Cargem, `ACTIVE`, `is_default = true` | — |
-| Site access for current users | Recommended `site_scope = ALL` for everyone, which preserves today's behaviour. It is **not** derived from role | `TQ-6b` |
+| Site access for current users | `site_scope = ALL` for every current user (user's answer); not derived from role | — (answered) |
 | `user_roles` | V21 adds `dealership_id` = Cargem to every row (no capability changes); V22 swaps the primary key and adds the composite FK. The authorisation code change ships with V22 | Final design approval |
 | `stock_locations.site_id` | **Left null.** No yard area is assigned by migration. `NOT NULL` is deferred to a later migration after the user supplies the mapping | `TQ-5` (user to supply) |
-| `vehicles.current_site_id` | Inventory is not built; a clean database holds no vehicles. If a database holds any, they stay **null** — not defaulted — until the mapping exists; `NOT NULL` deferred with `stock_locations` | `TQ-5`, `TQ-4b` |
-| `leads.site_id` | Recommended: the vehicle's site where the VRM matches, else the dealership's **default site** (Rainham, read from `default_site_id`, not a literal) | `TQ-4b` |
+| `vehicles.current_site_id` | The vehicle's live position (`TQ-3`). Inventory is not built; a clean database holds no vehicles. Any existing vehicle stays **null** — not defaulted — until its position is known; `NOT NULL` deferred | `TQ-5` |
+| `leads.site_id` | Every existing lead → the dealership's **default site** (Rainham, read from `default_site_id`, not a literal) | — (answered) |
 | Everything else | `dealership_id` = Cargem; children copied from the parent; guard blocks verify no nulls and parent/child agreement | — |
 | Sessions | The principal's serialised shape changes, so everyone signs in once after the V22 release | — |
 | Previous app version | Works through V21 (transitional `DEFAULT`); V22 is the contract step and ships with the new app | — |
 
 ---
 
-## 9. Complete question ledger
+## 9. Complete question ledger (revision 3)
 
 **Nothing in the "open" rows is assumed in the design.** Where the design needs a value before the answer, it is
 left null or out, and the table says so.
@@ -469,37 +481,40 @@ left null or out, and the table says so.
 
 | ID | Answer |
 |---|---|
-| `TQ-1` | Multiple memberships; explicit; roles per dealership; grants separate |
-| `TQ-2` | Roles per dealership; site access separate; no per-site roles |
+| `TQ-2` | Roles per dealership; site access separate; no per-site roles (12:40 and 13:05 agree) |
+| `TQ-3a` | Site = where the vehicle physically is; vehicles move between sites by purpose; each site has lat/long and a configurable radius; no fixed site function |
+| `TQ-4a` | Four sites, all Cargem; default site Rainham, configurable |
+| `TQ-4b` | Existing leads → default site (Rainham) |
+| `TQ-6` | Codes `RAINHAM`, `BECKTON`, `CANNING_TOWN`, `THAMES`; configurable from the back end; current users get all four sites |
 | `TQ-12` | `dealership_id` everywhere |
-| `TQ-4a` | Four sites confirmed; default site Rainham, configurable |
 
-### 9.2 Still open from the original thirteen
+### 9.2 Contradiction to resolve
+
+| ID | Question |
+|---|---|
+| `TQ-1R` | At 12:40: *multiple memberships supported; ordinary users normally one; senior management and administrators may hold several.* At 13:05: *one dealership per user.* **Which stands?** Possible reading: one is the norm and several the exception — that is the 12:40 answer. If "one" is strict, the schema adds a one-active-membership constraint and the dealership switch is not built |
+
+### 9.3 Still open
 
 | ID | Question | Recommendation |
 |---|---|---|
-| `TQ-3` | What site access restricts | Customers dealership-wide; managers see leads at their sites, `CONTROLLER` all sites; vehicles dealership-wide read with a site default filter; writes need site access; a lead keeps its site when its vehicle moves |
-| `TQ-4b` | Lead site at backfill | Vehicle's site where matched, else the default site |
-| `TQ-5` | Yard area → site mapping | **User to supply.** No default proposed; the column stays null until then |
-| `TQ-6` | Site codes (`RAINHAM`, `BECKTON`, `CANNING_TOWN`, `THAMES`), each site's `site_type`, and **(b)** current users' site access | Codes as listed; `site_type` needs your answer; `ALL` for current users |
-| `TQ-7` | Separate `cargem_owner`/`cargem_app` roles in every environment, including Compose and Testcontainers | Approve — RLS is otherwise ineffective |
-| `TQ-8` | Editing global roles once a second dealership exists | Keep global for V20–V23; add dealership-owned roles before onboarding a second dealership, as its own decision |
-| `TQ-9` | Settings split: `SECURITY` platform-only, business keys overridable per dealership | Approve |
-| `TQ-10` | Audit: nullable `dealership_id`; platform rows visible to platform administrators only | Approve |
-| `TQ-11` | Who issues grants, and the limits | New platform capability `platform.grant_dealership_access`; read-only; default 60 min; ceiling 8 h (the constraint in §4.1) |
+| `TQ-3b` | Does site access restrict **which leads** a manager sees (their sites only), or is site only the vehicle's position while lead visibility stays as today (owner; `crm.assign_lead` sees all; `CONTROLLER` all)? | Keep today's lead visibility; use site access for vehicle operations and site administration only, until a requirement says otherwise |
+| `TQ-5` | Yard area → site mapping | **User to supply**; column stays null |
+| `TQ-7` | Separate `cargem_owner`/`cargem_app` database roles in every environment | Approve — RLS is otherwise ineffective |
+| `TQ-8` | Editing global roles once a second dealership exists | Keep global now; dealership-owned roles before a second dealership, as its own decision |
+| `TQ-9` | Settings: `SECURITY` platform-only, business keys overridable per dealership | Approve |
+| `TQ-10` | Audit: nullable `dealership_id`; platform rows for platform administrators only | Approve |
+| `TQ-11` | Who issues cross-dealership grants, and limits | Platform capability `platform.grant_dealership_access`; read-only; default 60 min; ceiling 8 h |
 | `TQ-13` | Configuration tables | Four dealership-specific; settings global with overrides |
+| `TQ-14` | What a grantee may read | Fixed read-only set: `*.view`, no cost/profit, no exports |
+| `TQ-15` | Who may be given `site_scope = ALL` | Any member, set explicitly by a dealership administrator, audited; never implied by a role. Current users get it by migration (`TQ-6`) |
+| `TQ-16` | Ended membership: keep or delete its `user_roles` | Keep (inert) |
+| `TQ-17` | Who manages memberships and site access in a dealership | `users.manage`; whether `CONTROLLER` may (via the unapproved `users.manage_salespeople`) needs a decision |
+| `TQ-18` | Switching dealership within a session | Only if `TQ-1R` keeps multiple memberships; then explicit, re-authorised, audited |
+| `TQ-19` | **New.** Cargem is a dealership and the product owner. Are platform-operator capabilities (onboard a dealership, issue grants) held by named people **separately** from Cargem's dealership roles? | Yes: a separate platform capability set assigned to named people, never implied by `SYSTEM_ADMIN` in the Cargem dealership |
 
-### 9.3 New questions raised by the answers
-
-| ID | Question | Recommendation |
-|---|---|---|
-| `TQ-14` | What may a grantee read under a grant? | A fixed read-only support set — the `*.view` capabilities, no cost/profit fields, no exports — not the grantee's home roles |
-| `TQ-15` | Who may be given `site_scope = ALL`? | Any member, set explicitly by a dealership administrator and audited; never implied by a role |
-| `TQ-16` | When a membership ends, keep its `user_roles` rows (inert) or delete them? | Keep — reactivation restores them, and the audit trail stays readable |
-| `TQ-17` | Who manages memberships and site access inside a dealership? | `users.manage` in that dealership. `MD-02` gives `CONTROLLER` team membership through the still-unapproved `users.manage_salespeople`; whether that extends to site access needs your decision |
-| `TQ-18` | May a multi-dealership user switch dealership within one session? | Yes, explicitly, re-authorised and audited; the UI shows the active dealership at all times |
-
----
+**Blocking V20 now:** `TQ-1R` (it changes a constraint in V20) and `TQ-19` (who holds the platform capability that
+issues grants — the grant table is in V20, its use is not). Everything else blocks later steps, not V20.
 
 ## 10. Security risks, tests and order of work
 
