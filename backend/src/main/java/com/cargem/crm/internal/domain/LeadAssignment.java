@@ -7,11 +7,17 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import org.hibernate.annotations.TenantId;
 
 /** One hand-off of a lead, so "who had this and why" is answerable. Append-only. */
 @Entity
 @Table(name = "lead_assignments")
 public class LeadAssignment {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -89,5 +95,9 @@ public class LeadAssignment {
 
   public Instant getAssignedAt() {
     return assignedAt;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

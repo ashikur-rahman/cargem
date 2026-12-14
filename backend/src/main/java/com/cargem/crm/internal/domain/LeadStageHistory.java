@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import org.hibernate.annotations.TenantId;
 
 /**
  * Append-only record of every stage entry. This is what makes days-in-stage and "lost from"
@@ -15,6 +16,11 @@ import java.time.Instant;
 @Entity
 @Table(name = "lead_stage_history")
 public class LeadStageHistory {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -83,5 +89,9 @@ public class LeadStageHistory {
 
   public String getReason() {
     return reason;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

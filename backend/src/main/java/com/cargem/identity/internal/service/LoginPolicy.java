@@ -37,7 +37,35 @@ public final class LoginPolicy {
       boolean totpRequired,
       boolean totpCodeSupplied,
       boolean totpCodeValid,
-      boolean totpCodeReplayed) {
+      boolean totpCodeReplayed,
+      boolean admittedToDealership) {
+
+    /**
+     * The facts of a user whose dealership membership admits them. Since V22 a membership is a
+     * separate condition (design §2 rule 4); tests of the other rules use this form.
+     */
+    public Facts(
+        boolean passwordMatches,
+        boolean passwordExpired,
+        boolean canAuthenticate,
+        boolean mustChangePassword,
+        boolean totpEnrolled,
+        boolean totpRequired,
+        boolean totpCodeSupplied,
+        boolean totpCodeValid,
+        boolean totpCodeReplayed) {
+      this(
+          passwordMatches,
+          passwordExpired,
+          canAuthenticate,
+          mustChangePassword,
+          totpEnrolled,
+          totpRequired,
+          totpCodeSupplied,
+          totpCodeValid,
+          totpCodeReplayed,
+          true);
+    }
 
     /** Convenience for the common case where no second factor exists. */
     public static Facts passwordOnly(boolean passwordMatches, boolean canAuthenticate) {
@@ -58,6 +86,14 @@ public final class LoginPolicy {
     // 2. A disabled or suspended account cannot authenticate even with a correct password.
     if (!facts.canAuthenticate()) {
       return invalid("NOT_ACTIVE");
+    }
+
+    // 2a. Only an ACTIVE membership of an active dealership admits a user (V22, design §2 rule 4).
+    // A
+    //     suspended or ended membership is refused exactly like a suspended account: same response,
+    //     and the reason is recorded only in the audit trail (AGENTS.md §6.1).
+    if (!facts.admittedToDealership()) {
+      return invalid("NO_ACTIVE_MEMBERSHIP");
     }
 
     // 3. A temporary credential that has expired is spent. The user needs a new one from an

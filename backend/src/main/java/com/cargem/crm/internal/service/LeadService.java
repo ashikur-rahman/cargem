@@ -184,7 +184,8 @@ public class LeadService {
                 request.firstName(), request.lastName(), request.email(), request.phone()));
 
     Instant now = clock.instant();
-    Lead lead = leads.save(new Lead(customer, source, first, now));
+    long site = identity.siteForNewRecords(dealershipId(), actorId());
+    Lead lead = leads.save(new Lead(customer, source, first, site, now));
     lead.assignTo(actorId(), now);
 
     history.save(
@@ -256,6 +257,11 @@ public class LeadService {
   @Transactional
   public CrmDtos.LeadDetail assign(String publicId, CrmDtos.AssignLeadRequest request) {
     Lead lead = requireLead(publicId);
+    // A lead is only ever held by someone in its own dealership (V22). Another dealership's user is
+    // refused exactly like an unknown one, so the refusal discloses nothing about them.
+    if (request.userId() != null && !identity.isMemberOf(request.userId(), dealershipId())) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown user");
+    }
     Instant now = clock.instant();
 
     Long previous = lead.getAssignedUserId();
@@ -344,6 +350,13 @@ public class LeadService {
         .currentUser()
         .map(u -> u.permissions().contains(com.cargem.identity.api.Permissions.CRM_ASSIGN_LEAD))
         .orElse(false);
+  }
+
+  private long dealershipId() {
+    return identity
+        .currentUser()
+        .map(IdentityPort.CurrentUser::dealershipId)
+        .orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
   }
 
   private long actorId() {

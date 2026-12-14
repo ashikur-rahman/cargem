@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
+import org.hibernate.annotations.TenantId;
 
 /**
  * A column on the lead or deal board.
@@ -21,6 +22,11 @@ import java.time.Instant;
 @Entity
 @Table(name = "pipeline_stages")
 public class PipelineStage {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -109,5 +115,9 @@ public class PipelineStage {
 
   public Instant getRetiredAt() {
     return retiredAt;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

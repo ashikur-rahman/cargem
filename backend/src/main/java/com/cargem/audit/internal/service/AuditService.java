@@ -4,8 +4,9 @@ import com.cargem.audit.api.AuditAction;
 import com.cargem.audit.api.AuditPort;
 import com.cargem.audit.internal.repo.AuditLog;
 import com.cargem.audit.internal.repo.AuditLogRepository;
-import com.cargem.identity.internal.repo.RoleRepository;
+import com.cargem.identity.api.IdentityPort;
 import com.cargem.identity.internal.security.CargemPrincipal;
+import com.cargem.platform.api.tenancy.DealershipScoped;
 import com.cargem.platform.internal.web.RequestIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -56,12 +57,12 @@ public class AuditService implements AuditPort {
 
   private final AuditLogRepository repository;
   private final Clock clock;
-  private final RoleRepository roles;
+  private final IdentityPort identity;
 
-  public AuditService(AuditLogRepository repository, Clock clock, RoleRepository roles) {
+  public AuditService(AuditLogRepository repository, Clock clock, IdentityPort identity) {
     this.repository = repository;
     this.clock = clock;
-    this.roles = roles;
+    this.identity = identity;
   }
 
   @Override
@@ -96,7 +97,8 @@ public class AuditService implements AuditPort {
               "SUCCESS",
               request == null ? null : clientIp(request),
               request == null ? null : truncate(request.getHeader("User-Agent"), 400),
-              requestId(request)));
+              requestId(request),
+              dealershipFor(entityType, entityId)));
     } catch (RuntimeException ex) {
       // An audit failure must never break the business operation silently, but it must be loud in
       // logs. In practice this only happens if the database is unavailable.
@@ -131,14 +133,17 @@ public class AuditService implements AuditPort {
       String entityType,
       Long entityId,
       String reason) {
+    // An actor that is not a user (a partner API client passes 0) is named by actorEmail alone: the
+    // users foreign key would refuse 0 and take the caller's transaction down with it (D-016).
+    Long actorUser = actorUserId > 0 ? actorUserId : null;
     try {
       HttpServletRequest request = currentRequest();
       repository.save(
           new AuditLog(
               clock.instant(),
-              actorUserId,
+              actorUser,
               truncate(actorEmail, 255),
-              truncate(String.join(",", rolesOf(actorUserId)), 255),
+              actorUser == null ? null : truncate(String.join(",", rolesOf(actorUser)), 255),
               action,
               entityType,
               entityId,
@@ -148,7 +153,13 @@ public class AuditService implements AuditPort {
               "SUCCESS",
               request == null ? null : clientIp(request),
               request == null ? null : truncate(request.getHeader("User-Agent"), 400),
-              requestId(request)));
+              requestId(request),
+              scopedDealership()
+                  .orElseGet(
+                      () ->
+                          actorUser == null
+                              ? null
+                              : identity.dealershipOf(actorUser).orElse(null))));
     } catch (RuntimeException ex) {
       log.error("Failed to write audit event action={} actor={}", action, actorUserId, ex);
     }
@@ -156,10 +167,31 @@ public class AuditService implements AuditPort {
 
   private java.util.List<String> rolesOf(long userId) {
     try {
-      return roles.findRolesForUser(userId).stream().map(r -> r.getCode()).sorted().toList();
+      return identity.rolesOf(userId).stream().sorted().toList();
     } catch (RuntimeException ex) {
       return java.util.List.of();
     }
+  }
+
+  /**
+   * The dealership an event belongs to (V22): the acting principal's — a member or a partner client
+   * — or, for an event about a user recorded before a session exists (a refused sign-in), that
+   * user's own dealership, so their administrators can see it. Otherwise none (TQ-10).
+   */
+  private Long dealershipFor(String entityType, Long entityId) {
+    return scopedDealership()
+        .orElseGet(
+            () ->
+                "USER".equals(entityType) && entityId != null
+                    ? identity.dealershipOf(entityId).orElse(null)
+                    : null);
+  }
+
+  private static java.util.Optional<Long> scopedDealership() {
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    return auth != null && auth.getPrincipal() instanceof DealershipScoped scoped
+        ? java.util.Optional.of(scoped.dealershipId())
+        : java.util.Optional.empty();
   }
 
   private static String truncate(String value, int max) {

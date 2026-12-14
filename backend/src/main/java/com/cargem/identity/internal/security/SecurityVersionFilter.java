@@ -1,5 +1,6 @@
 package com.cargem.identity.internal.security;
 
+import com.cargem.identity.internal.repo.MembershipRepository;
 import com.cargem.identity.internal.repo.UserAccountRepository;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -30,10 +31,12 @@ public class SecurityVersionFilter extends OncePerRequestFilter
   private static final Duration CACHE_TTL = Duration.ofSeconds(30);
 
   private final UserAccountRepository users;
+  private final MembershipRepository memberships;
   private final Cache<CacheKey, VersionState> cache;
 
-  public SecurityVersionFilter(UserAccountRepository users) {
+  public SecurityVersionFilter(UserAccountRepository users, MembershipRepository memberships) {
     this.users = users;
+    this.memberships = memberships;
     this.cache = Caffeine.newBuilder().expireAfterWrite(CACHE_TTL).maximumSize(10_000).build();
   }
 
@@ -49,17 +52,27 @@ public class SecurityVersionFilter extends OncePerRequestFilter
               // it describes — after a restore, a hard delete, or an id reuse — would otherwise
               // authorise or reject the wrong person. The username is part of the key so a recycled
               // id cannot be served a stale state. It is never null, unlike an email address.
-              new CacheKey(principal.userId(), principal.username(), principal.securityVersion()),
+              new CacheKey(
+                  principal.userId(),
+                  principal.username(),
+                  principal.securityVersion(),
+                  principal.dealershipId()),
               key ->
                   users
                       .findById(key.userId())
                       .filter(
                           u -> !u.isDeleted() && u.getUsername().equalsIgnoreCase(key.username()))
-                      .map(u -> new VersionState(u.getSecurityVersion(), u.getStatus().name()))
-                      .orElse(new VersionState(-1, "GONE")));
+                      .map(
+                          u ->
+                              new VersionState(
+                                  u.getSecurityVersion(),
+                                  u.getStatus().name(),
+                                  admitted(u.getId(), key.dealershipId())))
+                      .orElse(new VersionState(-1, "GONE", false)));
       boolean stale =
           state.securityVersion() != principal.securityVersion()
-              || !"ACTIVE".equals(state.status());
+              || !"ACTIVE".equals(state.status())
+              || !state.admitted();
       if (stale) {
         SecurityContextHolder.clearContext();
         request.getSession(false);
@@ -81,6 +94,19 @@ public class SecurityVersionFilter extends OncePerRequestFilter
     chain.doFilter(request, response);
   }
 
+  /**
+   * The session's dealership must still be the user's live membership, ACTIVE, in an active
+   * dealership (design §2 rule 4). Read with the version, so a membership suspended or a dealership
+   * deactivated outside the application still ends the session within the cache window.
+   */
+  private boolean admitted(long userId, long dealershipId) {
+    return memberships
+        .findLive(userId)
+        .filter(m -> m.dealershipId() == dealershipId)
+        .map(MembershipRepository.LiveMembership::admits)
+        .orElse(false);
+  }
+
   /** Evict immediately when the application changes a user's privileges. */
   public void invalidate(long userId) {
     cache.asMap().keySet().removeIf(key -> key.userId() == userId);
@@ -93,7 +119,7 @@ public class SecurityVersionFilter extends OncePerRequestFilter
    * outdated principal never reads a state cached for the current one; it misses and re-reads the
    * database, which is exactly when the stale-authority check must be authoritative.
    */
-  private record CacheKey(long userId, String username, long securityVersion) {}
+  private record CacheKey(long userId, String username, long securityVersion, long dealershipId) {}
 
   /**
    * Prevent Spring Boot from also registering this filter as a plain servlet filter. It must run
@@ -104,5 +130,5 @@ public class SecurityVersionFilter extends OncePerRequestFilter
     return true;
   }
 
-  public record VersionState(long securityVersion, String status) {}
+  public record VersionState(long securityVersion, String status, boolean admitted) {}
 }

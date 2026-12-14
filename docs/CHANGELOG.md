@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (eleventh) — V22 dealership contract and V22_1 yard areas
+
+**Added:** migrations `V22__dealership_contract.sql`, `V22_1__yard_areas.sql`; `ADR-096`; `D-015`, `D-016` (fixed), `D-017`; `CrmDealershipIsolationTest`, `IdentityDealershipIsolationTest`, `TenancyContractSchemaTest`, `TenancyContractUpgradeTest`. **Changed:** `MD-09` (V22 approved 15:08, `TQ-5` answered); review §0.7, `TQ-5a`; ERD §3.5, §4.3, §6.0, §7.4, §13 — and §6.0b repaired (the V21 edit had duplicated the first 700 lines); `MULTI_TENANCY` as-built notes; `SECURITY_DESIGN` §3.2, §4.1; `TESTING_STRATEGY` isolation note; `CICD_STRATEGY`, `.env.example`, `docker/compose.yml` (`BOOTSTRAP_ADMIN_DEALERSHIP`).
+
 ## 2026-12-14 (tenth) — V21 dealership columns and V21_1 activity log
 
 **Added:** migrations `V21__dealership_columns.sql`, `V21_1__user_activity_log.sql`; `TenancyColumnsTest`, `TenancyColumnsUpgradeTest`; `MD-10`, `ADR-095`. **Changed:** ERD §6.0/§6.0b, §6a/§6b renamed to `dealership_id`; `MD-08`/`MD-09` (usernames, V20 accepted); V20 tests adjusted to the V21 schema.

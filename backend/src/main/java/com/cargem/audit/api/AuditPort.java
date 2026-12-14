@@ -39,6 +39,9 @@ public interface AuditPort {
    * Record an event attributed to an explicit actor rather than the current security context. Used
    * by authentication, where the principal is not yet established (login) or has just been cleared
    * (logout of an already-invalidated session).
+   *
+   * <p>An actor that is not a user, such as a partner API client, passes {@code 0} and names itself
+   * in {@code actorEmail}; no user id is recorded for it.
    */
   void recordForActor(
       long actorUserId,

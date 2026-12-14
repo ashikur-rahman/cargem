@@ -254,6 +254,53 @@ The audit row for a lead assignment uses the role-assignment action, so an audit
 lead assignments too. The `lead_assignments` history row itself is correct. **Proposed resolution:** use the lead
 assignment action from `SECURITY_DESIGN` §7.2 (or add it there first) in the Phase 2 assignment-history slice.
 
+## D-015 — A refused sign-in is rolled back whole: no failure count, no attempt row, no audit row
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** High · **Status** **OPEN — fix awaits approval** (authentication change, `AGENTS` §11.2) |
+| **Where** | `AuthenticationService.authenticate` (`@Transactional`, throws `DomainException` on refusal) |
+
+`authenticate` records the refusal — `registerFailedLogin`, the `login_attempts` row and `AUTH_LOGIN_FAILED` — and
+then throws `INVALID_CREDENTIALS` inside the same transaction. The exception rolls all three back. So the lockout
+after repeated failures never engages, `login_attempts` never holds a failure, and no refused sign-in reaches the
+audit trail. The per-username request throttle in `AuthController` (10 per 5 minutes) is in memory and still
+works; it is the only brake today. Present since `e2df4ef` (`D-006`); not caused by V22.
+
+**Evidence.** A probe test on 2026-12-14: three wrong-password sign-ins each returned `401`, then
+`users.failed_attempts = 0`, `login_attempts = 0`, `AUTH_LOGIN_FAILED` rows `= 0`. The same code is at `HEAD`.
+
+**Proposed resolution.** Keep the refusal's writes when refusing: `@Transactional(noRollbackFor =
+DomainException.class)` on `authenticate`, or record the failure in a `REQUIRES_NEW` step. Add the test the
+isolation suite could not write: a refused sign-in leaves its audit row (`NO_ACTIVE_MEMBERSHIP` included) and a
+failure count, and the fifth failure locks the account.
+
+## D-016 — Every partner intake failed with 500: audit actor `0` violated the users foreign key
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** Critical · **Status** **FIXED** |
+| **Where** | `LeadIntakeService` → `AuditService.recordForActor(0L, "api:…")` |
+
+A partner client is not a user, so the intake recorded its audit row with actor id `0`.
+`audit_logs.actor_user_id` references `users(id)`; the insert failed, the repository call marked the transaction
+rollback-only, and the intake answered `500` with nothing saved. Found by the first end-to-end intake test
+(`CrmDealershipIsolationTest`). **Resolution.** `recordForActor` records no user id for an actor id of `0` or less;
+the actor stays named by its `api:<client>` label. The contract is written on `AuditPort.recordForActor`.
+**Related risk, not changed:** any failed audit insert marks the caller's transaction rollback-only, although
+`AuditService` logs and swallows the exception — so an audit failure always fails the business action.
+
+## D-017 — Creating a lead is audited as `USER_UPDATED`
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** Low · **Status** **OPEN** |
+| **Where** | `LeadService.create` |
+
+Staff-created leads are audited with action `USER_UPDATED` (entity type `LEAD`, reason "lead created"); partner
+intake uses `LEAD_CREATED`. An audit search by action misses staff-created leads. Same family as `D-014`.
+**Proposed resolution:** use `LEAD_CREATED`, in the same slice as `D-014`.
+
 ---
 
 ## Test evidence
@@ -264,6 +311,8 @@ assignment action from `SECURITY_DESIGN` §7.2 (or add it there first) in the Ph
 `npm test` 13/13, `npm run lint` 0 warnings. Detail in `docs/journal/2026-12-14-baseline-verification.md`.
 After Phase 1 slice 1 (`V19_1`): `./gradlew test` 71/71, `./gradlew securityTest` **31/31**, `./gradlew build`
 successful.
+After `V22` (2026-12-14, final tree): `./gradlew test` **73/73**, `integrationTest` **41/41**, `securityTest` **46/46**,
+`build` and `spotlessCheck` successful, `doc-lint` passed. `D-015` is open, so no test asserts a refused sign-in's audit row yet.
 
 *Historical, 2026-12-08:* `backend/src/test/java` — 55 tests, all passing (`./gradlew test`):
 

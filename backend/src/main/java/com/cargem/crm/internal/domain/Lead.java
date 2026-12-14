@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.TenantId;
 
 /**
  * An enquiry. It points at a customer rather than copying contact details, and it holds a stage
@@ -23,6 +24,19 @@ import java.util.UUID;
 @Entity
 @Table(name = "leads")
 public class Lead {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
+
+  /**
+   * The site the lead belongs to: the creating user's primary site, otherwise the dealership's
+   * default site (design §3 rule 3). Required since V22. Site access never limits who sees a lead
+   * (TQ-3b).
+   */
+  @Column(name = "site_id", nullable = false)
+  private Long siteId;
 
   public enum Temperature {
     COLD,
@@ -100,8 +114,9 @@ public class Lead {
     // for JPA
   }
 
-  public Lead(Customer customer, LeadSource source, PipelineStage stage, Instant now) {
+  public Lead(Customer customer, LeadSource source, PipelineStage stage, long siteId, Instant now) {
     this.customer = customer;
+    this.siteId = siteId;
     this.source = source;
     this.stage = stage;
     this.enteredStageAt = now;
@@ -234,5 +249,13 @@ public class Lead {
 
   public Instant getUpdatedAt() {
     return updatedAt;
+  }
+
+  public Long getSiteId() {
+    return siteId;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

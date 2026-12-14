@@ -7,18 +7,23 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+/**
+ * Role assignments, held per dealership since V22. Every read or write of one user's roles names
+ * the dealership. Only the role-wide question — who anywhere holds this global role definition — is
+ * deliberately unscoped, because a change to the definition affects every holder (TQ-2).
+ */
 public interface UserRoleRepository extends JpaRepository<UserRole, UserRole.Key> {
 
-  @Query("select ur from UserRole ur where ur.userId = :userId")
-  List<UserRole> findByUserId(@Param("userId") Long userId);
+  @Query("select ur from UserRole ur where ur.userId = :userId and ur.dealershipId = :dealershipId")
+  List<UserRole> findByUserIdInDealership(
+      @Param("userId") Long userId, @Param("dealershipId") Long dealershipId);
 
+  /** Every holder of a global role definition, in any dealership. */
   @Query("select ur.userId from UserRole ur where ur.roleId = :roleId")
   List<Long> findUserIdsByRoleId(@Param("roleId") Long roleId);
 
   @Modifying
-  @Query("delete from UserRole ur where ur.userId = :userId")
-  void deleteByUserId(@Param("userId") Long userId);
-
-  @Query("select count(ur) from UserRole ur where ur.userId = :userId")
-  long countByUserId(@Param("userId") Long userId);
+  @Query("delete from UserRole ur where ur.userId = :userId and ur.dealershipId = :dealershipId")
+  void deleteByUserIdInDealership(
+      @Param("userId") Long userId, @Param("dealershipId") Long dealershipId);
 }

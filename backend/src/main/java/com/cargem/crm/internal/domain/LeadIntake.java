@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.TenantId;
 import org.hibernate.type.SqlTypes;
 
 /**
@@ -17,6 +18,11 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "lead_intake")
 public class LeadIntake {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
 
   public enum Status {
     CREATED,
@@ -126,5 +132,9 @@ public class LeadIntake {
 
   public Instant getReceivedAt() {
     return receivedAt;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

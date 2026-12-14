@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * Upgrades a populated {@code V20} database to the latest version ({@code V21}, {@code V21_1}) and
+ * Upgrades a populated {@code V20} database to {@code V21_1} ({@code V21}, {@code V21_1}) and
  * checks the expand step: every existing row reads as Cargem's, existing leads are at Rainham,
  * users added after V20 get a membership, and no pre-existing value changes.
  */
@@ -66,7 +66,7 @@ class TenancyColumnsUpgradeTest {
           """);
       beforeUpgrade = snapshot(c);
     }
-    flyway(null).migrate();
+    flyway("21.1").migrate();
   }
 
   @AfterAll

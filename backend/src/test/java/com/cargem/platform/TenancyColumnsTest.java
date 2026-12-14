@@ -14,9 +14,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 
 /**
- * V21 (expand step) and V21_1, exercised by the <b>unchanged</b> application: rows it writes
- * without knowing about dealerships must land in Cargem through the transitional defaults, so the
- * previous application version keeps working until V22 (TENANCY_DESIGN_REVIEW rev 7 §8).
+ * V21 and V21_1 as the application uses them. Written for the expand step, when rows landed in
+ * Cargem through the transitional defaults; since V22 the application writes the dealership itself
+ * (ADR-096) and every assertion here still holds, now through that path.
  */
 @Tag("integration")
 class TenancyColumnsTest extends IntegrationTestBase {
@@ -98,11 +98,16 @@ class TenancyColumnsTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("no yard area and no vehicle is placed at a site by migration")
+  @DisplayName("the V12 placeholder yard areas and every vehicle are at no site")
   void yardAreasAndVehiclesHaveNoSite() {
     assertThat(
             jdbc.queryForObject(
-                "SELECT count(*) FROM stock_locations WHERE site_id IS NOT NULL", Integer.class))
+                """
+                SELECT count(*) FROM stock_locations
+                WHERE site_id IS NOT NULL
+                  AND code IN ('FORECOURT-A', 'FORECOURT-B', 'WORKSHOP', 'OFFSITE')
+                """,
+                Integer.class))
         .isZero();
     assertThat(
             jdbc.queryForObject(

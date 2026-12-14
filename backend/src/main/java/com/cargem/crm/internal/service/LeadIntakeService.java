@@ -15,6 +15,7 @@ import com.cargem.crm.internal.repo.LeadMessageRepository;
 import com.cargem.crm.internal.repo.LeadRepository;
 import com.cargem.crm.internal.repo.LeadSourceRepository;
 import com.cargem.crm.internal.repo.PipelineStageRepository;
+import com.cargem.identity.api.IdentityPort;
 import com.cargem.platform.api.error.DomainException;
 import com.cargem.platform.api.error.ErrorCode;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -47,6 +48,7 @@ public class LeadIntakeService {
   private final LeadSourceRepository sources;
   private final PipelineStageRepository stages;
   private final LeadMessageRepository messages;
+  private final IdentityPort identity;
   private final AuditPort audit;
   private final ObjectMapper json;
   private final Clock clock;
@@ -58,6 +60,7 @@ public class LeadIntakeService {
       LeadSourceRepository sources,
       PipelineStageRepository stages,
       LeadMessageRepository messages,
+      IdentityPort identity,
       AuditPort audit,
       ObjectMapper json,
       Clock clock) {
@@ -67,6 +70,7 @@ public class LeadIntakeService {
     this.sources = sources;
     this.stages = stages;
     this.messages = messages;
+    this.identity = identity;
     this.audit = audit;
     this.json = json;
     this.clock = clock;
@@ -164,7 +168,10 @@ public class LeadIntakeService {
                         email,
                         phone)));
 
-    Lead lead = new Lead(customer, source, stage, now);
+    // A partner client has no primary site: the lead is at its dealership's default site (V22).
+    Lead lead =
+        new Lead(
+            customer, source, stage, identity.siteForNewRecords(client.dealershipId(), null), now);
     lead.setVehicleVrm(vrm, now);
     lead.setSandbox(client.sandbox());
     leads.save(lead);

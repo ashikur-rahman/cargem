@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import org.hibernate.annotations.TenantId;
 
 /**
  * A VRM the customer is interested in. Deliberately separate from {@code customers}: one customer
@@ -18,6 +19,11 @@ import java.time.Instant;
 @Entity
 @Table(name = "customer_vehicle_interests")
 public class CustomerVehicleInterest {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -61,5 +67,9 @@ public class CustomerVehicleInterest {
 
   public boolean isPrimary() {
     return primary;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

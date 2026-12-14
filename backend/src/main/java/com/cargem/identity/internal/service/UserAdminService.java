@@ -9,6 +9,7 @@ import com.cargem.identity.internal.domain.UserAccount;
 import com.cargem.identity.internal.domain.UserProfile;
 import com.cargem.identity.internal.domain.UserRole;
 import com.cargem.identity.internal.domain.UserStatus;
+import com.cargem.identity.internal.repo.MembershipRepository;
 import com.cargem.identity.internal.repo.RoleRepository;
 import com.cargem.identity.internal.repo.UserAccountRepository;
 import com.cargem.identity.internal.repo.UserProfileRepository;
@@ -42,6 +43,7 @@ public class UserAdminService {
   private final UserAccountRepository users;
   private final RoleRepository roles;
   private final UserRoleRepository userRoles;
+  private final MembershipRepository memberships;
   private final UserProfileRepository profiles;
   private final PasswordEncoder encoder;
   private final SecurityVersionFilter securityVersionFilter;
@@ -53,6 +55,7 @@ public class UserAdminService {
       UserAccountRepository users,
       RoleRepository roles,
       UserRoleRepository userRoles,
+      MembershipRepository memberships,
       UserProfileRepository profiles,
       PasswordEncoder encoder,
       SecurityVersionFilter securityVersionFilter,
@@ -62,6 +65,7 @@ public class UserAdminService {
     this.users = users;
     this.roles = roles;
     this.userRoles = userRoles;
+    this.memberships = memberships;
     this.profiles = profiles;
     this.encoder = encoder;
     this.securityVersionFilter = securityVersionFilter;
@@ -77,7 +81,12 @@ public class UserAdminService {
   public AdminDtos.PageResponse<AdminDtos.UserSummary> list(
       String query, String status, String roleCode, int page, int size) {
 
-    List<UserAccount> all = users.findAll().stream().filter(u -> !u.isDeleted()).toList();
+    // Only people with a live membership of the administrator's own dealership (V22). Another
+    // dealership's staff, and former staff whose membership has ended, are not listed.
+    List<UserAccount> all =
+        users.findAllById(memberships.liveUserIds(dealership())).stream()
+            .filter(u -> !u.isDeleted())
+            .toList();
 
     String q = query == null ? null : query.trim().toLowerCase();
     List<UserAccount> filtered =
@@ -94,7 +103,7 @@ public class UserAdminService {
                 u ->
                     roleCode == null
                         || roleCode.isBlank()
-                        || roles.findRolesForUser(u.getId()).stream()
+                        || roles.findRolesForUser(u.getId(), dealership()).stream()
                             .anyMatch(r -> r.getCode().equals(roleCode)))
             .sorted(
                 java.util.Comparator.comparing(UserAccount::getLastName)
@@ -148,8 +157,14 @@ public class UserAdminService {
     user.setMustChangePassword(true);
     UserAccount saved = users.saveAndFlush(user);
 
+    // The new person joins the administrator's own dealership (V22, design §2). The membership is
+    // ACTIVE; the INVITED account still refuses sign-in until the invitation is accepted. Site
+    // scope is
+    // LISTED with no sites: site access is granted explicitly, never implied (TQ-2, TQ-15).
+    memberships.create(saved.getId(), dealership(), "ACTIVE", currentActorId());
+
     for (Role role : targetRoles) {
-      userRoles.save(new UserRole(saved.getId(), role.getId(), currentActorId()));
+      userRoles.save(new UserRole(saved.getId(), dealership(), role.getId(), currentActorId()));
     }
     userRoles.flush();
 
@@ -263,6 +278,14 @@ public class UserAdminService {
     user.changeStatus(target, clock.instant());
     UserAccount saved = users.save(user);
 
+    // Until memberships are managed on their own, a membership follows its account (V22 interim
+    // rule,
+    // the same mapping V20 used): suspending or disabling the account suspends the membership, and
+    // reactivating the account reactivates it. INVITED leaves it as it is.
+    String membership = membershipStatusFor(target);
+    boolean membershipChanged =
+        membership != null && memberships.setLiveStatus(userId, dealership(), membership) > 0;
+
     // Revoke live sessions and invalidate the cached version so the change bites immediately.
     sessionRevocation.revokeByPrincipalName(saved.getUsername());
     securityVersionFilter.invalidate(userId);
@@ -281,7 +304,9 @@ public class UserAdminService {
         userId,
         null,
         request.reason(),
-        Map.of("from", previous.name(), "to", target.name()));
+        membershipChanged
+            ? Map.of("from", previous.name(), "to", target.name(), "membership", membership)
+            : Map.of("from", previous.name(), "to", target.name()));
 
     return toDetail(saved);
   }
@@ -308,7 +333,8 @@ public class UserAdminService {
     assertCanGrant(target);
 
     Set<String> before =
-        new HashSet<>(roles.findRolesForUser(userId).stream().map(Role::getCode).toList());
+        new HashSet<>(
+            roles.findRolesForUser(userId, dealership()).stream().map(Role::getCode).toList());
     Set<String> after = new HashSet<>(target.stream().map(Role::getCode).toList());
 
     // Removing an administrator must not remove the last one.
@@ -318,10 +344,10 @@ public class UserAdminService {
       throw new DomainException(ErrorCode.LAST_ADMIN_PROTECTED);
     }
 
-    userRoles.deleteByUserId(userId);
+    userRoles.deleteByUserIdInDealership(userId, dealership());
     userRoles.flush();
     for (Role role : target) {
-      userRoles.save(new UserRole(userId, role.getId(), currentActorId()));
+      userRoles.save(new UserRole(userId, dealership(), role.getId(), currentActorId()));
     }
     userRoles.flush();
 
@@ -402,23 +428,24 @@ public class UserAdminService {
   }
 
   private boolean isSystemAdmin(CargemPrincipal actor) {
-    return roles.findRolesForUser(actor.userId()).stream()
+    return roles.findRolesForUser(actor.userId(), actor.dealershipId()).stream()
         .anyMatch(r -> "SYSTEM_ADMIN".equals(r.getCode()));
   }
 
   private boolean isLastActiveAdmin(UserAccount candidate) {
     boolean candidateIsAdmin =
-        roles.findRolesForUser(candidate.getId()).stream()
+        roles.findRolesForUser(candidate.getId(), dealership()).stream()
             .anyMatch(r -> "SYSTEM_ADMIN".equals(r.getCode()));
     if (!candidateIsAdmin) {
       return false;
     }
+    // Counted within the dealership: another dealership's administrator cannot administer this one.
     long activeAdmins =
-        users.findAll().stream()
-            .filter(u -> !u.isDeleted() && u.getStatus() == UserStatus.ACTIVE)
+        memberships.liveUserIds(dealership()).stream()
+            .filter(id -> memberships.isActiveMember(id, dealership()))
             .filter(
-                u ->
-                    roles.findRolesForUser(u.getId()).stream()
+                id ->
+                    roles.findRolesForUser(id, dealership()).stream()
                         .anyMatch(r -> "SYSTEM_ADMIN".equals(r.getCode())))
             .count();
     return activeAdmins <= 1;
@@ -435,10 +462,15 @@ public class UserAdminService {
     return found;
   }
 
+  /**
+   * A user of the administrator's own dealership. Anyone else — another dealership's staff, or a
+   * former member — is "not found", so existence in another dealership is never disclosed (V22).
+   */
   private UserAccount requireUser(long id) {
     return users
         .findById(id)
         .filter(u -> !u.isDeleted())
+        .filter(u -> memberships.isLiveMember(u.getId(), dealership()))
         .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "User not found"));
   }
 
@@ -471,6 +503,19 @@ public class UserAdminService {
     return p;
   }
 
+  /** The administrator's own dealership: every user, role and membership read here is inside it. */
+  private static long dealership() {
+    return currentActor().dealershipId();
+  }
+
+  private static String membershipStatusFor(UserStatus account) {
+    return switch (account) {
+      case ACTIVE -> "ACTIVE";
+      case SUSPENDED, DISABLED -> "SUSPENDED";
+      case INVITED -> null;
+    };
+  }
+
   private static long currentActorId() {
     return currentActor().userId();
   }
@@ -486,13 +531,16 @@ public class UserAdminService {
         user.getFirstName(),
         user.getLastName(),
         user.getStatus().name(),
-        roles.findRolesForUser(user.getId()).stream().map(Role::getCode).sorted().toList(),
+        roles.findRolesForUser(user.getId(), dealership()).stream()
+            .map(Role::getCode)
+            .sorted()
+            .toList(),
         user.getLastLoginAt(),
         user.getCreatedAt());
   }
 
   private AdminDtos.UserDetail toDetail(UserAccount user) {
-    List<Role> held = roles.findRolesForUser(user.getId());
+    List<Role> held = roles.findRolesForUser(user.getId(), dealership());
     UserProfile profile = profiles.findById(user.getId()).orElse(null);
     return new AdminDtos.UserDetail(
         user.getId(),

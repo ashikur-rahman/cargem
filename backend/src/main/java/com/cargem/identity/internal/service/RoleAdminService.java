@@ -99,7 +99,9 @@ public class RoleAdminService {
         role.getName(),
         role.getDescription(),
         role.isSystem(),
-        (int) roles.countUsersWithRole(roleId),
+        // Holders in the viewer's own dealership only: another dealership's staff are not
+        // disclosed.
+        (int) roles.countUsersWithRole(roleId, currentActor().dealershipId()),
         roles.findPermissionCodesForRole(roleId));
   }
 
@@ -288,7 +290,7 @@ public class RoleAdminService {
   }
 
   private boolean isSystemAdmin(CargemPrincipal actor) {
-    return roles.findRolesForUser(actor.userId()).stream()
+    return roles.findRolesForUser(actor.userId(), actor.dealershipId()).stream()
         .anyMatch(r -> "SYSTEM_ADMIN".equals(r.getCode()));
   }
 

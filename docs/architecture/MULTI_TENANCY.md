@@ -61,6 +61,13 @@ it is a defect.
 This is a **build-time enforced** rule, not a convention: a base repository that throws when the context is
 absent, plus an ArchUnit-style test that fails if a new repository bypasses it.
 
+**As built (`V22`, 2026-12-14, `ADR-096`).** The mechanism is Hibernate `@TenantId`, not a base repository: the
+resolver supplies the principal's dealership to every query, find-by-id and insert of a scoped entity. With no
+dealership it supplies `-1`, so reads match nothing and writes fail their foreign key — never "all". The build-time
+check is `TenancyContractSchemaTest`, which fails if an entity on a table with `dealership_id` has neither
+`@TenantId` nor a recorded reason for explicit scoping (`user_roles`, `audit_logs`). The database adds composite keys
+that refuse a cross-dealership row whatever the application does. RLS is `V23`, not yet approved.
+
 ### 3.2 The isolation test suite
 
 For every tenant-scoped endpoint, a generated test proves **tenant A cannot reach tenant B's row** by:
@@ -74,6 +81,10 @@ For every tenant-scoped endpoint, a generated test proves **tenant A cannot reac
 
 **This suite is a release gate.** Isolation claimed in this document is an intention; isolation proven by a
 test per endpoint is a control. `TESTING_STRATEGY` gains it; `MVP_ACCEPTANCE_CHECKLIST` requires it.
+
+**As built (`V22`):** `CrmDealershipIsolationTest` and `IdentityDealershipIsolationTest` cover id, list and write for
+every CRM and user-administration endpoint, partner intake, recovery actions and sign-in admission. Search, export
+and file cases arrive with the endpoints that have them.
 
 ## 4. RLS shape
 
@@ -123,6 +134,12 @@ backdoor into a support feature.
 - **ADR-042** — runtime privilege sets. Grants gain tenant and optional site scope; the mechanism stands.
 
 ## 7. Migration path for the delivered schema
+
+> **Superseded in practice (2026-12-14).** `V13`–`V16` were used for other work. Tenancy was delivered as `V20`
+> (dealerships, sites, memberships, platform authority), `V21` (dealership columns, expand), `V22` (contract: required,
+> composite keys, per-dealership roles) and `V22_1` (yard areas); `V23` (RLS) awaits approval. See
+> [TENANCY_DESIGN_REVIEW_2026-12-14](../engineering/TENANCY_DESIGN_REVIEW_2026-12-14.md) and ERD §6.0. The table below is
+> the original plan, kept as a record.
 
 `V1…V12` are applied and must not be edited. The path is additive, following `ADR-026` expand/migrate/
 contract:

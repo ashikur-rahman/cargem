@@ -4,16 +4,20 @@ import com.cargem.crm.internal.domain.ApiClient;
 import com.cargem.crm.internal.domain.ApiClientKey;
 import com.cargem.crm.internal.repo.ApiClientKeyRepository;
 import com.cargem.crm.internal.repo.ApiClientRepository;
+import com.cargem.platform.api.tenancy.DealershipScoped;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,31 +37,69 @@ public class ApiKeyService {
   private final ApiClientKeyRepository keys;
   private final ApiClientRepository clients;
   private final Clock clock;
+  private final JdbcTemplate jdbc;
 
-  public ApiKeyService(ApiClientKeyRepository keys, ApiClientRepository clients, Clock clock) {
+  public ApiKeyService(
+      ApiClientKeyRepository keys, ApiClientRepository clients, Clock clock, JdbcTemplate jdbc) {
     this.keys = keys;
     this.clients = clients;
     this.clock = clock;
+    this.jdbc = jdbc;
   }
 
+  /**
+   * Resolves a key to its client and the client's dealership.
+   *
+   * <p>Explicit SQL, because this runs before any dealership is in scope: it is how the request's
+   * dealership is found (V22, ADR-096). A key works only while it is unrevoked, its client active
+   * and the client's dealership active.
+   */
   @Transactional
   public Optional<AuthenticatedClient> authenticate(String rawKey) {
     if (rawKey == null || rawKey.isBlank()) {
       return Optional.empty();
     }
-    return keys.findByKeyHashAndRevokedAtIsNull(sha256(rawKey))
-        .filter(key -> key.getClient().isActive())
-        .map(
-            key -> {
-              key.touch(clock.instant());
-              ApiClient client = key.getClient();
-              return new AuthenticatedClient(
-                  client.getId(),
-                  client.getPublicId(),
-                  client.getName(),
-                  client.isSandbox(),
-                  client.scopeSet());
-            });
+    Optional<AuthenticatedClient> client =
+        jdbc
+            .query(
+                """
+                SELECT k.id, c.id, c.public_id, c.name, c.sandbox, c.scopes, c.dealership_id
+                FROM api_client_keys k
+                  JOIN api_clients c ON c.id = k.client_id
+                  JOIN dealerships d ON d.id = c.dealership_id
+                WHERE k.key_hash = ? AND k.revoked_at IS NULL AND c.active AND d.active
+                """,
+                (rs, i) ->
+                    new KeyMatch(
+                        rs.getLong(1),
+                        new AuthenticatedClient(
+                            rs.getLong(2),
+                            rs.getObject(3, UUID.class),
+                            rs.getString(4),
+                            rs.getBoolean(5),
+                            scopes(rs.getString(6)),
+                            rs.getLong(7))),
+                sha256(rawKey))
+            .stream()
+            .findFirst()
+            .map(
+                match -> {
+                  jdbc.update(
+                      "UPDATE api_client_keys SET last_used_at = ? WHERE id = ?",
+                      java.sql.Timestamp.from(clock.instant()),
+                      match.keyId());
+                  return match.client();
+                });
+    return client;
+  }
+
+  private record KeyMatch(long keyId, AuthenticatedClient client) {}
+
+  private static Set<String> scopes(String csv) {
+    return Arrays.stream(csv.split(","))
+        .map(String::trim)
+        .filter(s -> !s.isEmpty())
+        .collect(Collectors.toUnmodifiableSet());
   }
 
   /** Issue a key. Returns the plaintext exactly once; only the hash is persisted. */
@@ -91,6 +133,11 @@ public class ApiKeyService {
 
   public record IssuedKey(String plaintext, String prefix) {}
 
+  /**
+   * The partner client a request acts for. It acts inside its own dealership only, which is what
+   * scopes every query the request makes (V22).
+   */
   public record AuthenticatedClient(
-      long id, UUID publicId, String name, boolean sandbox, Set<String> scopes) {}
+      long id, UUID publicId, String name, boolean sandbox, Set<String> scopes, long dealershipId)
+      implements DealershipScoped {}
 }

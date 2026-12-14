@@ -1,0 +1,154 @@
+package com.cargem.identity.internal.repo;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Dealership memberships and site access (V20), read and written with explicit SQL.
+ *
+ * <p>These are identity-scoped tables: they are read before a dealership is in scope (sign-in, the
+ * session check, start-up), so every statement names the dealership or the user explicitly rather
+ * than relying on the request's scope. A user has at most one live (not {@code ENDED}) membership
+ * ({@code uq_dm_one_live}).
+ */
+@Repository
+public class MembershipRepository {
+
+  /** The one live membership of a user, with whether its dealership is active. */
+  public record LiveMembership(long dealershipId, String status, boolean dealershipActive) {
+
+    /** Only an ACTIVE membership of an active dealership admits the user (design §2 rule 4). */
+    public boolean admits() {
+      return "ACTIVE".equals(status) && dealershipActive;
+    }
+  }
+
+  private final JdbcTemplate jdbc;
+
+  public MembershipRepository(JdbcTemplate jdbc) {
+    this.jdbc = jdbc;
+  }
+
+  public Optional<LiveMembership> findLive(long userId) {
+    List<LiveMembership> rows =
+        jdbc.query(
+            """
+            SELECT m.dealership_id, m.status, d.active
+            FROM dealership_memberships m JOIN dealerships d ON d.id = m.dealership_id
+            WHERE m.user_id = ? AND m.status <> 'ENDED'
+            """,
+            (rs, i) -> new LiveMembership(rs.getLong(1), rs.getString(2), rs.getBoolean(3)),
+            userId);
+    return rows.stream().findFirst();
+  }
+
+  /** Users with a live membership of the dealership: the people its administrators manage. */
+  public Set<Long> liveUserIds(long dealershipId) {
+    return Set.copyOf(
+        jdbc.queryForList(
+            """
+            SELECT user_id FROM dealership_memberships
+            WHERE dealership_id = ? AND status <> 'ENDED'
+            """,
+            Long.class,
+            dealershipId));
+  }
+
+  public boolean isLiveMember(long userId, long dealershipId) {
+    return Boolean.TRUE.equals(
+        jdbc.queryForObject(
+            """
+            SELECT EXISTS (SELECT 1 FROM dealership_memberships
+                           WHERE user_id = ? AND dealership_id = ? AND status <> 'ENDED')
+            """,
+            Boolean.class,
+            userId,
+            dealershipId));
+  }
+
+  /** True when the user is an ACTIVE member of the dealership and their account is ACTIVE. */
+  public boolean isActiveMember(long userId, long dealershipId) {
+    return Boolean.TRUE.equals(
+        jdbc.queryForObject(
+            """
+            SELECT EXISTS (SELECT 1 FROM dealership_memberships m JOIN users u ON u.id = m.user_id
+                           WHERE m.user_id = ? AND m.dealership_id = ? AND m.status = 'ACTIVE'
+                             AND u.status = 'ACTIVE' AND u.deleted_at IS NULL)
+            """,
+            Boolean.class,
+            userId,
+            dealershipId));
+  }
+
+  /**
+   * Adds a member with {@code LISTED} site scope and no sites: site access is granted separately
+   * and explicitly, never implied by a role (TQ-2, TQ-15).
+   */
+  public void create(long userId, long dealershipId, String status, Long grantedBy) {
+    jdbc.update(
+        """
+        INSERT INTO dealership_memberships (user_id, dealership_id, status, site_scope, granted_by)
+        VALUES (?, ?, ?, 'LISTED', ?)
+        """,
+        userId,
+        dealershipId,
+        status,
+        grantedBy);
+  }
+
+  /**
+   * Moves a live membership between {@code ACTIVE} and {@code SUSPENDED}. Never ends one: ending is
+   * a separate, recorded act. Returns the number of rows changed (0 when already in that state).
+   */
+  public int setLiveStatus(long userId, long dealershipId, String status) {
+    if (!"ACTIVE".equals(status) && !"SUSPENDED".equals(status)) {
+      throw new IllegalArgumentException("Not a live membership status: " + status);
+    }
+    return jdbc.update(
+        """
+        UPDATE dealership_memberships
+           SET status = ?, version = version + 1
+         WHERE user_id = ? AND dealership_id = ? AND status NOT IN ('ENDED', ?)
+        """,
+        status,
+        userId,
+        dealershipId,
+        status);
+  }
+
+  /**
+   * The site a new record created by this user belongs to: the user's active primary site in the
+   * dealership, otherwise the dealership's default site (design §3 rule 3). {@code userId} may be
+   * null for a record created by a partner API client.
+   */
+  public long siteForNewRecords(long dealershipId, Long userId) {
+    if (userId != null) {
+      List<Long> primary =
+          jdbc.queryForList(
+              """
+              SELECT us.site_id FROM user_sites us
+                JOIN sites s ON s.id = us.site_id AND s.dealership_id = us.dealership_id
+              WHERE us.user_id = ? AND us.dealership_id = ? AND us.is_primary
+                AND us.revoked_at IS NULL AND s.active
+              """,
+              Long.class,
+              userId,
+              dealershipId);
+      if (!primary.isEmpty()) {
+        return primary.get(0);
+      }
+    }
+    List<Long> fallback =
+        jdbc.queryForList(
+            "SELECT default_site_id FROM dealerships WHERE id = ? AND default_site_id IS NOT NULL",
+            Long.class,
+            dealershipId);
+    if (fallback.isEmpty()) {
+      throw new IllegalStateException("Dealership " + dealershipId + " has no default site");
+    }
+    return fallback.get(0);
+  }
+}

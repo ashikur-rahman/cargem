@@ -49,7 +49,18 @@ public class BootstrapAdminInitialiser implements ApplicationRunner {
       return;
     }
 
-    if (bootstrap.hasActiveAdmin()) {
+    // An administrator belongs to a dealership (V22). The bootstrap never guesses which one.
+    String dealershipCode = settings.dealershipCode();
+    var dealership = bootstrap.resolveDealership(dealershipCode);
+    if (dealership.isEmpty()) {
+      log.warn(
+          "No single active dealership matches BOOTSTRAP_ADMIN_DEALERSHIP={}; skipping admin "
+              + "bootstrap. Set it to the dealership code to ensure access.",
+          dealershipCode == null ? "" : dealershipCode);
+      return;
+    }
+
+    if (bootstrap.hasActiveAdmin(dealership.get())) {
       log.info("An active administrator already exists; bootstrap not required.");
       return;
     }
@@ -61,7 +72,7 @@ public class BootstrapAdminInitialiser implements ApplicationRunner {
       generated = true;
     }
 
-    bootstrap.ensureAdministrator(username, email, rawPassword, true);
+    bootstrap.ensureAdministrator(dealership.get(), username, email, rawPassword, true);
 
     if (generated) {
       log.warn(

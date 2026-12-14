@@ -158,6 +158,7 @@ Names only; no values in the repository.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email | staging, prod |
 | `BOOTSTRAP_ADMIN_EMAIL` | First admin | all |
 | `BOOTSTRAP_ADMIN_PASSWORD` | Optional; generated and logged once if absent | all |
+| `BOOTSTRAP_ADMIN_DEALERSHIP` | Dealership code the first administrator joins (`V22`). Empty: the only active dealership; never guessed among several | all |
 | `APP_VERSION` | Image version | all |
 | `BACKUP_REPOSITORY`, `BACKUP_PASSWORD` | Restic target | prod host only |
 | `TZ` | `Europe/London` for display, storage stays UTC | all |

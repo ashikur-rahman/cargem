@@ -1,5 +1,6 @@
 package com.cargem.identity.internal.security;
 
+import com.cargem.platform.api.tenancy.DealershipScoped;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -13,8 +14,12 @@ import org.springframework.security.core.userdetails.UserDetails;
  * <p>Authorities are the raw permission codes, so {@code hasAuthority('inventory.view')} works
  * directly. The {@code securityVersion} is what a filter compares against the database to revoke a
  * session whose user has since changed role or status.
+ *
+ * <p>Since V22 the principal belongs to exactly one dealership: the user's one live membership,
+ * fixed at sign-in (design §2 rule 3). Its permissions are those of the roles held <em>in that
+ * dealership</em>, and it is the only source of the dealership every query runs in (ADR-096).
  */
-public class CargemPrincipal implements UserDetails {
+public class CargemPrincipal implements UserDetails, DealershipScoped {
 
   private final long userId;
   private final String publicId;
@@ -24,6 +29,7 @@ public class CargemPrincipal implements UserDetails {
   private final String firstName;
   private final String lastName;
   private final String status;
+  private final long dealershipId;
   private final boolean enabled;
   private final long securityVersion;
   private final Set<String> permissions;
@@ -34,6 +40,10 @@ public class CargemPrincipal implements UserDetails {
    */
   private final String restriction;
 
+  /**
+   * @param dealershipId the user's live membership, or {@link DealershipScoped#NO_DEALERSHIP}
+   * @param admitted true only when that membership is ACTIVE in an active dealership
+   */
   public CargemPrincipal(
       long userId,
       String publicId,
@@ -43,31 +53,8 @@ public class CargemPrincipal implements UserDetails {
       String firstName,
       String lastName,
       String status,
-      long securityVersion,
-      Set<String> permissions) {
-    this(
-        userId,
-        publicId,
-        username,
-        email,
-        passwordHash,
-        firstName,
-        lastName,
-        status,
-        securityVersion,
-        permissions,
-        null);
-  }
-
-  public CargemPrincipal(
-      long userId,
-      String publicId,
-      String username,
-      String email,
-      String passwordHash,
-      String firstName,
-      String lastName,
-      String status,
+      long dealershipId,
+      boolean admitted,
       long securityVersion,
       Set<String> permissions,
       String restriction) {
@@ -79,10 +66,16 @@ public class CargemPrincipal implements UserDetails {
     this.firstName = firstName;
     this.lastName = lastName;
     this.status = status;
-    this.enabled = "ACTIVE".equals(status);
+    this.dealershipId = dealershipId;
+    this.enabled = "ACTIVE".equals(status) && admitted;
     this.securityVersion = securityVersion;
     this.permissions = Set.copyOf(permissions);
     this.restriction = restriction;
+  }
+
+  @Override
+  public long dealershipId() {
+    return dealershipId;
   }
 
   public String restriction() {

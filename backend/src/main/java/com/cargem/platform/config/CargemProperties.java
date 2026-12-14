@@ -30,7 +30,12 @@ public record CargemProperties(
    * local part of {@code adminEmail} is used, so an existing deployment keeps working. The address
    * is optional contact data, not a login requirement.
    */
-  public record Bootstrap(String adminUsername, String adminEmail, String adminPassword) {}
+  /**
+   * The start-up administrator. {@code dealershipCode} names the dealership they administer; blank
+   * means "the only active dealership" (V22).
+   */
+  public record Bootstrap(
+      String adminUsername, String adminEmail, String adminPassword, String dealershipCode) {}
 
   public record Storage(String root, long maxBytes) {}
 

@@ -12,11 +12,17 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.hibernate.annotations.TenantId;
 
 /** A third-party system allowed to push leads (ADR-092). Bound to one tenant at creation. */
 @Entity
 @Table(name = "api_clients")
 public class ApiClient {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -94,5 +100,9 @@ public class ApiClient {
 
   public Instant getLastUsedAt() {
     return lastUsedAt;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

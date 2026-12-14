@@ -69,6 +69,15 @@ public class AuditLog {
   @Column(name = "request_id", updatable = false)
   private UUID requestId;
 
+  /**
+   * The dealership the event happened in (V22). Null for an event that has none: a sign-in attempt
+   * for an unknown identity, or a platform event (TQ-10). Written explicitly rather than through
+   * {@code @TenantId}, because it is nullable and an event can be recorded before a dealership is
+   * in scope.
+   */
+  @Column(name = "dealership_id", updatable = false)
+  private Long dealershipId;
+
   protected AuditLog() {
     // for JPA
   }
@@ -87,7 +96,8 @@ public class AuditLog {
       String outcome,
       String ipAddress,
       String userAgent,
-      UUID requestId) {
+      UUID requestId,
+      Long dealershipId) {
     this.occurredAt = occurredAt;
     this.actorUserId = actorUserId;
     this.actorEmailSnapshot = actorEmailSnapshot;
@@ -102,6 +112,11 @@ public class AuditLog {
     this.ipAddress = ipAddress;
     this.userAgent = userAgent;
     this.requestId = requestId;
+    this.dealershipId = dealershipId;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 
   public Long getId() {

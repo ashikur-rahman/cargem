@@ -5,6 +5,7 @@ import com.cargem.audit.api.AuditPort;
 import com.cargem.identity.internal.domain.UserAccount;
 import com.cargem.identity.internal.domain.UserStatus;
 import com.cargem.identity.internal.domain.UserToken;
+import com.cargem.identity.internal.repo.MembershipRepository;
 import com.cargem.identity.internal.repo.UserAccountRepository;
 import com.cargem.identity.internal.repo.UserTokenRepository;
 import com.cargem.identity.internal.security.SecurityVersionFilter;
@@ -47,6 +48,7 @@ public class PasswordService {
 
   private final UserAccountRepository users;
   private final UserTokenRepository tokens;
+  private final MembershipRepository memberships;
   private final PasswordEncoder encoder;
   private final EmailPort email;
   private final SessionRevocationService sessionRevocation;
@@ -58,6 +60,7 @@ public class PasswordService {
   public PasswordService(
       UserAccountRepository users,
       UserTokenRepository tokens,
+      MembershipRepository memberships,
       PasswordEncoder encoder,
       EmailPort email,
       SessionRevocationService sessionRevocation,
@@ -67,6 +70,7 @@ public class PasswordService {
       Clock clock) {
     this.users = users;
     this.tokens = tokens;
+    this.memberships = memberships;
     this.encoder = encoder;
     this.email = email;
     this.sessionRevocation = sessionRevocation;
@@ -174,6 +178,7 @@ public class PasswordService {
         users
             .findById(userId)
             .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "User not found"));
+    requireInActorsDealership(user);
 
     tokens.invalidateUnused(user.getId(), UserToken.Purpose.INVITE, now);
 
@@ -219,6 +224,7 @@ public class PasswordService {
         users
             .findById(userId)
             .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "User not found"));
+    requireInActorsDealership(user);
 
     tokens.invalidateUnused(user.getId(), UserToken.Purpose.RESET, now);
 
@@ -270,6 +276,11 @@ public class PasswordService {
     user.changePassword(encoder.encode(newPassword), now);
     if (user.getStatus() == UserStatus.INVITED) {
       user.changeStatus(UserStatus.ACTIVE, now);
+      // A membership follows its account until memberships are managed on their own (V22 interim
+      // rule). An invitation issued before V22 left the membership SUSPENDED; accepting it admits.
+      memberships
+          .findLive(user.getId())
+          .ifPresent(m -> memberships.setLiveStatus(user.getId(), m.dealershipId(), "ACTIVE"));
     }
     users.save(user);
 
@@ -285,6 +296,13 @@ public class PasswordService {
         "invitation accepted");
     audit.recordForActor(
         user.getId(), user.getUsername(), AuditAction.USER_ACTIVATED, "USER", user.getId(), null);
+  }
+
+  /** An administrator acts only on staff of their own dealership (V22); others read as unknown. */
+  private void requireInActorsDealership(UserAccount user) {
+    if (!memberships.isLiveMember(user.getId(), ActorDealership.current())) {
+      throw new DomainException(ErrorCode.NOT_FOUND, "User not found");
+    }
   }
 
   /** Changes a password with knowledge of the current one. Revokes all other sessions. */

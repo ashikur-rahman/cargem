@@ -436,6 +436,15 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-VAT-008 | Every value is scale 2 HALF_UP; rounding is applied per value, not by subtracting pre-rounded figures | AC-US-VAT-004-05 |
 | TST-VAT-009 | Vehicle detail and profitability reports show VAT payable in its own column, separate from profit | AC-US-VAT-004-06 |
 
+**Dealership isolation, as automated (`V22`, 2026-12-14).** `TST-TEN-001` is covered for every CRM, customer,
+user-administration, recovery and partner-intake endpoint by `CrmDealershipIsolationTest` and
+`IdentityDealershipIsolationTest` (tag `security`): a second dealership configured identically, the same role on
+both sides, and every cross-dealership read or write answering `404` with nothing changed. `TenancyContractSchemaTest`
+proves the database refuses cross-dealership rows, Hibernate scopes find-by-id and lazy loads, a missing scope finds
+nothing, and every entity on a dealership table is scoped. `TenancyContractUpgradeTest` upgrades a populated `V21_1`
+database. No background job exists yet; the first one must establish its dealership explicitly (`ADR-096`). The
+same tests cover the cross-dealership half of `TST-CRM-047` and `TST-CRM-050`.
+
 ### 4.9 End-to-end journeys (Playwright)
 
 | TST | Journey |

@@ -71,8 +71,9 @@ class EscalationTest extends IntegrationTestBase {
     // someone who can reach the endpoint but cannot grant SYSTEM_ADMIN.
     jdbc.update("DELETE FROM user_roles WHERE user_id = ?", limited.getId());
     jdbc.update(
-        "INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)",
+        "INSERT INTO user_roles (user_id, dealership_id, role_id) VALUES (?, ?, ?)",
         limited.getId(),
+        users.cargemId(),
         ids.roleId("INVENTORY_MANAGER"));
 
     // Grant users.manage to that role so the actor can reach the endpoint.

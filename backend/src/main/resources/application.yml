@@ -123,6 +123,8 @@ cargem:
     admin-username: ${BOOTSTRAP_ADMIN_USERNAME:}
     admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    # The dealership the start-up administrator belongs to (V22). Blank: the only active dealership.
+    dealership-code: ${BOOTSTRAP_ADMIN_DEALERSHIP:}
   storage:
     root: ${UPLOAD_ROOT:./data/uploads}
     max-bytes: ${MAX_UPLOAD_BYTES:20971520}

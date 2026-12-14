@@ -82,8 +82,34 @@ The user approved the V20 architecture and the §9.3 recommendations, with three
    (`TQ-14`).
 
 Also approved: fresh TOTP for sensitive platform grants (`TQ-25`); separate owner and application database roles
-for the eventual RLS (`TQ-7`). Still pending the user: the yard-area mapping (`TQ-5`) and the two administrators'
-usernames (`TQ-20a`).
+for the eventual RLS (`TQ-7`). The yard-area mapping (`TQ-5`) was answered at 15:08 and the usernames (`TQ-20a`) at
+14:22; see §0.7.
+
+### 0.7 V22 approved (2026-12-14, 15:08) — what was built
+
+The user approved V22 as described to them: dealership fields become required, records are kept within their own
+dealership, and roles are checked per dealership. The same message answered `TQ-5`: Rainham — Forecourt; Beckton —
+Prep Site B; Canning Town — Prep Site A; Thames — Storage Site.
+
+- **`V22`** makes every `dealership_id` `NOT NULL` with no default (except `audit_logs` and the activity log,
+  `TQ-10`), ties each child row to its parent's dealership with composite foreign keys, ties every person reference
+  (role, team place, lead holder, assignment, vehicle holder, activity owner) to a membership of that dealership,
+  makes codes, stock ids, registrations and VINs unique per dealership, keys `user_roles` and
+  `numbering_sequences` by dealership, gives any user created since V21 a membership, and ends every session.
+- **`V22_1`** adds the four named yard areas at their sites. The `V12` placeholders are untouched (`TQ-5a`).
+- **Application** (`ADR-096`): the principal carries the user's dealership; permissions come only from roles held
+  in an active membership of an active dealership; Hibernate `@TenantId` scopes every CRM entity; identity and
+  audit tables are scoped explicitly. Sign-in without such a membership is refused with the ordinary
+  `INVALID_CREDENTIALS` and audit reason `NO_ACTIVE_MEMBERSHIP`.
+- **Interim membership rule.** Until memberships are managed on their own (`TQ-17`), a membership follows its
+  account: suspending or disabling the account suspends it; reactivation or accepting an invitation reactivates
+  it. A user created by an administrator joins the administrator's dealership with `site_scope = LISTED` and no
+  sites (`TQ-15`: `ALL` is never implied).
+- **Partner clients** create leads at their dealership's default site; `api_clients` has no site column.
+- **Not built, deliberately:** `TQ-8` enforcement. Only one dealership exists and no platform administrator is
+  provisioned, so blocking dealership administrators from global roles now would leave nobody able to edit roles.
+  It must ship before a second dealership is created; nothing in the product can create one yet. Also not built:
+  site-access management, the platform bootstrap and API, `V23` (RLS).
 
 ### 0.2 Findings that still stand (verified, §6.4)
 
@@ -508,7 +534,7 @@ first V23 test.
 | Memberships | Every non-deleted user → Cargem, `ACTIVE` (one per user, `TQ-1R`) | — |
 | Site access for current users | `site_scope = ALL` for every current user (user's answer); not derived from role | — (answered) |
 | `user_roles` | V21 adds `dealership_id` = Cargem to every row (no capability changes); V22 swaps the primary key and adds the composite FK. The authorisation code change ships with V22 | Final design approval |
-| `stock_locations.site_id` | **Left null.** No yard area is assigned by migration. `NOT NULL` is deferred to a later migration after the user supplies the mapping | `TQ-5` (user to supply) |
+| `stock_locations.site_id` | **Left null by V21.** `V22_1` places the four areas the user named (`TQ-5`, 15:08); the `V12` placeholders stay null pending `TQ-5a`. Stays nullable | `TQ-5` (answered), `TQ-5a` |
 | `vehicles.current_site_id` | The vehicle's live position (`TQ-3`). Inventory is not built; a clean database holds no vehicles. Any existing vehicle stays **null** — not defaulted — until its position is known; `NOT NULL` deferred | `TQ-5` |
 | `leads.site_id` | Every existing lead → the dealership's **default site** (Rainham, read from `default_site_id`, not a literal) | — (answered) |
 | Everything else | `dealership_id` = Cargem; children copied from the parent; guard blocks verify no nulls and parent/child agreement | — |
@@ -547,7 +573,8 @@ None. `TQ-1R` was resolved at 13:06 (§0.4).
 | ID | Question | Recommendation |
 |---|---|---|
 | `TQ-3b` | Does site access restrict which leads a manager sees? | **Answered 13:43: no.** Lead ownership and permission rules alone decide lead visibility; site access is for vehicle operations and site administration |
-| `TQ-5` | Yard area → site mapping | **Pending the user.** Needed: every yard area in use (as staff name it), the site it is at, and what happens to the four placeholder areas seeded in `V12` (`FORECOURT-A`, `FORECOURT-B`, `WORKSHOP`, `OFFSITE`) — keep, rename or retire. `stock_locations.site_id` stays NULL until then |
+| `TQ-5` | Yard area → site mapping | **Answered 15:08:** Rainham — Forecourt; Beckton — Prep Site B; Canning Town — Prep Site A; Thames — Storage Site. Placed by `V22_1` as `FORECOURT`, `PREP-SITE-B`, `PREP-SITE-A`, `STORAGE-SITE`. `stock_locations.site_id` stays nullable: no rule yet says every area must have a site |
+| `TQ-5a` | The four `V12` placeholder areas (`FORECOURT-A`, `FORECOURT-B`, `WORKSHOP`, `OFFSITE`) | **Pending the user:** keep, rename or retire each. Untouched and at no site until then |
 | `TQ-7` | Separate `cargem_owner`/`cargem_app` database roles in every environment | Approve — RLS is otherwise ineffective |
 | `TQ-8` | Editing global roles once a second dealership exists | **Approved with correction 13:43:** global role definitions cannot be modified by a dealership administrator; dealership-specific custom roles need a separate approved design before they are required |
 | `TQ-9` | Settings: `SECURITY` platform-only, business keys overridable per dealership | Approve |
@@ -565,8 +592,8 @@ None. `TQ-1R` was resolved at 13:06 (§0.4).
 | `TQ-25` | Require a fresh TOTP (step-up, e.g. within 5 min) for `platform.admin.manage` and `platform.support_access.grant`? | Approve; it is an authentication change, built with the platform endpoints, not in V20 |
 | `TQ-26` | Audit every support-mode request (endpoint, resource, never content)? | Approve |
 
-**V20 approved 13:43.** Pending the user: `TQ-5` (yard areas; no V20 dependency) and `TQ-20a` (usernames; needed
-before the separate platform bootstrap is built, not for V20).
+**V20 approved 13:43.** `TQ-20a` answered 14:22; the platform bootstrap that uses it is not yet approved to build.
+**V22 approved 15:08** and `TQ-5` answered with it. Pending the user: `TQ-5a` (the four placeholder areas).
 
 ## 10. Security risks, tests and order of work
 

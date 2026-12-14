@@ -26,6 +26,7 @@ class TenancyFoundationSchemaTest extends IntegrationTestBase {
           "dealership_access_grants",
           "platform_permission_assignments",
           "user_sites",
+          "user_roles",
           "dealership_memberships"
         }) {
       jdbc.update("DELETE FROM " + table);
@@ -64,11 +65,16 @@ class TenancyFoundationSchemaTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("no yard area is assigned to a site by any migration")
+  @DisplayName("no yard area is placed at a site except the four the user named (V22_1, TQ-5)")
   void stockLocationsHaveNoSite() {
     assertThat(
             jdbc.queryForObject(
-                "SELECT count(*) FROM stock_locations WHERE site_id IS NOT NULL", Integer.class))
+                """
+                SELECT count(*) FROM stock_locations
+                WHERE site_id IS NOT NULL
+                  AND code NOT IN ('FORECOURT', 'PREP-SITE-B', 'PREP-SITE-A', 'STORAGE-SITE')
+                """,
+                Integer.class))
         .isZero();
   }
 
@@ -301,7 +307,8 @@ class TenancyFoundationSchemaTest extends IntegrationTestBase {
   // ---- helpers --------------------------------------------------------------------------------
 
   private long userId(String email) {
-    return users.createActive(email).getId();
+    // These tests exercise the membership table itself, so the user starts with none.
+    return users.createActiveWithoutMembership(email).getId();
   }
 
   private long dealershipId(String code) {

@@ -46,6 +46,27 @@ class LoginPolicyTest {
     }
 
     @Test
+    @DisplayName(
+        "without an active membership of an active dealership, everything else right is refused")
+    void noAdmittingMembership() {
+      Decision decision =
+          LoginPolicy.decide(
+              new Facts(true, false, true, false, true, true, true, true, false, false));
+      assertThat(decision.outcome()).isEqualTo(Outcome.INVALID);
+      assertThat(decision.auditReason()).isEqualTo("NO_ACTIVE_MEMBERSHIP");
+    }
+
+    @Test
+    @DisplayName("a wrong password is reported as such even when the membership is also missing")
+    void passwordIsJudgedBeforeMembership() {
+      // The membership must never be probe-able: without the password, it is not consulted.
+      Decision decision =
+          LoginPolicy.decide(
+              new Facts(false, false, true, false, true, true, true, true, false, false));
+      assertThat(decision.auditReason()).isEqualTo("BAD_PASSWORD");
+    }
+
+    @Test
     @DisplayName("an expired temporary credential is spent, even with the right password")
     void expiredTemporaryCredential() {
       Decision decision =

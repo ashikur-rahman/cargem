@@ -40,6 +40,7 @@ public class AccountRecoveryService {
   private final AuditPort audit;
   private final CargemProperties properties;
   private final Clock clock;
+  private final ActorDealership actorDealership;
 
   public AccountRecoveryService(
       UserAccountRepository users,
@@ -48,7 +49,8 @@ public class AccountRecoveryService {
       SecurityVersionFilter securityVersionFilter,
       AuditPort audit,
       CargemProperties properties,
-      Clock clock) {
+      Clock clock,
+      ActorDealership actorDealership) {
     this.users = users;
     this.encoder = encoder;
     this.sessionRevocation = sessionRevocation;
@@ -56,6 +58,7 @@ public class AccountRecoveryService {
     this.audit = audit;
     this.properties = properties;
     this.clock = clock;
+    this.actorDealership = actorDealership;
   }
 
   /**
@@ -68,7 +71,7 @@ public class AccountRecoveryService {
   @Transactional
   public AuthDtos.TemporaryPasswordResponse issueTemporaryPassword(long userId, String reason) {
     Instant now = clock.instant();
-    UserAccount user = requireLiveUser(userId);
+    UserAccount user = actorDealership.requireTarget(requireLiveUser(userId));
 
     String raw = generatePassword();
     Instant expiresAt =
@@ -103,7 +106,7 @@ public class AccountRecoveryService {
   @Transactional
   public void resetTotp(long userId, String reason) {
     Instant now = clock.instant();
-    UserAccount user = requireLiveUser(userId);
+    UserAccount user = actorDealership.requireTarget(requireLiveUser(userId));
 
     if (!user.isTotpEnrolled()) {
       // Idempotent by design: an administrator acting on stale information should not have to guess

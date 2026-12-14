@@ -267,9 +267,82 @@ the unchanged application's inserts land in Cargem. V22 drops the defaults.
 start-up admin code — awaiting the go-ahead now that the usernames exist). `dealership_settings` (rev 1 plan) —
 deferred to the slice that reads it. Activity capture, viewing permission and partition maintenance (`MD-10`).
 
+## V22 — dealership contract, and V22_1 yard areas (15:08 approval)
+
+**Request.** "Rainham: Forecourt, Beckton: Prep Site B, Canning Town: Prep Site A, Thames: Storage Site, And yes I
+approveV22" — V22 as described to the user (fields required, records kept within their own dealership, roles
+checked per dealership, which changes how permissions work), and `TQ-5` answered.
+
+**Inspected (§1a).** Every entity, repository and native query touching a dealership table; the identity chain
+(principal, user-details service, session check, login policy, user and role administration, recovery,
+invitation, bootstrap); the CRM services (lead, intake, customer, API keys); `IdentityPort` and its callers; the
+review rev 7 §4/§8 and §10 test list. Classification: per-dealership scoping *specified, not built*; membership
+admission *specified, not built*; yard areas *absent* (four placeholders only).
+
+**Decided (recorded).** `ADR-096`: `@TenantId` with a resolver for CRM entities, explicit scoping for identity and
+audit, `-1` when there is no dealership. Interim rule: a membership follows its account until memberships are
+managed on their own. New users get `LISTED` site scope and no sites (`TQ-15`). Partner leads go to the default
+site. `TQ-8` enforcement deferred to before a second dealership exists (reason in review §0.7). `TQ-5a` (the four
+placeholders) left to the user.
+
+**Changed.**
+- Migrations (new): `V22__dealership_contract.sql`, `V22_1__yard_areas.sql`.
+- Platform: `platform/api/tenancy/DealershipScoped.java`, `platform/internal/tenancy/DealershipTenantResolver.java`
+  (new); `platform/config/CargemProperties.java`, `application.yml` (`BOOTSTRAP_ADMIN_DEALERSHIP`).
+- Identity: `identity/api/IdentityPort.java`; `internal/repo/MembershipRepository.java` (new),
+  `RoleRepository.java`, `UserRoleRepository.java`; `internal/domain/UserRole.java`;
+  `internal/security/CargemPrincipal.java`, `PrincipalFactory.java` (new), `CargemUserDetailsService.java`,
+  `SecurityVersionFilter.java`; `internal/service/LoginPolicy.java`, `AuthenticationService.java`,
+  `UserAdminService.java`, `RoleAdminService.java`, `PasswordService.java`, `AccountRecoveryService.java`,
+  `ActorDealership.java` (new), `AdminBootstrapService.java`, `BootstrapAdminInitialiser.java`,
+  `IdentityPortAdapter.java`.
+- Audit: `audit/api/AuditPort.java` (javadoc), `audit/internal/repo/AuditLog.java`,
+  `audit/internal/service/AuditService.java`.
+- CRM: `@TenantId` on `ApiClient`, `Customer`, `CustomerVehicleInterest`, `Lead` (+ `siteId`), `LeadAssignment`,
+  `LeadIntake`, `LeadMessage`, `LeadSource`, `LeadStageHistory`, `LostReason`, `PipelineStage`; `ApiKeyService`,
+  `LeadIntakeService`, `LeadService`.
+- Tests: new `CrmDealershipIsolationTest` (8), `IdentityDealershipIsolationTest` (7), `TenancyContractSchemaTest`
+  (6), `TenancyContractUpgradeTest` (8), `support/SecondDealership.java`; `LoginPolicyTest` +2;
+  `TestUserFactory` (memberships, `createActiveIn`, `createActiveWithoutMembership`); `EscalationTest` role insert;
+  `TenancyColumnsTest`, `TenancyColumnsUpgradeTest` (now targets V21_1), `TenancyFoundationSchemaTest` (yard areas
+  and cleanup). No assertion weakened.
+- Config: `.env.example`, `docker/compose.yml`.
+- Docs: `DECISIONS` (`ADR-096`), `MANAGEMENT_DECISIONS` (`MD-09`), `TENANCY_DESIGN_REVIEW` (§0.7, `TQ-5`, `TQ-5a`),
+  `ERD` (§3.5, §4.3, §6.0, §7.4, §13; and the repair below), `MULTI_TENANCY` (§3.1, §3.2, §7 as built),
+  `SECURITY_DESIGN` (§3.2, §4.1), `TESTING_STRATEGY` (§4.8 note), `CICD_STRATEGY`, `DEFECT_REGISTER` (`D-015`…`D-017`),
+  `HANDOFF`, `CHANGELOG`, `SESSION_JOURNAL`.
+
+**Found and fixed on the way.**
+- The session check recursed (`StackOverflowError`) when Spring Session opened a transaction to load the security
+  context: the resolver now answers "no dealership" to that inner, session-table-only read.
+- Administrator recovery (temporary password, second-factor reset, invitation, reset email) accepted any user id:
+  now limited to the administrator's own dealership, `404` otherwise.
+- `D-016`: every partner intake had failed with 500 (audit actor `0` vs the users key). Fixed in `AuditService`.
+- **ERD repair:** the V21 session's edit had pasted a second copy of the ERD's first 700 lines into §6.0b (a `` $` ``
+  in a Perl replacement). Restored; the file now differs from V20's only by the intended V21 and V22 changes.
+
+**Found, not fixed (needs approval).** `D-015`: a refused sign-in rolls back its own failure count, attempt row
+and audit row, so lockout never engages. Pre-existing (`e2df4ef`). It is a sign-in change (§11.2). `D-017`: staff
+lead creation audited as `USER_UPDATED` (low).
+
+**Tested.**
+- Throwaway database: V21_1 plus a late user without a membership, a role row and a session → V22, V22_1 applied.
+  Full per-table snapshot: only `dealership_memberships` (+1, `SUSPENDED`), `spring_session` (1 → 0) and
+  `stock_locations` (4 → 8) differ. Nullable dealership columns only on the three audit/activity tables; no
+  defaults; both new keys; four areas at their sites, placeholders at none.
+- `./gradlew test --rerun` 73/73; `./gradlew integrationTest --rerun` 41/41; `./gradlew securityTest --rerun`
+  46/46; `./gradlew build spotlessCheck --rerun` successful; `node scripts/doc-lint.mjs` all checks passed.
+  Re-run on the final tree before the commit: same counts, all green.
+
+**Status (§9.1).** V22/V22_1 **Implemented and Tested** (automated). **Not demonstrated** in a browser: the only
+visible change is that everyone signs in again. **Not deployed**; not applied to any real database.
+
+**Not done, deliberately.** `V23` (RLS), the platform bootstrap for `gulam`/`ashikur`, platform APIs, site-access
+management, membership management as its own screen, `TQ-8` enforcement, activity capture.
+
 ## Next action
 
-Wait for the user's review of V21. Proposed V22 (needs approval — it changes authorisation behaviour): NOT NULL,
-drop defaults, composite parent/child FKs, per-dealership unique indexes, `user_roles` PK, and the application
-setting `dealership_id` from the principal with roles evaluated per dealership. **Not authorised:** V22, V23,
-platform bootstrap.
+Ask the user: (1) approval to fix `D-015` (failed sign-ins not recorded, lockout inert); (2) `TQ-5a` — keep, rename
+or retire `FORECOURT-A`, `FORECOURT-B`, `WORKSHOP`, `OFFSITE`; (3) whether to build the platform bootstrap now.
+Proposed next migration: `V23` row-level security, which needs separate owner and application database roles
+(`TQ-7`) and its own approval. **Not authorised:** V23, platform bootstrap, D-015 fix.

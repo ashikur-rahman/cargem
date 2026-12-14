@@ -6,11 +6,17 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.TenantId;
 
 /** A configured reason a lead was lost. Configuration, never free text alone (CFG-R-23…27). */
 @Entity
 @Table(name = "lost_reasons")
 public class LostReason {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,5 +49,9 @@ public class LostReason {
 
   public boolean isActive() {
     return active;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

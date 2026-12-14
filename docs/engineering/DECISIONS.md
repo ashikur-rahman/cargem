@@ -112,6 +112,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-093 | Controller and Receptionist are seeded with existing codes only; proposed codes wait | Accepted — implements `MD-02`/`MD-03` | 2026-12-14 |
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
+| ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ### 2.1 Management decisions (2026-12-11)
@@ -1699,6 +1700,46 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-096 — Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit
+
+**Status.** Accepted 2026-12-14 with the V22 approval (`MD-09`, 15:08). No new dependency.
+
+**Context.** V22 makes the dealership part of every business row and changes permissions to be per dealership
+(`ADR-045`, `TENANCY_DESIGN_REVIEW` §4). Row-level security is the second line (`V23`, not yet approved), and the
+application connects as a role that bypasses it (§0.2). Until then the application alone must keep every read and
+write inside the signed-in user's dealership, and it must refuse rather than default (`AGENTS` §6.1a).
+
+**Decision.**
+
+1. **The principal carries the dealership.** `CargemPrincipal` and the partner client both implement
+   `platform.api.tenancy.DealershipScoped`. The dealership comes from the user's one live membership, never from a
+   header, parameter or body. Permissions come only from roles held in that dealership, and only while the
+   membership is `ACTIVE` and the dealership active; otherwise the user holds none and sign-in is refused with
+   the ordinary `INVALID_CREDENTIALS` (audit reason `NO_ACTIVE_MEMBERSHIP`). The session check re-reads the
+   membership, so a suspension ends live sessions at the next request.
+2. **Business entities use Hibernate `@TenantId`.** A `CurrentTenantIdentifierResolver` returns the principal's
+   dealership, or `-1` when there is none: every query then matches nothing and every insert fails its foreign
+   key, so a missing scope refuses instead of reading all dealerships. Hibernate adds the dealership to every
+   query, find-by-id and insert of a scoped entity; repositories need no extra predicate.
+3. **Identity and audit are scoped explicitly.** `user_roles`, memberships and `audit_logs` are read during
+   sign-in and the session check, before any dealership is in scope, so their queries name the dealership
+   themselves. `TenancyContractSchemaTest` fails if an entity on a dealership table has neither `@TenantId` nor
+   a recorded reason for explicit scoping.
+4. **An administrator acts only inside their dealership.** User administration, recovery (temporary password,
+   second-factor reset, invitation, reset email) and role holder counts are limited to live members of the
+   administrator's dealership; anyone else answers `404`, exactly like an unknown id. Global role definitions stay
+   global (`TQ-2`).
+
+**Alternatives.** A repository predicate on every query: rejected — one forgotten predicate leaks a dealership, and
+find-by-id would need replacing everywhere. A Hibernate filter: rejected — it does not apply to find-by-id. A
+schema or database per dealership: rejected in `ADR-045`.
+
+**Consequences.** Code that runs with no principal (start-up, scheduled jobs) reads no dealership data through
+scoped entities; such code must establish a dealership explicitly when it is built. Database constraints added by
+V22 (composite keys to the parent's and the membership's dealership) refuse cross-dealership rows even if the
+application is wrong. `TQ-8` (dealership administrators cannot edit global roles) is **not yet enforced**: it must
+ship before a second dealership is created.
 
 ## 4. Superseded planning assumptions
 

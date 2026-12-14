@@ -13,6 +13,7 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.TenantId;
 import org.hibernate.type.SqlTypes;
 
 /**
@@ -22,6 +23,11 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "customers")
 public class Customer {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -370,5 +376,9 @@ public class Customer {
 
   public Instant getUpdatedAt() {
     return updatedAt;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

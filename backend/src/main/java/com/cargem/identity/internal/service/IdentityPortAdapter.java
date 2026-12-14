@@ -2,6 +2,7 @@ package com.cargem.identity.internal.service;
 
 import com.cargem.identity.api.IdentityPort;
 import com.cargem.identity.internal.domain.Role;
+import com.cargem.identity.internal.repo.MembershipRepository;
 import com.cargem.identity.internal.repo.RoleRepository;
 import com.cargem.identity.internal.security.CargemPrincipal;
 import java.util.Optional;
@@ -23,9 +24,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class IdentityPortAdapter implements IdentityPort {
 
   private final RoleRepository roles;
+  private final MembershipRepository memberships;
 
-  public IdentityPortAdapter(RoleRepository roles) {
+  public IdentityPortAdapter(RoleRepository roles, MembershipRepository memberships) {
     this.roles = roles;
+    this.memberships = memberships;
   }
 
   @Override
@@ -43,7 +46,10 @@ public class IdentityPortAdapter implements IdentityPort {
             principal.email(),
             principal.firstName(),
             principal.lastName(),
-            rolesOf(principal.userId()),
+            principal.dealershipId(),
+            roles.findRolesForUser(principal.userId(), principal.dealershipId()).stream()
+                .map(Role::getCode)
+                .collect(Collectors.toUnmodifiableSet()),
             principal.permissions(),
             principal.status()));
   }
@@ -51,14 +57,38 @@ public class IdentityPortAdapter implements IdentityPort {
   @Override
   @Transactional(readOnly = true)
   public Set<String> permissionsOf(long userId) {
-    return Set.copyOf(roles.findPermissionCodesForUser(userId));
+    return dealershipOf(userId)
+        .map(d -> Set.copyOf(roles.findPermissionCodesForUser(userId, d)))
+        .orElse(Set.of());
   }
 
   @Override
   @Transactional(readOnly = true)
   public Set<String> rolesOf(long userId) {
-    return roles.findRolesForUser(userId).stream()
-        .map(Role::getCode)
-        .collect(Collectors.toUnmodifiableSet());
+    return dealershipOf(userId)
+        .map(
+            d ->
+                roles.findRolesForUser(userId, d).stream()
+                    .map(Role::getCode)
+                    .collect(Collectors.toUnmodifiableSet()))
+        .orElse(Set.of());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Long> dealershipOf(long userId) {
+    return memberships.findLive(userId).map(MembershipRepository.LiveMembership::dealershipId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean isMemberOf(long userId, long dealershipId) {
+    return memberships.isLiveMember(userId, dealershipId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public long siteForNewRecords(long dealershipId, Long userId) {
+    return memberships.siteForNewRecords(dealershipId, userId);
   }
 }

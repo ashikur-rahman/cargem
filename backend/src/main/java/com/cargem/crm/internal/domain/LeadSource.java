@@ -6,11 +6,17 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.TenantId;
 
 /** Where a lead came from, and how much it is worth (ADR-053: weighted routing by source). */
 @Entity
 @Table(name = "lead_sources")
 public class LeadSource {
+
+  /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,5 +57,9 @@ public class LeadSource {
 
   public boolean isActive() {
     return active;
+  }
+
+  public Long getDealershipId() {
+    return dealershipId;
   }
 }

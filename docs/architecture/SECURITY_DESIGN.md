@@ -85,8 +85,8 @@ sequenceDiagram
         A->>A: TOTP match, ±1 step; reject a step already used
     end
     A->>A: LoginPolicy decides (pure, unit-tested)
-    alt invalid, wrong password, wrong/missing/replayed code, expired temporary password, or non-ACTIVE
-        A->>D: increment failed_attempts; lock at 5 for 15 min
+    alt invalid, wrong password, wrong/missing/replayed code, expired temporary password, non-ACTIVE, or no admitting membership
+        A->>D: increment failed_attempts; lock at 5 for 15 min (D-015: rolled back today)
         A->>D: audit AUTH_LOGIN_FAILED / LOGIN_LOCKED with the specific reason
         A-->>B: 401 INVALID_CREDENTIALS (uniform)
     end
@@ -104,6 +104,15 @@ verification runs when the user is not found.
 the password is right. `LoginPolicy` therefore refuses a missing code with the same `INVALID_CREDENTIALS` as a
 wrong one, and the real reason exists only in the audit trail. The cost is that a legitimate user with a
 mistyped password and a valid code cannot tell which failed; the lockout counter covers both.
+
+**Dealership membership (`V22`, `ADR-096`).** A user is admitted only through an `ACTIVE` membership of an active
+dealership. Without one, a correct password and code are still refused with `INVALID_CREDENTIALS`; the audit reason
+is `NO_ACTIVE_MEMBERSHIP`. The membership is judged after the password, so it cannot be probed without it. The
+session check re-reads the membership: suspending it ends live sessions at the next request.
+
+**Known defect (`D-015`, open).** A refused sign-in currently rolls back its own failure count, attempt row and
+audit row, so the lockout above never engages and refusals are not in the audit trail. The per-username request
+throttle still applies. The fix changes sign-in and awaits approval.
 
 ### 3.3 Password policy
 
@@ -187,6 +196,11 @@ records who issued it, to whom, why, and when it expires — not the value.
 users ──< user_roles >── roles ──< role_permissions >── permissions
 ```
 
+- **Roles are held per dealership** (`V22`): `user_roles` is keyed `(user_id, dealership_id, role_id)` and every row
+  must match a membership. A user's effective permissions are the **union** of the roles they hold in their own
+  dealership, and only while that membership is `ACTIVE` and the dealership active. Role **definitions** stay
+  global (`TQ-2`); an administrator's user and recovery actions reach only their own dealership's members
+  (`ADR-096`).
 - A user's effective permissions are the **union** of their roles' permissions.
 - Permissions are immutable codes defined in code and seeded by Flyway. There is no runtime permission CRUD.
 - Roles are seeded and may be edited (except `SYSTEM_ADMIN`); new roles can be created by `SYSTEM_ADMIN` without code changes.

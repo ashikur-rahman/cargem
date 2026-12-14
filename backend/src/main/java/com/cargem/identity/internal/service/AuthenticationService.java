@@ -6,9 +6,11 @@ import com.cargem.identity.api.AuthDtos;
 import com.cargem.identity.internal.domain.LoginAttempt;
 import com.cargem.identity.internal.domain.UserAccount;
 import com.cargem.identity.internal.repo.LoginAttemptRepository;
+import com.cargem.identity.internal.repo.MembershipRepository;
 import com.cargem.identity.internal.repo.RoleRepository;
 import com.cargem.identity.internal.repo.UserAccountRepository;
 import com.cargem.identity.internal.security.CargemPrincipal;
+import com.cargem.identity.internal.security.PrincipalFactory;
 import com.cargem.identity.internal.security.RestrictionPolicy;
 import com.cargem.identity.internal.security.Totp;
 import com.cargem.platform.api.error.DomainException;
@@ -34,6 +36,8 @@ public class AuthenticationService {
 
   private final UserAccountRepository users;
   private final RoleRepository roles;
+  private final MembershipRepository memberships;
+  private final PrincipalFactory principals;
   private final LoginAttemptRepository attempts;
   private final PasswordEncoder encoder;
   private final AuditPort audit;
@@ -46,6 +50,8 @@ public class AuthenticationService {
   public AuthenticationService(
       UserAccountRepository users,
       RoleRepository roles,
+      MembershipRepository memberships,
+      PrincipalFactory principals,
       LoginAttemptRepository attempts,
       PasswordEncoder encoder,
       AuditPort audit,
@@ -53,6 +59,8 @@ public class AuthenticationService {
       Clock clock) {
     this.users = users;
     this.roles = roles;
+    this.memberships = memberships;
+    this.principals = principals;
     this.attempts = attempts;
     this.encoder = encoder;
     this.audit = audit;
@@ -117,7 +125,11 @@ public class AuthenticationService {
                 user.isTotpRequired(),
                 codeSupplied,
                 codeValid,
-                replayed));
+                replayed,
+                memberships
+                    .findLive(user.getId())
+                    .map(MembershipRepository.LiveMembership::admits)
+                    .orElse(false)));
 
     if (decision.outcome() == LoginPolicy.Outcome.INVALID) {
       // Every refusal counts toward the lockout. Counting only bad passwords would let an attacker
@@ -169,7 +181,10 @@ public class AuthenticationService {
   @Transactional(readOnly = true)
   public AuthDtos.MeResponse describeCurrentUser(CargemPrincipal principal, Instant sessionExpiry) {
     var roleCodes =
-        roles.findRolesForUser(principal.userId()).stream().map(r -> r.getCode()).sorted().toList();
+        roles.findRolesForUser(principal.userId(), principal.dealershipId()).stream()
+            .map(r -> r.getCode())
+            .sorted()
+            .toList();
     return new AuthDtos.MeResponse(
         new AuthDtos.UserSummary(
             principal.userId(),
@@ -188,19 +203,7 @@ public class AuthenticationService {
   }
 
   private CargemPrincipal toPrincipal(UserAccount user, String restriction) {
-    var permissionCodes = roles.findPermissionCodesForUser(user.getId());
-    return new CargemPrincipal(
-        user.getId(),
-        user.getPublicId().toString(),
-        user.getUsername(),
-        user.getEmail(),
-        user.getPasswordHash(),
-        user.getFirstName(),
-        user.getLastName(),
-        user.getStatus().name(),
-        user.getSecurityVersion(),
-        new java.util.HashSet<>(permissionCodes),
-        restriction);
+    return principals.build(user, restriction);
   }
 
   private void recordAttempt(
