@@ -49,7 +49,7 @@ superuser, so RLS needs separate owner/app roles (`TQ-7`); `set_config(…, true
 
 **D-015 fixed, V22_2, platform bootstrap (approved 2026-12-14 16:00).** Refused sign-ins are now recorded and lock the account after five. `V22_2` retires the four `V12` placeholder yard areas (inactive, rows kept). `BOOTSTRAP_PLATFORM_ADMINS=gulam,ashikur` gives both `platform.admin.manage` once at start-up when both accounts exist and are active (`PlatformBootstrapService`); it confers nothing usable until platform permissions reach the principal and platform APIs exist. Tests: unit 73/73, integration 41/41, security 51/51; doc-lint green. Branch `docs/rebaseline` pushed to both remotes (`origin`, `office`); **not merged to `main`, not deployed, no real database migrated**.
 
-**`Q-073` and `Q-077` answered 16:33** (recorded in `CLARIFICATION_REGISTER`, `MD-06`); follow-ups `Q-080`, `Q-081` open.
+**`Q-073` and `Q-077` answered 16:33** (recorded in `CLARIFICATION_REGISTER`, `MD-06`); follow-ups `Q-080`, `Q-081` answered 16:41. Automatic assignment needs HR rota and holiday data, not yet built.
 
 **Next action:** follow [READINESS_BEFORE_DEVELOPMENT_2026-12-14](./READINESS_BEFORE_DEVELOPMENT_2026-12-14.md) §6. Warning: starting the app from this branch against the local `docker_pgdata` database applies V20–V22_2 automatically; back it up first. Not authorised: V23 (RLS; needs `TQ-7`), platform APIs, activity capture. `TQ-8` must be enforced before a second dealership is created.
 authentication/authorisation changes, applying migrations.

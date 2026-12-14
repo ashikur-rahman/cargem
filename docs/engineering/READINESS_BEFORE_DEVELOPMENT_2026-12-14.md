@@ -29,10 +29,10 @@ administrator setup and the sign-in lockout fix. Final run 2026-12-14: `test` 73
 
 | ID | Question | Blocks |
 |---|---|---|
-| `Q-073` | **Answered 16:33:** a lead becomes a deal at zero balance (deposit paid, nothing due); deals in their own table; leads linked to vehicles for purchasing insight. Follow-up `Q-080`: can one lead have more than one deal? | Lead → deal conversion |
+| `Q-073` | **Answered 16:33:** a lead becomes a deal at zero balance (deposit paid, nothing due); deals in their own table; leads linked to vehicles for purchasing insight. `Q-080` answered 16:41: one deal per lead; a second purchase needs a new lead. | Lead → deal conversion |
 | `Q-074` | Is the two-day viewing gap calendar days, business days or 48 hours, counted from the viewing or from the booking? | Viewing follow-up rule |
 | `Q-075` | Does the performance matrix count leads **currently** in a stage, or leads that **ever reached** it? | CRM metrics |
-| `Q-077` | **Answered 16:33:** weight sets the order; equal weights round-robin; with nobody eligible, leads wait and are re-checked every 10 minutes until a manager stops it. Follow-up `Q-081`: who is eligible, exact weights or bands, and is "stop" the existing on/off setting? | Automatic assignment (`MD-06`). Manual assignment can proceed without it |
+| `Q-077` | **Answered 16:33:** weight sets the order; equal weights round-robin; with nobody eligible, leads wait and are re-checked every 10 minutes until a manager stops it. `Q-081` answered 16:41: sales role, working today, not on holiday, under a configurable open-lead cap (default 15); exact weights; the existing on/off setting. | Automatic assignment (`MD-06`) also needs HR rota and holiday data, which are not built yet. Manual assignment can proceed without it |
 | `Q-079` | Is the 48-hour lead review approved? If so, what counts as inactivity, clock or business hours, and who is notified? | `MD-07`, not built |
 | `Q-027` | Which lead fields does each portal actually send? | Partner intake mapping. **Blocked**: there are no provider API docs |
 | `Q-065` | One real message per lead source (Auto Trader, CarGurus, AA, Carwow, Cazoo, eBay Motors Group, ClickDealer) | Email lead parsing. **Deferred** |
@@ -67,5 +67,5 @@ activities, and customers. The items above gate specific features, not the phase
 2. Back up the local database, apply the migrations and sign in (2), then create `gulam` and `ashikur` (3).
 3. Claude writes and runs the browser walkthrough (4).
 4. Claude enforces `TQ-8` (6).
-5. You answer `Q-080` and `Q-081` (follow-ups to `Q-073`/`Q-077`, answered 16:33).
+5. `Q-073`, `Q-077`, `Q-080`, `Q-081` are answered. Decide when HR rota and holidays are built, because automatic assignment needs them.
 6. CRM core starts on the unblocked parts. V23 is decided in parallel.

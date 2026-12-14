@@ -390,3 +390,11 @@ stops it. New follow-ups `Q-080` (more than one deal per lead) and `Q-081` (elig
 stop control). Files: `CLARIFICATION_REGISTER`, `MANAGEMENT_DECISIONS` `MD-06`, `CRM_MODULE_PLAN_2026-12-11`,
 `READINESS_BEFORE_DEVELOPMENT_2026-12-14`, `CHANGELOG`, `HANDOFF`. `doc-lint` passed. Next action unchanged, plus
 `Q-080`/`Q-081` to the user.
+
+## Q-080 and Q-081 answered (16:41)
+
+Recorded, not built. `Q-080`: one deal per lead; a second purchase always needs a new lead. `Q-081`: eligible =
+sales role only, working today, not on holiday, below a configurable open-lead cap (default 15); "same weight" means
+exactly equal; stopping is the existing on/off setting (`MD-06`). Found: the new system has no rota or holiday data
+yet, so automatic assignment depends on the HR rota/holiday work. Files: `CLARIFICATION_REGISTER`, `MD-06`,
+`CRM_MODULE_PLAN_2026-12-11`, readiness report, `CHANGELOG`, `HANDOFF`. `doc-lint` passed.

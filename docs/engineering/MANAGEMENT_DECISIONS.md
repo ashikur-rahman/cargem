@@ -106,7 +106,7 @@
 | | |
 |---|---|
 | **Brief ref** | `BD-06` |
-| **Status** | **APPROVED 2026-12-11** (manual + setting); algorithm **answered 2026-12-14 16:33** (`Q-077`), details open (`Q-081`) |
+| **Status** | **APPROVED 2026-12-11** (manual + setting); algorithm **answered 2026-12-14 16:33** (`Q-077`), details answered 16:41 (`Q-081`) |
 | **Management decision** | Both modes are supported. An administrator enables or disables automatic routing in system settings. When disabled, authorised managers assign manually. Sales Manager **and** Controller keep assignment authority. Automatic routing must respect dealership and user eligibility, and be auditable. |
 | **Rationale** | Written management answer; `ADR-053` and `Q-077` cover the algorithm, which is not approved. |
 | **Impacted modules** | `crm`, `platform` (settings) |
@@ -114,9 +114,9 @@
 | **Impacted stories** | New `US-CRM-049`, existing `US-CRM-003/045` |
 | **Impacted ADRs** | `ADR-053` (weighted routing), `ADR-042` |
 | **Implementation implications** | `lead_assignment_mode` in `system_settings` (MANUAL default). Manual path is independent of the algorithm. Automatic dispatcher is written only after `Q-077` is answered. |
-| **Dependencies** | `Q-081` (eligibility, weight bands, stop control) for the dispatcher; none for the setting and manual path. |
+| **Dependencies** | None remaining for the rule. Eligibility reads role, rota (working today) and holidays, so the dispatcher depends on HR rota and holiday data, **which do not exist in the new system yet** (checked 2026-12-14: no rota or holiday table or code). Automatic assignment cannot honour "working today, not on holiday" until they do. |
 | **Acceptance criteria** | Admin toggles the mode; manual assignment works with the mode off; auto mode refuses to run without an approved algorithm and logs why; no assignment crosses a dealership. |
-| **Open questions** | `Q-077` answered 16:33: weight orders the queue (not frequency); equal weights round-robin across the sales team; when nobody is eligible the leads wait and the dispatcher re-checks every 10 minutes until a manager stops automatic assignment. Still open: `Q-081`. |
+| **Open questions** | `Q-077` answered 16:33: weight orders the queue (not frequency); equal weights round-robin across the sales team; when nobody is eligible the leads wait and the dispatcher re-checks every 10 minutes until a manager stops automatic assignment. `Q-081` answered 16:41: eligible = sales role, working today, not on holiday, under a configurable open-lead cap (default 15); exactly equal weights; stopped by the existing on/off setting. |
 | **Supersedes** | The reading that only Sales Managers assign manually. |
 
 ## MD-07 — 48-hour lead review

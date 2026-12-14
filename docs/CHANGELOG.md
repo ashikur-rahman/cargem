@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (fourteenth) — Q-080 and Q-081 answered
+
+**Answered:** `Q-080` (one deal per lead) and `Q-081` (eligibility: sales role, working today, not on holiday, open-lead cap default 15; exact weights; existing on/off switch). **Changed:** `CLARIFICATION_REGISTER`, `MD-06` (depends on HR rota and holidays, not yet built), `CRM_MODULE_PLAN_2026-12-11`, readiness report.
+
 ## 2026-12-14 (thirteenth) — Q-073 and Q-077 answered
 
 **Answered:** `Q-073` (lead → deal at zero balance; deals separate; leads linked to vehicles) and `Q-077` (weight orders, equal weights round-robin, 10-minute re-check when nobody is eligible). **Added:** follow-ups `Q-080`, `Q-081`. **Changed:** `CLARIFICATION_REGISTER`, `MD-06`, `CRM_MODULE_PLAN_2026-12-11`, readiness report.
