@@ -35,7 +35,7 @@ superuser, so RLS needs separate owner/app roles (`TQ-7`); `set_config(…, true
 
 **Revision 2 (same day):** direction received on `TQ-1` (multi-membership), `TQ-2` (dealership roles, separate site access), `TQ-12` (`dealership_id`), `TQ-4a` (default site Rainham, configurable; yard mapping to come from the user). Ten questions remain open and five are new (`TQ-14…18`); see the review §9.
 
-**Revision 3 (same day):** site = vehicle position with per-site lat/long/radius; leads backfill to Rainham; codes confirmed; current users all sites. **`TQ-1R`: the user said "multiple memberships" then "one dealership per user" — unresolved.**
+**Revision 3 (same day):** site = vehicle position with per-site lat/long/radius; leads backfill to Rainham; codes confirmed; current users all sites. **Revision 4 (13:06):** `TQ-1R` resolved — one dealership per user, many sites per dealership.
 
-**Next action:** wait for `TQ-1R`, `TQ-19` (both block V20) and final design approval. **Not authorised yet:** V20–V23, entity changes,
+**Next action:** wait for `TQ-19` (blocks V20) and final design approval.
 authentication/authorisation changes, applying migrations.

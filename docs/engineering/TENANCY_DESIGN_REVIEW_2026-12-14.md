@@ -1,8 +1,9 @@
-# Tenancy Design Review — dealerships, sites, RLS (2026-12-14, revision 3)
+# Tenancy Design Review — dealerships, sites, RLS (2026-12-14, revision 4)
 
 > **Status:** Proposal for approval. **Nothing in this document is implemented.** No migration, entity, endpoint
 > or security behaviour has been changed to produce it.
-> **Revision 3** adds the user's further answers of 2026-12-14 13:05 (§0.3) and flags one contradiction on
+> **Revision 4** records the user's ruling on `TQ-1R` (13:06): **users belong to one dealership; a dealership can
+> have many sites.** §0.4, §2, §4.1, §7, §8 and §9 are changed to match. **Revision 3** adds the user's further answers of 2026-12-14 13:05 (§0.3) and flags one contradiction on
 > `TQ-1`. **Revision 2** folded in the user's direction of 2026-12-14 on `TQ-1`, `TQ-2`, `TQ-4` and `TQ-12` (§0.1) and adds
 > the outputs the user asked for: proposed ERD, membership, site access and dealership-role models, table
 > structures with constraints, updated RLS, cross-dealership handling, backfill implications and the complete
@@ -22,7 +23,7 @@
 
 | ID | Decision | Effect on the design |
 |---|---|---|
-| `TQ-1` | **Multiple dealership memberships are supported.** Normally one; authorised users (senior management, administrators) may hold several. Every membership is explicit. Roles are evaluated **within** a dealership. Membership of one never implies another. Temporary access stays separate, in `dealership_access_grants` — time-limited, revocable, audited | `dealership_memberships` is many-to-many with one row per (user, dealership); the session carries one **active** dealership; grants are a different table and a different mode (§2, §7) |
+| `TQ-1` | ~~Superseded 13:06 by `TQ-1R` (§0.4): one dealership per user.~~ **Multiple dealership memberships are supported.** Normally one; authorised users (senior management, administrators) may hold several. Every membership is explicit. Roles are evaluated **within** a dealership. Membership of one never implies another. Temporary access stays separate, in `dealership_access_grants` — time-limited, revocable, audited | `dealership_memberships` is many-to-many with one row per (user, dealership); the session carries one **active** dealership; grants are a different table and a different mode (§2, §7) |
 | `TQ-2` | **Roles are granted at dealership level; site access is separate.** Example: Sales Manager for Cargem, Rainham and Beckton only. Site access never adds roles or permissions. A dealership administrator may be given all sites. Evaluation = membership ∧ dealership role ∧ site access ∧ ownership. No per-site role definitions without an approved requirement | `user_roles` gains `dealership_id`; `user_sites` holds site access; `dealership_memberships.site_scope` (`ALL`/`LISTED`) expresses "all sites" explicitly (§3, §4). **Supersedes in part** `ADR-048` and `SITE-R-9` (per-site roles) — to be recorded as an ADR on approval |
 | `TQ-12` | **`dealership_id` everywhere** — migrations, entities, queries, API contracts, RLS, ERD, documents. Never both names for one relationship | ERD §6a/§6b and `MULTI_TENANCY` are rewritten from `tenant_id`/`tenants` to `dealership_id`/`dealerships` on approval (§1.3) |
 | `TQ-4` (part) | **Four sites confirmed**, all Cargem: Rainham, Beckton, Canning Town, Thames. **Default site is Rainham**, held as **configurable data**, not hard-coded. **The yard-area-to-site mapping will come from the user; it must not be invented or auto-assigned** | `dealerships.default_site_id` (§4.1). `stock_locations.site_id` stays **null** until the mapping arrives, and its `NOT NULL` is deferred (§8) |
@@ -31,12 +32,27 @@
 
 | ID | Answer | Effect |
 |---|---|---|
-| `TQ-1` | **"One dealership per user"** — this **contradicts** the 12:40 answer ("support multiple dealership memberships; authorised users such as senior management may belong to several") | **Not resolved; the user must say which stands (`TQ-1R`).** The schema in §4.1 works for both: with "one", a partial unique index `(user_id) WHERE status = 'ACTIVE'` is added and the context switch (§2 rule 3) is not built. Nothing is chosen until answered |
+| `TQ-1` | **"One dealership per user"** — this **contradicted** the 12:40 answer ("support multiple dealership memberships; authorised users such as senior management may belong to several") | **Resolved at 13:06 in favour of one dealership per user** — see §0.4 |
 | `TQ-2` | Roles are per dealership | Consistent with 12:40 — no change |
 | `TQ-3` | **A site is primarily where a vehicle physically is now.** A vehicle moves between sites by purpose — bought at auction and brought to **Beckton**; repairs at the prep centre in **Canning Town**; reserved for a booking → **Rainham**; overflow or tyre changes → **Thames**. Site functions may differ or overlap. **Every site has map coordinates (latitude, longitude) and a configurable radius**, set when the site is configured | `vehicles.current_site_id` is the vehicle's live position, changed only by movement/transfer (`ADR-050`); `sites.geo_lat`, `geo_lng`, `geo_radius_m` are configured per site. **No fixed site function is assumed:** `site_type` stays optional and unseeded. **Not answered:** whether site access restricts which **leads** a manager sees (`TQ-3b`) |
 | `TQ-4b` | Existing leads → **Cargem's default site, Rainham** | Backfill reads `dealerships.default_site_id`; no vehicle-based inference |
 | `TQ-6` | Codes `RAINHAM`, `BECKTON`, `CANNING_TOWN`, `THAMES`; sites **configurable from the back end**; **current users get access to all four sites** | Seeded as data; site administration endpoints are needed (later slice); current users get `site_scope = ALL` |
 | — | **Cargem is both a tenant (a dealership) and the owner/operator of the product** | Cargem staff hold two distinct kinds of authority: dealership roles **in** Cargem, and platform capabilities (issuing grants, onboarding dealerships). These must stay separate: a Cargem dealership administrator is not automatically a platform operator (`TQ-19`) |
+
+### 0.4 `TQ-1R` resolved (2026-12-14, 13:06) — revision 4
+
+> *"Users belong to one dealership. And each dealer can have multiple sites."*
+
+This **supersedes the 12:40 answer** on `TQ-1` (§0.1 row kept for history). Effect on the design:
+
+- `dealership_memberships` stays (it carries `status`, `site_scope` and the join/end history) but a user has **at
+  most one non-ended membership**: partial unique index `uq_dm_one_live (user_id) WHERE status <> 'ENDED'`.
+  `is_default` and `uq_dm_one_default` are removed.
+- **No dealership switch for members.** The session's dealership is the user's one membership. `TQ-18` is closed.
+- Moving a person to another dealership is an administrative act: end the old membership, start a new one; both
+  audited. Their old dealership's `user_roles` stay inert (`TQ-16`).
+- **Temporary cross-dealership access is unchanged** — it is not membership. It remains a separate, read-only,
+  time-limited, audited grant (§7), still subject to `TQ-11`, `TQ-14` and `TQ-19`.
 
 ### 0.2 Findings that still stand (verified, §6.4)
 
@@ -93,7 +109,6 @@ erDiagram
       bigint dealership_id FK
       varchar status "ACTIVE SUSPENDED ENDED"
       varchar site_scope "ALL LISTED"
-      boolean is_default
       bigint version
     }
     user_sites {
@@ -141,7 +156,7 @@ The full per-table reasoning is §5.
 | `dealership_id` (+ site columns) and composite FKs on every table in §1.2 | ERD per table |
 | `user_roles.dealership_id`; key `(user_id, dealership_id, role_id)` | ERD §2 |
 | `dealership_settings` | ERD §6b.4 |
-| `MULTI_TENANCY` §1 and `SITE-R-7` ("one dealership per user") → many (`TQ-1`); `MULTI_TENANCY` §7 (`V13–V16`) → `V20–V23`; `SITE-R-9` and `ADR-048` per-site roles → superseded by `TQ-2` | `MULTI_TENANCY`, `SITES_AND_OPERATIONS`, `DECISIONS` |
+| `MULTI_TENANCY` §1 and `SITE-R-7` ("one dealership per user") **stand** (`TQ-1R`); ERD §6.0 ("many") → one; `MULTI_TENANCY` §7 (`V13–V16`) → `V20–V23`; `SITE-R-9` and `ADR-048` per-site roles → superseded by `TQ-2` | `MULTI_TENANCY`, `SITES_AND_OPERATIONS`, `DECISIONS` |
 
 ---
 
@@ -162,12 +177,12 @@ The full per-table reasoning is §5.
 
 **Rules:**
 
-1. One row per (user, dealership) — `UNIQUE (user_id, dealership_id)`. Leaving sets `status = ENDED`;
-   rejoining reactivates the same row, and the history is in `audit_logs`. One row keeps the composite FKs from
-   `user_roles` and `user_sites` simple.
-2. At most one `is_default` per user among `ACTIVE` memberships (partial unique). Signing in lands there.
-3. **Active dealership.** The session holds exactly one. A user with several memberships switches explicitly
-   (`POST /api/v1/me/context`); the switch recomputes authorities for that dealership and is audited.
+1. **One dealership per user** (`TQ-1R`, 13:06): at most one membership that is not `ENDED` —
+   `uq_dm_one_live (user_id) WHERE status <> 'ENDED'`. `UNIQUE (user_id, dealership_id)` is kept as the target of
+   the composite FKs from `user_roles` and `user_sites`; rejoining the same dealership reactivates that row.
+2. Moving to another dealership = end the current membership, then create the new one. Both audited.
+3. **Session dealership.** Fixed at sign-in from the user's one live membership. There is no member-side switch.
+   The only other mode is a cross-dealership grant (§7).
 4. Only an `ACTIVE` membership admits a user. `SUSPENDED` and `ENDED` refuse at the next request: a change bumps
    `users.security_version`, which `SecurityVersionFilter` already checks (30 s cache).
 5. Membership grants **nothing else** — no site, no role (`TQ-2`).
@@ -256,7 +271,6 @@ CREATE TABLE dealership_memberships (
   dealership_id BIGINT      NOT NULL,
   status        VARCHAR(12) NOT NULL DEFAULT 'ACTIVE',
   site_scope    VARCHAR(8)  NOT NULL DEFAULT 'LISTED',
-  is_default    BOOLEAN     NOT NULL DEFAULT FALSE,
   joined_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   granted_by    BIGINT,
   ended_at      TIMESTAMPTZ, ended_by BIGINT, end_reason VARCHAR(255),
@@ -268,10 +282,10 @@ CREATE TABLE dealership_memberships (
   CONSTRAINT uq_dm_user_dealership UNIQUE (user_id, dealership_id),
   CONSTRAINT ck_dm_status     CHECK (status IN ('ACTIVE','SUSPENDED','ENDED')),
   CONSTRAINT ck_dm_site_scope CHECK (site_scope IN ('ALL','LISTED')),
-  CONSTRAINT ck_dm_ended      CHECK ((status = 'ENDED') = (ended_at IS NOT NULL)),
-  CONSTRAINT ck_dm_default_active CHECK (NOT is_default OR status = 'ACTIVE')
+  CONSTRAINT ck_dm_ended      CHECK ((status = 'ENDED') = (ended_at IS NOT NULL))
 );
-CREATE UNIQUE INDEX uq_dm_one_default ON dealership_memberships (user_id) WHERE is_default;
+-- TQ-1R (13:06): one dealership per user.
+CREATE UNIQUE INDEX uq_dm_one_live ON dealership_memberships (user_id) WHERE status <> 'ENDED';
 
 CREATE TABLE user_sites (
   id            BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
@@ -446,9 +460,9 @@ first V23 test.
 |---|---|
 | Issue | Platform capability only (`TQ-11`). Reason required; expiry required and bounded; grantor ≠ grantee; refused if the grantee is already an `ACTIVE` member; refused if an active grant for the pair exists. Audited |
 | Visibility | Administrators of the target dealership can list grants against it (`ADR-051`) |
-| Enter | `POST /api/v1/me/context {dealershipPublicId}` → membership? `MEMBER` : active grant? `GRANT` : 404. Audited |
+| Enter | `POST /api/v1/me/support-access {dealershipPublicId}` → active grant for this user and dealership? `GRANT` : 404. Members never call it (`TQ-1R`). Audited |
 | While active | Read endpoints only. Authorities = a fixed read-only support set (`TQ-14`), never the grantee's home roles. Every transaction is read-only, and the database refuses a `GRANT` context otherwise |
-| Expiry / revocation | Checked by the database per statement and by the app per request; the session falls back to the user's default membership. Audited on detection |
+| Expiry / revocation | Checked by the database per statement and by the app per request; the session returns to the user's own dealership. Audited on detection |
 | Never | A role, a membership, a policy branch, or a setting a request can choose |
 
 ---
@@ -460,7 +474,7 @@ first V23 test.
 | Dealership | Seed `CARGEM` (name "Cargem", legal name per `ADR-049` later) | — |
 | Sites | Seed `RAINHAM`, `BECKTON`, `CANNING_TOWN`, `THAMES` under Cargem; `site_type` null (optional, `TQ-3`); coordinates and radius null until configured through site administration | — (answered) |
 | Default site | `dealerships.default_site_id` = Rainham, set as data in V20 | — (answered) |
-| Memberships | Every non-deleted user → Cargem, `ACTIVE`, `is_default = true` | — |
+| Memberships | Every non-deleted user → Cargem, `ACTIVE` (one per user, `TQ-1R`) | — |
 | Site access for current users | `site_scope = ALL` for every current user (user's answer); not derived from role | — (answered) |
 | `user_roles` | V21 adds `dealership_id` = Cargem to every row (no capability changes); V22 swaps the primary key and adds the composite FK. The authorisation code change ships with V22 | Final design approval |
 | `stock_locations.site_id` | **Left null.** No yard area is assigned by migration. `NOT NULL` is deferred to a later migration after the user supplies the mapping | `TQ-5` (user to supply) |
@@ -472,7 +486,7 @@ first V23 test.
 
 ---
 
-## 9. Complete question ledger (revision 3)
+## 9. Complete question ledger (revision 4)
 
 **Nothing in the "open" rows is assumed in the design.** Where the design needs a value before the answer, it is
 left null or out, and the table says so.
@@ -481,6 +495,8 @@ left null or out, and the table says so.
 
 | ID | Answer |
 |---|---|
+| `TQ-1R` | **One dealership per user** (13:06); a dealership has many sites. Supersedes the 12:40 answer. Temporary grants unaffected |
+| `TQ-18` | Closed by `TQ-1R`: no member-side dealership switch |
 | `TQ-2` | Roles per dealership; site access separate; no per-site roles (12:40 and 13:05 agree) |
 | `TQ-3a` | Site = where the vehicle physically is; vehicles move between sites by purpose; each site has lat/long and a configurable radius; no fixed site function |
 | `TQ-4a` | Four sites, all Cargem; default site Rainham, configurable |
@@ -490,9 +506,7 @@ left null or out, and the table says so.
 
 ### 9.2 Contradiction to resolve
 
-| ID | Question |
-|---|---|
-| `TQ-1R` | At 12:40: *multiple memberships supported; ordinary users normally one; senior management and administrators may hold several.* At 13:05: *one dealership per user.* **Which stands?** Possible reading: one is the norm and several the exception — that is the 12:40 answer. If "one" is strict, the schema adds a one-active-membership constraint and the dealership switch is not built |
+None. `TQ-1R` was resolved at 13:06 (§0.4).
 
 ### 9.3 Still open
 
@@ -510,10 +524,9 @@ left null or out, and the table says so.
 | `TQ-15` | Who may be given `site_scope = ALL` | Any member, set explicitly by a dealership administrator, audited; never implied by a role. Current users get it by migration (`TQ-6`) |
 | `TQ-16` | Ended membership: keep or delete its `user_roles` | Keep (inert) |
 | `TQ-17` | Who manages memberships and site access in a dealership | `users.manage`; whether `CONTROLLER` may (via the unapproved `users.manage_salespeople`) needs a decision |
-| `TQ-18` | Switching dealership within a session | Only if `TQ-1R` keeps multiple memberships; then explicit, re-authorised, audited |
 | `TQ-19` | **New.** Cargem is a dealership and the product owner. Are platform-operator capabilities (onboard a dealership, issue grants) held by named people **separately** from Cargem's dealership roles? | Yes: a separate platform capability set assigned to named people, never implied by `SYSTEM_ADMIN` in the Cargem dealership |
 
-**Blocking V20 now:** `TQ-1R` (it changes a constraint in V20) and `TQ-19` (who holds the platform capability that
+**Blocking V20 now:** only `TQ-19` (who holds the platform capability that
 issues grants — the grant table is in V20, its use is not). Everything else blocks later steps, not V20.
 
 ## 10. Security risks, tests and order of work

@@ -168,6 +168,13 @@ dealership and the product owner.
 at 13:05. Logged as `TQ-1R`; the design supports either and nothing is chosen. New `TQ-19`: separate platform
 capabilities from Cargem's dealership roles. Still open: `TQ-3b`, `TQ-5`, `TQ-7…11`, `TQ-13…18`.
 
+## Tenancy design review, revision 4 (13:06)
+
+The user resolved `TQ-1R`: *"Users belong to one dealership. And each dealer can have multiple sites."* The review now
+uses one live membership per user (`uq_dm_one_live`), drops `is_default` and the member dealership switch, and closes
+`TQ-18`. Cross-dealership grants are unchanged. `MULTI_TENANCY` §1 and `SITE-R-7` stand; ERD §6.0 is to be corrected
+on approval. Only `TQ-19` now blocks V20.
+
 ## Next action
 
-Wait for `TQ-1R` and `TQ-19` (they block V20) and final design approval. **Still not authorised:** V20–V23, entity or auth changes, applying migrations.
+Wait for `TQ-19` and final design approval. **Still not authorised:** V20–V23, entity or auth changes, applying migrations.
