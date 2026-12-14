@@ -130,6 +130,31 @@ a FK to `lead_sources`; VRM lives in `customer_vehicle_interests`, not on the cu
 `POST /crm/customers` and `GET /crm/customers/{publicId}`, guarded by `customers.manage`/`customers.view`.
 **`V19` is not yet applied to PostgreSQL — Docker was unavailable.**
 
+### 0.2c Management decisions 2026-12-11 — reconciled
+
+[MANAGEMENT_DECISIONS](./MANAGEMENT_DECISIONS.md) records `MD-01…MD-07` (the brief's `BD-01…BD-07`; the `MD-`
+prefix avoids collision with the existing `BD-001…BD-010`).
+
+- **MD-01:** a dealership is a **separate tenant** with **multiple sites**. Customers are shared across the
+  sites of one dealership and **never** across dealerships. Cross-dealership visibility is an explicit,
+  time-boxed, audited system-administrator grant — never a role default. **No `tenant_id` exists today**;
+  the tenancy plan is `V20–V23` in the ERD.
+- **MD-02:** `CONTROLLER` is a distinct role — all teams, customers outside its team, assign/reassign, team
+  membership/profile only, no user creation, no role changes, no cash. Supersedes `Q-072`.
+- **MD-03:** `RECEPTIONIST` — walk-in customers and viewing scheduling only; no leads. `Q-071` answered.
+- **MD-04:** Sales Assistant Manager is not a role; `CONTROLLER` is canonical.
+- **MD-05:** customers shared within a dealership; lead ownership stays separate; assignment records previous
+  and new owner, actor and reason.
+- **MD-06:** manual **and** automatic assignment; admin controls the mode. The algorithm is **open** (`Q-077`).
+- **MD-07:** 48-hour review is **open** (`Q-079`); not built.
+
+**Documentation added:** `MANAGEMENT_DECISIONS.md`, `issues/BACKLOG_2026-12-11.md`, `SECURITY_DESIGN` §14,
+ERD §6.0, `FR-TEN-001/002`, `FR-UAM-001/002`, `FR-CRM-071…074`, stories `US-TEN-001/002`, `US-UAM-001/002`,
+`US-CRM-047…050`, their tests and trace rows.
+
+**Next action:** verify the baseline with Docker (`V1–V19` applied, `securityTest`/`integrationTest`), then start
+the tenancy `V20` review. Do not seed roles or migrate tenancy until the `V20–V23` schedule is reviewed.
+
 ---
 
 **The 2026-12-09 stakeholder meeting has been reconciled.** Read, in this order:

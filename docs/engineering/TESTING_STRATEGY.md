@@ -358,6 +358,14 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-CRM-044 | Dashboard cards, tasks and pipeline totals equal the manager report for the same scope and period | AC-US-CRM-044-01 |
 | TST-CRM-045 | Weighted cursor assigns per rule and skips unavailable staff without losing their turn; no eligible staff leaves the lead unassigned and alerts | AC-US-CRM-045-01, AC-US-CRM-045-02 |
 | TST-CRM-046 | An unsplittable name is preserved verbatim in full_name with no guessed components | AC-US-CRM-046-01 |
+| TST-CRM-047 | A customer is visible across sites of one dealership and refused from another; missing dealership context is refused | AC-US-CRM-047-01, AC-US-CRM-047-02 |
+| TST-CRM-048 | A can read B's customer but cannot take or reassign B's lead; manager/controller reassign records previous/new owner, actor, reason | AC-US-CRM-048-01, AC-US-CRM-048-02 |
+| TST-CRM-049 | Reception books and moves a viewing with an audit trail; lead create/assign is refused | AC-US-CRM-049-01, AC-US-CRM-049-02 |
+| TST-CRM-050 | Assignment mode toggles; manual works; auto refuses without an algorithm; no cross-dealership or inactive assignment | AC-US-CRM-050-01, AC-US-CRM-050-02 |
+| TST-TEN-001 | Every endpoint and background job is dealership-scoped; a context-free query is refused | AC-US-TEN-001-01, AC-US-TEN-001-02 |
+| TST-TEN-002 | Cross-dealership grant records reason/grantor/expiry and is audited; no grant means refusal | AC-US-TEN-002-01, AC-US-TEN-002-02 |
+| TST-UAM-001 | Controller grants match MD-02; cash, user creation and role changes are refused | AC-US-UAM-001-01 |
+| TST-UAM-002 | Receptionist can create a customer and book a viewing; lead creation and assignment are refused | AC-US-UAM-002-01 |
 | TST-PAY-006 | £99 then a separate £401; total displays £500; transactions distinct; a second £401 refused | AC-US-PAY-006-01, AC-US-PAY-006-02, AC-US-PAY-006-03, AC-US-PAY-006-04 |
 | TST-PAY-007 | £401 not refunded on release; £99 per its own terms; £401 refund refused without override | AC-US-PAY-007-01, AC-US-PAY-007-02, AC-US-PAY-007-03 |
 | TST-PAY-008 | Settled £401 generates and emails the order form and moves to DEPOSIT; outstanding form on the worklist | AC-US-PAY-008-01, AC-US-PAY-008-02 |

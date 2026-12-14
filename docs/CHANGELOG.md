@@ -3,6 +3,34 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-11 (fourth) — management decisions reconciled
+
+**Why:** written management answers (`BD-01…BD-07` in the brief) had to become authoritative, traceable
+decisions without colliding with the existing `BD-001…BD-010`.
+
+**Added:** `MANAGEMENT_DECISIONS.md` — `MD-01…MD-07` with status, brief reference, impacted modules, requirements,
+stories, ADRs, acceptance criteria and open questions.
+
+- `MD-01` tenancy: dealership = **tenant**; multiple sites per dealership; customers shared across sites and
+  isolated across tenants; cross-dealership access only by explicit system-administrator grant. **No
+  `tenant_id` exists today**; the staged plan `V20–V23` is in the ERD.
+- `MD-02` **Controller**: all teams, customers outside the team, assign/reassign, team membership/profile only,
+  no user creation, no role change, no cash. Supersedes `Q-072`.
+- `MD-03` **Receptionist**: walk-in customers and viewing scheduling; no leads. `Q-071` answered.
+- `MD-04` Sales Assistant Manager = `CONTROLLER`; no separate role.
+- `MD-05` customers shared within a dealership; **lead ownership separate**; assignment audit.
+- `MD-06` manual **and** automatic assignment; admin-controlled mode; algorithm open (`Q-077`).
+- `MD-07` 48-hour review **open** (`Q-079`); not built.
+
+**Documentation:** `SECURITY_DESIGN` §14 role matrices and separation rules; ERD §6.0 tenancy; `FR-TEN-001/002`,
+`FR-UAM-001/002`, `FR-CRM-071…074`; stories `US-TEN-001/002`, `US-UAM-001/002`, `US-CRM-047…050`; tests and
+trace rows; `issues/BACKLOG_2026-12-11.md` (issue-ready, **not** filed — no `gh` access).
+
+**Register:** `Q-071` and `Q-072` answered; `Q-079` added. Totals 28 answered · 43 open · 2 blocked · 6 deferred
+= 79.
+
+No code, migration, role or permission seeded. `doc-lint` result recorded after the change.
+
 ## 2026-12-11 (third) — customer profile fields
 
 **Why:** the client asked for a full customer profile at creation: identity, driving licence, company, address,

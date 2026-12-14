@@ -528,3 +528,57 @@ Target baseline: OWASP ASVS Level 1 with selected Level 2 controls (authenticati
 | AR-04 | Application DB role can read audit rows | Needed for the audit UI | `UPDATE`/`DELETE` revoked; trigger; separate writer role for migrations | Continuous |
 | AR-05 | No automated retention deletion | Risk of deleting financial evidence prematurely | Retention policy documented; manual process; nothing purged automatically | OD-006 |
 | AR-06 | File malware scanning absent | No antivirus service in MVP infrastructure | Magic-byte allow-list, no execution, download as attachment, size limit | Post-MVP |
+
+## 14. Management role decisions (2026-12-11)
+
+Source: [MANAGEMENT_DECISIONS](../engineering/MANAGEMENT_DECISIONS.md). These are **approved** role definitions;
+the capability codes marked *proposed* are not seeded yet and are a security change.
+
+### 14.1 Controller (`CONTROLLER`)
+
+| Capability | Grant |
+|---|---|
+| `crm.view_lead`, `crm.move_lead`, `crm.assign_lead`, `crm.manage_activity` | Yes |
+| `customers.view`, `customers.manage` | Yes — within the dealership, including customers outside their team |
+| `reports.view`, `reports.export` | Yes — all teams in the dealership |
+| `users.view` | Yes |
+| `users.manage_salespeople` *(proposed)* | Yes — team membership and profile fields only |
+| `dashboard.view` | Yes |
+| `users.manage`, role/grant changes | **No** |
+| Cash payment entry (`payment.cash`) | **No** |
+| Cross-dealership access | **No** without an explicit grant |
+
+Controller and Sales Manager remain distinct roles; their grants are configured independently.
+
+### 14.2 Receptionist (`RECEPTIONIST`)
+
+| Capability | Grant |
+|---|---|
+| `customers.view`, `customers.manage` | Yes — create walk-in profiles, read contact history |
+| `crm.book_appointment` *(proposed)* | Yes — schedule and reschedule viewings |
+| `dashboard.view` | Yes |
+| `crm.view_lead`, `crm.assign_lead`, `crm.move_lead` | **No** |
+| Deals, invoices, payments, customer deletion | **No** |
+| Cross-dealership access | **No** |
+
+Every appointment change is attributed and audited. "Customer contact history" means contact details and event
+dates, not message bodies, until a separate communication permission is approved.
+
+### 14.3 Separation of concerns
+
+Customer visibility (`customers.view`), customer editing (`customers.manage`), lead visibility
+(`crm.view_lead` + ownership), reassignment (`crm.assign_lead`), conversation access (communication
+permissions) and financial actions (`payment.*`, `invoice.*`) are **independent grants**. Sharing a customer
+never implies sharing a lead, and no role is granted a capability by implication.
+
+### 14.4 Cross-dealership access
+
+Not a role. A system administrator may create a `dealership_access_grants` row for a named user and dealership
+with a reason and an expiry. Issue, use and expiry are audited; RLS honours only an active grant. No role,
+including `SYSTEM_ADMIN` in normal operation, reads all tenants by default.
+
+### 14.5 Known catalogue gaps
+
+`crm.customer.manage`, `crm.view_lead_all` and `invoice.create` are referenced by requirements but are absent
+from the 44-code catalogue. The customer endpoint currently uses `customers.manage`/`customers.view`. Correct
+the requirement and seed the code together; do not gate an endpoint on a code that does not exist.

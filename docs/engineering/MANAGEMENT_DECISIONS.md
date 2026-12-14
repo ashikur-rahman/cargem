@@ -1,0 +1,152 @@
+# Management Decisions — 2026-12-11
+
+> **Status:** authoritative register for the written management answers supplied on 2026-12-11.
+> **Owner:** Product / Programme.
+> **ID convention:** `MD-01…MD-07`. The brief labelled these `BD-01…BD-07`; the repository already uses
+> `BD-001…BD-010` for reservation decisions, so the `MD-` prefix prevents two different `BD-01`/`BD-001`
+> meanings. Every row carries its brief reference.
+>
+> Nothing here changes an earlier decision silently. Supersessions are named. Where the brief did not approve a
+> rule, the status is **Open** and it is not implemented.
+
+---
+
+## MD-01 — Multi-dealership tenancy and isolation
+
+| | |
+|---|---|
+| **Brief ref** | `BD-01` |
+| **Status** | **APPROVED 2026-12-11** |
+| **Management decision** | A dealership is a **separate business tenant**. One dealership may have **multiple sites**. Customer profiles are visible across the sites of the same dealership and **never** across dealerships. Cross-dealership visibility requires an explicit system-administrator grant. |
+| **Rationale** | Written management answer; replaces the earlier "universal customer across branches" discussion for this scope. |
+| **Impacted modules** | `platform`, `identity`, `crm`, `inventory`, `sales`, `procurement`, `audit`, every tenant-scoped module |
+| **Impacted requirements** | `FR-TEN-001`, `FR-TEN-002`; `FR-CRM-057` extended |
+| **Impacted stories** | `US-TEN-001`, `US-TEN-002` |
+| **Impacted ADRs** | `ADR-045` (tenant + RLS), `ADR-046` (platform → tenant → site), `ADR-051` (support access) |
+| **Implementation implications** | `dealerships` and `sites` tables; `dealership_id` on every business table; `site_id` on operational records only; RLS keyed on `dealership_id`; principal carries dealership and sites; cross-dealership grants are explicit and audited. |
+| **Dependencies** | Tenancy migration series `V20–V23`; Docker/PostgreSQL available to verify; `OD-TEN-1` closed. |
+| **Acceptance criteria** | Tenant A cannot read or write tenant B's rows through any endpoint; a customer in site 1 is visible in site 2 of the same tenant; RLS refuses a query without a dealership context; cross-dealership access only with an active grant and an audit event. |
+| **Open questions** | None on the model. The migration rollback plan is reviewed before `V20` runs on a real database. |
+| **Supersedes** | The earlier "one universal customer profile across branches" proposal, for cross-dealership scope. Same-dealership sharing stands (`MD-05`). |
+
+## MD-02 — Controller role
+
+| | |
+|---|---|
+| **Brief ref** | `BD-02` |
+| **Status** | **APPROVED 2026-12-11** |
+| **Management decision** | Controller and Sales Manager remain **separate** roles. A Controller may: view all sales teams; assign and reassign leads; manage salespeople (team membership and profile fields only); view cross-team performance; access customer records outside their own team **within the dealership**. A Controller **cannot** enter cash payments. |
+| **Rationale** | Written management answer; supersedes the earlier statement that only Sales Managers reassign leads, and supersedes `Q-072` (performance-only cross-team visibility). |
+| **Impacted modules** | `identity`, `crm`, `reporting` |
+| **Impacted requirements** | `FR-UAM-001`, `FR-CRM-006/007` extended, `FR-CRM-064` superseded |
+| **Impacted stories** | `US-UAM-001`, `US-CRM-004` extended, `US-CRM-038` revised |
+| **Impacted ADRs** | `ADR-042` (runtime grants), `ADR-078` (role-derived teams) |
+| **Implementation implications** | Seed role `CONTROLLER`; grants listed in `SECURITY_DESIGN`; new capability `users.manage_salespeople` (team membership/profile only); assignment and reassignment audited; no cash capability. |
+| **Dependencies** | Permission-catalogue change (security approval); `Q-072` closed by this decision. |
+| **Acceptance criteria** | Controller can view all teams in the dealership, read customers outside their team, assign/reassign, manage team membership; cannot create users, change roles, or enter cash; every privileged action is audited. |
+| **Open questions** | Exact profile fields a Controller may edit (name, phone, email, team) — default to contact and team fields only. |
+| **Supersedes** | `Q-072`; the earlier transcript statement that only Sales Managers reassign. |
+
+## MD-03 — Receptionist role
+
+| | |
+|---|---|
+| **Brief ref** | `BD-03` |
+| **Status** | **APPROVED 2026-12-11** |
+| **Management decision** | A Receptionist may create **walk-in customer profiles**, schedule and reschedule **viewing appointments**, and view authorised **customer contact history**. They may **not** create or assign leads, and gain no deal, invoice, payment or deletion rights. |
+| **Rationale** | Written management answer; matches `Q-071`'s proposed scope, now approved. |
+| **Impacted modules** | `identity`, `crm`, booking, `audit` |
+| **Impacted requirements** | `FR-CRM-061/062` (walk-in), new `FR-CRM-073` (appointment scheduling) |
+| **Impacted stories** | `US-CRM-037` extended, new `US-CRM-047` |
+| **Impacted ADRs** | `ADR-042`, `ADR-052` (viewing vs reservation) |
+| **Implementation implications** | Seed role `RECEPTIONIST`; grants `customers.view`, `customers.manage`, `crm.book_appointment`, `dashboard.view`; appointment changes audited; customer history scoped to the dealership. |
+| **Dependencies** | Booking module (`M-BOOKING`, `MS-R3`) for scheduling; until then the appointment permission is seeded and the screen is blocked, not faked. |
+| **Acceptance criteria** | Receptionist creates a walk-in with source `WALK_IN`; cannot create/assign a lead (403); can schedule/reschedule a viewing; each change is audited; cannot see another dealership. |
+| **Open questions** | Does "customer contact history" include communication bodies, or only contact details and dates? Default: contact details and event dates, not message contents. |
+| **Supersedes** | `Q-071` open status. |
+
+## MD-04 — Sales Assistant Manager is the Controller
+
+| | |
+|---|---|
+| **Brief ref** | `BD-04` |
+| **Status** | **APPROVED 2026-12-11** |
+| **Management decision** | Sales Assistant Manager is **not** a separate business role. `CONTROLLER` is canonical. |
+| **Rationale** | Written management answer; the legacy FileMaker set exists but the new system has no such role row. |
+| **Impacted modules** | `identity`, documentation |
+| **Impacted requirements** | `FR-UAM-001` |
+| **Impacted stories** | `US-UAM-001` |
+| **Impacted ADRs** | `ADR-042` |
+| **Implementation implications** | No role row to rename and no data migration. Update the legacy mapping, permission matrix and import mapping so future data lands on `CONTROLLER`. Historical audit and user records are never rewritten. |
+| **Dependencies** | None. |
+| **Acceptance criteria** | `CONTROLLER` exists; no `SALES_ASSISTANT_MANAGER` role is seeded; legacy references map to Controller. |
+| **Open questions** | None. |
+| **Supersedes** | Any earlier mapping that treated Sales Assistant Manager as distinct. |
+
+## MD-05 — Customer sharing within a dealership
+
+| | |
+|---|---|
+| **Brief ref** | `BD-05` |
+| **Status** | **APPROVED 2026-12-11** |
+| **Management decision** | Customer profiles are **shared across salespeople within the same dealership**, across its sites. Sharing a customer does **not** share lead ownership. A salesperson cannot take or reassign another's lead; Sales Manager and Controller can. Customer editing, conversation access and financial actions have their own permissions. |
+| **Rationale** | Written management answer; closes the earlier customer-visibility question. |
+| **Impacted modules** | `crm`, `identity`, `audit` |
+| **Impacted requirements** | `FR-CRM-057` extended, `FR-CRM-006/007`, `FR-CRM-074` |
+| **Impacted stories** | `US-CRM-033`, `US-CRM-004`, new `US-CRM-048` |
+| **Impacted ADRs** | `ADR-045`, `ADR-056` (customer identity) |
+| **Implementation implications** | `customers.view` already granted to sales; lead visibility stays ownership-scoped by `crm.assign_lead`; add tests for "read customer, cannot touch lead"; assignment writes actor, previous/new owner, reason. |
+| **Dependencies** | Tenancy (`MD-01`) for the dealership boundary. |
+| **Acceptance criteria** | A can read B's customer in the same dealership; A cannot reassign B's lead (403); Manager/Controller can; cross-dealership read is refused; assignment history is complete. |
+| **Open questions** | None. |
+| **Supersedes** | The unresolved customer-visibility question. |
+
+## MD-06 — Manual and automatic lead assignment
+
+| | |
+|---|---|
+| **Brief ref** | `BD-06` |
+| **Status** | **APPROVED 2026-12-11** (manual + setting); algorithm **OPEN** |
+| **Management decision** | Both modes are supported. An administrator enables or disables automatic routing in system settings. When disabled, authorised managers assign manually. Sales Manager **and** Controller keep assignment authority. Automatic routing must respect dealership and user eligibility, and be auditable. |
+| **Rationale** | Written management answer; `ADR-053` and `Q-077` cover the algorithm, which is not approved. |
+| **Impacted modules** | `crm`, `platform` (settings) |
+| **Impacted requirements** | New `FR-CRM-074` (mode), existing `FR-CRM-005` (routing) |
+| **Impacted stories** | New `US-CRM-049`, existing `US-CRM-003/045` |
+| **Impacted ADRs** | `ADR-053` (weighted routing), `ADR-042` |
+| **Implementation implications** | `lead_assignment_mode` in `system_settings` (MANUAL default). Manual path is independent of the algorithm. Automatic dispatcher is written only after `Q-077` is answered. |
+| **Dependencies** | `Q-077` for the algorithm; none for the setting and manual path. |
+| **Acceptance criteria** | Admin toggles the mode; manual assignment works with the mode off; auto mode refuses to run without an approved algorithm and logs why; no assignment crosses a dealership. |
+| **Open questions** | `Q-077` — weights, cursor, eligibility, exhaustion, fallback. |
+| **Supersedes** | The reading that only Sales Managers assign manually. |
+
+## MD-07 — 48-hour lead review
+
+| | |
+|---|---|
+| **Brief ref** | `BD-07` |
+| **Status** | **OPEN — not approved, not built** |
+| **Management decision** | No written approval was supplied. The discussed rule: no reservation or deposit within 48 hours → management notified, no automatic reassignment. |
+| **Rationale** | The brief says not to implement it without approval. `FR-CRM-054` and `ADR-084` already provide configurable follow-up nudges and stage SLAs, which are the approved mechanisms. |
+| **Impacted modules** | `crm`, `notification` |
+| **Impacted requirements** | None until approved |
+| **Impacted stories** | None until approved |
+| **Impacted ADRs** | `ADR-084` (SLA), `ADR-066` (reminders) |
+| **Implementation implications** | None. If approved, implement as a configurable rule on the existing nudge/SLA engine, not a second timer. |
+| **Dependencies** | Management confirmation of interval, inactivity definition and recipients. |
+| **Acceptance criteria** | To be written on approval. |
+| **Open questions** | `Q-079` — is it approved; what counts as inactivity; who is notified; is 48 hours clock or business hours? |
+| **Supersedes** | Nothing. |
+
+---
+
+## Conflict register
+
+| Conflict | Resolution |
+|---|---|
+| Universal customer profile vs dealership-level data | **Resolved:** separate per dealership; shared across sites within one dealership (`MD-01`, `MD-05`). |
+| Controller vs Sales Manager reassignment | **Resolved:** both may assign/reassign; roles remain distinct (`MD-02`, `MD-06`). |
+| `Q-072` performance-only cross-team visibility | **Superseded** by `MD-02`: customer records outside the team, inside the dealership. |
+| Sales Assistant Manager as a role | **Resolved:** `CONTROLLER` is canonical; no separate role (`MD-04`). |
+| 48-hour rule | **Open** (`Q-079`); not implemented. |
+| Cross-dealership support access | **Resolved:** explicit, time-boxed, audited grant by a system administrator; never a default (`MD-01`). |
+| Missing permission codes | **Open engineering defect:** `crm.customer.manage`, `crm.view_lead_all`, `invoice.create` are referenced but absent; fix the requirements and seed together. |

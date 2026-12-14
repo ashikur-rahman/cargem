@@ -651,6 +651,26 @@ Indexes: `ix_vehicle_costs_vehicle (vehicle_id) WHERE deleted_at IS NULL`, `ix_v
 
 ## 6. Sales module (3 tables)
 
+### 6.0 Dealership and site (planned — `V20`–`V23`)
+
+Not yet applied. A **dealership is a tenant**; a dealership has one or more **sites**. Customers are shared across
+the sites of one dealership and isolated across dealerships.
+
+| Table | Columns | Notes |
+|---|---|---|
+| `dealerships` | `id`, `public_id`, `name`, `code`, `active`, timestamps, `version` | Tenant root; Cargem seeded as tenant 1 |
+| `sites` | `id`, `public_id`, `dealership_id`, `name`, `code`, `active` | Cargem's four branches; `dealership_id` FK |
+| `dealership_memberships` | `user_id`, `dealership_id`, `joined_at` | A user may belong to more than one dealership |
+| `dealership_access_grants` | `id`, `grantee_user_id`, `dealership_id`, `reason`, `expires_at`, `granted_by`, `granted_at`, `revoked_at` | Cross-dealership visibility; system-admin only; audited |
+
+**Tenant columns:** `dealership_id` (NOT NULL, FK) on every business table. `site_id` is added only to
+operational records — vehicles, leads, reservations, jobs, movements — **not** to `customers`, which belong to
+the dealership and are shared across its sites.
+
+**RLS:** policies are keyed on `dealership_id`; the application sets `app.dealership_id` per transaction from the
+authenticated principal. A missing context is refused, never treated as "all tenants". A cross-dealership grant
+sets an explicit, audited second context.
+
 ### 6.1 `customers`
 
 Personal data — see SECURITY_DESIGN §11.

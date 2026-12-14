@@ -94,3 +94,25 @@ Built `V19__customer_profile.sql` and the create/read endpoints. Three decisions
 **Not claimed:** `V19` is compiled and unit-tested, not applied to PostgreSQL. Docker was unavailable, so the
 migration has never run. `ck_customers_shape` is deliberately not applied yet because existing rows predate
 `type`.
+
+## Management decisions reconciled
+
+The written answers arrived. They are recorded as `MD-01…MD-07` in `MANAGEMENT_DECISIONS.md`; the `MD-` prefix
+avoids a collision between the brief's `BD-01` and the repository's existing `BD-001`.
+
+**The tenancy answer, as clarified:** a dealership is a **separate business tenant**; one dealership has
+**multiple sites**; a customer is visible across the sites of the same dealership and **never** across
+dealerships; only a system administrator can grant a named user access to another dealership, and that grant is
+explicit, time-boxed and audited. This closes the earlier "universal customer across branches" proposal for the
+cross-dealership case, and it means RLS keys on `dealership_id`, not `site_id`.
+
+**What that exposes:** the code has **no `tenant_id` at all**. The tenancy plan is staged `V20–V23` and must be
+reviewed before it runs on a real database. Until then, CRM work stays single-tenant and is written so a scope
+parameter can be added.
+
+**Role decisions:** `CONTROLLER` and `RECEPTIONIST` are approved but not seeded; the proposed capability codes
+(`users.manage_salespeople`, `crm.book_appointment`) are security changes. `Q-071`/`Q-072` are answered;
+`Q-079` (48-hour review) is open and not built.
+
+**Not done, deliberately:** no role seed, no tenancy migration, no permission code added, no GitHub issue. The
+backlog is issue-ready in `docs/engineering/issues/BACKLOG_2026-12-11.md` because no `gh` credentials exist.

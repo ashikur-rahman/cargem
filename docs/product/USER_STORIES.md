@@ -213,6 +213,14 @@
 | US-CRM-044 | See my day | Sales | FR-CRM-068 | 5 | Must | MS-R4 |
 | US-CRM-045 | Assign by weighted round-robin | Manager | FR-CRM-005 | 8 | Must | MS-R4 |
 | US-CRM-046 | Keep an unsplittable name intact | Sales, Admin | FR-CRM-063 | 3 | Must | MS-R4 |
+| US-CRM-047 | See a customer from another site in my dealership, but not another dealership | Sales, Manager | FR-CRM-071 | 5 | Must | MS-R4 |
+| US-CRM-048 | Read a colleague's customer without taking their lead | Sales, Manager | FR-CRM-072 | 5 | Must | MS-R4 |
+| US-CRM-049 | Book and move a viewing as Reception | Receptionist | FR-CRM-073 | 5 | Must | MS-R3 |
+| US-CRM-050 | Switch lead assignment between manual and automatic | Admin, Manager | FR-CRM-074 | 5 | Must | MS-R4 |
+| US-TEN-001 | Trust that one dealership cannot see another's data | Admin, Director | FR-TEN-001 | 13 | Must | MS-R1 |
+| US-TEN-002 | Grant a named person temporary access to another dealership | Admin | FR-TEN-002 | 8 | Must | MS-R1 |
+| US-UAM-001 | Give a Controller the approved cross-team authority | Admin | FR-UAM-001 | 8 | Must | MS-R1 |
+| US-UAM-002 | Give Reception only the walk-in and viewing authority | Admin | FR-UAM-002 | 5 | Must | MS-R1 |
 | US-PAY-006 | Take a £99 reservation then a separate £401 | Sales, Finance | FR-PAY-014, FR-PAY-015, FR-PAY-019 | 8 | Must | MS-R3 |
 | US-PAY-007 | Have the £401 stay non-refundable while the £99 keeps its terms | Finance, Manager | FR-PAY-016 | 5 | Must | MS-R3 |
 | US-PAY-008 | Move to Deposit when the customer confirms | Sales | FR-PAY-017 | 8 | Must | MS-R3 |
@@ -4538,6 +4546,101 @@ AC-US-CRM-046-01
 Given an inbound name that cannot be split reliably
 Then the complete original name is stored in full_name
 And no component is guessed or discarded
+```
+
+**US-CRM-047 — See a customer from another site in my dealership, but not another dealership** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-047-01
+Given a customer created at site 1 of dealership A
+Then a user at site 2 of dealership A can read the profile
+And a user of dealership B cannot
+
+AC-US-CRM-047-02
+Given a request without a dealership context
+Then the data layer refuses it rather than returning all tenants
+```
+
+**US-CRM-048 — Read a colleague's customer without taking their lead** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-048-01
+Given a lead owned by salesperson B
+Then salesperson A can read the customer profile
+And cannot take, modify or reassign B's lead
+
+AC-US-CRM-048-02
+Given a Sales Manager or Controller reassigns the lead
+Then previous owner, new owner, actor, timestamp and reason are recorded
+```
+
+**US-CRM-049 — Book and move a viewing as Reception** (5 pts, MS-R3)
+
+```gherkin
+AC-US-CRM-049-01
+Given a receptionist schedules or reschedules a viewing
+Then the appointment is saved and the change is attributed and audited
+
+AC-US-CRM-049-02
+Given a receptionist tries to create or assign a lead
+Then the request is refused with 403
+```
+
+**US-CRM-050 — Switch lead assignment between manual and automatic** (5 pts, MS-R4)
+
+```gherkin
+AC-US-CRM-050-01
+Given an administrator sets lead_assignment_mode
+Then manual assignment remains available
+And automatic routing refuses to run until an approved algorithm exists
+
+AC-US-CRM-050-02
+Given automatic routing
+Then it never assigns across a dealership or to an inactive or ineligible user
+```
+
+**US-TEN-001 — Trust that one dealership cannot see another's data** (13 pts, MS-R1)
+
+```gherkin
+AC-US-TEN-001-01
+Given dealership A is authenticated
+Then every endpoint and query returns only A's records
+And a query without a dealership context is refused
+
+AC-US-TEN-001-02
+Given a background job or integration runs
+Then it executes inside a dealership context
+```
+
+**US-TEN-002 — Grant a named person temporary access to another dealership** (8 pts, MS-R1)
+
+```gherkin
+AC-US-TEN-002-01
+Given a system administrator grants a named user access to another dealership
+Then the grant records reason, grantor and expiry
+And issue, use and expiry are audited
+
+AC-US-TEN-002-02
+Given no active grant
+Then cross-dealership access is refused
+```
+
+**US-UAM-001 — Give a Controller the approved cross-team authority** (8 pts, MS-R1)
+
+```gherkin
+AC-US-UAM-001-01
+Given the CONTROLLER role
+Then it can view all teams, read customers outside its team, assign and reassign leads, and manage team membership and profile fields
+And it cannot create users, change roles or enter cash
+```
+
+**US-UAM-002 — Give Reception only the walk-in and viewing authority** (5 pts, MS-R1)
+
+```gherkin
+AC-US-UAM-002-01
+Given the RECEPTIONIST role
+Then it can create a walk-in customer, book or move a viewing, and read authorised contact history
+And it cannot create or assign leads, or touch deals, invoices or payments
 ```
 
 ## 6. Traceability rule
