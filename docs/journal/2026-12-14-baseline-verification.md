@@ -114,8 +114,32 @@ yet beyond the existing role list.
 
 **Observed, not fixed:** `D-014` — lead assignment is audited as `ROLE_ASSIGNED`.
 
+## Tenancy design review (same day) — analysis only
+
+The user approved the multi-dealership direction but asked for a full architecture and database scope review
+**before** V20, with an explicit boundary: no migrations, no entity, authentication or authorisation change.
+
+**Produced:** [TENANCY_DESIGN_REVIEW_2026-12-14](../engineering/TENANCY_DESIGN_REVIEW_2026-12-14.md) — the 13
+required outputs and questions `TQ-1…TQ-13`.
+
+**Inspected:** the live `V19_1` schema (40 tables, all FKs and unique indexes), Flyway history, `application*.yml`
+(Hikari, `open-in-view: false`, Spring Session JDBC), transaction usage (15 `@Transactional` classes, one
+`REQUIRES_NEW`, no `@Scheduled`), `CargemPrincipal`, `SecurityVersionFilter` (30 s cache), the API-key filter,
+customer matching, `ADR-045…051`, `ADR-086`, `MULTI_TENANCY`, `SITES_AND_OPERATIONS`, ERD §6.0/§6a/§6b.
+
+**Executed:** twelve RLS/`set_config` checks in a scratch database inside the throwaway container, which was then
+dropped. All behaved as the design needs.
+
+**Corrections to my own earlier advice:** "FORCE RLS without a new role" is insufficient — every environment
+connects as `cargem`, a superuser with `BYPASSRLS`, which ignores RLS even when forced. `MULTI_TENANCY` §4 had
+it right.
+
+**Documentation conflicts found (not fixed; awaiting `TQ-1/2/12`):** one vs many dealerships per user
+(`MULTI_TENANCY` §1, `SITE-R-7` vs ERD §6.0); per-site roles (`ADR-048`, `SITE-R-9`); `tenant_id` vs
+`dealership_id`; `MULTI_TENANCY` §7 schedules tenancy as `V13–V16`; `V6` claims an app role with restricted
+`audit_logs` grants that no migration creates.
+
 ## Next action
 
-Phase 1 tenancy: review the `V20–V23` schedule (ERD §6.0) with the user **before** `V20` runs on any real
-database, then build `V20` dealerships/sites/memberships with the Cargem tenant and four sites, and the first
-`@Tag("integration")` isolation tests (closes `D-011`).
+Wait for the user's answers to `TQ-1…TQ-13` in the tenancy design review. Then update the owning documents and
+build `V20` with its tests. **Do not write V20–V23, change entities or apply migrations before that approval.**

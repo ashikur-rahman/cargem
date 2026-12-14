@@ -3,6 +3,15 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (third) — tenancy design review (proposal)
+
+**Why:** the user asked for a full architecture and database scope review before V20.
+
+**Added:** `engineering/TENANCY_DESIGN_REVIEW_2026-12-14.md` — architecture, 40-table classification, membership
+and site-access model, configuration tables, ERD changes, V20–V23 dependency plan, backfill, RLS policy, tenant
+context, cross-dealership grants, risks, tests, and `TQ-1…TQ-13`. Twelve RLS checks executed in a scratch
+database. **No migration, entity or security code changed.**
+
 ## 2026-12-14 (second) — Controller and Receptionist roles seeded
 
 **Why:** `MD-02`/`MD-03` approved both roles; neither existed in the database.
