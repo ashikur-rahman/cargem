@@ -109,6 +109,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-090 | The lead's Invoices tab is a provisional payment summary, not the statutory invoice | Accepted | 2026-12-10 |
 | ADR-091 | Lead acquisition is email-first; only Auto Trader exposes an API | Accepted | 2026-12-10 |
 | ADR-092 | Third parties may push leads over a documented REST API, with a sandbox | Accepted — auth model `Q-070`; CSRF departure for the API chain approved here | 2026-12-10 |
+| ADR-093 | Controller and Receptionist are seeded with existing codes only; proposed codes wait | Accepted — implements `MD-02`/`MD-03` | 2026-12-14 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ### 2.1 Management decisions (2026-12-11)
@@ -1631,6 +1632,29 @@ dedicated chain keeps the browser protections intact and makes the API's trust m
 `leads.sandbox` column; a new external authentication path to test and monitor; a published contract partners
 will code against, so a breaking change needs a version. The intake service must stop creating a customer per
 call and start matching on phone/email (`LI-R-14`), which the email channel needs anyway.
+
+### ADR-093 — Controller and Receptionist are seeded with existing codes only; proposed codes wait
+
+**Context.** `MD-02` and `MD-03` approve the `CONTROLLER` and `RECEPTIONIST` roles, and `SECURITY_DESIGN` §14 lists
+their grants. Two of those grants name codes that are not in the catalogue — `users.manage_salespeople` and
+`crm.book_appointment` — and are marked *proposed*. §4.3 requires an ADR for any change to the grant table.
+
+**Decision.**
+
+1. Seed both roles in migration `V19_1` (Flyway version 19.1) so the tenancy plan keeps `V20–V23` as `MD-01`
+   and the ERD state it.
+2. `CONTROLLER` receives the ten existing §14.1 codes: `crm.view_lead`, `crm.move_lead`, `crm.assign_lead`,
+   `crm.manage_activity`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`,
+   `dashboard.view`.
+3. `RECEPTIONIST` receives the three existing §14.2 codes: `customers.view`, `customers.manage`, `dashboard.view`.
+4. The two proposed codes are **not** created. Until they are approved and seeded, the Controller cannot manage
+   team membership through a dedicated capability and the Receptionist cannot book viewings — there is no
+   booking endpoint yet either (`MS-R3`).
+5. Neither role is a system role; an administrator may edit their grants at runtime (`ADR-042`).
+
+**Consequences.** The catalogue stays at 44 codes. `crm.assign_lead` lets the Controller see every lead, which is
+what `MD-02` asks for within one dealership; until tenancy lands there is only one dealership. The permission
+matrix covers both roles, including the refusals `MD-02`/`MD-03` name.
 
 ## 4. Superseded planning assumptions
 

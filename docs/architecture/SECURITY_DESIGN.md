@@ -262,6 +262,8 @@ Each role lists its **complete** permission set. A code not listed is not grante
 | `FINANCE_OFFICER` | 13 | `inventory.view`, `inventory.view_cost`, `inventory.view_profit`, `purchases.view`, `purchases.approve`, `customers.view`, `reports.view`, `reports.export`, `audit.view`, `dashboard.view`, `documents.generate`, `documents.read_templates`, `documents.acknowledge` |
 | `HR_MANAGER` | 3 | `dashboard.view`, `users.view`, `settings.view` |
 | `EMPLOYEE` | 2 | `dashboard.view`, `inventory.view` |
+| `CONTROLLER` | 10 | `crm.view_lead`, `crm.move_lead`, `crm.assign_lead`, `crm.manage_activity`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `dashboard.view` |
+| `RECEPTIONIST` | 3 | `customers.view`, `customers.manage`, `dashboard.view` |
 
 Verify the sums against the catalog: `SYSTEM_ADMIN` holds all 44; `DIRECTOR` is all 31 pre-2026-12-06 codes except `roles.manage` and `settings.manage`, so 29 — it deliberately does not take the CRM, documents or integration codes.
 
@@ -533,6 +535,9 @@ Target baseline: OWASP ASVS Level 1 with selected Level 2 controls (authenticati
 
 Source: [MANAGEMENT_DECISIONS](../engineering/MANAGEMENT_DECISIONS.md). These are **approved** role definitions;
 the capability codes marked *proposed* are not seeded yet and are a security change.
+
+**Seeded 2026-12-14 (`V19_1`, `ADR-093`)** with the existing codes only; the §4.3 rows are canonical. The two
+*proposed* codes are still not in the catalogue.
 
 ### 14.1 Controller (`CONTROLLER`)
 

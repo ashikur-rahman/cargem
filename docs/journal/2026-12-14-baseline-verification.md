@@ -78,9 +78,44 @@ upgrade is the real fix and is a dependency change awaiting approval.
 - `D-011` empty integration suite; `D-012` Testcontainers version; `D-005` role-delete refusals untested.
 - The proposed codes `users.manage_salespeople` and `crm.book_appointment` are still unapproved.
 
+## Phase 1 slice 1 — Controller and Receptionist seeded (same day)
+
+**Classification before work (§1a):** both roles *specified* (`MD-02`, `MD-03`, `SECURITY_DESIGN` §14) and
+*absent* from the database. All ten non-proposed §14 codes exist (queried); `users.manage_salespeople` and
+`crm.book_appointment` do not. No customer delete endpoint exists, so `customers.manage` grants Reception no
+deletion. No frontend role map exists — the UI is driven by permission codes from `/me` — so there is no UI map
+to update.
+
+**Numbering.** The role seed is `V19_1` (Flyway version 19.1), not `V20`, so the tenancy plan keeps `V20–V23`
+exactly as `MD-01`, the ERD and the backlog state it. This supersedes the "V20, tenancy shifts to V21–V24" line
+written earlier in this entry.
+
+**Changed:**
+
+- `DECISIONS.md` — `ADR-093` (existing codes only; proposed codes wait).
+- `SECURITY_DESIGN.md` — §4.3 rows `CONTROLLER` (10) and `RECEPTIONIST` (3); §14 seeded note.
+- `backend/src/main/resources/db/migration/V19_1__seed_controller_receptionist.sql` — roles, grants, guard.
+- `PermissionMatrixTest` — five cases: exact grant sets; Controller board/lead create/assign/customers/users;
+  Controller refused user creation, role change (target's roles verified unchanged), roles and settings;
+  Reception creates and reads customers; Reception refused board, lead read, lead create, lead assign, user list
+  and user creation.
+- `Customer.java` — `D-013`: the first HTTP lead-create test returned 500; `country` now carries its default.
+
+**Run:** Flyway applied `V19_1` to the throwaway database (19 → 19.1, guard passed; CONTROLLER 10, RECEPTIONIST
+3). `./gradlew test securityTest --rerun`: unit **71/71**, security **31/31**. `./gradlew build` successful.
+`doc-lint` passes.
+
+**Satisfies:** `TST-UAM-001` (cash is refused by construction — no `payment.*` code exists or is granted).
+`TST-UAM-002` **partly**: the viewing-booking half needs `crm.book_appointment` and a booking endpoint, neither
+of which exists.
+
+**Status (§9.1):** both roles **Tested** at the API boundary. Not demonstrated in a browser: no admin UI shows them
+yet beyond the existing role list.
+
+**Observed, not fixed:** `D-014` — lead assignment is audited as `ROLE_ASSIGNED`.
+
 ## Next action
 
-Phase 1, slice 1 — seed `CONTROLLER` and `RECEPTIONIST` with the **existing** codes in `SECURITY_DESIGN` §14 as
-migration `V20`, without the two proposed codes, and extend `PermissionMatrixTest` with both roles' grants and
-refusals. Tenancy then moves to `V21–V24`; its schedule is reviewed with the user before it runs on a real
-database.
+Phase 1 tenancy: review the `V20–V23` schedule (ERD §6.0) with the user **before** `V20` runs on any real
+database, then build `V20` dealerships/sites/memberships with the Cargem tenant and four sites, and the first
+`@Tag("integration")` isolation tests (closes `D-011`).

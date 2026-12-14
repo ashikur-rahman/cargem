@@ -105,6 +105,159 @@ class PermissionMatrixTest extends IntegrationTestBase {
     assertThat(response.getStatusCode().value()).isEqualTo(403);
   }
 
+  // --- CONTROLLER and RECEPTIONIST (MD-02, MD-03, ADR-093) -----------------------------------
+
+  private static final String BOARD = "/api/v1/crm/board";
+  private static final String LEADS = "/api/v1/crm/leads";
+  private static final String CUSTOMERS = "/api/v1/crm/customers";
+
+  @Test
+  @DisplayName("a Controller and a Receptionist hold exactly the grants SECURITY_DESIGN §4.3 lists")
+  void newRolesHoldExactlyTheirGrants() {
+    assertThat(grantsOf("CONTROLLER"))
+        .containsExactlyInAnyOrder(
+            "crm.view_lead",
+            "crm.move_lead",
+            "crm.assign_lead",
+            "crm.manage_activity",
+            "customers.view",
+            "customers.manage",
+            "reports.view",
+            "reports.export",
+            "users.view",
+            "dashboard.view");
+    assertThat(grantsOf("RECEPTIONIST"))
+        .containsExactlyInAnyOrder("customers.view", "customers.manage", "dashboard.view");
+  }
+
+  @Test
+  @DisplayName("a Controller sees the board, creates and assigns a lead, and manages customers")
+  void controllerWorksLeadsAndCustomers() throws Exception {
+    var salesperson = users.createActive("ctl-target@example.test", "SALES_EXECUTIVE");
+    var controller = as("controller@example.test", "CONTROLLER");
+
+    assertThat(controller.getRaw(BOARD).getStatusCode().value()).isEqualTo(200);
+    String leadId = createLead(controller);
+    ResponseEntity<String> assigned =
+        controller.post(
+            LEADS + "/" + leadId + "/assign",
+            "{\"userId\":%d,\"reason\":\"cover\"}".formatted(salesperson.getId()));
+    assertThat(assigned.getStatusCode().value()).isEqualTo(200);
+    assertThat(mapper.readTree(assigned.getBody()).get("assignedUserId").asLong())
+        .isEqualTo(salesperson.getId());
+
+    String customerId = createCustomer(controller);
+    assertThat(controller.getRaw(CUSTOMERS + "/" + customerId).getStatusCode().value())
+        .isEqualTo(200);
+    assertThat(controller.getRaw(USERS).getStatusCode().value()).isEqualTo(200);
+  }
+
+  @Test
+  @DisplayName("a Controller cannot create users, change roles or reach roles and settings")
+  void controllerIsRefusedUserAndRoleAdministration() {
+    var target = users.createActive("ctl-victim@example.test", "SALES_EXECUTIVE");
+    var controller = as("controller2@example.test", "CONTROLLER");
+
+    String createBody =
+        """
+        {"username":"ctlmade","firstName":"C","lastName":"M","roleIds":[1]}
+        """;
+    assertThat(controller.post(USERS, createBody).getStatusCode().value()).isEqualTo(403);
+    ResponseEntity<String> roleChange =
+        controller.put(
+            USERS + "/" + target.getId() + "/roles",
+            "{\"roleIds\":[%d]}".formatted(roleIdOf("SALES_MANAGER")));
+    assertThat(roleChange.getStatusCode().value()).isEqualTo(403);
+    assertThat(users.findRolesForUserAsCodes(target.getId())).containsExactly("SALES_EXECUTIVE");
+    assertThat(controller.getRaw(ROLES).getStatusCode().value()).isEqualTo(403);
+    assertThat(controller.getRaw(SETTINGS).getStatusCode().value()).isEqualTo(403);
+  }
+
+  @Test
+  @DisplayName("a Receptionist creates and reads walk-in customers")
+  void receptionistManagesWalkInCustomers() {
+    var reception = as("reception@example.test", "RECEPTIONIST");
+
+    String customerId = createCustomer(reception);
+    assertThat(reception.getRaw(CUSTOMERS + "/" + customerId).getStatusCode().value())
+        .isEqualTo(200);
+  }
+
+  @Test
+  @DisplayName("a Receptionist cannot see, create or assign leads, or reach user administration")
+  void receptionistIsRefusedLeadsAndAdministration() throws Exception {
+    var controller = as("controller3@example.test", "CONTROLLER");
+    String leadId = createLead(controller);
+    var reception = as("reception2@example.test", "RECEPTIONIST");
+
+    assertThat(reception.getRaw(BOARD).getStatusCode().value()).isEqualTo(403);
+    assertThat(reception.getRaw(LEADS + "/" + leadId).getStatusCode().value()).isEqualTo(403);
+    assertThat(reception.post(LEADS, leadBody()).getStatusCode().value()).isEqualTo(403);
+    assertThat(
+            reception
+                .post(LEADS + "/" + leadId + "/assign", "{\"userId\":1,\"reason\":\"x\"}")
+                .getStatusCode()
+                .value())
+        .isEqualTo(403);
+    assertThat(reception.getRaw(USERS).getStatusCode().value()).isEqualTo(403);
+    assertThat(
+            reception
+                .post(
+                    USERS,
+                    "{\"username\":\"recmade\",\"firstName\":\"R\",\"lastName\":\"M\","
+                        + "\"roleIds\":[1]}")
+                .getStatusCode()
+                .value())
+        .isEqualTo(403);
+  }
+
+  private java.util.List<String> grantsOf(String roleCode) {
+    return jdbc.queryForList(
+        """
+        SELECT p.code FROM permissions p
+          JOIN role_permissions rp ON rp.permission_id = p.id
+          JOIN roles r ON r.id = rp.role_id
+        WHERE r.code = ?
+        """,
+        String.class,
+        roleCode);
+  }
+
+  private long roleIdOf(String roleCode) {
+    return jdbc.queryForObject("SELECT id FROM roles WHERE code = ?", Long.class, roleCode);
+  }
+
+  private static String leadBody() {
+    String unique = java.util.UUID.randomUUID().toString().substring(0, 8);
+    return """
+        {"firstName":"Lead","lastName":"%s","email":"lead-%s@example.test","sourceCode":"AUTOTRADER"}
+        """
+        .formatted(unique, unique);
+  }
+
+  private String createLead(com.cargem.support.HttpSession session) throws Exception {
+    ResponseEntity<String> created = session.post(LEADS, leadBody());
+    assertThat(created.getStatusCode().value()).as(created.getBody()).isEqualTo(201);
+    return mapper.readTree(created.getBody()).get("publicId").asText();
+  }
+
+  private String createCustomer(com.cargem.support.HttpSession session) {
+    String unique = java.util.UUID.randomUUID().toString().substring(0, 8);
+    ResponseEntity<String> created =
+        session.post(
+            CUSTOMERS,
+            """
+            {"firstName":"Walk","lastName":"In","email":"walkin-%s@example.test"}
+            """
+                .formatted(unique));
+    assertThat(created.getStatusCode().value()).as(created.getBody()).isEqualTo(201);
+    try {
+      return mapper.readTree(created.getBody()).get("publicId").asText();
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   private int roleIdFor(com.cargem.support.HttpSession session, String code) {
     String body = session.getRaw(ROLES).getBody();
     // Minimal extraction: find the object containing the code and take its id.

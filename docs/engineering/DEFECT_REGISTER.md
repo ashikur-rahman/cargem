@@ -229,6 +229,29 @@ find a valid Docker environment" although Docker is running. **Workaround (machi
 Testcontainers release that negotiates the version. That is a dependency-version change and waits for approval
 (§2, §11.2).
 
+## D-013 — Creating a lead for a new customer failed with 500 since `V19`
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** Critical · **Status** **FIXED** |
+| **Where** | `Customer.country`; every path that builds a `Customer` outside `CustomerProfileService` |
+
+`V19` made `customers.country` `NOT NULL DEFAULT 'GB'`. Hibernate inserts every mapped column, so a `Customer`
+built by `POST /crm/leads` (and the intake path) inserted an explicit `NULL` and the database refused it. Found by
+the first HTTP test of lead creation. **Resolution.** The entity carries the column's default (`"GB"`) and the
+setter falls back to it; `CustomerProfileService` already defaulted the same way.
+
+## D-014 — Lead assignment is audited as `ROLE_ASSIGNED`
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** Low · **Status** **OPEN** |
+| **Where** | `LeadService.assign` |
+
+The audit row for a lead assignment uses the role-assignment action, so an audit search for role changes returns
+lead assignments too. The `lead_assignments` history row itself is correct. **Proposed resolution:** use the lead
+assignment action from `SECURITY_DESIGN` §7.2 (or add it there first) in the Phase 2 assignment-history slice.
+
 ---
 
 ## Test evidence
@@ -237,6 +260,8 @@ Testcontainers release that negotiates the version. That is a dependency-version
 `./gradlew securityTest` 26/26 pass after `D-007…D-010`; `./gradlew integrationTest` **0 tests** (`D-011`);
 `spotlessCheck` clean; Flyway `V1–V19` applied to a clean database; frontend `npm run build` clean,
 `npm test` 13/13, `npm run lint` 0 warnings. Detail in `docs/journal/2026-12-14-baseline-verification.md`.
+After Phase 1 slice 1 (`V19_1`): `./gradlew test` 71/71, `./gradlew securityTest` **31/31**, `./gradlew build`
+successful.
 
 *Historical, 2026-12-08:* `backend/src/test/java` — 55 tests, all passing (`./gradlew test`):
 

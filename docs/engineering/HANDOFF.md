@@ -23,9 +23,14 @@ mapping, `D-008` missing `IdentityPort` implementation, `D-009` stale JPQL) plus
 `api.version=1.44` (`D-012`). Without it every `@SpringBootTest` fails with "Could not find a valid Docker
 environment".
 
-**Next action:** Phase 1 slice 1 — seed `CONTROLLER` and `RECEPTIONIST` with the existing codes of
-`SECURITY_DESIGN` §14 as `V20` (not the two *proposed* codes), and extend `PermissionMatrixTest`. The tenancy plan
-shifts to `V21–V24`; review its schedule with the user before it runs on a real database.
+**Phase 1 slice 1 done (same day):** `CONTROLLER` (10 codes) and `RECEPTIONIST` (3 codes) seeded by `V19_1`
+(`ADR-093`), existing §14 codes only — `users.manage_salespeople` and `crm.book_appointment` are still not
+created. `PermissionMatrixTest` covers both roles' grants and refusals; `securityTest` **31/31**. It also caught
+`D-013` (lead creation 500 since `V19`), now fixed. Tenancy keeps `V20–V23`.
+
+**Next action:** review the tenancy schedule `V20–V23` (ERD §6.0) with the user **before** `V20` runs on any real
+database; then `V20` dealerships/sites/memberships + Cargem tenant + four sites, with the first
+`@Tag("integration")` isolation tests (`D-011`).
 
 ### 0.0a Earlier position (2026-12-10/11)
 

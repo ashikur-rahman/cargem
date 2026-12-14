@@ -92,8 +92,11 @@ public class Customer {
 
   // V19 declares CHAR(2) (ISO 3166-1 alpha-2); mapped as CHAR so schema validation matches.
   @JdbcTypeCode(SqlTypes.CHAR)
-  @Column(length = 2)
-  private String country;
+  // Mirrors the column's DEFAULT 'GB': Hibernate inserts every mapped column, so a null here would
+  // override the database default and break NOT NULL for customers created outside the profile
+  // path.
+  @Column(length = 2, nullable = false)
+  private String country = "GB";
 
   @Column(length = 40)
   private String mobile;
@@ -332,7 +335,8 @@ public class Customer {
   }
 
   public void setCountry(String value) {
-    this.country = trim(value);
+    String trimmed = trim(value);
+    this.country = trimmed == null ? "GB" : trimmed;
   }
 
   public void setMobile(String value) {

@@ -3,6 +3,20 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (second) — Controller and Receptionist roles seeded
+
+**Why:** `MD-02`/`MD-03` approved both roles; neither existed in the database.
+
+**Added:** `ADR-093`; `SECURITY_DESIGN` §4.3 rows `CONTROLLER` (10) and `RECEPTIONIST` (3) and a §14 note;
+migration `V19_1__seed_controller_receptionist.sql` (version 19.1, so tenancy keeps `V20–V23`); five
+`PermissionMatrixTest` cases. The proposed codes `users.manage_salespeople` and `crm.book_appointment` are **not**
+created.
+
+**Fixed:** `D-013` — `POST /crm/leads` for a new customer returned 500 since `V19` (`country` NOT NULL).
+**Opened:** `D-014` — lead assignment audited as `ROLE_ASSIGNED`.
+
+**Executed:** `V19_1` applied by Flyway; unit 71/71; security 31/31; `gradlew build` successful; doc-lint passes.
+
 ## 2026-12-14 — Phase 0 baseline verified with Docker
 
 **Why:** no migration after `V18` had ever been applied, and the Testcontainers suites had never run.
