@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (eighth) — design review revision 6
+
+**Changed:** `TQ-22` approved (`platform.support_access.use`, `platform.audit.view`); `TQ-20` answered (first platform administrators) in the review and `MD-08`. No code changed.
+
 ## 2026-12-14 (seventh) — platform authority (`MD-08`), design review revision 5
 
 **Added:** `MD-08` (approved) in `MANAGEMENT_DECISIONS`; `ADR-094` (proposed) in `DECISIONS`; review §11 — separate platform permission catalogue and assignments, permission review, RLS `PLATFORM` mode, API, tests; questions `TQ-20…TQ-26`. No code changed.

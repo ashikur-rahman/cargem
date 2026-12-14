@@ -70,6 +70,7 @@ entry is the durable record.
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §revision 3 | **Tenancy review revision 3, analysis only.** Site = vehicle position, per-site lat/long/radius; leads → Rainham; codes confirmed; current users all sites; Cargem is dealership and product owner. **`TQ-1R` contradiction (multi vs one membership) unresolved.** New `TQ-19` | see entry |
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §revision 4 | **Tenancy review revision 4.** `TQ-1R` resolved: one dealership per user; `TQ-18` closed. Only `TQ-19` blocks V20 | see entry |
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §revision 5 | **Platform authority.** `MD-08` approved; `ADR-094` proposed; review §11; `TQ-20…26` open | see entry |
+| 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §revision 6 | **Review revision 6.** `TQ-22` approved; `TQ-20` answered. Only final approval blocks V20 | see entry |
 
 ## Conventions
 

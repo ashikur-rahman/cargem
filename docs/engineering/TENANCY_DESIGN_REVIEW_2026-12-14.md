@@ -1,7 +1,9 @@
-# Tenancy Design Review — dealerships, sites, RLS (2026-12-14, revision 5)
+# Tenancy Design Review — dealerships, sites, RLS (2026-12-14, revision 6)
 
 > **Status:** Proposal for approval. **Nothing in this document is implemented.** No migration, entity, endpoint
 > or security behaviour has been changed to produce it.
+> **Revision 6** records the 13:19 answers: `TQ-22` approved (two more platform codes) and `TQ-20` (the first
+> platform administrators are Gulam Rabbani, System Administrator, and Ashikur Rahman, System Architect).
 > **Revision 5** adds the approved platform-authority decision (`MD-08`, 13:13): the assessment of a separate
 > platform assignment model, the permission review, and its effect on every area the user listed (§0.5, §11).
 > **Revision 4** records the user's ruling on `TQ-1R` (13:06): **users belong to one dealership; a dealership can
@@ -508,6 +510,8 @@ left null or out, and the table says so.
 | `TQ-1R` | **One dealership per user** (13:06); a dealership has many sites. Supersedes the 12:40 answer. Temporary grants unaffected |
 | `TQ-18` | Closed by `TQ-1R`: no member-side dealership switch |
 | `TQ-19` | **Approved as `MD-08`:** platform powers only to designated individuals through separate platform permissions, independent of dealership RBAC (§11) |
+| `TQ-22` | **Approved 13:19:** add `platform.support_access.use` and `platform.audit.view`. The platform catalogue is eight codes (§11.2) |
+| `TQ-20` | **Answered 13:19:** the first platform administrators are **Gulam Rabbani** (System Administrator) and **Ashikur Rahman** (System Architect). Each receives `platform.admin.manage` once at first start-up from a setting listing their usernames, audited, never in a migration. Because self-assignment is refused, each can then assign the other's remaining platform codes — two people from the start, and never a single last holder. Their usernames are needed before that start-up (`TQ-20a`) |
 | `TQ-2` | Roles per dealership; site access separate; no per-site roles (12:40 and 13:05 agree) |
 | `TQ-3a` | Site = where the vehicle physically is; vehicles move between sites by purpose; each site has lat/long and a configurable radius; no fixed site function |
 | `TQ-4a` | Four sites, all Cargem; default site Rainham, configurable |
@@ -529,23 +533,21 @@ None. `TQ-1R` was resolved at 13:06 (§0.4).
 | `TQ-8` | Editing global roles once a second dealership exists | Keep global now; dealership-owned roles before a second dealership, as its own decision |
 | `TQ-9` | Settings: `SECURITY` platform-only, business keys overridable per dealership | Approve |
 | `TQ-10` | Audit: nullable `dealership_id`; platform rows for platform administrators only | Approve |
-| `TQ-11` | Who issues cross-dealership grants, and limits | Platform capability `platform.grant_dealership_access`; read-only; default 60 min; ceiling 8 h |
+| `TQ-11` | Who issues cross-dealership grants, and limits | Issuer `platform.support_access.grant` (`MD-08`); read-only; default 60 min; ceiling 8 h |
 | `TQ-13` | Configuration tables | Four dealership-specific; settings global with overrides |
 | `TQ-14` | What a grantee may read | Fixed read-only set: `*.view`, no cost/profit, no exports |
 | `TQ-15` | Who may be given `site_scope = ALL` | Any member, set explicitly by a dealership administrator, audited; never implied by a role. Current users get it by migration (`TQ-6`) |
 | `TQ-16` | Ended membership: keep or delete its `user_roles` | Keep (inert) |
 | `TQ-17` | Who manages memberships and site access in a dealership | `users.manage`; whether `CONTROLLER` may (via the unapproved `users.manage_salespeople`) needs a decision |
-| `TQ-20` | **Who is the first platform administrator, and how is the first assignment made?** | You name the person. The existing first-start bootstrap assigns `platform.admin.manage` to the username given in an environment variable, once, audited — never in a migration. This touches the bootstrap path, so it needs your approval |
+| `TQ-20a` | The two administrators' usernames in this system | Supplied before the platform endpoints ship; not needed for V20 |
 | `TQ-21` | May a platform-only account exist (no dealership membership), e.g. an outside support engineer? | Not now: every user has one dealership (`TQ-1R`); operators are Cargem members. Revisit if an outside operator is engaged |
-| `TQ-22` | Add `platform.support_access.use` (only designated people can be grantees) and `platform.audit.view` (platform audit reading)? | Approve both (§11.2) |
 | `TQ-23` | Who edits an existing dealership's sites: platform only, or also the dealership's own administrator? | Platform (`platform.dealership.manage`) now; a dealership-level site capability later as its own decision |
 | `TQ-24` | May a dealership's administrator see **and revoke** support grants against their own dealership, and with which capability? | Yes, with the existing `users.manage` |
 | `TQ-25` | Require a fresh TOTP (step-up, e.g. within 5 min) for `platform.admin.manage` and `platform.support_access.grant`? | Approve; it is an authentication change, built with the platform endpoints, not in V20 |
 | `TQ-26` | Audit every support-mode request (endpoint, resource, never content)? | Approve |
 
-**Blocking V20 now:** `TQ-22` (it decides the seeded platform catalogue). `TQ-20` blocks the first platform
-assignment, not the tables. `TQ-19` is answered (`MD-08`). Everything else blocks
-later steps, not V20 — but V20 still waits for your approval of the complete design.
+**Blocking V20 now:** nothing except your approval of the complete design. `TQ-19`, `TQ-20` and `TQ-22` are answered.
+The questions above block later steps; each has a recommendation, and none is assumed.
 
 ## 10. Security risks, tests and order of work
 
@@ -603,14 +605,14 @@ easier to audit than a role layer. Platform roles can be added later as their ow
 
 | Code | Allows | Does **not** allow | Status |
 |---|---|---|---|
-| `platform.dealership.create` | Create a dealership, its first sites and default site, and invite its first administrator | Any access to the new dealership's data; the creator gets no membership | User-proposed — recommend approve |
-| `platform.dealership.manage` | Rename, deactivate/reactivate a dealership; create, edit, deactivate its sites (codes, coordinates, radius, default site) | Business data; memberships; roles | User-proposed — recommend approve (site editing by the dealership itself: `TQ-23`) |
-| `platform.support_access.grant` | Issue a support grant (dealership, grantee, reason, expiry, scope) | Granting to self (`ck_dag_not_self`); using the grant | User-proposed — recommend approve |
-| `platform.support_access.revoke` | Revoke any active support grant | — | User-proposed — recommend approve |
-| `platform.settings.manage` | Platform-level settings: the `SECURITY` category and global defaults (`TQ-9`) | A dealership's own business settings, which stay with the dealership's `settings.manage` | User-proposed — recommend approve |
-| `platform.admin.manage` | Assign and revoke platform permissions | Assigning to self; removing the last holder of `platform.admin.manage`; does **not** imply the other platform codes | User-proposed — recommend approve |
-| `platform.support_access.use` | Be the grantee of a support grant | Anything without an active grant | **Proposed addition (`TQ-22`)** — otherwise a grant could be issued to any user, including a member of another dealership |
-| `platform.audit.view` | Read platform-level audit rows (`dealership_id` null) and support-access audit across dealerships | Dealership business audit outside support records | **Proposed addition (`TQ-22`)** — `TQ-10` needs a code for it |
+| `platform.dealership.create` | Create a dealership, its first sites and default site, and invite its first administrator | Any access to the new dealership's data; the creator gets no membership | Approved (`MD-08`) |
+| `platform.dealership.manage` | Rename, deactivate/reactivate a dealership; create, edit, deactivate its sites (codes, coordinates, radius, default site) | Business data; memberships; roles | Approved (`MD-08`); site editing by the dealership itself: `TQ-23` |
+| `platform.support_access.grant` | Issue a support grant (dealership, grantee, reason, expiry, scope) | Granting to self (`ck_dag_not_self`); using the grant | Approved (`MD-08`) |
+| `platform.support_access.revoke` | Revoke any active support grant | — | Approved (`MD-08`) |
+| `platform.settings.manage` | Platform-level settings: the `SECURITY` category and global defaults (`TQ-9`) | A dealership's own business settings, which stay with the dealership's `settings.manage` | Approved (`MD-08`) |
+| `platform.admin.manage` | Assign and revoke platform permissions | Assigning to self; removing the last holder of `platform.admin.manage`; does **not** imply the other platform codes | Approved (`MD-08`) |
+| `platform.support_access.use` | Be the grantee of a support grant | Anything without an active grant | **Approved 13:19 (`TQ-22`)** |
+| `platform.audit.view` | Read platform-level audit rows (`dealership_id` null) and support-access audit across dealerships | Dealership business audit outside support records | **Approved 13:19 (`TQ-22`)** |
 
 **Naming collision to fix in the documents:** `SECURITY_DESIGN` §4 lists `settings.view` and `settings.manage` with
 module "platform" — that is the **Java module** name, not platform authority. Those two remain **dealership**

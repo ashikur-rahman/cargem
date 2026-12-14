@@ -149,10 +149,10 @@
 | **Impacted requirements** | `FR-TEN-001`, `FR-TEN-002` |
 | **Impacted stories** | `US-TEN-001`, `US-TEN-002` |
 | **Impacted ADRs** | `ADR-051` (support access — issuer becomes a platform permission), `ADR-094` (proposed separate assignment model), `ADR-042` (runtime grants stay dealership-only) |
-| **Implementation implications** | Proposed namespace, subject to the final permission review: `platform.dealership.create`, `platform.dealership.manage`, `platform.support_access.grant`, `platform.support_access.revoke`, `platform.settings.manage`, `platform.admin.manage`. Design: [TENANCY_DESIGN_REVIEW_2026-12-14](./TENANCY_DESIGN_REVIEW_2026-12-14.md) §11. |
-| **Dependencies** | Final approval of the tenancy design (`V20–V23`); `TQ-20`, `TQ-22` |
+| **Implementation implications** | Proposed namespace, subject to the final permission review: `platform.dealership.create`, `platform.dealership.manage`, `platform.support_access.grant`, `platform.support_access.revoke`, `platform.settings.manage`, `platform.admin.manage`; plus `platform.support_access.use` and `platform.audit.view`, approved 13:19 (`TQ-22`). First platform administrators (`TQ-20`, 13:19): Gulam Rabbani (System Administrator) and Ashikur Rahman (System Architect), assigned at first start-up from a setting, never in a migration. Design: [TENANCY_DESIGN_REVIEW_2026-12-14](./TENANCY_DESIGN_REVIEW_2026-12-14.md) §11. |
+| **Dependencies** | Final approval of the tenancy design (`V20–V23`); the two administrators' usernames (`TQ-20a`) |
 | **Acceptance criteria** | A dealership `SYSTEM_ADMIN` is refused every platform endpoint; no dealership role can carry a platform permission; a platform permission gives no access to dealership business data; support access works only through an active, reasoned, expiring, audited grant. |
-| **Open questions** | `TQ-20…TQ-26` in the design review §9. |
+| **Open questions** | `TQ-20a`, `TQ-21`, `TQ-23…TQ-26` in the design review §9. |
 | **Supersedes** | `MD-01`'s "explicit system-administrator grant" wording: the issuer is a holder of `platform.support_access.grant`, not a dealership system administrator. Closes `OD-TEN-2` (Cargem operates the platform). |
 
 ---

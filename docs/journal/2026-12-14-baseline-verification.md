@@ -188,7 +188,15 @@ business-table branch), API, ERD and tests. New questions `TQ-20…TQ-26`; `TQ-2
 are changed in the final-approval pass with the rest of the design, so none describes unapproved tables. Only the
 approved decision (`MD-08`) and the proposed ADR are recorded now.
 
+## Tenancy design review, revision 6 (13:19)
+
+`TQ-22` approved: `platform.support_access.use` and `platform.audit.view` join the platform catalogue (eight codes).
+`TQ-20` answered: first platform administrators Gulam Rabbani (System Administrator) and Ashikur Rahman (System
+Architect), assigned at first start-up from a setting; their usernames are `TQ-20a`. Recorded in `MD-08`. No open
+question now blocks V20; the complete design goes to the user for final review.
+
 ## Next action
 
-Present the complete design for final review; wait for approval and `TQ-20`, `TQ-22` (and the others in §9.3).
-**Still not authorised:** V20–V23, entity or auth changes, applying migrations.
+Wait for the user's final approval of the complete design (and, optionally, the §9.3 recommendations). Then: owning
+documents → V20 with `@Tag("integration")` tests → validate → V21. **Still not authorised:** V20–V23, entity or auth
+changes, applying migrations.

@@ -39,5 +39,7 @@ superuser, so RLS needs separate owner/app roles (`TQ-7`); `set_config(…, true
 
 **Revision 5 (13:13):** `MD-08` approved — platform authority separate from dealership RBAC; `ADR-094` proposed (own catalogue + per-person assignments); review §11.
 
-**Next action:** final review of the complete design; answers to `TQ-20` and `TQ-22` (block the platform seed). No V20 until approved.
+**Revision 6 (13:19):** `TQ-22` approved (eight platform codes); `TQ-20` answered (Gulam Rabbani, Ashikur Rahman). Nothing but final approval blocks V20.
+
+**Next action:** the user's final approval of the complete design. No V20 until approved.
 authentication/authorisation changes, applying migrations.
