@@ -195,8 +195,44 @@ approved decision (`MD-08`) and the proposed ADR are recorded now.
 Architect), assigned at first start-up from a setting; their usernames are `TQ-20a`. Recorded in `MD-08`. No open
 question now blocks V20; the complete design goes to the user for final review.
 
+## V20 — tenancy foundation (13:43 approval)
+
+**Approval.** `MD-09`: design revision 6 approved; V20 only. Three corrections applied to the review (rev 7):
+site access never restricts lead visibility; global roles protected; support access by explicit allow list.
+
+**Classification (§1a).** Dealerships, sites, memberships, site access, support grants and platform permissions were
+*specified but not built*; `stock_locations` exists and is untouched. Nothing duplicated.
+
+**Changed.**
+- `backend/src/main/resources/db/migration/V20__tenancy_foundation.sql` — new: seven tables, seeds, existing-user
+  memberships, `ck_permissions_not_platform` on `permissions` (additive), guard block.
+- `backend/src/test/java/com/cargem/platform/TenancyFoundationSchemaTest.java` — new, 14 tests.
+- `backend/src/test/java/com/cargem/platform/TenancyFoundationUpgradeTest.java` — new, 4 tests (V19_1 → V20 with users).
+- Docs: review rev 7, ERD §6.0, `ADR-094` accepted, `MD-09`, `D-011` resolved, HANDOFF, CHANGELOG, SESSION_JOURNAL.
+
+**Decisions taken while building (reported to the user).** `site_type` omitted — no approved values; an
+`INVITED` account gets a `SUSPENDED` membership (the approval asked for status validation); the
+`ck_permissions_not_platform` constraint was added so no dealership role can hold a `platform.*` code even by name.
+
+**Tested.**
+- Flyway 10.22 on a clean `postgres:16-alpine`: 21 migrations applied, at v20; 1 dealership, 4 sites, default
+  RAINHAM, 8 platform codes, 0 assignments, 0 memberships, 47 tables. (Run before `ck_permissions_not_platform` was
+  added; the final file on a clean database is covered by `TenancyFoundationSchemaTest`, whose Testcontainers database
+  applies V1–V20.)
+- Flyway on the V19_1 throwaway database seeded with 7 users (ACTIVE ×3 incl. no email, INVITED, SUSPENDED,
+  DISABLED, deleted), re-run with the final file: applied; memberships ACTIVE ×3, SUSPENDED ×3, ENDED ×1, all `ALL`;
+  the 39 pre-existing tables (Flyway history excluded) have identical row counts and content hashes before and after.
+- `./gradlew integrationTest --rerun` 18/18; `./gradlew test --rerun` 71/71; `./gradlew securityTest --rerun`
+  31/31; `./gradlew build` successful (spotlessCheck clean). Frontend not changed and not re-run.
+
+**Limitations.** No application code reads the new tables. Users created after V20 (including the start-up admin)
+get no membership until V22's code creates them — V21/V22 must backfill again. `MULTI_TENANCY`, `SECURITY_DESIGN`,
+`API_SPECIFICATION`, `TESTING_STRATEGY` and ERD §6a/§6b (`tenant_id`) are not yet rewritten; they belong to the
+V21/V22 pass. No database roles (`TQ-7`) yet. The V20 migration ran only on throwaway databases.
+
 ## Next action
 
-Wait for the user's final approval of the complete design (and, optionally, the §9.3 recommendations). Then: owning
-documents → V20 with `@Tag("integration")` tests → validate → V21. **Still not authorised:** V20–V23, entity or auth
-changes, applying migrations.
+Wait for the user's review of V20. **V21 is not authorised.** Proposed V21 (for approval): add nullable
+`dealership_id` to `user_roles` and every business table, backfill to Cargem, `audit_logs.dealership_id` and
+`support_grant_id`, `leads.site_id` to the default site, memberships for users created after V20, guard; no PK or
+code change (that is V22).

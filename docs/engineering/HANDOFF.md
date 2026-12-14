@@ -41,5 +41,7 @@ superuser, so RLS needs separate owner/app roles (`TQ-7`); `set_config(…, true
 
 **Revision 6 (13:19):** `TQ-22` approved (eight platform codes); `TQ-20` answered (Gulam Rabbani, Ashikur Rahman). Nothing but final approval blocks V20.
 
-**Next action:** the user's final approval of the complete design. No V20 until approved.
+**V20 implemented and tested (2026-12-14, `MD-09`).** `V20__tenancy_foundation.sql`: dealerships, sites, memberships, site access, support grants, platform catalogue and assignments; Cargem + four sites, Rainham default; existing users → one Cargem membership, `ALL` sites, status-validated. Tests: integrationTest 18/18, test 71/71, securityTest 31/31, build green. Applied only to throwaway databases. **Not demonstrated** in a browser — nothing user-facing changed.
+
+**Next action:** user reviews V20. V21 not authorised. Pending from the user: yard-area mapping (`TQ-5`), the two platform administrators' usernames (`TQ-20a`).
 authentication/authorisation changes, applying migrations.

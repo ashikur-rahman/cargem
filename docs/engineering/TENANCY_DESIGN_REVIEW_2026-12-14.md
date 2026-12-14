@@ -1,7 +1,10 @@
-# Tenancy Design Review — dealerships, sites, RLS (2026-12-14, revision 6)
+# Tenancy Design Review — dealerships, sites, RLS (2026-12-14, revision 7 — approved)
 
-> **Status:** Proposal for approval. **Nothing in this document is implemented.** No migration, entity, endpoint
+> **Status:** **Approved 2026-12-14 13:43** (final management approval, with three mandatory corrections applied in
+> revision 7, §0.6). V20 is authorised; V21–V23 are not. Implementation status is in HANDOFF, not here.
+> Earlier status: proposal for approval. **Nothing in this document was implemented by writing it.** No migration, entity, endpoint
 > or security behaviour has been changed to produce it.
+> **Revision 7** applies the final approval (13:43) and its three mandatory corrections (§0.6).
 > **Revision 6** records the 13:19 answers: `TQ-22` approved (two more platform codes) and `TQ-20` (the first
 > platform administrators are Gulam Rabbani, System Administrator, and Ashikur Rahman, System Architect).
 > **Revision 5** adds the approved platform-authority decision (`MD-08`, 13:13): the assessment of a separate
@@ -65,6 +68,22 @@ dealership RBAC, never implied by any dealership role (Cargem's Admin included).
 platform administrator, limited to one dealership and an approved scope, with a reason, an expiry, revocation, a
 record of grantor and user and their actions, full audit, and no silent or unrestricted impersonation. The design
 response — a **separate platform assignment model** — is §11.
+
+### 0.6 Final approval (2026-12-14, 13:43) — revision 7
+
+The user approved the V20 architecture and the §9.3 recommendations, with three **mandatory corrections**, applied here:
+
+1. **Site access never restricts lead visibility.** Lead ownership and permission rules alone decide which leads a
+   salesperson or manager sees (`TQ-3b`). The contradictory acceptance test in §10 is corrected.
+2. **Global role definitions are protected** from dealership administrators. Dealership-specific custom roles need a
+   separate approved design before a second dealership needs them (`TQ-8`).
+3. **Support access uses a fixed, explicit allow list** of read-only endpoints and data fields — no wildcard such as
+   `*.view` that would expose future endpoints automatically. Cost/profit data, exports and writes are excluded
+   (`TQ-14`).
+
+Also approved: fresh TOTP for sensitive platform grants (`TQ-25`); separate owner and application database roles
+for the eventual RLS (`TQ-7`). Still pending the user: the yard-area mapping (`TQ-5`) and the two administrators'
+usernames (`TQ-20a`).
 
 ### 0.2 Findings that still stand (verified, §6.4)
 
@@ -181,7 +200,7 @@ The full per-table reasoning is §5.
 | Meaning | The person works for this dealership | A named person may look into another dealership, briefly |
 | Granted by | A dealership administrator (`users.manage` in that dealership) | A platform-level capability only (`TQ-11`) |
 | Duration | Until ended | Bounded expiry (default 60 min, `ADR-051`) |
-| Roles | Dealership roles via `user_roles` | **None**; a fixed read-only set (`TQ-14`) |
+| Roles | Dealership roles via `user_roles` | **None**; a fixed, explicit read-only allow list (`TQ-14`) |
 | Sites | `site_scope` + `user_sites` | All sites, read-only |
 | Writes | As the roles allow | Never (read-only transaction) |
 | Session mode | `MEMBER` | `GRANT` |
@@ -356,7 +375,7 @@ grantee already holds an `ACTIVE` membership, and no overlapping active grant fo
   only**, and only while the membership is `ACTIVE`. Site access and ownership are then checked in services:
   *membership ∧ dealership role ∧ site access ∧ ownership* (`TQ-2`).
 - **Role definitions stay global** (`roles`, `role_permissions`) — no per-site or per-dealership role copies
-  (`TQ-2`). Editing a global role once a second dealership exists is still open (`TQ-8`).
+  (`TQ-2`). Global role definitions are **protected from dealership administrators**; dealership-specific custom roles need their own approved design before a second dealership needs them (`TQ-8`, approved 13:43).
 - **Code that changes** (on approval, in the V22 application slice): `RoleRepository.findPermissionCodesForUser`
   and `findRolesForUser` gain a dealership parameter; `UserAdminService` (two `UserRole` writes),
   `AdminBootstrapService` (three SQL statements on `user_roles`) and `CargemUserDetailsService.toPrincipal`
@@ -473,7 +492,7 @@ first V23 test.
 | Issue | `platform.support_access.grant` only (`MD-08`, §11.6). Reason required; expiry required and bounded; grantor ≠ grantee; refused if the grantee is already an `ACTIVE` member; refused if an active grant for the pair exists. Audited |
 | Visibility | Administrators of the target dealership can list grants against it (`ADR-051`) |
 | Enter | `POST /api/v1/me/support-access {dealershipPublicId}` → active grant for this user and dealership? `GRANT` : 404. Members never call it (`TQ-1R`). Audited |
-| While active | Read endpoints only. Authorities = a fixed read-only support set (`TQ-14`), never the grantee's home roles. Every transaction is read-only, and the database refuses a `GRANT` context otherwise |
+| While active | Read endpoints only. Authorities = a fixed, explicit allow list of read-only endpoints and fields (`TQ-14`) — never a wildcard, never the grantee's home roles. Every transaction is read-only, and the database refuses a `GRANT` context otherwise |
 | Expiry / revocation | Checked by the database per statement and by the app per request; the session returns to the user's own dealership. Audited on detection |
 | Never | A role, a membership, a policy branch, or a setting a request can choose |
 
@@ -523,19 +542,19 @@ left null or out, and the table says so.
 
 None. `TQ-1R` was resolved at 13:06 (§0.4).
 
-### 9.3 Still open
+### 9.3 Approved 13:43 with the recommendations shown (except where a row says pending)
 
 | ID | Question | Recommendation |
 |---|---|---|
-| `TQ-3b` | Does site access restrict **which leads** a manager sees (their sites only), or is site only the vehicle's position while lead visibility stays as today (owner; `crm.assign_lead` sees all; `CONTROLLER` all)? | Keep today's lead visibility; use site access for vehicle operations and site administration only, until a requirement says otherwise |
+| `TQ-3b` | Does site access restrict which leads a manager sees? | **Answered 13:43: no.** Lead ownership and permission rules alone decide lead visibility; site access is for vehicle operations and site administration |
 | `TQ-5` | Yard area → site mapping | **User to supply**; column stays null |
 | `TQ-7` | Separate `cargem_owner`/`cargem_app` database roles in every environment | Approve — RLS is otherwise ineffective |
-| `TQ-8` | Editing global roles once a second dealership exists | Keep global now; dealership-owned roles before a second dealership, as its own decision |
+| `TQ-8` | Editing global roles once a second dealership exists | **Approved with correction 13:43:** global role definitions cannot be modified by a dealership administrator; dealership-specific custom roles need a separate approved design before they are required |
 | `TQ-9` | Settings: `SECURITY` platform-only, business keys overridable per dealership | Approve |
 | `TQ-10` | Audit: nullable `dealership_id`; platform rows for platform administrators only | Approve |
 | `TQ-11` | Who issues cross-dealership grants, and limits | Issuer `platform.support_access.grant` (`MD-08`); read-only; default 60 min; ceiling 8 h |
 | `TQ-13` | Configuration tables | Four dealership-specific; settings global with overrides |
-| `TQ-14` | What a grantee may read | Fixed read-only set: `*.view`, no cost/profit, no exports |
+| `TQ-14` | What a grantee may read | **Approved with correction 13:43:** a fixed, explicit allow list of read-only endpoints and response fields, reviewed when it changes; no wildcard; no cost/profit fields, no exports, no writes |
 | `TQ-15` | Who may be given `site_scope = ALL` | Any member, set explicitly by a dealership administrator, audited; never implied by a role. Current users get it by migration (`TQ-6`) |
 | `TQ-16` | Ended membership: keep or delete its `user_roles` | Keep (inert) |
 | `TQ-17` | Who manages memberships and site access in a dealership | `users.manage`; whether `CONTROLLER` may (via the unapproved `users.manage_salespeople`) needs a decision |
@@ -546,8 +565,8 @@ None. `TQ-1R` was resolved at 13:06 (§0.4).
 | `TQ-25` | Require a fresh TOTP (step-up, e.g. within 5 min) for `platform.admin.manage` and `platform.support_access.grant`? | Approve; it is an authentication change, built with the platform endpoints, not in V20 |
 | `TQ-26` | Audit every support-mode request (endpoint, resource, never content)? | Approve |
 
-**Blocking V20 now:** nothing except your approval of the complete design. `TQ-19`, `TQ-20` and `TQ-22` are answered.
-The questions above block later steps; each has a recommendation, and none is assumed.
+**V20 approved 13:43.** Pending the user: `TQ-5` (yard areas; no V20 dependency) and `TQ-20a` (usernames; needed
+before the separate platform bootstrap is built, not for V20).
 
 ## 10. Security risks, tests and order of work
 
@@ -555,7 +574,11 @@ Revision 1 §11 (risks R1–R13) and §12 (tests) stand. Additional tests for re
 
 - A membership in dealership B gives no access to dealership A; switching to B recomputes authorities from B's
   roles only.
-- Site access without a role grants nothing; a role without site access cannot open another site's lead.
+- Site access without a role grants nothing. **Site access never changes which leads a user can see** — a user with
+  `crm.view_lead` and no access to a site still sees the leads that ownership and permission rules give them
+  (corrected 13:43, `TQ-3b`).
+- A dealership administrator cannot modify a global role definition (`TQ-8`).
+- A support-mode request to an endpoint, or for a field, not on the explicit allow list is refused (`TQ-14`).
 - `site_scope = ALL` covers a site created after the grant; `LISTED` does not.
 - A `SUSPENDED`/`ENDED` membership is refused at the next request (security-version bump).
 - `user_sites` and `user_roles` cannot reference a dealership the user is not a member of (composite FK).
@@ -684,7 +707,7 @@ Each of the user's requirements, mapped:
 | Requirement | Design |
 |---|---|
 | Granted by an authorised platform administrator | `platform.support_access.grant`; grantor ≠ grantee |
-| Limited to a dealership and approved scope | One `dealership_id` per grant; `scope = READ_ONLY` with the fixed read set (`TQ-14`); write scope not available |
+| Limited to a dealership and approved scope | One `dealership_id` per grant; `scope = READ_ONLY` with the fixed, explicit endpoint-and-field allow list (`TQ-14`); write scope not available |
 | Requires a reason | `reason NOT NULL` |
 | Defined expiry | `expires_at NOT NULL`, default 60 min, ceiling 8 h (`TQ-11`) |
 | Revocable | `platform.support_access.revoke`; dealership administrator revocation for their own dealership is `TQ-24`; checked per statement by the database |

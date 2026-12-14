@@ -651,25 +651,34 @@ Indexes: `ix_vehicle_costs_vehicle (vehicle_id) WHERE deleted_at IS NULL`, `ix_v
 
 ## 6. Sales module (3 tables)
 
-### 6.0 Dealership and site (planned — `V20`–`V23`)
+### 6.0 Dealership, site, membership and platform authority (`V20`, 2026-12-14)
 
-Not yet applied. A **dealership is a tenant**; a dealership has one or more **sites**. Customers are shared across
-the sites of one dealership and isolated across dealerships.
+**Applied by `V20__tenancy_foundation.sql`** (approved design: [TENANCY_DESIGN_REVIEW_2026-12-14](../engineering/TENANCY_DESIGN_REVIEW_2026-12-14.md)
+rev 7; `MD-01`, `MD-08`, `ADR-094`). A **dealership is the tenant**; it has one or more **sites**. A user belongs
+to **one** dealership (`TQ-1R`). Customers are shared across a dealership's sites and isolated across dealerships.
+The application does **not** read these tables yet: `user_roles`, authentication and authorisation change in `V22`,
+RLS arrives in `V23`.
 
-| Table | Columns | Notes |
+| Table | Key columns | Constraints and notes |
 |---|---|---|
-| `dealerships` | `id`, `public_id`, `name`, `code`, `active`, timestamps, `version` | Tenant root; Cargem seeded as tenant 1 |
-| `sites` | `id`, `public_id`, `dealership_id`, `name`, `code`, `active` | Cargem's four branches; `dealership_id` FK |
-| `dealership_memberships` | `user_id`, `dealership_id`, `joined_at` | A user may belong to more than one dealership |
-| `dealership_access_grants` | `id`, `grantee_user_id`, `dealership_id`, `reason`, `expires_at`, `granted_by`, `granted_at`, `revoked_at` | Cross-dealership visibility; system-admin only; audited |
+| `dealerships` | `id`, `public_id`, `code`, `name`, `default_site_id`, `active`, timestamps, `version` | `uq_dealerships_code`; `ck_dealerships_code` (`^[A-Z][A-Z0-9_]{1,31}$`); `fk_dealerships_default_site` (`default_site_id`, `id`) → `sites (id, dealership_id)` so the default site is the dealership's own. Seed: `CARGEM`, default site Rainham |
+| `sites` | `id`, `public_id`, `dealership_id`, `code`, `name`, address, `geo_lat`, `geo_lng`, `geo_radius_m`, `active`, `deactivated_at`, timestamps, `version` | `uq_sites_code (dealership_id, code)`; `uq_sites_id_dealership` (composite-FK target); coordinates as a pair and in range; radius > 0 and only with a position; `active` ⇔ no `deactivated_at`. Seed: `RAINHAM`, `BECKTON`, `CANNING_TOWN`, `THAMES`, coordinates null. **No `site_type`** until site functions are approved |
+| `dealership_memberships` | `user_id`, `dealership_id`, `status` (`ACTIVE`/`SUSPENDED`/`ENDED`), `site_scope` (`ALL`/`LISTED`), `joined_at`, `granted_by`, `ended_*`, `version` | `uq_dm_user_dealership`; `uq_dm_one_live (user_id) WHERE status <> 'ENDED'`; `ck_dm_ended`. Grants no role and no site by itself |
+| `user_sites` | `user_id`, `dealership_id`, `site_id`, `is_primary`, `granted_*`, `revoked_*` | `fk_us_membership` → `dealership_memberships (user_id, dealership_id)`; `fk_us_site` → `sites (id, dealership_id)`; one active row per user and site; one primary. **Never changes lead visibility** (`TQ-3b`) |
+| `dealership_access_grants` | `public_id`, `grantee_user_id`, `dealership_id`, `scope`, `reason`, `starts_at`, `expires_at`, `granted_by`, `granted_at`, `revoked_*` | `scope = 'READ_ONLY'`; reason not blank; window > 0 and ≤ 8 h; grantor ≠ grantee. Issued only by `platform.support_access.grant` (service, not yet built) |
+| `platform_permissions` | `code` (PK), `description` | Separate from `permissions`; `ck_platform_permissions_code`. Seed: the eight approved codes |
+| `platform_permission_assignments` | `public_id`, `user_id`, `permission_code`, `reason`, `granted_by`, `granted_at`, `revoked_*` | Per-person, no roles; `uq_ppa_active`; never to oneself; reason not blank. **No rows from any migration**; the first two administrators come from a separate one-time bootstrap (`TQ-20`) |
 
-**Tenant columns:** `dealership_id` (NOT NULL, FK) on every business table. `site_id` is added only to
-operational records — vehicles, leads, reservations, jobs, movements — **not** to `customers`, which belong to
-the dealership and are shared across its sites.
+**Change to an existing table (additive):** `permissions` gains `ck_permissions_not_platform` — the dealership
+catalogue can never hold a `platform.*` code, so no dealership role can carry one even by name.
 
-**RLS:** policies are keyed on `dealership_id`; the application sets `app.dealership_id` per transaction from the
-authenticated principal. A missing context is refused, never treated as "all tenants". A cross-dealership grant
-sets an explicit, audited second context.
+**Existing users** received one Cargem membership each with `site_scope = ALL`; status was validated first — live
+`ACTIVE` accounts → `ACTIVE`; `INVITED`/`SUSPENDED`/`DISABLED` → `SUSPENDED`; deleted → `ENDED` at `deleted_at`.
+
+**Still planned (`V21–V23`, not approved yet):** `dealership_id` on business tables and `user_roles`; `site_id` on
+operational records only — vehicles, leads, reservations, jobs, movements, **not** `customers`; RLS keyed on
+`dealership_id`. Sections §6a/§6b still say `tenant_id`; they are renamed to `dealership_id` (`TQ-12`) in the pass
+that adds those columns.
 
 ### 6.1 `customers`
 

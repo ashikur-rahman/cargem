@@ -2,7 +2,7 @@
 
 > **Status:** authoritative register for the written management answers supplied on 2026-12-11.
 > **Owner:** Product / Programme.
-> **ID convention:** `MD-01…MD-08` (`MD-08` added 2026-12-14). The brief labelled these `BD-01…BD-07`; the repository already uses
+> **ID convention:** `MD-01…MD-09` (`MD-08`, `MD-09` added 2026-12-14). The brief labelled these `BD-01…BD-07`; the repository already uses
 > `BD-001…BD-010` for reservation decisions, so the `MD-` prefix prevents two different `BD-01`/`BD-001`
 > meanings. Every row carries its brief reference.
 >
@@ -154,6 +154,24 @@
 | **Acceptance criteria** | A dealership `SYSTEM_ADMIN` is refused every platform endpoint; no dealership role can carry a platform permission; a platform permission gives no access to dealership business data; support access works only through an active, reasoned, expiring, audited grant. |
 | **Open questions** | `TQ-20a`, `TQ-21`, `TQ-23…TQ-26` in the design review §9. |
 | **Supersedes** | `MD-01`'s "explicit system-administrator grant" wording: the issuer is a holder of `platform.support_access.grant`, not a dealership system administrator. Closes `OD-TEN-2` (Cargem operates the platform). |
+
+## MD-09 — Tenancy design approved; V20 authorised
+
+| | |
+|---|---|
+| **Brief ref** | Final management approval, 2026-12-14 13:43 |
+| **Status** | **APPROVED 2026-12-14** — V20 only; V21–V23 need separate approval after V20 is reviewed |
+| **Management decision** | [TENANCY_DESIGN_REVIEW_2026-12-14](./TENANCY_DESIGN_REVIEW_2026-12-14.md) revision 6 is approved: one dealership per user; multiple sites per dealership; dealership-level roles; separate site access; Rainham as Cargem's default site; four initial sites (Rainham, Beckton, Canning Town, Thames); customers shared across a dealership's sites; separate platform permission assignments; Gulam Rabbani and Ashikur Rahman as initial platform administrators; temporary, read-only, audited support access; fresh TOTP for sensitive platform grants; separate database owner and application roles for RLS. The §9.3 recommendations are approved with three mandatory corrections: (1) site access never restricts lead visibility; (2) global role definitions are protected from dealership administrators, and dealership-specific roles need a separate design; (3) support access uses a fixed, explicit endpoint-and-field allow list with no wildcard, excluding cost/profit data, exports and writes. |
+| **Rationale** | Written user approval. |
+| **Impacted modules** | `identity`, `authz`, `platform`, `audit`, `crm` |
+| **Impacted requirements** | `FR-TEN-001`, `FR-TEN-002` |
+| **Impacted stories** | `US-TEN-001`, `US-TEN-002` |
+| **Impacted ADRs** | `ADR-045`, `ADR-046`, `ADR-051`, `ADR-094` (accepted); `ADR-048` per-site roles superseded in part by `TQ-2` |
+| **Implementation implications** | V20 only: the seven tables, seeds and existing-user memberships, plus tests. No change to user roles, authentication, the principal or service authorisation. No yard-area mapping. No platform API or bootstrap in the migration; the bootstrap is a separate one-time mechanism that waits for the two usernames. |
+| **Dependencies** | The yard-area mapping (`TQ-5`) and the administrators' usernames (`TQ-20a`), both from the user |
+| **Acceptance criteria** | The V20 validation list in the approval: clean and V19_1 upgrades, four Cargem sites, Rainham default, membership constraints, site-access relationships, platform/dealership separation, no unintended platform authority, existing data intact, regressions run. |
+| **Open questions** | `TQ-5`, `TQ-20a` |
+| **Supersedes** | Nothing beyond the review's own question rows. |
 
 ---
 

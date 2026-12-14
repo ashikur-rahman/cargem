@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (ninth) — V20 tenancy foundation
+
+**Added:** migration `V20__tenancy_foundation.sql`; `TenancyFoundationSchemaTest`, `TenancyFoundationUpgradeTest`; `MD-09`. **Changed:** review rev 7 (three mandatory corrections); ERD §6.0; `ADR-094` accepted; `D-011` resolved.
+
 ## 2026-12-14 (eighth) — design review revision 6
 
 **Changed:** `TQ-22` approved (`platform.support_access.use`, `platform.audit.view`); `TQ-20` answered (first platform administrators) in the review and `MD-08`. No code changed.

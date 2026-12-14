@@ -209,12 +209,14 @@ with a never-reused code; payloads use `identifier`/`username`. **No assertion w
 
 | | |
 |---|---|
-| **Found** | 2026-12-14 · **Severity** Medium · **Status** **OPEN** |
+| **Found** | 2026-12-14 · **Severity** Medium · **Status** **RESOLVED 2026-12-14** (V20 tests carry the tag) |
 | **Where** | `backend/build.gradle.kts` `integrationTest` |
 
 The task selects `@Tag("integration")`, and no test carries that tag. It reports `BUILD SUCCESSFUL` with **zero
 tests**, which reads as a pass. **Proposed resolution.** The first tenancy isolation tests carry the tag; until
 then report the suite as "no tests", never as passing.
+**Resolution.** `TenancyFoundationSchemaTest` (14) and `TenancyFoundationUpgradeTest` (4) are tagged `integration`;
+`./gradlew integrationTest --rerun` ran 18 tests, 18 passed (2026-12-14).
 
 ## D-012 — Testcontainers 1.21.0 cannot reach Docker Engine 29
 

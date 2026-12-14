@@ -110,7 +110,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-091 | Lead acquisition is email-first; only Auto Trader exposes an API | Accepted | 2026-12-10 |
 | ADR-092 | Third parties may push leads over a documented REST API, with a sandbox | Accepted — auth model `Q-070`; CSRF departure for the API chain approved here | 2026-12-10 |
 | ADR-093 | Controller and Receptionist are seeded with existing codes only; proposed codes wait | Accepted — implements `MD-02`/`MD-03` | 2026-12-14 |
-| ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Proposed — implements `MD-08`; awaits final tenancy review | V20 |
+| ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ### 2.1 Management decisions (2026-12-11)
@@ -1659,7 +1659,7 @@ matrix covers both roles, including the refusals `MD-02`/`MD-03` name.
 
 ### ADR-094 — Platform permissions use their own catalogue and per-person assignments, outside dealership roles
 
-**Status.** Proposed 2026-12-14; implements `MD-08`; accepted only with the final tenancy design approval.
+**Status.** Accepted 2026-12-14 with the final tenancy design approval (13:43); implements `MD-08`. Applied in `V20`.
 
 **Context.** `MD-08` requires platform powers to be held only by designated individuals and to be independent of
 dealership RBAC. Dealership roles are edited at runtime (`ADR-042`) and become dealership-scoped in `V22`. The
