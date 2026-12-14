@@ -86,7 +86,7 @@ sequenceDiagram
     end
     A->>A: LoginPolicy decides (pure, unit-tested)
     alt invalid, wrong password, wrong/missing/replayed code, expired temporary password, non-ACTIVE, or no admitting membership
-        A->>D: increment failed_attempts; lock at 5 for 15 min (D-015: rolled back today)
+        A->>D: increment failed_attempts; lock at 5 for 15 min
         A->>D: audit AUTH_LOGIN_FAILED / LOGIN_LOCKED with the specific reason
         A-->>B: 401 INVALID_CREDENTIALS (uniform)
     end
@@ -110,9 +110,8 @@ dealership. Without one, a correct password and code are still refused with `INV
 is `NO_ACTIVE_MEMBERSHIP`. The membership is judged after the password, so it cannot be probed without it. The
 session check re-reads the membership: suspending it ends live sessions at the next request.
 
-**Known defect (`D-015`, open).** A refused sign-in currently rolls back its own failure count, attempt row and
-audit row, so the lockout above never engages and refusals are not in the audit trail. The per-username request
-throttle still applies. The fix changes sign-in and awaits approval.
+**Refusals are kept (`D-015`, fixed 2026-12-14).** A refused sign-in commits its failure count, attempt row and audit
+row before answering `INVALID_CREDENTIALS` (`noRollbackFor`), so the lockout engages and every refusal is audited.
 
 ### 3.3 Password policy
 
@@ -401,6 +400,7 @@ No signed URLs in MVP; a signed URL would bypass the audit point. If a future CD
 | Procurement | `SUPPLIER_CREATED`, `SUPPLIER_UPDATED`, `PURCHASE_CREATED`, `PURCHASE_LINE_ADDED`, `PURCHASE_APPROVED`, `COST_ADDED`, `COST_UPDATED` |
 | Data | `DOCUMENT_UPLOADED`, `DOCUMENT_DOWNLOADED`, `DOCUMENT_DELETED`, `MEDIA_UPLOADED`, `REPORT_EXPORTED`, `AUDIT_QUERIED` |
 | Security | `ACCESS_DENIED`, `RATE_LIMIT_TRIGGERED`, `SETTING_CHANGED` |
+| Platform | `PLATFORM_PERMISSION_ASSIGNED` (no dealership, `TQ-10`; the first two by the one-time start-up bootstrap, `TQ-20`) |
 
 ### 7.3 Tamper evidence
 

@@ -193,10 +193,13 @@ class IdentityDealershipIsolationTest extends IntegrationTestBase {
     jdbc.update("UPDATE dealerships SET active = false WHERE id = ?", other.id());
     assertRefused("other.staff@example.test");
 
-    // The refusal reason (NO_ACTIVE_MEMBERSHIP) is LoginPolicyTest's to prove. It cannot be read
-    // back from the audit trail here: a refused sign-in is rolled back whole, audit row included
-    // (D-015, open, pre-existing).
-
+    // The reason is in the audit trail only; the response is the ordinary one (D-015 fixed).
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM audit_logs WHERE action = 'AUTH_LOGIN_FAILED'"
+                    + " AND reason = 'NO_ACTIVE_MEMBERSHIP'",
+                Integer.class))
+        .isEqualTo(3);
   }
 
   @Test

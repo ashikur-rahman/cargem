@@ -340,9 +340,42 @@ visible change is that everyone signs in again. **Not deployed**; not applied to
 **Not done, deliberately.** `V23` (RLS), the platform bootstrap for `gulam`/`ashikur`, platform APIs, site-access
 management, membership management as its own screen, `TQ-8` enforcement, activity capture.
 
+## D-015 fix, yard retirement, platform bootstrap (16:00 approval)
+
+**Request.** "1. Fix a security bug you found 2. Retire it 3. Yes, build the one-time setup that makes gulam and
+ashikur platform administrators", plus: update changelog and handoff, push to both GitHub repositories, and report
+what must be done before development starts.
+
+**Inspected.** `AuthenticationService.authenticate` (refusal path), `V12`/`V22_1` yard areas, review §11.3–§11.5
+and `TQ-20`, `BootstrapAdminInitialiser`, the audit catalogue (`SECURITY_DESIGN` §7.2), `application.yml` Flyway
+settings.
+
+**Changed.**
+- `D-015`: `AuthenticationService.authenticate` is `@Transactional(noRollbackFor = DomainException.class)`.
+  New `AuthenticationTest.refusalsAreRecordedAndLock`; `IdentityDealershipIsolationTest` asserts the
+  `NO_ACTIVE_MEMBERSHIP` audit rows it previously could not.
+- `TQ-5a`: `V22_2__retire_placeholder_yard_areas.sql` sets the four `V12` placeholders inactive (rows kept), with
+  guards. `TenancyContractUpgradeTest` targets 22.2.
+- `TQ-20`: `PlatformBootstrapService` + `PlatformBootstrapInitialiser` (new), `BOOTSTRAP_PLATFORM_ADMINS`
+  (`CargemProperties`, `application.yml`, `.env.example`, `docker/compose.yml`, `CICD_STRATEGY`), audit action
+  `PLATFORM_PERMISSION_ASSIGNED` (`AuditAction`, `SECURITY_DESIGN` §7.2). Rules: once ever, at least two names, all
+  or nothing, existing active members only, no account created, security version bumped. `PlatformBootstrapTest`
+  (4).
+- Docs: `DEFECT_REGISTER` (`D-015` fixed), `SECURITY_DESIGN` §3.2, `ERD` §6.0/§13, `TENANCY_DESIGN_REVIEW`
+  (`TQ-5a`, §11.3 as built), `MANAGEMENT_DECISIONS` `MD-09`, new `READINESS_BEFORE_DEVELOPMENT_2026-12-14.md`.
+
+**Tested.** `./gradlew spotlessApply test integrationTest securityTest build spotlessCheck --continue --rerun`:
+exit 0; test 73/73, integrationTest 41/41, securityTest 51/51, 0 skipped. `node scripts/doc-lint.mjs`: all checks
+passed.
+
+**Limitation.** The principal does not yet read platform permissions and no platform endpoint exists, so the two
+assignments confer nothing usable until those are built. `gulam` and `ashikur` must exist as active accounts first.
+
+**Status (§9.1).** Implemented and Tested (automated). Not demonstrated, not deployed.
+
 ## Next action
 
-Ask the user: (1) approval to fix `D-015` (failed sign-ins not recorded, lockout inert); (2) `TQ-5a` — keep, rename
-or retire `FORECOURT-A`, `FORECOURT-B`, `WORKSHOP`, `OFFSITE`; (3) whether to build the platform bootstrap now.
-Proposed next migration: `V23` row-level security, which needs separate owner and application database roles
-(`TQ-7`) and its own approval. **Not authorised:** V23, platform bootstrap, D-015 fix.
+Follow `READINESS_BEFORE_DEVELOPMENT_2026-12-14.md` §6: user reviews and merges `docs/rebaseline`; back up and migrate
+the local database (starting the app applies V20–V22_2 automatically); create `gulam`/`ashikur`; browser
+walkthrough; enforce `TQ-8`; then CRM core on the unblocked parts. **Not authorised:** V23, platform APIs, activity
+capture, applying migrations to any real database.

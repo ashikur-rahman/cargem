@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (twelfth) — D-015 fix, V22_2 yard retirement, platform bootstrap
+
+**Fixed:** `D-015` — a refused sign-in now commits its failure count, attempt row and audit row, so the lockout engages. **Added:** `V22_2__retire_placeholder_yard_areas.sql` (`TQ-5a`: retire); `PlatformBootstrapService`, `PlatformBootstrapInitialiser`, `BOOTSTRAP_PLATFORM_ADMINS`, audit action `PLATFORM_PERMISSION_ASSIGNED` (`TQ-20`); `PlatformBootstrapTest`, `AuthenticationTest.refusalsAreRecordedAndLock`; `READINESS_BEFORE_DEVELOPMENT_2026-12-14.md`. **Changed:** `DEFECT_REGISTER`, `SECURITY_DESIGN` §3.2 and §7.2, `ERD`, `TENANCY_DESIGN_REVIEW`, `MANAGEMENT_DECISIONS`, `CICD_STRATEGY`, `.env.example`, `docker/compose.yml`. Pushed to both remotes.
+
 ## 2026-12-14 (eleventh) — V22 dealership contract and V22_1 yard areas
 
 **Added:** migrations `V22__dealership_contract.sql`, `V22_1__yard_areas.sql`; `ADR-096`; `D-015`, `D-016` (fixed), `D-017`; `CrmDealershipIsolationTest`, `IdentityDealershipIsolationTest`, `TenancyContractSchemaTest`, `TenancyContractUpgradeTest`. **Changed:** `MD-09` (V22 approved 15:08, `TQ-5` answered); review §0.7, `TQ-5a`; ERD §3.5, §4.3, §6.0, §7.4, §13 — and §6.0b repaired (the V21 edit had duplicated the first 700 lines); `MULTI_TENANCY` as-built notes; `SECURITY_DESIGN` §3.2, §4.1; `TESTING_STRATEGY` isolation note; `CICD_STRATEGY`, `.env.example`, `docker/compose.yml` (`BOOTSTRAP_ADMIN_DEALERSHIP`).

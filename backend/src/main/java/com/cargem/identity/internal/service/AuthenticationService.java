@@ -72,9 +72,13 @@ public class AuthenticationService {
   /**
    * Verifies credentials and, when enrolled, the second factor.
    *
+   * <p>A refusal commits what it recorded (the failure count, the attempt row and the audit row)
+   * before the exception reaches the caller. Rolling them back with the refusal disabled the
+   * lockout and hid every refused sign-in from the audit trail (D-015).
+   *
    * @throws DomainException with {@code INVALID_CREDENTIALS} for every refusal
    */
-  @Transactional
+  @Transactional(noRollbackFor = DomainException.class)
   public AuthenticatedUser authenticate(
       String rawIdentifier, String rawPassword, String totpCode, String ip, String ua) {
     Instant now = clock.instant();

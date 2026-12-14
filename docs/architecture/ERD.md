@@ -707,7 +707,7 @@ defaults, adds parent/child composite FKs and per-dealership unique indexes. `cu
 - `user_roles` and `numbering_sequences` are keyed by dealership (above). Users created since `V21` without a
   membership get one, status validated as in `V20`. All sessions are deleted: everyone signs in once.
 
-**Applied by `V22_1__yard_areas.sql`:** the four yard areas in §13, each at its site.
+**Applied by `V22_1__yard_areas.sql`:** the four yard areas in §13, each at its site. **Applied by `V22_2__retire_placeholder_yard_areas.sql`:** the four `V12` placeholders set inactive (rows kept).
 
 ### 6.0b `user_activity_log` (`V21_1`, 2026-12-14) — storage only
 
@@ -1290,7 +1290,7 @@ Migration rules: one concern per file; no data backfill in the same file as DDL 
 | Makes | ~40 common UK makes | Flyway V6 |
 | Models | ~10 per make for the seeded makes | Flyway V6 |
 | Stock locations | `FORECOURT-A`, `FORECOURT-B`, `WORKSHOP`, `OFFSITE` | Flyway V6 |
-| Yard areas at sites | `FORECOURT` (Rainham), `PREP-SITE-B` (Beckton), `PREP-SITE-A` (Canning Town), `STORAGE-SITE` (Thames), as named by the user (`TQ-5`). The four `V6` placeholders stay at no site pending `TQ-5a` | Flyway V22_1 |
+| Yard areas at sites | `FORECOURT` (Rainham), `PREP-SITE-B` (Beckton), `PREP-SITE-A` (Canning Town), `STORAGE-SITE` (Thames), as named by the user (`TQ-5`). The four `V12` placeholders stay at no site and are retired (inactive) by `V22_2` (`TQ-5a`) | Flyway V22_1, V22_2 |
 | Inspection templates | `Standard Workshop Check` (12 items), `PDI` (10 items) | Flyway V9 |
 | Settings | Defaults in §7.3 | Flyway V14 |
 | Sequences | `VEHICLE_STOCK`, `PURCHASE`, `SALE` | Flyway V6 |

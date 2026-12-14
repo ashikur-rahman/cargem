@@ -168,9 +168,9 @@
 | **Impacted stories** | `US-TEN-001`, `US-TEN-002` |
 | **Impacted ADRs** | `ADR-045`, `ADR-046`, `ADR-051`, `ADR-094` (accepted); `ADR-048` per-site roles superseded in part by `TQ-2` |
 | **Implementation implications** | V20 only: the seven tables, seeds and existing-user memberships, plus tests. No change to user roles, authentication, the principal or service authorisation. No yard-area mapping. No platform API or bootstrap in the migration; the bootstrap is a separate one-time mechanism that waits for the two usernames. |
-| **Dependencies** | The yard-area mapping (`TQ-5`, answered 15:08) and the administrators' usernames (`TQ-20a`, answered 14:22), both from the user. The platform bootstrap that uses the usernames is **not approved to build** |
+| **Dependencies** | The yard-area mapping (`TQ-5`, answered 15:08) and the administrators' usernames (`TQ-20a`, answered 14:22), both from the user. The platform bootstrap that uses the usernames was **approved and built 16:00** (`BOOTSTRAP_PLATFORM_ADMINS`, `PlatformBootstrapService`) |
 | **Acceptance criteria** | The V20 validation list in the approval: clean and V19_1 upgrades, four Cargem sites, Rainham default, membership constraints, site-access relationships, platform/dealership separation, no unintended platform authority, existing data intact, regressions run. |
-| **Open questions** | `TQ-5` answered 15:08: Rainham — Forecourt; Beckton — Prep Site B; Canning Town — Prep Site A; Thames — Storage Site (placed by `V22_1`). Still open: what happens to the four `V12` placeholder areas (`FORECOURT-A`, `FORECOURT-B`, `WORKSHOP`, `OFFSITE`) — keep, rename or retire; they stay at no site until the user says (`TQ-5a`). `TQ-20a` answered 14:22: usernames `gulam` and `ashikur` |
+| **Open questions** | `TQ-5` answered 15:08: Rainham — Forecourt; Beckton — Prep Site B; Canning Town — Prep Site A; Thames — Storage Site (placed by `V22_1`). `TQ-5a` answered 16:00: the four `V12` placeholder areas are retired (`V22_2`, inactive, rows kept). `TQ-20a` answered 14:22: usernames `gulam` and `ashikur` |
 | **Supersedes** | Nothing beyond the review's own question rows. |
 
 ## MD-10 — User activity is logged, efficiently, for administrators

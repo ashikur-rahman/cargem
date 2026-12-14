@@ -3,6 +3,7 @@ package com.cargem.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.cargem.identity.internal.service.PasswordService;
+import com.cargem.support.HttpSession;
 import com.cargem.support.IntegrationTestBase;
 import com.cargem.support.TestUserFactory;
 import org.junit.jupiter.api.DisplayName;
@@ -251,6 +252,51 @@ class AuthenticationTest extends IntegrationTestBase {
             String.class);
 
     assertThat(response.getStatusCode().value()).isEqualTo(403);
+  }
+
+  @Test
+  @DisplayName("a refused sign-in is recorded, and the fifth in a row locks the account (D-015)")
+  void refusalsAreRecordedAndLock() {
+    users.createActive("guessed@example.test", "EMPLOYEE");
+    for (int i = 0; i < 5; i++) {
+      ResponseEntity<String> refused =
+          asAnonymous()
+              .post(
+                  "/api/v1/auth/login",
+                  new HttpSession.AuthPayload("guessed@example.test", "wrong-password-123", null));
+      assertThat(refused.getStatusCode().value()).isEqualTo(401);
+    }
+
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM login_attempts WHERE NOT successful", Integer.class))
+        .isEqualTo(5);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM audit_logs WHERE action = 'AUTH_LOGIN_FAILED'"
+                    + " AND reason = 'BAD_PASSWORD'",
+                Integer.class))
+        .isEqualTo(5);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM audit_logs WHERE action = 'LOGIN_LOCKED'", Integer.class))
+        .isEqualTo(1);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT locked_until > now() FROM users WHERE username = 'guessed'", Boolean.class))
+        .isTrue();
+
+    // Locked: the right password and code are refused too, with the same uniform answer.
+    var anonymous = asAnonymous();
+    ResponseEntity<String> locked =
+        anonymous.post(
+            "/api/v1/auth/login",
+            new HttpSession.AuthPayload(
+                "guessed@example.test",
+                TestUserFactory.PASSWORD,
+                TestUserFactory.nextTotpCode("guessed@example.test")));
+    assertThat(locked.getStatusCode().value()).isEqualTo(401);
+    assertThat(anonymous.problem(locked).code()).isEqualTo("INVALID_CREDENTIALS");
   }
 
   /** Short alias so the token inserts read clearly. */

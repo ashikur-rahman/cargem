@@ -258,7 +258,7 @@ assignment action from `SECURITY_DESIGN` §7.2 (or add it there first) in the Ph
 
 | | |
 |---|---|
-| **Found** | 2026-12-14 · **Severity** High · **Status** **OPEN — fix awaits approval** (authentication change, `AGENTS` §11.2) |
+| **Found** | 2026-12-14 · **Severity** High · **Status** **FIXED 2026-12-14** (fix approved by the user 16:00) |
 | **Where** | `AuthenticationService.authenticate` (`@Transactional`, throws `DomainException` on refusal) |
 
 `authenticate` records the refusal — `registerFailedLogin`, the `login_attempts` row and `AUTH_LOGIN_FAILED` — and
@@ -269,6 +269,8 @@ works; it is the only brake today. Present since `e2df4ef` (`D-006`); not caused
 
 **Evidence.** A probe test on 2026-12-14: three wrong-password sign-ins each returned `401`, then
 `users.failed_attempts = 0`, `login_attempts = 0`, `AUTH_LOGIN_FAILED` rows `= 0`. The same code is at `HEAD`.
+
+**Resolution (16:00).** `authenticate` is `@Transactional(noRollbackFor = DomainException.class)`: a refusal commits its failure count, attempt row and audit row, and still returns the uniform `INVALID_CREDENTIALS`. `AuthenticationTest.refusalsAreRecordedAndLock` proves five refusals leave five attempt rows, five `AUTH_LOGIN_FAILED` rows, one `LOGIN_LOCKED` and a lock that refuses even the right password; `IdentityDealershipIsolationTest` now asserts the `NO_ACTIVE_MEMBERSHIP` audit rows.
 
 **Proposed resolution.** Keep the refusal's writes when refusing: `@Transactional(noRollbackFor =
 DomainException.class)` on `authenticate`, or record the failure in a `REQUIRES_NEW` step. Add the test the
@@ -312,7 +314,7 @@ intake uses `LEAD_CREATED`. An audit search by action misses staff-created leads
 After Phase 1 slice 1 (`V19_1`): `./gradlew test` 71/71, `./gradlew securityTest` **31/31**, `./gradlew build`
 successful.
 After `V22` (2026-12-14, final tree): `./gradlew test` **73/73**, `integrationTest` **41/41**, `securityTest` **46/46**,
-`build` and `spotlessCheck` successful, `doc-lint` passed. `D-015` is open, so no test asserts a refused sign-in's audit row yet.
+`build` and `spotlessCheck` successful, `doc-lint` passed. `D-015` fixed afterwards; see the final counts in the 16:00 journal section.
 
 *Historical, 2026-12-08:* `backend/src/test/java` — 55 tests, all passing (`./gradlew test`):
 

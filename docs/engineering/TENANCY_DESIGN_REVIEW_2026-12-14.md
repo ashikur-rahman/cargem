@@ -574,7 +574,7 @@ None. `TQ-1R` was resolved at 13:06 (§0.4).
 |---|---|---|
 | `TQ-3b` | Does site access restrict which leads a manager sees? | **Answered 13:43: no.** Lead ownership and permission rules alone decide lead visibility; site access is for vehicle operations and site administration |
 | `TQ-5` | Yard area → site mapping | **Answered 15:08:** Rainham — Forecourt; Beckton — Prep Site B; Canning Town — Prep Site A; Thames — Storage Site. Placed by `V22_1` as `FORECOURT`, `PREP-SITE-B`, `PREP-SITE-A`, `STORAGE-SITE`. `stock_locations.site_id` stays nullable: no rule yet says every area must have a site |
-| `TQ-5a` | The four `V12` placeholder areas (`FORECOURT-A`, `FORECOURT-B`, `WORKSHOP`, `OFFSITE`) | **Pending the user:** keep, rename or retire each. Untouched and at no site until then |
+| `TQ-5a` | The four `V12` placeholder areas (`FORECOURT-A`, `FORECOURT-B`, `WORKSHOP`, `OFFSITE`) | **Answered 16:00: retire.** `V22_2` sets all four inactive; the rows are kept (nothing that ever referred to one breaks) and stay at no site |
 | `TQ-7` | Separate `cargem_owner`/`cargem_app` database roles in every environment | Approve — RLS is otherwise ineffective |
 | `TQ-8` | Editing global roles once a second dealership exists | **Approved with correction 13:43:** global role definitions cannot be modified by a dealership administrator; dealership-specific custom roles need a separate approved design before they are required |
 | `TQ-9` | Settings: `SECURITY` platform-only, business keys overridable per dealership | Approve |
@@ -593,7 +593,7 @@ None. `TQ-1R` was resolved at 13:06 (§0.4).
 | `TQ-26` | Audit every support-mode request (endpoint, resource, never content)? | Approve |
 
 **V20 approved 13:43.** `TQ-20a` answered 14:22; the platform bootstrap that uses it is not yet approved to build.
-**V22 approved 15:08** and `TQ-5` answered with it. Pending the user: `TQ-5a` (the four placeholder areas).
+**V22 approved 15:08** and `TQ-5` answered with it. `TQ-5a` answered 16:00 (retire; `V22_2`). Platform bootstrap approved and built 16:00 (`TQ-20`).
 
 ## 10. Security risks, tests and order of work
 
@@ -699,7 +699,7 @@ CREATE UNIQUE INDEX uq_ppa_active ON platform_permission_assignments (user_id, p
 ```
 
 - **Nobody is assigned anything by V20.** The existing `SYSTEM_ADMIN` role and its holders gain no platform code.
-- Rows are never deleted; revocation is a column. "Not the last `platform.admin.manage` holder" is a service rule
+- **As built (2026-12-14 16:00, `TQ-20`):** `PlatformBootstrapService`, run at start-up from `BOOTSTRAP_PLATFORM_ADMINS`. It assigns `platform.admin.manage` (granted_by null, reasoned, audited `PLATFORM_PERMISSION_ASSIGNED` with no dealership) to every named user at once, only if `platform.admin.manage` was never assigned to anyone, at least two names are given and every one is `ACTIVE` with an `ACTIVE` membership of an active dealership; otherwise nobody, and it retries next start-up. It creates no account. The principal does not yet read platform permissions (§11.4) and no platform endpoint exists, so the assignment confers nothing usable until those are built.- Rows are never deleted; revocation is a column. "Not the last `platform.admin.manage` holder" is a service rule
   under `SELECT … FOR UPDATE`, tested.
 - Class **P** (platform-global, no dealership RLS). `cargem_app` gets `SELECT, INSERT, UPDATE` (no `DELETE`).
 - The support grant gains `scope` beyond `READ_ONLY` only by a later decision (`ADR-051` second approver).

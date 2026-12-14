@@ -19,10 +19,10 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * Upgrades a populated {@code V21_1} database to the latest version ({@code V22}, {@code V22_1})
- * and checks the contract step: every dealership column is required with no default, child rows can
- * only point inside their own dealership, roles are keyed by dealership, signed-in sessions are
- * ended, the four named yard areas are placed, and no existing value changes.
+ * Upgrades a populated {@code V21_1} database to the latest version ({@code V22}, {@code V22_1},
+ * {@code V22_2}) and checks the contract step: every dealership column is required with no default,
+ * child rows can only point inside their own dealership, roles are keyed by dealership, signed-in
+ * sessions are ended, the four named yard areas are placed, and no existing value changes.
  */
 @Tag("integration")
 class TenancyContractUpgradeTest {
@@ -92,13 +92,13 @@ class TenancyContractUpgradeTest {
   }
 
   @Test
-  @DisplayName("the schema is at V22_1")
+  @DisplayName("the schema is at V22_2")
   void version() throws Exception {
     assertThat(
             query(
                 "SELECT version FROM flyway_schema_history WHERE success"
                     + " ORDER BY installed_rank DESC LIMIT 1"))
-        .containsExactly("22.1");
+        .containsExactly("22.2");
   }
 
   @Test
@@ -171,7 +171,8 @@ class TenancyContractUpgradeTest {
   }
 
   @Test
-  @DisplayName("the four named yard areas are at their sites; the V12 placeholders are untouched")
+  @DisplayName(
+      "the four named yard areas are at their sites; the V12 placeholders are retired, otherwise unchanged")
   void yardAreas() throws Exception {
     assertThat(
             query(
@@ -185,6 +186,11 @@ class TenancyContractUpgradeTest {
     try (Connection c = connect()) {
       assertThat(single(c, placeholderHash())).isEqualTo(placeholdersBefore);
     }
+    assertThat(
+            query(
+                "SELECT count(*) FROM stock_locations WHERE is_active"
+                    + " AND code IN ('FORECOURT-A', 'FORECOURT-B', 'WORKSHOP', 'OFFSITE')"))
+        .containsExactly("0");
     assertThat(query("SELECT count(*) FROM vehicles WHERE current_site_id IS NOT NULL"))
         .containsExactly("0");
   }
@@ -209,7 +215,7 @@ class TenancyContractUpgradeTest {
   // ---- helpers --------------------------------------------------------------------------------
 
   private static String placeholderHash() {
-    return "SELECT count(*) || ':' || md5(string_agg(to_jsonb(x)::text, '|' ORDER BY id))"
+    return "SELECT count(*) || ':' || md5(string_agg((to_jsonb(x) - 'is_active')::text, '|' ORDER BY id))"
         + " FROM stock_locations x WHERE id <= "
         + stockLocationsBefore;
   }

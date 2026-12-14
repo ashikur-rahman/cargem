@@ -159,6 +159,7 @@ Names only; no values in the repository.
 | `BOOTSTRAP_ADMIN_EMAIL` | First admin | all |
 | `BOOTSTRAP_ADMIN_PASSWORD` | Optional; generated and logged once if absent | all |
 | `BOOTSTRAP_ADMIN_DEALERSHIP` | Dealership code the first administrator joins (`V22`). Empty: the only active dealership; never guessed among several | all |
+| `BOOTSTRAP_PLATFORM_ADMINS` | Usernames (comma-separated, at least two) given `platform.admin.manage` once at start-up when all are active in an active dealership (`TQ-20`); ignored once any assignment ever existed. Production: `gulam,ashikur` | all |
 | `APP_VERSION` | Image version | all |
 | `BACKUP_REPOSITORY`, `BACKUP_PASSWORD` | Restic target | prod host only |
 | `TZ` | `Europe/London` for display, storage stays UTC | all |

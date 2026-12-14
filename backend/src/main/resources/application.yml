@@ -125,6 +125,9 @@ cargem:
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
     # The dealership the start-up administrator belongs to (V22). Blank: the only active dealership.
     dealership-code: ${BOOTSTRAP_ADMIN_DEALERSHIP:}
+    # First platform administrators (TQ-20): usernames, comma-separated. Applied once, when every
+    # named user is active in an active dealership; never by a migration. Blank: nothing happens.
+    platform-admins: ${BOOTSTRAP_PLATFORM_ADMINS:}
   storage:
     root: ${UPLOAD_ROOT:./data/uploads}
     max-bytes: ${MAX_UPLOAD_BYTES:20971520}

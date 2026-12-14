@@ -31,6 +31,9 @@ public enum AuditAction {
   ROLE_DELETED,
   ROLE_PERMISSIONS_CHANGED,
 
+  // Platform (no dealership, TQ-10)
+  PLATFORM_PERMISSION_ASSIGNED,
+
   // Vehicles
   VEHICLE_CREATED,
   LEAD_CREATED,

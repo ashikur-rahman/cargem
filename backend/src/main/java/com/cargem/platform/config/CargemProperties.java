@@ -34,8 +34,17 @@ public record CargemProperties(
    * The start-up administrator. {@code dealershipCode} names the dealership they administer; blank
    * means "the only active dealership" (V22).
    */
+  /**
+   * Start-up bootstrap settings. {@code platformAdmins} is a comma-separated list of usernames that
+   * receive {@code platform.admin.manage} once, at the first start-up where all of them are ready
+   * (TQ-20).
+   */
   public record Bootstrap(
-      String adminUsername, String adminEmail, String adminPassword, String dealershipCode) {}
+      String adminUsername,
+      String adminEmail,
+      String adminPassword,
+      String dealershipCode,
+      String platformAdmins) {}
 
   public record Storage(String root, long maxBytes) {}
 
