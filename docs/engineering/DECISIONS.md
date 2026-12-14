@@ -110,12 +110,13 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-091 | Lead acquisition is email-first; only Auto Trader exposes an API | Accepted | 2026-12-10 |
 | ADR-092 | Third parties may push leads over a documented REST API, with a sandbox | Accepted — auth model `Q-070`; CSRF departure for the API chain approved here | 2026-12-10 |
 | ADR-093 | Controller and Receptionist are seeded with existing codes only; proposed codes wait | Accepted — implements `MD-02`/`MD-03` | 2026-12-14 |
+| ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Proposed — implements `MD-08`; awaits final tenancy review | V20 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ### 2.1 Management decisions (2026-12-11)
 
 The written management answers are recorded in [MANAGEMENT_DECISIONS](./MANAGEMENT_DECISIONS.md) as
-`MD-01…MD-07`. They are business decisions, not ADRs: `ADR-045` remains the tenancy architecture, and `MD-01`
+`MD-01…MD-08` (`MD-08`, platform authority, added 2026-12-14). They are business decisions, not ADRs: `ADR-045` remains the tenancy architecture, and `MD-01`
 confirms its scope — a dealership is the tenant, its branches are sites, customers are shared across the sites of
 one dealership and isolated across tenants. `MD-02…MD-07` cover the Controller and Receptionist roles, customer
 visibility versus lead ownership, assignment modes, and the open 48-hour review. Do not read an `MD-` entry as an
@@ -1655,6 +1656,26 @@ their grants. Two of those grants name codes that are not in the catalogue — `
 **Consequences.** The catalogue stays at 44 codes. `crm.assign_lead` lets the Controller see every lead, which is
 what `MD-02` asks for within one dealership; until tenancy lands there is only one dealership. The permission
 matrix covers both roles, including the refusals `MD-02`/`MD-03` name.
+
+### ADR-094 — Platform permissions use their own catalogue and per-person assignments, outside dealership roles
+
+**Status.** Proposed 2026-12-14; implements `MD-08`; accepted only with the final tenancy design approval.
+
+**Context.** `MD-08` requires platform powers to be held only by designated individuals and to be independent of
+dealership RBAC. Dealership roles are edited at runtime (`ADR-042`) and become dealership-scoped in `V22`. The
+`permissions` table only admits two-segment codes (`ck_permissions_code`, `V2`).
+
+**Decision.** A separate `platform_permissions` catalogue and a `platform_permission_assignments` table assign
+platform codes directly to named users, with reason, grantor, and revocation; no platform roles. The principal holds
+platform permissions apart from dealership authorities, and a separate check bean evaluates them. Platform routes run
+in a `PLATFORM` database mode with no access to business tables. Detail: TENANCY_DESIGN_REVIEW_2026-12-14 §11.
+
+**Alternatives.** Platform codes in ordinary roles: rejected — `roles.manage` would allow escalation from
+dealership to platform. A "platform" pseudo-dealership: rejected — conflicts with one dealership per user and needs
+RLS exceptions.
+
+**Consequences.** Two tables in `V20`, a second authorisation path, and platform endpoints under
+`/api/v1/platform/**`. No dealership role, `SYSTEM_ADMIN` included, can ever reach a platform power.
 
 ## 4. Superseded planning assumptions
 

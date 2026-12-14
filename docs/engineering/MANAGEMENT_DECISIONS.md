@@ -2,7 +2,7 @@
 
 > **Status:** authoritative register for the written management answers supplied on 2026-12-11.
 > **Owner:** Product / Programme.
-> **ID convention:** `MD-01…MD-07`. The brief labelled these `BD-01…BD-07`; the repository already uses
+> **ID convention:** `MD-01…MD-08` (`MD-08` added 2026-12-14). The brief labelled these `BD-01…BD-07`; the repository already uses
 > `BD-001…BD-010` for reservation decisions, so the `MD-` prefix prevents two different `BD-01`/`BD-001`
 > meanings. Every row carries its brief reference.
 >
@@ -137,6 +137,24 @@
 | **Open questions** | `Q-079` — is it approved; what counts as inactivity; who is notified; is 48 hours clock or business hours? |
 | **Supersedes** | Nothing. |
 
+## MD-08 — Platform authority is separate from dealership authority
+
+| | |
+|---|---|
+| **Brief ref** | Tenancy design review `TQ-19` (2026-12-14) |
+| **Status** | **APPROVED 2026-12-14** (user, 13:13) |
+| **Management decision** | Cargem is both the first dealership and the owner of the CARGEM platform; these responsibilities are separated. Platform-level powers are assigned **only to explicitly designated individuals** through **separate platform permissions**, independent of dealership RBAC, and are **never** granted automatically to a dealership Admin or any other dealership role. Each dealership's Admin manages only their own dealership and sites. Support access is explicitly granted by an authorised platform administrator, limited to one dealership and an approved scope, requires a reason and an expiry, is revocable, records who granted it and when and who used it and their actions, is fully audited, and never provides silent or unrestricted impersonation. |
+| **Rationale** | Written user approval of the platform-authority recommendation. |
+| **Impacted modules** | `identity`, `authz`, `platform`, `audit`, every tenant-scoped module (RLS) |
+| **Impacted requirements** | `FR-TEN-001`, `FR-TEN-002` |
+| **Impacted stories** | `US-TEN-001`, `US-TEN-002` |
+| **Impacted ADRs** | `ADR-051` (support access — issuer becomes a platform permission), `ADR-094` (proposed separate assignment model), `ADR-042` (runtime grants stay dealership-only) |
+| **Implementation implications** | Proposed namespace, subject to the final permission review: `platform.dealership.create`, `platform.dealership.manage`, `platform.support_access.grant`, `platform.support_access.revoke`, `platform.settings.manage`, `platform.admin.manage`. Design: [TENANCY_DESIGN_REVIEW_2026-12-14](./TENANCY_DESIGN_REVIEW_2026-12-14.md) §11. |
+| **Dependencies** | Final approval of the tenancy design (`V20–V23`); `TQ-20`, `TQ-22` |
+| **Acceptance criteria** | A dealership `SYSTEM_ADMIN` is refused every platform endpoint; no dealership role can carry a platform permission; a platform permission gives no access to dealership business data; support access works only through an active, reasoned, expiring, audited grant. |
+| **Open questions** | `TQ-20…TQ-26` in the design review §9. |
+| **Supersedes** | `MD-01`'s "explicit system-administrator grant" wording: the issuer is a holder of `platform.support_access.grant`, not a dealership system administrator. Closes `OD-TEN-2` (Cargem operates the platform). |
+
 ---
 
 ## Conflict register
@@ -148,5 +166,6 @@
 | `Q-072` performance-only cross-team visibility | **Superseded** by `MD-02`: customer records outside the team, inside the dealership. |
 | Sales Assistant Manager as a role | **Resolved:** `CONTROLLER` is canonical; no separate role (`MD-04`). |
 | 48-hour rule | **Open** (`Q-079`); not implemented. |
-| Cross-dealership support access | **Resolved:** explicit, time-boxed, audited grant by a system administrator; never a default (`MD-01`). |
+| Cross-dealership support access | **Resolved:** explicit, time-boxed, audited grant by a designated **platform** administrator; never a default (`MD-01`, refined by `MD-08`). |
+| Cargem as dealership vs platform owner | **Resolved:** separate platform permissions for designated individuals; no dealership role implies them (`MD-08`). |
 | Missing permission codes | **Open engineering defect:** `crm.customer.manage`, `crm.view_lead_all`, `invoice.create` are referenced but absent; fix the requirements and seed together. |

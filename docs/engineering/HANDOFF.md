@@ -37,5 +37,7 @@ superuser, so RLS needs separate owner/app roles (`TQ-7`); `set_config(…, true
 
 **Revision 3 (same day):** site = vehicle position with per-site lat/long/radius; leads backfill to Rainham; codes confirmed; current users all sites. **Revision 4 (13:06):** `TQ-1R` resolved — one dealership per user, many sites per dealership.
 
-**Next action:** wait for `TQ-19` (blocks V20) and final design approval.
+**Revision 5 (13:13):** `MD-08` approved — platform authority separate from dealership RBAC; `ADR-094` proposed (own catalogue + per-person assignments); review §11.
+
+**Next action:** final review of the complete design; answers to `TQ-20` and `TQ-22` (block the platform seed). No V20 until approved.
 authentication/authorisation changes, applying migrations.

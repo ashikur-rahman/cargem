@@ -69,6 +69,7 @@ entry is the durable record.
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §revision 2 | **Tenancy review revision 2, analysis only.** Direction: multi-membership (`TQ-1`), dealership roles + separate site access (`TQ-2`), `dealership_id` (`TQ-12`), default site Rainham configurable, yard mapping from the user (`TQ-4a`). Adds ERD, `site_scope` + `user_sites`, `user_roles.dealership_id`, DDL, mode-aware RLS function, ledger: 4 answered / 10 open / 5 new | see entry |
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §revision 3 | **Tenancy review revision 3, analysis only.** Site = vehicle position, per-site lat/long/radius; leads → Rainham; codes confirmed; current users all sites; Cargem is dealership and product owner. **`TQ-1R` contradiction (multi vs one membership) unresolved.** New `TQ-19` | see entry |
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §revision 4 | **Tenancy review revision 4.** `TQ-1R` resolved: one dealership per user; `TQ-18` closed. Only `TQ-19` blocks V20 | see entry |
+| 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §revision 5 | **Platform authority.** `MD-08` approved; `ADR-094` proposed; review §11; `TQ-20…26` open | see entry |
 
 ## Conventions
 

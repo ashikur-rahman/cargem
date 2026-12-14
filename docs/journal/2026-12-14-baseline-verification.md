@@ -175,6 +175,20 @@ uses one live membership per user (`uq_dm_one_live`), drops `is_default` and the
 `TQ-18`. Cross-dealership grants are unchanged. `MULTI_TENANCY` §1 and `SITE-R-7` stand; ERD §6.0 is to be corrected
 on approval. Only `TQ-19` now blocks V20.
 
+## Tenancy design review, revision 5 (13:13) — platform authority
+
+The user approved `TQ-19` as a management decision: platform powers only for designated individuals, through
+separate platform permissions independent of dealership RBAC. Recorded as `MD-08` (approved). Assessed the
+assignment model and recommended a separate catalogue plus per-person assignments (`ADR-094`, **Proposed**).
+Finding: `V2`'s `ck_permissions_code` admits two-segment codes only, so the three-segment `platform.*` names cannot
+live in `permissions` anyway. Review §11 covers identity/RBAC, membership, support access, RLS (`PLATFORM` mode with no
+business-table branch), API, ERD and tests. New questions `TQ-20…TQ-26`; `TQ-22` blocks V20's seed.
+
+**Reading chosen:** the owning documents (ERD, SECURITY_DESIGN, API_SPECIFICATION, MULTI_TENANCY, TESTING_STRATEGY)
+are changed in the final-approval pass with the rest of the design, so none describes unapproved tables. Only the
+approved decision (`MD-08`) and the proposed ADR are recorded now.
+
 ## Next action
 
-Wait for `TQ-19` and final design approval. **Still not authorised:** V20–V23, entity or auth changes, applying migrations.
+Present the complete design for final review; wait for approval and `TQ-20`, `TQ-22` (and the others in §9.3).
+**Still not authorised:** V20–V23, entity or auth changes, applying migrations.

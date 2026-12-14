@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (seventh) — platform authority (`MD-08`), design review revision 5
+
+**Added:** `MD-08` (approved) in `MANAGEMENT_DECISIONS`; `ADR-094` (proposed) in `DECISIONS`; review §11 — separate platform permission catalogue and assignments, permission review, RLS `PLATFORM` mode, API, tests; questions `TQ-20…TQ-26`. No code changed.
+
 ## 2026-12-14 (sixth) — tenancy design review, revision 4 (proposal)
 
 **Changed:** `TENANCY_DESIGN_REVIEW_2026-12-14.md` — `TQ-1R` resolved by the user: one dealership per user. One live membership per user, no `is_default`, no member dealership switch; `TQ-18` closed. No code changed.
