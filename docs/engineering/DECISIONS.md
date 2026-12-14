@@ -111,6 +111,15 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-092 | Third parties may push leads over a documented REST API, with a sandbox | Accepted — auth model `Q-070`; CSRF departure for the API chain approved here | 2026-12-10 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
+### 2.1 Management decisions (2026-12-11)
+
+The written management answers are recorded in [MANAGEMENT_DECISIONS](./MANAGEMENT_DECISIONS.md) as
+`MD-01…MD-07`. They are business decisions, not ADRs: `ADR-045` remains the tenancy architecture, and `MD-01`
+confirms its scope — a dealership is the tenant, its branches are sites, customers are shared across the sites of
+one dealership and isolated across tenants. `MD-02…MD-07` cover the Controller and Receptionist roles, customer
+visibility versus lead ownership, assignment modes, and the open 48-hour review. Do not read an `MD-` entry as an
+`ADR`; they are indexed separately so neither ID family drifts.
+
 ## 3. ADR details
 
 ### ADR-001 — Modular monolith over microservices
