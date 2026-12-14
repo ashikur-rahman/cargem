@@ -106,7 +106,7 @@
 | | |
 |---|---|
 | **Brief ref** | `BD-06` |
-| **Status** | **APPROVED 2026-12-11** (manual + setting); algorithm **OPEN** |
+| **Status** | **APPROVED 2026-12-11** (manual + setting); algorithm **answered 2026-12-14 16:33** (`Q-077`), details open (`Q-081`) |
 | **Management decision** | Both modes are supported. An administrator enables or disables automatic routing in system settings. When disabled, authorised managers assign manually. Sales Manager **and** Controller keep assignment authority. Automatic routing must respect dealership and user eligibility, and be auditable. |
 | **Rationale** | Written management answer; `ADR-053` and `Q-077` cover the algorithm, which is not approved. |
 | **Impacted modules** | `crm`, `platform` (settings) |
@@ -114,9 +114,9 @@
 | **Impacted stories** | New `US-CRM-049`, existing `US-CRM-003/045` |
 | **Impacted ADRs** | `ADR-053` (weighted routing), `ADR-042` |
 | **Implementation implications** | `lead_assignment_mode` in `system_settings` (MANUAL default). Manual path is independent of the algorithm. Automatic dispatcher is written only after `Q-077` is answered. |
-| **Dependencies** | `Q-077` for the algorithm; none for the setting and manual path. |
+| **Dependencies** | `Q-081` (eligibility, weight bands, stop control) for the dispatcher; none for the setting and manual path. |
 | **Acceptance criteria** | Admin toggles the mode; manual assignment works with the mode off; auto mode refuses to run without an approved algorithm and logs why; no assignment crosses a dealership. |
-| **Open questions** | `Q-077` — weights, cursor, eligibility, exhaustion, fallback. |
+| **Open questions** | `Q-077` answered 16:33: weight orders the queue (not frequency); equal weights round-robin across the sales team; when nobody is eligible the leads wait and the dispatcher re-checks every 10 minutes until a manager stops automatic assignment. Still open: `Q-081`. |
 | **Supersedes** | The reading that only Sales Managers assign manually. |
 
 ## MD-07 — 48-hour lead review

@@ -379,3 +379,14 @@ Follow `READINESS_BEFORE_DEVELOPMENT_2026-12-14.md` §6: user reviews and merges
 the local database (starting the app applies V20–V22_2 automatically); create `gulam`/`ashikur`; browser
 walkthrough; enforce `TQ-8`; then CRM core on the unblocked parts. **Not authorised:** V23, platform APIs, activity
 capture, applying migrations to any real database.
+
+## Q-073 and Q-077 answered (16:33)
+
+Recorded, not built. `Q-073`: a lead becomes a deal at zero balance (deposit paid, car bought, nothing due); deals
+in their own table; leads linked to inventory vehicles so managers can count leads per car for purchasing
+(planned `lead_vehicles`). `Q-077`: source weight sets the order, not the frequency; equal weights round-robin across
+the sales team; with nobody eligible the leads wait and the dispatcher re-checks every 10 minutes until a manager
+stops it. New follow-ups `Q-080` (more than one deal per lead) and `Q-081` (eligibility, exact weights or bands,
+stop control). Files: `CLARIFICATION_REGISTER`, `MANAGEMENT_DECISIONS` `MD-06`, `CRM_MODULE_PLAN_2026-12-11`,
+`READINESS_BEFORE_DEVELOPMENT_2026-12-14`, `CHANGELOG`, `HANDOFF`. `doc-lint` passed. Next action unchanged, plus
+`Q-080`/`Q-081` to the user.

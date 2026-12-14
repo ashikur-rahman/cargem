@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (thirteenth) — Q-073 and Q-077 answered
+
+**Answered:** `Q-073` (lead → deal at zero balance; deals separate; leads linked to vehicles) and `Q-077` (weight orders, equal weights round-robin, 10-minute re-check when nobody is eligible). **Added:** follow-ups `Q-080`, `Q-081`. **Changed:** `CLARIFICATION_REGISTER`, `MD-06`, `CRM_MODULE_PLAN_2026-12-11`, readiness report.
+
 ## 2026-12-14 (twelfth) — D-015 fix, V22_2 yard retirement, platform bootstrap
 
 **Fixed:** `D-015` — a refused sign-in now commits its failure count, attempt row and audit row, so the lockout engages. **Added:** `V22_2__retire_placeholder_yard_areas.sql` (`TQ-5a`: retire); `PlatformBootstrapService`, `PlatformBootstrapInitialiser`, `BOOTSTRAP_PLATFORM_ADMINS`, audit action `PLATFORM_PERMISSION_ASSIGNED` (`TQ-20`); `PlatformBootstrapTest`, `AuthenticationTest.refusalsAreRecordedAndLock`; `READINESS_BEFORE_DEVELOPMENT_2026-12-14.md`. **Changed:** `DEFECT_REGISTER`, `SECURITY_DESIGN` §3.2 and §7.2, `ERD`, `TENANCY_DESIGN_REVIEW`, `MANAGEMENT_DECISIONS`, `CICD_STRATEGY`, `.env.example`, `docker/compose.yml`. Pushed to both remotes.

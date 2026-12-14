@@ -504,10 +504,10 @@ flowchart LR
 | Multi-lead marker (`US-CRM-039`) | Ready with dependencies — inventory model |
 | Viewing interval (`US-CRM-040`) | **Awaiting approval** (`Q-074`) |
 | Conversation summary (`US-CRM-041`) | Ready with dependencies — message read API |
-| Lead-to-deal (`US-CRM-042`) | **Awaiting approval** (`Q-073`) |
+| Lead-to-deal (`US-CRM-042`) | **Rule answered 2026-12-14** (`Q-073`: zero balance); multiple deals per lead open (`Q-080`) |
 | Vehicle reports (`US-CRM-043`) | Ready with dependencies — inventory model |
 | Salesperson dashboard (`US-CRM-044`) | Ready with dependencies — report views |
-| Weighted routing (`US-CRM-045`) | **Awaiting approval** (`Q-077`) |
+| Weighted routing (`US-CRM-045`) | **Rule answered 2026-12-14** (`Q-077`); details open (`Q-081`) |
 | Email connector | **Blocked** (`Q-065` formats; Graph permission) |
 | Third-party API | **Partial** — built; issuance + integration tests missing |
 | Invoice | **Blocked** (`OD-002`, payment module, capability) |

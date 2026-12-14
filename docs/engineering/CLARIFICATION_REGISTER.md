@@ -523,13 +523,15 @@ keep their IDs and status; these seven are new.
 |---|---|---|---|---|---|---|
 | `Q-071` | What is the Receptionist's exact grant set, and does the role exist per site? | Security / business | High | Client + Director | **ANSWERED 2026-12-11** — `MD-03`: create walk-in customers, schedule/reschedule viewings, view authorised contact history; **no** lead create/assign, no deals/invoices/payments. Role is per dealership, not per site | `FR-CRM-061`, `FR-CRM-062` |
 | `Q-072` | May a Controller see another team's **aggregate performance only**, or staff-level rows too? Customer data is excluded either way. | Business / security | High | Client | **ANSWERED 2026-12-11 — superseded by `MD-02`**: a Controller may read customer records outside their team **within the dealership**, view all teams, assign/reassign and manage team membership; no cash entry | `FR-CRM-064`, `MD-02` |
-| `Q-073` | Which single event converts a lead to a deal — deposit, zero balance, handover or Won — and can a lead have more than one deal? | Business | High | Client + Director | **OPEN** | `FR-CRM-066`, `ADR-071` |
+| `Q-073` | Which single event converts a lead to a deal — deposit, zero balance, handover or Won — and can a lead have more than one deal? | Business | High | Client + Director | **ANSWERED 2026-12-14 16:33 (first half)** — a lead becomes a deal when the customer has paid a deposit, bought the car and **nothing is left to pay** (zero balance). The deal is stored in its own table. A link between leads and inventory vehicles is kept, so admins and managers can see how many leads each car or kind of car attracted and use that for purchasing decisions (planned as `lead_vehicles`, ERD §6.1a; consistent with `Q-026`). Whether one lead can have more than one deal was not answered: `Q-080` | `FR-CRM-066`, `ADR-071` |
 | `Q-074` | Is the two-day viewing gap calendar days, business days or 48 hours, and measured from the viewing date or the booking date? | Business | High | Client | **OPEN** | `FR-CRM-065`, `ADR-052` |
 | `Q-075` | Does the performance matrix count leads **currently** in a stage or leads that **ever reached** it? | Business / reporting | High | Client | **OPEN** | `FR-CRM-068`, `M-METRICS` |
 | `Q-076` | Is a single `full_name` fallback acceptable, or must title and middle name always be captured? | Business | Medium | Client | **OPEN** | `FR-CRM-063` |
-| `Q-077` | In weighted round-robin, does source weight change **eligibility order** or only **frequency**, and what happens when eligible staff run out? | Business | High | Client + Sales Manager | **OPEN** | `ADR-053`, `US-CRM-045` |
+| `Q-077` | In weighted round-robin, does source weight change **eligibility order** or only **frequency**, and what happens when eligible staff run out? | Business | High | Client + Sales Manager | **ANSWERED 2026-12-14 16:33** — each source carries a weight (its importance). Weight changes the **order**, not the frequency: higher-weight leads are assigned first, and leads of the same weight are shared round-robin among the sales team. When nobody eligible is left, assignment stops and the leads wait unassigned. The dispatcher checks for waiting and incoming leads **every 10 minutes**, until a manager stops automatic assignment. Details still open: `Q-081` | `ADR-053`, `US-CRM-045` |
 | `Q-078` | How do the client's vehicle labels — New-In, Due-In, In Stock, Reserved, Purchase, Sold, Handover — map to the 17-value lifecycle? Is "Purchase" a status, and is "Handover" `DELIVERED`? | Business | High | Client | **ANSWERED 2026-12-11** — **keep the stages as described**. The seven labels are the operational stage list; they remain a display layer over the 17-value enum, and no status value or transition changes | `OD-NEWIN-1`, `WORKFLOWS` §2 |
 | `Q-079` | Is the 48-hour lead review rule approved? If so, what counts as inactivity, is the interval clock or business hours, and who is notified? | Business | Medium | Client | **OPEN** — no written approval; not built. `FR-CRM-054`/`ADR-084` are the approved nudge/SLA mechanisms | `MD-07` |
+| `Q-080` | Can one lead produce more than one deal (e.g. the same customer comes back and buys a second car from the same enquiry), or does a second purchase always need a new lead? | Business | High | Client | **OPEN** | `FR-CRM-066`, `Q-073` |
+| `Q-081` | Weighted round-robin details: (a) who counts as eligible (role, on shift today, not on holiday, a maximum number of open leads?); (b) do "similar" weights mean exactly equal weights, or bands (e.g. 1–3, 4–6, 7–10)?; (c) is "the manager stops the procedure" the existing on/off setting for automatic assignment (`MD-06`)? | Business | High | Client + Sales Manager | **OPEN** | `ADR-053`, `MD-06`, `Q-077` |
 
 ---
 
@@ -537,11 +539,11 @@ keep their IDs and status; these seven are new.
 
 | Status | Count | Questions |
 |---|---|---|
-| ANSWERED | 28 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-026, Q-028, Q-029, Q-031, Q-032, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064, Q-069, Q-070, Q-071, Q-072, Q-078 |
-| OPEN | 43 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068**, **Q-073…Q-077**, **Q-079** |
+| ANSWERED | 30 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-026, Q-028, Q-029, Q-031, Q-032, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064, Q-069, Q-070, Q-071, Q-072, Q-073, Q-077, Q-078 |
+| OPEN | 43 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068**, **Q-074…Q-076**, **Q-079**, **Q-080**, **Q-081** |
 | BLOCKED (external API or unknown infrastructure) | 2 | Q-027, Q-030 |
 | DEFERRED | 6 | Q-015, Q-016, Q-035, Q-036, Q-037, Q-065 |
-| **Total** | **79** | — |
+| **Total** | **81** | — |
 
 **What the answers have settled so far:** reporting is a cross-module capability (`Q-001`); a sales team is
 role-derived (`Q-002`); the platform issues the invoice with a gate-pass barcode (`Q-003`); a quotation is a
