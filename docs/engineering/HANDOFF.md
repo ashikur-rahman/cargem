@@ -43,5 +43,7 @@ superuser, so RLS needs separate owner/app roles (`TQ-7`); `set_config(…, true
 
 **V20 implemented and tested (2026-12-14, `MD-09`).** `V20__tenancy_foundation.sql`: dealerships, sites, memberships, site access, support grants, platform catalogue and assignments; Cargem + four sites, Rainham default; existing users → one Cargem membership, `ALL` sites, status-validated. Tests: integrationTest 18/18, test 71/71, securityTest 31/31, build green. Applied only to throwaway databases. **Not demonstrated** in a browser — nothing user-facing changed.
 
-**Next action:** user reviews V20. V21 not authorised. Pending from the user: yard-area mapping (`TQ-5`), the two platform administrators' usernames (`TQ-20a`).
+**V21 + V21_1 implemented and tested (2026-12-14 14:22 authorisation).** `dealership_id` on 24 existing tables with a transitional Cargem default (no row rewrite); `leads.site_id` (Rainham default), `vehicles.current_site_id`, `stock_locations.site_id` (NULL); `audit_logs.support_grant_id`; memberships for users created after V20; `user_activity_log` (partitioned, storage only, `MD-10`). Tests: integrationTest 27/27, test 71/71, securityTest 31/31, build green. Throwaway databases only.
+
+**Next action:** user reviews V21. Not authorised: V22, V23, platform bootstrap (usernames `gulam`, `ashikur` now known). Pending from the user: yard-area mapping (`TQ-5`).
 authentication/authorisation changes, applying migrations.

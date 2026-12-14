@@ -20,9 +20,16 @@ class TenancyFoundationSchemaTest extends IntegrationTestBase {
 
   @AfterEach
   void removeTestTenancyRows() {
-    jdbc.execute(
-        "TRUNCATE dealership_access_grants, platform_permission_assignments, user_sites,"
-            + " dealership_memberships");
+    // DELETE, not TRUNCATE: audit_logs references dealership_access_grants (V21).
+    for (String table :
+        new String[] {
+          "dealership_access_grants",
+          "platform_permission_assignments",
+          "user_sites",
+          "dealership_memberships"
+        }) {
+      jdbc.update("DELETE FROM " + table);
+    }
     jdbc.update("UPDATE dealerships SET default_site_id = NULL WHERE code <> 'CARGEM'");
     jdbc.update(
         "DELETE FROM sites WHERE dealership_id IN (SELECT id FROM dealerships WHERE code <> 'CARGEM')");
@@ -57,14 +64,12 @@ class TenancyFoundationSchemaTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("no yard area is assigned to a site by the migration")
-  void stockLocationsAreUntouched() {
-    Integer siteColumns =
-        jdbc.queryForObject(
-            "SELECT count(*) FROM information_schema.columns"
-                + " WHERE table_name = 'stock_locations' AND column_name LIKE '%site%'",
-            Integer.class);
-    assertThat(siteColumns).isZero();
+  @DisplayName("no yard area is assigned to a site by any migration")
+  void stockLocationsHaveNoSite() {
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM stock_locations WHERE site_id IS NOT NULL", Integer.class))
+        .isZero();
   }
 
   @Test

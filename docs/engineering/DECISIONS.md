@@ -111,12 +111,13 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-092 | Third parties may push leads over a documented REST API, with a sandbox | Accepted — auth model `Q-070`; CSRF departure for the API chain approved here | 2026-12-10 |
 | ADR-093 | Controller and Receptionist are seeded with existing codes only; proposed codes wait | Accepted — implements `MD-02`/`MD-03` | 2026-12-14 |
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
+| ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ### 2.1 Management decisions (2026-12-11)
 
 The written management answers are recorded in [MANAGEMENT_DECISIONS](./MANAGEMENT_DECISIONS.md) as
-`MD-01…MD-08` (`MD-08`, platform authority, added 2026-12-14). They are business decisions, not ADRs: `ADR-045` remains the tenancy architecture, and `MD-01`
+`MD-01…MD-10` (`MD-08`–`MD-10` added 2026-12-14). They are business decisions, not ADRs: `ADR-045` remains the tenancy architecture, and `MD-01`
 confirms its scope — a dealership is the tenant, its branches are sites, customers are shared across the sites of
 one dealership and isolated across tenants. `MD-02…MD-07` cover the Controller and Receptionist roles, customer
 visibility versus lead ownership, assignment modes, and the open 48-hour review. Do not read an `MD-` entry as an
@@ -1676,6 +1677,28 @@ RLS exceptions.
 
 **Consequences.** Two tables in `V20`, a second authorisation path, and platform endpoints under
 `/api/v1/platform/**`. No dealership role, `SYSTEM_ADMIN` included, can ever reach a platform power.
+
+### ADR-095 — User activity is a separate, partitioned, best-effort log, not `audit_logs`
+
+**Status.** Accepted 2026-12-14 for **storage only** (`MD-10`). What is captured, where, and who may read it are
+decided later by the user.
+
+**Context.** The user requires all user activity to be logged efficiently and visible to an administrator, without
+slowing the system. `audit_logs` records security-relevant changes in the same transaction as the change, has an
+append-only trigger and five indexes (`SECURITY_DESIGN` §7.2).
+
+**Decision.** A separate `user_activity_log` table (`V21_1`): range-partitioned by month on `occurred_at`, no foreign
+keys or triggers, three indexes (BRIN on time; user and dealership b-trees), route templates and public ids only.
+When capture is built it is written outside the request transaction, after commit and in batches, so a slow or
+failed activity write never slows or fails the user's action. Retention is by dropping whole partitions.
+
+**Alternatives.** Write activity into `audit_logs`: rejected — every request would pay the audit write cost, and
+the security trail would be buried in page views. Log files only: rejected — an administrator could not query them
+in the product.
+
+**Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
+`user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
+capture starts.
 
 ## 4. Superseded planning assumptions
 

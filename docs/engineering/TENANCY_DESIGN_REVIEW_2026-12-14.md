@@ -547,7 +547,7 @@ None. `TQ-1R` was resolved at 13:06 (§0.4).
 | ID | Question | Recommendation |
 |---|---|---|
 | `TQ-3b` | Does site access restrict which leads a manager sees? | **Answered 13:43: no.** Lead ownership and permission rules alone decide lead visibility; site access is for vehicle operations and site administration |
-| `TQ-5` | Yard area → site mapping | **User to supply**; column stays null |
+| `TQ-5` | Yard area → site mapping | **Pending the user.** Needed: every yard area in use (as staff name it), the site it is at, and what happens to the four placeholder areas seeded in `V12` (`FORECOURT-A`, `FORECOURT-B`, `WORKSHOP`, `OFFSITE`) — keep, rename or retire. `stock_locations.site_id` stays NULL until then |
 | `TQ-7` | Separate `cargem_owner`/`cargem_app` database roles in every environment | Approve — RLS is otherwise ineffective |
 | `TQ-8` | Editing global roles once a second dealership exists | **Approved with correction 13:43:** global role definitions cannot be modified by a dealership administrator; dealership-specific custom roles need a separate approved design before they are required |
 | `TQ-9` | Settings: `SECURITY` platform-only, business keys overridable per dealership | Approve |
@@ -558,7 +558,7 @@ None. `TQ-1R` was resolved at 13:06 (§0.4).
 | `TQ-15` | Who may be given `site_scope = ALL` | Any member, set explicitly by a dealership administrator, audited; never implied by a role. Current users get it by migration (`TQ-6`) |
 | `TQ-16` | Ended membership: keep or delete its `user_roles` | Keep (inert) |
 | `TQ-17` | Who manages memberships and site access in a dealership | `users.manage`; whether `CONTROLLER` may (via the unapproved `users.manage_salespeople`) needs a decision |
-| `TQ-20a` | The two administrators' usernames in this system | Supplied before the platform endpoints ship; not needed for V20 |
+| `TQ-20a` | The two administrators' usernames in this system | **Answered 14:22:** `gulam`, `ashikur` |
 | `TQ-21` | May a platform-only account exist (no dealership membership), e.g. an outside support engineer? | Not now: every user has one dealership (`TQ-1R`); operators are Cargem members. Revisit if an outside operator is engaged |
 | `TQ-23` | Who edits an existing dealership's sites: platform only, or also the dealership's own administrator? | Platform (`platform.dealership.manage`) now; a dealership-level site capability later as its own decision |
 | `TQ-24` | May a dealership's administrator see **and revoke** support grants against their own dealership, and with which capability? | Yes, with the existing `users.manage` |

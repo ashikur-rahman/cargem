@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (tenth) — V21 dealership columns and V21_1 activity log
+
+**Added:** migrations `V21__dealership_columns.sql`, `V21_1__user_activity_log.sql`; `TenancyColumnsTest`, `TenancyColumnsUpgradeTest`; `MD-10`, `ADR-095`. **Changed:** ERD §6.0/§6.0b, §6a/§6b renamed to `dealership_id`; `MD-08`/`MD-09` (usernames, V20 accepted); V20 tests adjusted to the V21 schema.
+
 ## 2026-12-14 (ninth) — V20 tenancy foundation
 
 **Added:** migration `V20__tenancy_foundation.sql`; `TenancyFoundationSchemaTest`, `TenancyFoundationUpgradeTest`; `MD-09`. **Changed:** review rev 7 (three mandatory corrections); ERD §6.0; `ADR-094` accepted; `D-011` resolved.

@@ -2,7 +2,7 @@
 
 > **Status:** authoritative register for the written management answers supplied on 2026-12-11.
 > **Owner:** Product / Programme.
-> **ID convention:** `MD-01…MD-09` (`MD-08`, `MD-09` added 2026-12-14). The brief labelled these `BD-01…BD-07`; the repository already uses
+> **ID convention:** `MD-01…MD-10` (`MD-08`–`MD-10` added 2026-12-14). The brief labelled these `BD-01…BD-07`; the repository already uses
 > `BD-001…BD-010` for reservation decisions, so the `MD-` prefix prevents two different `BD-01`/`BD-001`
 > meanings. Every row carries its brief reference.
 >
@@ -149,7 +149,7 @@
 | **Impacted requirements** | `FR-TEN-001`, `FR-TEN-002` |
 | **Impacted stories** | `US-TEN-001`, `US-TEN-002` |
 | **Impacted ADRs** | `ADR-051` (support access — issuer becomes a platform permission), `ADR-094` (proposed separate assignment model), `ADR-042` (runtime grants stay dealership-only) |
-| **Implementation implications** | Proposed namespace, subject to the final permission review: `platform.dealership.create`, `platform.dealership.manage`, `platform.support_access.grant`, `platform.support_access.revoke`, `platform.settings.manage`, `platform.admin.manage`; plus `platform.support_access.use` and `platform.audit.view`, approved 13:19 (`TQ-22`). First platform administrators (`TQ-20`, 13:19): Gulam Rabbani (System Administrator) and Ashikur Rahman (System Architect), assigned at first start-up from a setting, never in a migration. Design: [TENANCY_DESIGN_REVIEW_2026-12-14](./TENANCY_DESIGN_REVIEW_2026-12-14.md) §11. |
+| **Implementation implications** | Proposed namespace, subject to the final permission review: `platform.dealership.create`, `platform.dealership.manage`, `platform.support_access.grant`, `platform.support_access.revoke`, `platform.settings.manage`, `platform.admin.manage`; plus `platform.support_access.use` and `platform.audit.view`, approved 13:19 (`TQ-22`). First platform administrators (`TQ-20`, 13:19): Gulam Rabbani (System Administrator, username `gulam`) and Ashikur Rahman (System Architect, username `ashikur`), assigned at first start-up from a setting, never in a migration. Design: [TENANCY_DESIGN_REVIEW_2026-12-14](./TENANCY_DESIGN_REVIEW_2026-12-14.md) §11. |
 | **Dependencies** | Final approval of the tenancy design (`V20–V23`); the two administrators' usernames (`TQ-20a`) |
 | **Acceptance criteria** | A dealership `SYSTEM_ADMIN` is refused every platform endpoint; no dealership role can carry a platform permission; a platform permission gives no access to dealership business data; support access works only through an active, reasoned, expiring, audited grant. |
 | **Open questions** | `TQ-20a`, `TQ-21`, `TQ-23…TQ-26` in the design review §9. |
@@ -160,7 +160,7 @@
 | | |
 |---|---|
 | **Brief ref** | Final management approval, 2026-12-14 13:43 |
-| **Status** | **APPROVED 2026-12-14** — V20 only; V21–V23 need separate approval after V20 is reviewed |
+| **Status** | **APPROVED 2026-12-14** — V20 implemented (`0629271`); the user authorised V21 at 14:22 ("start v21"), read as acceptance of V20. V22–V23 need separate approval |
 | **Management decision** | [TENANCY_DESIGN_REVIEW_2026-12-14](./TENANCY_DESIGN_REVIEW_2026-12-14.md) revision 6 is approved: one dealership per user; multiple sites per dealership; dealership-level roles; separate site access; Rainham as Cargem's default site; four initial sites (Rainham, Beckton, Canning Town, Thames); customers shared across a dealership's sites; separate platform permission assignments; Gulam Rabbani and Ashikur Rahman as initial platform administrators; temporary, read-only, audited support access; fresh TOTP for sensitive platform grants; separate database owner and application roles for RLS. The §9.3 recommendations are approved with three mandatory corrections: (1) site access never restricts lead visibility; (2) global role definitions are protected from dealership administrators, and dealership-specific roles need a separate design; (3) support access uses a fixed, explicit endpoint-and-field allow list with no wildcard, excluding cost/profit data, exports and writes. |
 | **Rationale** | Written user approval. |
 | **Impacted modules** | `identity`, `authz`, `platform`, `audit`, `crm` |
@@ -170,8 +170,26 @@
 | **Implementation implications** | V20 only: the seven tables, seeds and existing-user memberships, plus tests. No change to user roles, authentication, the principal or service authorisation. No yard-area mapping. No platform API or bootstrap in the migration; the bootstrap is a separate one-time mechanism that waits for the two usernames. |
 | **Dependencies** | The yard-area mapping (`TQ-5`) and the administrators' usernames (`TQ-20a`), both from the user |
 | **Acceptance criteria** | The V20 validation list in the approval: clean and V19_1 upgrades, four Cargem sites, Rainham default, membership constraints, site-access relationships, platform/dealership separation, no unintended platform authority, existing data intact, regressions run. |
-| **Open questions** | `TQ-5`, `TQ-20a` |
+| **Open questions** | `TQ-5` (yard-area mapping). `TQ-20a` answered 14:22: usernames `gulam` and `ashikur` |
 | **Supersedes** | Nothing beyond the review's own question rows. |
+
+## MD-10 — User activity is logged, efficiently, for administrators
+
+| | |
+|---|---|
+| **Brief ref** | User instruction, 2026-12-14 14:22 |
+| **Status** | **APPROVED 2026-12-14 — storage only.** Capture points and functionality to be supplied by the user |
+| **Management decision** | "All user activity needs to be logged in a very efficient manner, and the admin can see the user activity … it should not make the system slow. I will add the trigger point or the functionality when it needs to be added … for now, just add a table if needed." |
+| **Rationale** | Written user instruction. |
+| **Impacted modules** | `audit` (or a new `activity` concern within it — to be decided with capture), `identity` |
+| **Impacted requirements** | None yet |
+| **Impacted stories** | None yet |
+| **Impacted ADRs** | `ADR-095` |
+| **Implementation implications** | `V21_1` creates `user_activity_log` (partitioned, no FKs, three indexes). No capture code, endpoint or permission yet. |
+| **Dependencies** | The user's list of activities to capture; a viewing permission; partition maintenance; a retention period (`client_ip` is personal data) |
+| **Acceptance criteria** | To be written when capture is specified. Storage: table exists, partitioned, empty, cheap to insert into. |
+| **Open questions** | Which activities; who may view them; retention period. |
+| **Supersedes** | Nothing. |
 
 ---
 

@@ -230,9 +230,46 @@ get no membership until V22's code creates them — V21/V22 must backfill again.
 `API_SPECIFICATION`, `TESTING_STRATEGY` and ERD §6a/§6b (`tenant_id`) are not yet rewritten; they belong to the
 V21/V22 pass. No database roles (`TQ-7`) yet. The V20 migration ran only on throwaway databases.
 
+## V21 — dealership columns, and the activity log table (14:22)
+
+**Request.** "start v21" (read as acceptance of V20); usernames `gulam`, `ashikur` (`TQ-20a`); log all user activity
+efficiently for administrators, "for now, just add a table" (`MD-10`); and what the yard-area mapping needs.
+
+**Inspected (§1a).** Rev 1 §6 migration plan (V21 = nullable D + transitional default), rev 7 §5 classification and
+§8 backfill; every table at V20 (46 + Flyway); `V6` (audit_logs has BEFORE UPDATE/DELETE triggers — so the backfill
+must not UPDATE audit rows); `stock_locations` seed (`V12`: four placeholder areas); `audit_logs` design.
+Classification: dealership columns *specified, not built*; activity logging *absent* (audit_logs is a different
+guarantee, not a duplicate).
+
+**Key technique.** `ADD COLUMN … DEFAULT <Cargem id>` — PostgreSQL keeps a constant default in the catalogue, so
+existing rows read Cargem with no rewrite and no UPDATE (the audit trigger never fires; instant on large tables), and
+the unchanged application's inserts land in Cargem. V22 drops the defaults.
+
+**Changed.**
+- `backend/src/main/resources/db/migration/V21__dealership_columns.sql` — new.
+- `backend/src/main/resources/db/migration/V21_1__user_activity_log.sql` — new.
+- `backend/src/test/java/com/cargem/platform/TenancyColumnsTest.java` — new, 5 tests (unchanged app against V21).
+- `backend/src/test/java/com/cargem/platform/TenancyColumnsUpgradeTest.java` — new, 4 tests (populated V20 → V21_1).
+- `TenancyFoundationUpgradeTest` now targets exactly V20; `TenancyFoundationSchemaTest` yard-area check and cleanup
+  (DELETE, because `audit_logs` now references grants) adjusted. No assertion weakened.
+- Docs: ERD §6.0 (V21) and §6.0b (activity log), §6a/§6b `tenant_id` → `dealership_id` (19 places, `TQ-12`);
+  `MD-10`, `ADR-095`; `MD-08`/`MD-09` updates; review `TQ-5`, `TQ-20a`.
+
+**Tested.**
+- `./gradlew integrationTest --rerun` 27/27; `./gradlew test --rerun` 71/71; `./gradlew securityTest --rerun` 31/31;
+  `./gradlew build` successful.
+- Throwaway database: V19_1 + 7 users → V20 → then a user, a customer, a lead and an audit row added → V21, V21_1
+  applied. All 46 pre-existing tables identical on their original columns, except `dealership_memberships` (+1 row for
+  the post-V20 user, `ACTIVE`). 28 tables carry `dealership_id`; the lead is CARGEM/RAINHAM; no audit row lacks a
+  dealership; no yard area has a site; activity log empty; no platform assignment.
+
+**Not done, deliberately.** Platform bootstrap for `gulam`/`ashikur` (separate application mechanism; touches
+start-up admin code — awaiting the go-ahead now that the usernames exist). `dealership_settings` (rev 1 plan) —
+deferred to the slice that reads it. Activity capture, viewing permission and partition maintenance (`MD-10`).
+
 ## Next action
 
-Wait for the user's review of V20. **V21 is not authorised.** Proposed V21 (for approval): add nullable
-`dealership_id` to `user_roles` and every business table, backfill to Cargem, `audit_logs.dealership_id` and
-`support_grant_id`, `leads.site_id` to the default site, memberships for users created after V20, guard; no PK or
-code change (that is V22).
+Wait for the user's review of V21. Proposed V22 (needs approval — it changes authorisation behaviour): NOT NULL,
+drop defaults, composite parent/child FKs, per-dealership unique indexes, `user_roles` PK, and the application
+setting `dealership_id` from the principal with roles evaluated per dealership. **Not authorised:** V22, V23,
+platform bootstrap.

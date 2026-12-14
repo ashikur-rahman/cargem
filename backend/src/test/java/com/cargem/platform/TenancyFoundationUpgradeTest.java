@@ -19,9 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * Upgrades a database that already holds users from {@code V19_1} to {@code V20} and checks the
- * existing-user strategy: one Cargem membership each, ALL-site access, status validated first, and
- * no existing row changed. A clean database cannot show this, because it has no users when V20
+ * Upgrades a database that already holds users from {@code V19_1} to exactly {@code V20} and checks
+ * the existing-user strategy: one Cargem membership each, ALL-site access, status validated first,
+ * and no existing row changed. A clean database cannot show this, because it has no users when V20
  * runs.
  */
 @Tag("integration")
@@ -54,7 +54,7 @@ class TenancyFoundationUpgradeTest {
           """);
       beforeUpgrade = snapshot(c);
     }
-    flyway(null).migrate();
+    flyway("20").migrate();
   }
 
   @AfterAll
