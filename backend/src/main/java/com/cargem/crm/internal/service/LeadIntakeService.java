@@ -247,7 +247,11 @@ public class LeadIntakeService {
     if (byEmail.isPresent()) {
       return byEmail;
     }
-    return phone == null ? Optional.empty() : customers.findFirstByPhoneAndDeletedAtIsNull(phone);
+    return phone == null
+        ? Optional.empty()
+        : customers
+            .findFirstByPhoneAndDeletedAtIsNull(phone)
+            .or(() -> customers.findFirstByMobileAndDeletedAtIsNull(phone));
   }
 
   private String serialise(LeadIntakeDtos.LeadIntakeRequest request) {

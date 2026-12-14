@@ -2,9 +2,12 @@ package com.cargem.crm.internal.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
@@ -28,12 +31,80 @@ public class Customer {
   @Column(name = "first_name", length = 80)
   private String firstName;
 
+  @Column(nullable = false, length = 12)
+  private String type = "INDIVIDUAL";
+
+  @Column(name = "middle_name", length = 80)
+  private String middleName;
+
   @Column(name = "last_name", length = 80)
   private String lastName;
+
+  @Column(length = 20)
+  private String title;
+
+  @Column(name = "date_of_birth")
+  private java.time.LocalDate dateOfBirth;
+
+  @Column(name = "place_of_birth", length = 120)
+  private String placeOfBirth;
+
+  @Column(length = 30)
+  private String gender;
+
+  @Column(name = "driving_licence_number", length = 32)
+  private String drivingLicenceNumber;
+
+  @Column(name = "licence_start_date")
+  private java.time.LocalDate licenceStartDate;
+
+  @Column(name = "licence_expiry_date")
+  private java.time.LocalDate licenceExpiryDate;
+
+  @Column(name = "licence_issue_number", length = 20)
+  private String licenceIssueNumber;
+
+  @Column(name = "company_name", length = 160)
+  private String companyName;
+
+  @Column(name = "company_registration_number", length = 40)
+  private String companyRegistrationNumber;
+
+  @Column(name = "vat_number", length = 20)
+  private String vatNumber;
+
+  @Column(name = "address_line1", length = 160)
+  private String addressLine1;
+
+  @Column(name = "address_line2", length = 160)
+  private String addressLine2;
+
+  @Column(length = 16)
+  private String postcode;
+
+  @Column(length = 80)
+  private String county;
+
+  @Column(length = 80)
+  private String city;
+
+  @Column(length = 2)
+  private String country;
+
+  @Column(length = 40)
+  private String mobile;
+
+  @Column(length = 40)
+  private String telephone;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "acquisition_source_id")
+  private LeadSource acquisitionSource;
 
   @Column(name = "email", columnDefinition = "citext")
   private String email;
 
+  /** The legacy primary number; populated from mobile so existing matching paths keep working. */
   @Column(name = "phone", length = 40)
   private String phone;
 
@@ -62,6 +133,7 @@ public class Customer {
     this.lastName = trim(lastName);
     this.email = email == null || email.isBlank() ? null : email.trim().toLowerCase();
     this.phone = trim(phone);
+    this.mobile = trim(phone);
   }
 
   private static String trim(String value) {
@@ -101,6 +173,183 @@ public class Customer {
 
   public String getPhone() {
     return phone;
+  }
+
+  public String getMobile() {
+    return mobile;
+  }
+
+  public String getTelephone() {
+    return telephone;
+  }
+
+  public String getTitle() {
+    return title;
+  }
+
+  public String getMiddleName() {
+    return middleName;
+  }
+
+  public java.time.LocalDate getDateOfBirth() {
+    return dateOfBirth;
+  }
+
+  public String getPlaceOfBirth() {
+    return placeOfBirth;
+  }
+
+  public String getGender() {
+    return gender;
+  }
+
+  public String getDrivingLicenceNumber() {
+    return drivingLicenceNumber;
+  }
+
+  public java.time.LocalDate getLicenceStartDate() {
+    return licenceStartDate;
+  }
+
+  public java.time.LocalDate getLicenceExpiryDate() {
+    return licenceExpiryDate;
+  }
+
+  public String getLicenceIssueNumber() {
+    return licenceIssueNumber;
+  }
+
+  public String getCompanyName() {
+    return companyName;
+  }
+
+  public String getCompanyRegistrationNumber() {
+    return companyRegistrationNumber;
+  }
+
+  public String getVatNumber() {
+    return vatNumber;
+  }
+
+  public String getAddressLine1() {
+    return addressLine1;
+  }
+
+  public String getAddressLine2() {
+    return addressLine2;
+  }
+
+  public String getPostcode() {
+    return postcode;
+  }
+
+  public String getCounty() {
+    return county;
+  }
+
+  public String getCity() {
+    return city;
+  }
+
+  public String getCountry() {
+    return country;
+  }
+
+  public LeadSource getAcquisitionSource() {
+    return acquisitionSource;
+  }
+
+  public void setTitle(String value) {
+    this.title = trim(value);
+  }
+
+  public void setMiddleName(String value) {
+    this.middleName = trim(value);
+  }
+
+  public void setDateOfBirth(java.time.LocalDate value) {
+    this.dateOfBirth = value;
+  }
+
+  public void setPlaceOfBirth(String value) {
+    this.placeOfBirth = trim(value);
+  }
+
+  public void setGender(String value) {
+    this.gender = trim(value);
+  }
+
+  public void setDrivingLicenceNumber(String value) {
+    this.drivingLicenceNumber = trim(value);
+  }
+
+  public void setLicenceStartDate(java.time.LocalDate value) {
+    this.licenceStartDate = value;
+  }
+
+  public void setLicenceExpiryDate(java.time.LocalDate value) {
+    this.licenceExpiryDate = value;
+  }
+
+  public void setLicenceIssueNumber(String value) {
+    this.licenceIssueNumber = trim(value);
+  }
+
+  public void setCompanyName(String value) {
+    this.companyName = trim(value);
+  }
+
+  public void setCompanyRegistrationNumber(String value) {
+    this.companyRegistrationNumber = trim(value);
+  }
+
+  public void setVatNumber(String value) {
+    this.vatNumber = trim(value);
+  }
+
+  public void setAddressLine1(String value) {
+    this.addressLine1 = trim(value);
+  }
+
+  public void setAddressLine2(String value) {
+    this.addressLine2 = trim(value);
+  }
+
+  public void setPostcode(String value) {
+    this.postcode = trim(value);
+  }
+
+  public void setCounty(String value) {
+    this.county = trim(value);
+  }
+
+  public void setCity(String value) {
+    this.city = trim(value);
+  }
+
+  public void setCountry(String value) {
+    this.country = trim(value);
+  }
+
+  public void setMobile(String value) {
+    this.mobile = trim(value);
+  }
+
+  public void setTelephone(String value) {
+    this.telephone = trim(value);
+  }
+
+  public void setAcquisitionSource(LeadSource value) {
+    this.acquisitionSource = value;
+  }
+
+  public String getType() {
+    return type;
+  }
+
+  public void setType(String value) {
+    this.type =
+        trim(value) == null ? "INDIVIDUAL" : value.trim().toUpperCase(java.util.Locale.ROOT);
   }
 
   public String getNotes() {

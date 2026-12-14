@@ -3,6 +3,31 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-11 (third) — customer profile fields
+
+**Why:** the client asked for a full customer profile at creation: identity, driving licence, company, address,
+contacts, source and VRM.
+
+**Built:**
+
+- `V19__customer_profile.sql` — adds `type`, `title`, `middle_name`, `date_of_birth`, `place_of_birth`,
+  `gender`, `driving_licence_number`, the three licence dates/number, `company_name`,
+  `company_registration_number`, `vat_number`, `address_line1/2`, `postcode`, `county`, `city`, `country`,
+  `mobile`, `telephone`, `acquisition_source_id`; backfills `mobile` from the legacy `phone`.
+- `customer_vehicle_interests` — a VRM is **not** a customer column; one customer may be interested in several
+  vehicles, and the vehicle record belongs to inventory.
+- `CustomerProfileService` + `CustomerController`: `POST /api/v1/crm/customers`,
+  `GET /api/v1/crm/customers/{publicId}`, guarded by the real `customers.manage` / `customers.view` codes.
+- Duplicate email or mobile returns `409 DUPLICATE_CUSTOMER`; the profile is unique (`Q-034`).
+- Source is a FK to the existing `lead_sources` catalogue, not free text.
+- `CustomerProfileRulesTest` covers type, country, VRM, email and phone normalisation.
+
+**Schema alignment:** where the ERD already specified a column (`type`, `address_line1/2`, `postcode`, `country`,
+`driving_licence_number`), the migration uses the ERD name rather than a second vocabulary.
+
+**Verification:** `gradlew test` **BUILD SUCCESSFUL**; Spotless applied. **`V19` has not been applied to
+PostgreSQL** — Docker is unavailable — so the migration is compiled, not proven.
+
 ## 2026-12-11 (second) — client decision answers: refunds, deals, statuses
 
 **Answers recorded in their owning documents.**

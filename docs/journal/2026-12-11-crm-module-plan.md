@@ -77,3 +77,20 @@ Recorded in their owning documents, not only here:
   label outside the seven. `Q-078` is therefore answered, not deferred.
 
 Register: 26 answered · 44 open · 2 blocked · 6 deferred = 78.
+
+## Customer profile fields, same day
+
+Built `V19__customer_profile.sql` and the create/read endpoints. Three decisions worth recording:
+
+1. **A VRM is not a customer column.** One customer may be interested in several vehicles and the vehicle row
+   belongs to inventory, so `customer_vehicle_interests` holds `(customer_id, vrm)`. When inventory lands it
+   links by VRM instead of duplicating the vehicle.
+2. **Source is a FK to `lead_sources`**, not free text, so the existing catalogue and reporting stay the single
+   source of truth.
+3. **The ERD already named several columns the migration lacked** (`type`, `address_line1/2`, `postcode`,
+   `country`, `driving_licence_number`). V19 uses the ERD names rather than inventing a second vocabulary; the
+   legacy `phone` is kept and backfilled into `mobile` so existing matching keeps working.
+
+**Not claimed:** `V19` is compiled and unit-tested, not applied to PostgreSQL. Docker was unavailable, so the
+migration has never run. `ck_customers_shape` is deliberately not applied yet because existing rows predate
+`type`.

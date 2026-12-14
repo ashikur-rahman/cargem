@@ -122,8 +122,13 @@ allowed (`BD-001`); one car sells to one customer (`BD-003`); auto-submit with a
 for multiple reservations (`BD-008`). Tax point = final payment (`OD-PAY-1`); wash defined (`OD-MET-2`);
 `OD-MIG-1` closed. A **deal** is a completed lead that produced a purchase (`Q-026`), stored separately with its
 lead count. **`Q-029` supersedes its earlier answer:** telephone leads expose **only the number**, not caller
-details. Telephony and recordings are deferred (`Q-035…037`). `Q-078` asks how the client's seven vehicle
-labels map to the 17-value lifecycle — do not assume the mapping.
+details. Telephony and recordings are deferred (`Q-035…037`). `OD-NEWIN-1` is answered: the seven stage labels
+are kept (`Q-078`).
+
+**Customer profile built 2026-12-11 (`V19`).** Identity, licence, company, address and contact fields; source is
+a FK to `lead_sources`; VRM lives in `customer_vehicle_interests`, not on the customer. Endpoints
+`POST /crm/customers` and `GET /crm/customers/{publicId}`, guarded by `customers.manage`/`customers.view`.
+**`V19` is not yet applied to PostgreSQL — Docker was unavailable.**
 
 ---
 

@@ -99,6 +99,7 @@ public enum ErrorCode {
 
   // Third-party intake (ADR-092)
   IDEMPOTENCY_KEY_REUSED(409, "This idempotency key was already used with a different request."),
+  DUPLICATE_CUSTOMER(409, "A customer with this email or mobile number already exists."),
 
   // Server
   INTERNAL_ERROR(500, "Something went wrong. Please quote the request id.");

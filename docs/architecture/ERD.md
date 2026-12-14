@@ -660,17 +660,31 @@ Personal data — see SECURITY_DESIGN §11.
 | `id` | BIGINT identity | no | PK |
 | `public_id` | UUID | no | Unique |
 | `type` | VARCHAR(12) | no | `INDIVIDUAL`,`TRADE` |
+| `title` | VARCHAR(20) | yes | Added `V19` |
 | `first_name` | VARCHAR(80) | yes | Required for INDIVIDUAL (service) |
+| `middle_name` | VARCHAR(80) | yes | Added `V19` |
 | `last_name` | VARCHAR(80) | yes | Required for INDIVIDUAL (service) |
 | `company_name` | VARCHAR(160) | yes | Required for TRADE (service) |
+| `company_registration_number` | VARCHAR(40) | yes | Added `V19` |
+| `vat_number` | VARCHAR(20) | yes | Added `V19` |
 | `email` | CITEXT | yes | |
-| `phone` | VARCHAR(40) | yes | |
+| `phone` | VARCHAR(40) | yes | Legacy primary number; populated from `mobile` |
+| `mobile` | VARCHAR(40) | yes | Added `V19`; matched for identity |
+| `telephone` | VARCHAR(40) | yes | Added `V19` |
+| `date_of_birth` | DATE | yes | Added `V19` |
+| `place_of_birth` | VARCHAR(120) | yes | Added `V19` |
+| `gender` | VARCHAR(30) | yes | Added `V19` |
+| `driving_licence_number` | VARCHAR(32) | yes | Restricted field; added `V19` |
+| `licence_start_date` | DATE | yes | Added `V19` |
+| `licence_expiry_date` | DATE | yes | Added `V19` |
+| `licence_issue_number` | VARCHAR(20) | yes | Added `V19` |
 | `address_line1` | VARCHAR(160) | yes | |
 | `address_line2` | VARCHAR(160) | yes | |
 | `city` | VARCHAR(80) | yes | |
+| `county` | VARCHAR(80) | yes | Added `V19` |
 | `postcode` | VARCHAR(16) | yes | |
-| `country` | CHAR(2) | no | `GB` |
-| `driving_licence_number` | VARCHAR(32) | yes | Restricted field |
+| `country` | CHAR(2) | no | `GB`; ISO 3166-1 alpha-2 |
+| `acquisition_source_id` | BIGINT | yes | FK → `lead_sources` ON DELETE RESTRICT; added `V19` |
 | `id_verified_at` | TIMESTAMPTZ | yes | |
 | `marketing_consent` | BOOLEAN | no | false |
 | `notes` | TEXT | yes | |
@@ -680,6 +694,23 @@ Personal data — see SECURITY_DESIGN §11.
 
 Constraints: `uq_customers_public_id`, `ck_customers_type`, `ck_customers_shape CHECK ((type = 'INDIVIDUAL' AND last_name IS NOT NULL) OR (type = 'TRADE' AND company_name IS NOT NULL))`.
 Indexes: `ix_customers_last_name_trgm` GIN, `ix_customers_company_trgm` GIN, `ix_customers_phone`, `ix_customers_email`, `ix_customers_postcode`.
+
+**Applied from `V19`:** the profile columns above are created, with `ck_customers_type` and `fk_customers_acquisition_source`. The `ck_customers_shape` constraint is **not** applied, because existing rows predate `type`; it remains a service rule until a backfill is approved.
+
+### 6.1a `customer_vehicle_interests`
+
+Added `V19`. A VRM is **not** a customer column: one customer may be interested in several vehicles, and the vehicle record belongs to inventory.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | BIGINT identity | no | PK |
+| `customer_id` | BIGINT | no | FK → `customers` ON DELETE CASCADE |
+| `vrm` | VARCHAR(10) | no | Normalised upper-case, `ck_cvi_vrm` |
+| `is_primary` | BOOLEAN | no | The VRM the profile was created with |
+| `created_at` | TIMESTAMPTZ | no | |
+
+Constraints: `uq_customer_vehicle_interest (customer_id, vrm)`. Index: `ix_cvi_vrm`.
+When inventory lands, this interest is linked to `lead_vehicles`/`vehicles` by VRM; it does not duplicate the vehicle row.
 
 ### 6.2 `vehicle_reservations`
 

@@ -547,6 +547,23 @@ X-Content-Type-Options: nosniff
 
 Errors: `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 IMAGE_LIMIT_EXCEEDED`/`DOCUMENT_LIMIT_EXCEEDED`, `403` for restricted visibility or soft-deleted link, `404` for unknown or deleted file.
 
+### 2.7c Customer profile (`EP-CUST`) — added 2026-12-11
+
+| ID | Method and path | Purpose | Permission |
+|---|---|---|---|
+| EP-CUST-001 | `POST /api/v1/crm/customers` | Create a customer profile with identity, licence, company, address and contact data; optional `sourceCode` and `vrm` | `customers.manage` |
+| EP-CUST-002 | `GET /api/v1/crm/customers/{publicId}` | Read a profile and its interested VRMs | `customers.view` |
+
+`POST` accepts `customerType` (`INDIVIDUAL` default, `TRADE`), `title`, `firstName`, `middleName`, `lastName`,
+`dateOfBirth`, `placeOfBirth`, `gender`, `drivingLicenceNumber`, `licenceStartDate`, `licenceExpiryDate`,
+`licenceIssueNumber`, `companyName`, `companyRegistrationNumber`, `vatNumber`, `addressLine1`, `addressLine2`,
+`postcode`, `county`, `city`, `country` (ISO alpha-2, default `GB`), `mobile`, `telephone`, `email`,
+`sourceCode`, `vrm`. A duplicate email or mobile returns `409 DUPLICATE_CUSTOMER`. The VRM is stored in
+`customer_vehicle_interests`, not on the customer.
+
+**Note:** `customers.manage`/`customers.view` are the catalogue codes. `FR-CRM-057` cites a CRM-scoped customer
+permission that is absent from the catalogue; the endpoint uses the real code and the gap is recorded.
+
 ### 2.7 Suppliers and purchases
 
 | EP | Method & path | Purpose | Permission |
@@ -860,7 +877,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **156** |
+| **Total** | **158** |
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.
