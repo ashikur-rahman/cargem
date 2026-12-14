@@ -3,6 +3,14 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 (fourth) — tenancy design review, revision 2 (proposal)
+
+**Why:** the user answered `TQ-1`, `TQ-2`, `TQ-12` and part of `TQ-4`, and asked for the concrete design before V20.
+
+**Changed:** `engineering/TENANCY_DESIGN_REVIEW_2026-12-14.md` revision 2 — proposed ERD, membership/site-access/
+dealership-role models, DDL with constraints, revised RLS function, cross-dealership handling, backfill
+implications, question ledger (4 answered, 10 open, 5 new). **No migration, entity or security code changed.**
+
 ## 2026-12-14 (third) — tenancy design review (proposal)
 
 **Why:** the user asked for a full architecture and database scope review before V20.

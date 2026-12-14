@@ -139,7 +139,25 @@ it right.
 `dealership_id`; `MULTI_TENANCY` §7 schedules tenancy as `V13–V16`; `V6` claims an app role with restricted
 `audit_logs` grants that no migration creates.
 
+## Tenancy design review, revision 2 (same day) — analysis only
+
+**Direction received from the user** (called "proposed management direction"; recorded formally on final
+approval): `TQ-1` multiple dealership memberships, explicit, with grants kept separate; `TQ-2` roles per
+dealership and site access separate, with no per-site roles (supersedes in part `ADR-048` and `SITE-R-9`);
+`TQ-12` `dealership_id` everywhere; `TQ-4a` four sites confirmed, default site Rainham as configurable data,
+and the yard-area mapping to come from the user — **never invented**.
+
+**Revision 2 adds:** a proposed ERD (mermaid), membership and site-access models
+(`dealership_memberships.site_scope` ALL/LISTED plus `user_sites`, the name `ADR-048` already uses), dealership
+role assignment (`user_roles.dealership_id`, composite FK to membership), illustrative DDL with constraints, a
+revised policy function (explicit MEMBER/GRANT mode, grant only in read-only transactions), backfill implications
+and a question ledger: 4 answered, 10 open, 5 new (`TQ-14…TQ-18`).
+
+**Inspected for the role change:** `user_roles` is touched by `RoleRepository` (3 native queries),
+`UserAdminService` (2 writes) and `AdminBootstrapService` (3 statements).
+
 ## Next action
 
-Wait for the user's answers to `TQ-1…TQ-13` in the tenancy design review. Then update the owning documents and
-build `V20` with its tests. **Do not write V20–V23, change entities or apply migrations before that approval.**
+Wait for final approval of revision 2 and answers to the open `TQ-` rows. Then record the decisions, update the
+owning documents, and build V20 with its tests. **Still not authorised:** V20–V23, entity or auth changes,
+applying migrations.

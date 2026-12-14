@@ -33,5 +33,7 @@ created. `PermissionMatrixTest` covers both roles' grants and refusals; `securit
 superuser, so RLS needs separate owner/app roles (`TQ-7`); `set_config(…, true)` in `doBegin` is pool-safe
 (tested); plain FKs cross tenants, so child tables need composite FKs.
 
-**Next action:** wait for the user's answers to `TQ-1…TQ-13`. **Not authorised yet:** V20–V23, entity changes,
+**Revision 2 (same day):** direction received on `TQ-1` (multi-membership), `TQ-2` (dealership roles, separate site access), `TQ-12` (`dealership_id`), `TQ-4a` (default site Rainham, configurable; yard mapping to come from the user). Ten questions remain open and five are new (`TQ-14…18`); see the review §9.
+
+**Next action:** wait for final design approval and the open answers. **Not authorised yet:** V20–V23, entity changes,
 authentication/authorisation changes, applying migrations.
