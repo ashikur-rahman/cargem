@@ -10,6 +10,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** One key per row so rotation is an insert plus a revocation, never an update in place. */
 @Entity
@@ -27,6 +29,8 @@ public class ApiClientKey {
   @Column(name = "key_prefix", nullable = false, length = 16)
   private String keyPrefix;
 
+  // V18 declares CHAR(64); mapped as CHAR so schema validation matches the applied migration.
+  @JdbcTypeCode(SqlTypes.CHAR)
   @Column(name = "key_hash", nullable = false, length = 64)
   private String keyHash;
 

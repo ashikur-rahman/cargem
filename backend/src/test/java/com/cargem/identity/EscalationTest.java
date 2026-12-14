@@ -193,7 +193,7 @@ class EscalationTest extends IntegrationTestBase {
         admin.post(
             "/api/v1/users",
             """
-            {"email":"invitee@example.test","firstName":"In","lastName":"Vitee","roleIds":[%d]}
+            {"username":"invitee","email":"invitee@example.test","firstName":"In","lastName":"Vitee","roleIds":[%d]}
             """
                 .formatted(ids.roleId("EMPLOYEE")));
     assertThat(created.getStatusCode().value()).isEqualTo(201);
@@ -204,7 +204,7 @@ class EscalationTest extends IntegrationTestBase {
         invitee.post(
             "/api/v1/auth/login",
             """
-            {"email":"invitee@example.test","password":"anything-at-all-123"}
+            {"identifier":"invitee@example.test","password":"anything-at-all-123"}
             """);
     assertThat(login.getStatusCode().value())
         .as("an INVITED account must not authenticate")

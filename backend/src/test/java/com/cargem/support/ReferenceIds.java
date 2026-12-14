@@ -54,7 +54,14 @@ public class ReferenceIds {
   public int countSessionsFor(String email) {
     Integer count =
         jdbc.queryForObject(
-            "SELECT count(*) FROM spring_session WHERE principal_name = ?", Integer.class, email);
+            // The username is the principal name since V13 (ADR-073).
+            """
+            SELECT count(*) FROM spring_session s
+              JOIN users u ON u.username::text = s.principal_name
+            WHERE lower(u.email::text) = lower(?)
+            """,
+            Integer.class,
+            email);
     return count == null ? 0 : count;
   }
 }

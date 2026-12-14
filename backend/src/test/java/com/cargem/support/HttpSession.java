@@ -35,17 +35,28 @@ public class HttpSession {
     captureCookies(response);
   }
 
-  /** Signs in, or throws if the credentials are rejected. */
-  public void login(String email, String password) {
-    ResponseEntity<String> response = post("/api/v1/auth/login", new AuthPayload(email, password));
+  /**
+   * Signs in with the user's enrolled second factor (ADR-075), or throws if rejected. A user the
+   * factory did not enrol signs in without a code, and the server decides what that means.
+   */
+  public void login(String identifier, String password) {
+    ResponseEntity<String> response =
+        post(
+            "/api/v1/auth/login",
+            new AuthPayload(identifier, password, TestUserFactory.nextTotpCode(identifier)));
     if (response.getStatusCode().value() != 200) {
       throw new IllegalStateException(
-          "login failed for " + email + ": " + response.getStatusCode() + " " + response.getBody());
+          "login failed for "
+              + identifier
+              + ": "
+              + response.getStatusCode()
+              + " "
+              + response.getBody());
     }
     captureCookies(response);
   }
 
-  public record AuthPayload(String email, String password) {}
+  public record AuthPayload(String identifier, String password, String totpCode) {}
 
   public <T> ResponseEntity<T> get(String path, Class<T> type) {
     return exchange(HttpMethod.GET, path, null, type);

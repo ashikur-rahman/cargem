@@ -12,6 +12,8 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * A person or company the dealership is talking to. The lead points at the customer, never copies
@@ -88,6 +90,8 @@ public class Customer {
   @Column(length = 80)
   private String city;
 
+  // V19 declares CHAR(2) (ISO 3166-1 alpha-2); mapped as CHAR so schema validation matches.
+  @JdbcTypeCode(SqlTypes.CHAR)
   @Column(length = 2)
   private String country;
 

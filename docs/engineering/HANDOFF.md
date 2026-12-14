@@ -2,11 +2,32 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-08 · branch `docs/rebaseline` · the script prints the exact commit.
+> **Last updated:** 2026-12-14 · branch `docs/rebaseline` · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 0.0 Baseline verified 2026-12-14 — read this before anything below
+
+[The 2026-12-14 journal](../journal/2026-12-14-baseline-verification.md) is the current position. **Measured,
+executed:** Flyway `V1–V19` apply to a clean PostgreSQL 16 (`V19` included); `./gradlew test` **71/71**;
+`./gradlew securityTest` **26/26**; `./gradlew integrationTest` **0 tests — empty suite, not a pass** (`D-011`);
+frontend build clean, `npm test` **13/13**, lint clean. The "88 backend tests" below is superseded.
+
+**The application did not start against PostgreSQL before this session** — three boot defects (`D-007` CHAR
+mapping, `D-008` missing `IdentityPort` implementation, `D-009` stale JPQL) plus stale security fixtures
+(`D-010`). All fixed; see `DEFECT_REGISTER`.
+
+**Machine note:** on Docker Engine 29, Testcontainers 1.21.0 needs `%USERPROFILE%\.docker-java.properties` with
+`api.version=1.44` (`D-012`). Without it every `@SpringBootTest` fails with "Could not find a valid Docker
+environment".
+
+**Next action:** Phase 1 slice 1 — seed `CONTROLLER` and `RECEPTIONIST` with the existing codes of
+`SECURITY_DESIGN` §14 as `V20` (not the two *proposed* codes), and extend `PermissionMatrixTest`. The tenancy plan
+shifts to `V21–V24`; review its schedule with the user before it runs on a real database.
+
+### 0.0a Earlier position (2026-12-10/11)
 
 **CRM is specified and its core is built.** Read
 [the 2026-12-10 journal](../journal/2026-12-10-crm-spec-and-core.md) first, then

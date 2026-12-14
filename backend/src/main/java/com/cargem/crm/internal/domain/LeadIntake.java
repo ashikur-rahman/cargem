@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * The audit and idempotency record for one inbound push. The lead is the business outcome; this row
@@ -36,6 +38,8 @@ public class LeadIntake {
   @Column(name = "idempotency_key", length = 120)
   private String idempotencyKey;
 
+  // V18 declares CHAR(64); mapped as CHAR so schema validation matches the applied migration.
+  @JdbcTypeCode(SqlTypes.CHAR)
   @Column(name = "request_hash", nullable = false, length = 64)
   private String requestHash;
 

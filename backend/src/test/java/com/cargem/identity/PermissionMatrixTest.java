@@ -52,7 +52,7 @@ class PermissionMatrixTest extends IntegrationTestBase {
 
     String createBody =
         """
-        {"email":"sneaky@example.test","firstName":"S","lastName":"N","roleIds":[1]}
+        {"username":"sneaky","email":"sneaky@example.test","firstName":"S","lastName":"N","roleIds":[1]}
         """;
     assertThat(session.post(USERS, createBody).getStatusCode().value()).isEqualTo(403);
   }

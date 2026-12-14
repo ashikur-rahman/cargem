@@ -43,14 +43,14 @@ class AuthenticationTest extends IntegrationTestBase {
         anonymous.post(
             "/api/v1/auth/login",
             """
-            {"email":"known@example.test","password":"definitely-wrong-123"}
+            {"identifier":"known@example.test","password":"definitely-wrong-123"}
             """);
 
     ResponseEntity<String> unknownAccount =
         anonymous.post(
             "/api/v1/auth/login",
             """
-            {"email":"nobody@example.test","password":"definitely-wrong-123"}
+            {"identifier":"nobody@example.test","password":"definitely-wrong-123"}
             """);
 
     assertThat(wrongPassword.getStatusCode().value()).isEqualTo(401);
@@ -69,7 +69,7 @@ class AuthenticationTest extends IntegrationTestBase {
         anonymous.post(
             "/api/v1/auth/login",
             """
-            {"email":"state@example.test","password":"wrong-password-here"}
+            {"identifier":"state@example.test","password":"wrong-password-here"}
             """);
 
     String body = response.getBody();
@@ -96,9 +96,9 @@ class AuthenticationTest extends IntegrationTestBase {
     var anonymous = asAnonymous();
 
     ResponseEntity<String> known =
-        anonymous.post("/api/v1/auth/forgot-password", "{\"email\":\"reset@example.test\"}");
+        anonymous.post("/api/v1/auth/forgot-password", "{\"identifier\":\"reset@example.test\"}");
     ResponseEntity<String> unknown =
-        anonymous.post("/api/v1/auth/forgot-password", "{\"email\":\"ghost@example.test\"}");
+        anonymous.post("/api/v1/auth/forgot-password", "{\"identifier\":\"ghost@example.test\"}");
 
     // Both 202: the response must not say whether the address is registered.
     assertThat(known.getStatusCode().value()).isEqualTo(202);
@@ -116,8 +116,8 @@ class AuthenticationTest extends IntegrationTestBase {
     users.createActive("twice@example.test", "EMPLOYEE");
     var anonymous = asAnonymous();
 
-    anonymous.post("/api/v1/auth/forgot-password", "{\"email\":\"twice@example.test\"}");
-    anonymous.post("/api/v1/auth/forgot-password", "{\"email\":\"twice@example.test\"}");
+    anonymous.post("/api/v1/auth/forgot-password", "{\"identifier\":\"twice@example.test\"}");
+    anonymous.post("/api/v1/auth/forgot-password", "{\"identifier\":\"twice@example.test\"}");
 
     Integer usable =
         jdbc.queryForObject(
@@ -242,7 +242,7 @@ class AuthenticationTest extends IntegrationTestBase {
         rest.postForEntity(
             "/api/v1/auth/forgot-password",
             new org.springframework.http.HttpEntity<>(
-                "{\"email\":\"anyone@example.test\"}",
+                "{\"identifier\":\"anyone@example.test\"}",
                 new org.springframework.http.HttpHeaders() {
                   {
                     setContentType(org.springframework.http.MediaType.APPLICATION_JSON);

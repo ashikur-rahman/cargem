@@ -156,9 +156,89 @@ management (`OD-009`) and is required before production — tracked as `RISK-TOT
 
 ---
 
+## D-007 — The application could not start against PostgreSQL: CHAR columns mapped as VARCHAR
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** Critical · **Status** **FIXED** |
+| **Where** | `ApiClientKey.keyHash`, `LeadIntake.requestHash` (`V18`, `CHAR(64)`); `Customer.country` (`V19`, `CHAR(2)`) |
+
+`spring.jpa.hibernate.ddl-auto: validate` refused all three columns, so the Spring context failed on boot. Every
+`@SpringBootTest` failed; the unit suite never boots the context and did not notice.
+
+**Resolution.** Mapped as `@JdbcTypeCode(SqlTypes.CHAR)`. No migration: the applied schema is left exactly as it
+is and `V20` stays free for tenancy. `V9` chose to *retype* a hash column to `VARCHAR` for the same mismatch; a
+later migration may do the same for `V18`, which is a schema change and is not taken here.
+
+## D-008 — `IdentityPort` had no implementation
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** Critical · **Status** **FIXED** |
+| **Where** | `com.cargem.identity.api.IdentityPort`, required by `LeadService` |
+
+The CRM core depends on the identity port; nothing implemented it, so `LeadService` could not be created and the
+context failed. **Resolution.** `identity.internal.service.IdentityPortAdapter`: the current user comes from the
+session principal (the same permission set `@PreAuthorize` evaluates); roles and per-user permissions are read
+from the database.
+
+## D-009 — `LoginAttemptRepository.countRecentFailures` referenced a removed attribute
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** High · **Status** **FIXED** |
+| **Where** | `LoginAttemptRepository` |
+
+The JPQL still named `emailAttempted`, renamed to `identifierAttempted` in `V13`. Spring validates derived
+queries on start-up, so the context failed. The method has no caller. **Resolution.** Query points at
+`identifierAttempted`.
+
+## D-010 — Security-suite fixtures predated `ADR-073`/`ADR-075`
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** High · **Status** **FIXED** |
+| **Where** | `support/HttpSession`, `support/TestUserFactory`, `support/ReferenceIds`, three payloads in the suites |
+
+Login and forgot-password sent `email` where the contract takes `identifier`; two-character usernames broke
+`ck_users_username_format`; session counting looked up the email as the principal name; and test users had no
+second factor, so every session was restricted. **Resolution.** The fixtures enrol a real TOTP secret and sign in
+with a never-reused code; payloads use `identifier`/`username`. **No assertion was changed or removed.**
+
+## D-011 — `integrationTest` is an empty suite
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** Medium · **Status** **OPEN** |
+| **Where** | `backend/build.gradle.kts` `integrationTest` |
+
+The task selects `@Tag("integration")`, and no test carries that tag. It reports `BUILD SUCCESSFUL` with **zero
+tests**, which reads as a pass. **Proposed resolution.** The first tenancy isolation tests carry the tag; until
+then report the suite as "no tests", never as passing.
+
+## D-012 — Testcontainers 1.21.0 cannot reach Docker Engine 29
+
+| | |
+|---|---|
+| **Found** | 2026-12-14 · **Severity** Medium · **Status** **OPEN (workaround on one machine)** |
+| **Where** | `testRuntimeClasspath`: Testcontainers 1.21.0, docker-java 3.4.2 |
+
+docker-java defaults to Docker API 1.32; Engine 29 accepts 1.40 and above, so Testcontainers reports "Could not
+find a valid Docker environment" although Docker is running. **Workaround (machine-local, not in the repo):**
+`%USERPROFILE%\.docker-java.properties` containing `api.version=1.44`. **Proposed resolution:** move to a
+Testcontainers release that negotiates the version. That is a dependency-version change and waits for approval
+(§2, §11.2).
+
+---
+
 ## Test evidence
 
-`backend/src/test/java` — 55 tests, all passing (`./gradlew test`):
+**2026-12-14 baseline (executed, Docker Engine 29, PostgreSQL 16):** `./gradlew test` 71/71 pass;
+`./gradlew securityTest` 26/26 pass after `D-007…D-010`; `./gradlew integrationTest` **0 tests** (`D-011`);
+`spotlessCheck` clean; Flyway `V1–V19` applied to a clean database; frontend `npm run build` clean,
+`npm test` 13/13, `npm run lint` 0 warnings. Detail in `docs/journal/2026-12-14-baseline-verification.md`.
+
+*Historical, 2026-12-08:* `backend/src/test/java` — 55 tests, all passing (`./gradlew test`):
 
 | Suite | Cases | Covers |
 |---|---|---|

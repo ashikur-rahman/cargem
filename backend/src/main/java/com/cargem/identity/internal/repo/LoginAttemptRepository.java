@@ -12,9 +12,9 @@ public interface LoginAttemptRepository
     extends JpaRepository<com.cargem.identity.internal.domain.LoginAttempt, Long> {
 
   @Query(
-      "select count(a) from LoginAttempt a where lower(a.emailAttempted) = lower(:email) "
+      "select count(a) from LoginAttempt a where lower(a.identifierAttempted) = lower(:identifier) "
           + "and a.successful = false and a.occurredAt > :since")
-  long countRecentFailures(@Param("email") String email, @Param("since") Instant since);
+  long countRecentFailures(@Param("identifier") String identifier, @Param("since") Instant since);
 
   @Modifying
   @Query("delete from LoginAttempt a where a.occurredAt < :before")

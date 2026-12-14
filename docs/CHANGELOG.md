@@ -3,6 +3,20 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-14 — Phase 0 baseline verified with Docker
+
+**Why:** no migration after `V18` had ever been applied, and the Testcontainers suites had never run.
+
+**Result (executed):** Flyway `V1–V19` apply to a clean PostgreSQL 16; unit 71/71; security 26/26;
+`integrationTest` has no tests (`D-011`); frontend build, 13/13 tests and lint clean; doc-lint passes.
+
+**Defects found and fixed:** the application context could not start against PostgreSQL — `D-007` CHAR columns
+mapped as VARCHAR (`V18`/`V19`), `D-008` no `IdentityPort` implementation, `D-009` stale JPQL attribute; `D-010`
+security fixtures predated username login and TOTP. **Open:** `D-011`, `D-012` (Testcontainers vs Docker 29).
+
+**Files:** `DEFECT_REGISTER.md`, `HANDOFF.md` §0.0, `SESSION_JOURNAL.md`,
+`journal/2026-12-14-baseline-verification.md`; backend code and test fixtures listed in the journal.
+
 ## 2026-12-11 (fourth) — management decisions reconciled
 
 **Why:** written management answers (`BD-01…BD-07` in the brief) had to become authoritative, traceable
