@@ -144,6 +144,31 @@ code {
   font-size: var(--text-sm);
 }
 
+/* Confirmation after a completed account step, e.g. a password change. */
+.form-notice {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  color: var(--color-text);
+  background: var(--color-success-soft);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+/* Account set-up steps: the authenticator key is shown in its own line. */
+.setup-steps {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.setup-steps .secret-once {
+  display: block;
+  margin: 6px 0;
+  word-break: break-all;
+}
+
 .button-primary {
   width: 100%;
   padding: 10px 16px;

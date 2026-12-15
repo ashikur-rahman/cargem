@@ -1,0 +1,14 @@
+# Keep the build context small and keep private material out of it entirely.
+.git
+.env
+.env.*
+!.env.example
+.legacy-assets
+**/node_modules
+**/dist
+**/build
+**/.gradle
+backend/bin
+docs
+*.dump
+*.eml

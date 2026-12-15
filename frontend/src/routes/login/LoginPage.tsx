@@ -20,6 +20,7 @@ export default function LoginPage() {
   const login = useLoginMutation();
 
   const returnTo = safeReturnTo(params.get("returnTo"));
+  const notice = params.get("notice");
 
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -43,6 +44,17 @@ export default function LoginPage() {
           <h1>Cargem Inventory</h1>
           <p>Sign in to continue</p>
         </header>
+
+        {notice === "password-changed" && (
+          <p className="form-notice" role="status">
+            Password saved. Sign in with your new password.
+          </p>
+        )}
+        {notice === "authenticator-enrolled" && (
+          <p className="form-notice" role="status">
+            Authenticator set up. Sign in with your password and the 6-digit code.
+          </p>
+        )}
 
         <form onSubmit={onSubmit} noValidate>
           <div className="field">

@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — Merged to main; M1 phase 1
+
+**Merged:** `main` = `500af29` on both remotes. **Added:** CI workflow; `.dockerignore`; Invite user screen; account set-up screens (password change, authenticator enrolment); `docs/demos/M1-PHASE-1-GUIDE.md`. **Fixed:** backend Docker build context.
+
 ## 2026-12-15 — Initial administrators confirmed; role-editing permission
 
 **Changed:** `MD-13` accounts `ashikur`, `rabbani`; `MD-12` amended with `platform.roles.manage` (designed, not seeded); bootstrap example renamed.

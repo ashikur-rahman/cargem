@@ -6,8 +6,10 @@ import { bootstrapCsrf } from "@/features/auth/api";
 import AppShell from "@/components/layout/AppShell";
 import RequirePermission from "@/components/layout/RequirePermission";
 import LoginPage from "@/routes/login/LoginPage";
+import AccountSetupPage from "@/routes/login/AccountSetupPage";
 import DashboardPage from "@/routes/dashboard/DashboardPage";
 import UsersPage from "@/routes/admin/UsersPage";
+import NewUserPage from "@/routes/admin/NewUserPage";
 import UserDetailPage from "@/routes/admin/UserDetailPage";
 import RolesPage from "@/routes/admin/RolesPage";
 import RoleDetailPage from "@/routes/admin/RoleDetailPage";
@@ -47,6 +49,12 @@ export default function App() {
       }
     : null;
 
+  // A restricted session may only replace its password or enrol an authenticator (RestrictionPolicy).
+  // Nothing else would load, so the set-up screen replaces every route until the step is done.
+  if (data?.restriction && location.pathname !== "/login") {
+    return <AccountSetupPage restriction={data.restriction} />;
+  }
+
   return (
     <SessionContext.Provider value={session}>
       <Routes>
@@ -80,6 +88,14 @@ export default function App() {
             element={
               <RequirePermission permission="users.view">
                 <UsersPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/admin/users/new"
+            element={
+              <RequirePermission permission="users.manage">
+                <NewUserPage />
               </RequirePermission>
             }
           />
