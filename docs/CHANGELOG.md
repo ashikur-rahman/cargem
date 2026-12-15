@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — Decisions MD-11 to MD-14
+
+**Added:** `MD-11` pending membership on invitation; `MD-12` role definitions protected for everyone; `MD-13` initial administrators; `MD-14` lead data model with safeguards (`LEAD-R-29`, `LEAD-R-30`, `INT-R-48`).
+
 ## 2026-12-15 — Pre-merge verification report
 
 **Added:** `PRE_MERGE_VERIFICATION_2026-12-15.md` (merge decision, compliance, fixes, readiness, milestone M1, questions F1–F5).

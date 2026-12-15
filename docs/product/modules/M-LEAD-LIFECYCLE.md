@@ -49,6 +49,8 @@ one enquiry as two.
 | LEAD-R-26 | **User 2026-12-15 09:36 (amends `LEAD-R-9`).** A lead from a message with no phone or email has **no customer yet**: it carries the first name and vehicle registration from the message, and is linked to a customer when a verified phone or email is recorded. Every other lead belongs to exactly one customer. |
 | LEAD-R-27 | **User 2026-12-15 09:36.** A customer may enquire about **several vehicles**, through one or more leads. The salesperson working any of that customer's leads sees **all** of the customer's vehicles of interest and open leads, with their sources, in one view. |
 | LEAD-R-28 | **User 2026-12-15 09:36.** The lead's **source** is kept through assignment and conversion, so an administrator can report which source produced each completed deal (`Q-073`); other sources that touched the same customer are reported from `lead_source_touches` (`INT-R-47`). |
+| LEAD-R-29 | **`MD-14`, 2026-12-15.** A lead stays an **independent enquiry** when linked to an existing customer: linking never merges, closes or rewrites another lead (`LEAD-R-11`). An uncertain match is never merged automatically (`LEAD-R-12`). |
+| LEAD-R-30 | **`MD-14`.** The intake first name and registration captured on a lead are **preserved as received**: later edits to the lead or its customer never overwrite them, so the original enquiry is available for audit and troubleshooting (`INT-R-21`). |
 
 ## 4. Distribution: manager → controller → team → salesperson
 

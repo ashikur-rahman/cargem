@@ -139,6 +139,7 @@ read through Graph**, and it is used **only to fetch leads** — not to send.
 | INT-R-45 | **User 2026-12-15 09:36.** A message with a phone **or** an email creates or matches a customer profile on that identifier (normalised; phone to E.164) and links the lead to it (`INT-R-41`). |
 | INT-R-46 | **User 2026-12-15 09:36.** Every enquiry's vehicle registration is matched to stock and linked to the lead (`lead_vehicles`, `LEAD-R-1`); an unmatched registration stays on the lead as text until stock exists. |
 | INT-R-47 | **User 2026-12-15 09:36.** The same customer may arrive from several sources. Every arrival is recorded as a **source touch** (`lead_source_touches`: customer, lead, source, intake item, time), including one that `INT-R-39` attaches to an existing lead, so no source is lost. The lead keeps its first source (`INT-R-31`). |
+| INT-R-48 | **`MD-14`, 2026-12-15.** A registration in a message is a **captured value, not proof** that the vehicle is in stock. Only a confirmed stock match creates a `lead_vehicles` link; source-touch rows are append-only and never changed by a lead update. |
 
 **`INT-R-20` is the rule the brief is most emphatic about, and it is right.** A dealer's sales inbox receives
 enquiries that say "is the blue one still available?" with no name, no phone and no stock number. Discarding

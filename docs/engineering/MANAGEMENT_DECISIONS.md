@@ -2,7 +2,7 @@
 
 > **Status:** authoritative register for the written management answers supplied on 2026-12-11.
 > **Owner:** Product / Programme.
-> **ID convention:** `MD-01…MD-10` (`MD-08`–`MD-10` added 2026-12-14). The brief labelled these `BD-01…BD-07`; the repository already uses
+> **ID convention:** `MD-01…MD-14` (`MD-08`–`MD-10` added 2026-12-14, `MD-11`–`MD-14` 2026-12-15). The brief labelled these `BD-01…BD-07`; the repository already uses
 > `BD-001…BD-010` for reservation decisions, so the `MD-` prefix prevents two different `BD-01`/`BD-001`
 > meanings. Every row carries its brief reference.
 >
@@ -190,6 +190,64 @@
 | **Acceptance criteria** | To be written when capture is specified. Storage: table exists, partitioned, empty, cheap to insert into. |
 | **Open questions** | Which activities; who may view them; retention period. |
 | **Supersedes** | Nothing. |
+
+---
+
+## MD-11 — Accepting an invitation does not activate dealership access
+
+| | |
+|---|---|
+| **Brief ref** | User answer to pre-merge question F1, 2026-12-15 10:06 |
+| **Status** | **APPROVED 2026-12-15.** Not implemented: milestone task M1-3a |
+| **Management decision** | "Accepting an invitation does not automatically activate dealership access. It should move the account to a pending state until an authorised Admin activates it." |
+| **Rationale** | Explicit administrator control over dealership membership. |
+| **Impacted modules** | `identity` (`PasswordService` invitation acceptance, membership administration) |
+| **Impacted ADRs** | Supersedes the V22 interim rule in `ADR-096` / tenancy review §0.7 that a membership follows its account |
+| **Implementation implications** | New membership state `PENDING`, added to `ck_dm_status` by a new additive migration. Accepting an invitation leaves the membership `PENDING`. An authorised administrator activates it (audited). A `PENDING` member cannot sign in to the dealership: they get the same `NO_ACTIVE_MEMBERSHIP` refusal path, recorded in audit only. |
+| **Acceptance criteria** | An invited user who accepts cannot reach any dealership endpoint until activated. Activation is audited with the actor. Only an administrator of the same dealership can activate. Covered by a security test and an isolation test. |
+| **Open questions** | Which capability authorises activation (proposed: the existing `users.manage`). |
+| **Supersedes** | The V22 interim "membership follows its account" rule, for invitations only. |
+
+---
+
+## MD-12 — Shared role definitions are protected now, including for Cargem
+
+| | |
+|---|---|
+| **Brief ref** | User answer to F3, 2026-12-15 10:06; completes `TQ-8` |
+| **Status** | **APPROVED 2026-12-15.** Not implemented: milestone task M1-3 |
+| **Management decision** | "Protect shared/global role definitions immediately, including for Cargem. Do not give every holder of `platform.admin.manage` unrestricted role-editing powers. If platform-level role editing is required, define a separate permission and audit it." |
+| **Implementation implications** | All roles are global today: `roles` has no `dealership_id`. Creating, editing the permissions of, or deleting a role through the application is therefore **refused for everyone**, with no exception for `platform.admin.manage`. `roles.manage` keeps assigning roles to users within one's own dealership. Role definitions change only through a reviewed migration until a separate, audited platform permission is approved. **No new permission code is seeded** without that approval. |
+| **Consequence to note** | Cargem administrators can no longer create custom roles in the app. |
+| **Acceptance criteria** | Role create, edit and delete return 403 for every user, including a `SYSTEM_ADMIN` holding `platform.admin.manage`. Role assignment is unchanged. Permission matrix regenerated. |
+| **Open questions** | Whether a dealership-owned custom role, or a platform role-editing permission, is wanted later. |
+| **Supersedes** | Nothing. Enforces `TQ-8`. |
+
+---
+
+## MD-13 — Initial administrators: accounts confirmed separately from platform authority
+
+| | |
+|---|---|
+| **Brief ref** | User answer to F2, 2026-12-15 10:06; `MD-08` |
+| **Status** | **APPROVED in principle 2026-12-15.** Accounts not created: awaiting usernames, emails and dealership roles |
+| **Management decision** | Gulam Rabbani (System Administrator) and Ashikur Rahman (System Architect) both receive `platform.admin.manage` through the audited bootstrap (TQ-20). Their **dealership roles are not inferred** from those titles. Exact usernames, email addresses and dealership roles are confirmed before the accounts are created. |
+| **Implementation implications** | No account is created and `BOOTSTRAP_PLATFORM_ADMINS` stays unset until confirmed. |
+| **Supersedes** | Nothing. |
+
+---
+
+## MD-14 — CRM lead data model for milestone M1
+
+| | |
+|---|---|
+| **Brief ref** | User answer to F4, 2026-12-15 10:06; user instruction 09:36 |
+| **Status** | **APPROVED 2026-12-15** |
+| **Management decision** | A lead may exist without a customer record. The lead stores the initial first name and vehicle registration as intake information. A separate source-history table records each lead source and its history. Safeguards: a lead remains an independent enquiry even when linked to an existing customer; source history is never overwritten when a lead is updated; a registration is a captured value, not proof that the vehicle exists in inventory; customer matching never merges uncertain matches automatically; the original lead information is preserved for audit and troubleshooting. |
+| **Impacted rules** | `INT-R-44…48`, `LEAD-R-26…30`; existing `LEAD-R-11` (new lead per enquiry), `LEAD-R-12` (no merge on ambiguity), `INT-R-21` (original message preserved), `INT-R-31` (first source kept) |
+| **Impacted tables** | `leads` (nullable `customer_id`, intake first name and registration), `lead_source_touches` (append-only), `lead_vehicles` (confirmed link only) |
+| **Acceptance criteria** | Tests prove each safeguard: a contact-less lead is created; a matched lead is a new lead; an ambiguous match goes to review; updating a lead leaves its source rows and intake values unchanged; an unknown registration creates no vehicle and no `lead_vehicles` row. |
+| **Supersedes** | Amends `LEAD-R-9` (every lead has a customer). |
 
 ---
 

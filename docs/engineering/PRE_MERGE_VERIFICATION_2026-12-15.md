@@ -173,7 +173,8 @@ path. Everything is dealership-isolated and tested.
 | M1-0 | **CI**: GitHub Actions running backend `test`, `integrationTest`, `securityTest`, `spotlessCheck`, and frontend test, lint and build | `AGENTS` §3, §9; `CICD_STRATEGY` | `.github/workflows/ci.yml` | Merge | Pull requests to `main` show the checks green |
 | M1-1 | **Local DB and browser gate** + demo guide | `AGENTS` §8b | `docs/demos/` | Merge | App boots on the empty local DB at V22_2; admin signs in; admin screens work; guide written |
 | M1-2 | **`D-017`** audit action | `D-017` | `crm/internal/service/LeadService` | — | Test C1 |
-| M1-3 | **`TQ-8`** role-definition protection + platform permissions in the session | `TQ-8`, review §11.4 | `identity` (principal, `RoleAdminService`), `platform` authz | **F3** | Tests C2; permission matrix passes |
+| M1-3 | **Role-definition protection**: create, edit and delete of roles refused for everyone, platform administrators included; no new permission code | `MD-12`, `TQ-8` | `identity` (`RoleAdminService`) | — | 403 for all users incl. a platform administrator; assignment unchanged; matrix passes |
+| M1-3a | **Pending membership on invitation**: new `PENDING` state (additive migration); accepting leaves it pending; an administrator of the same dealership activates it, audited | `MD-11` | `identity` (`PasswordService`, membership admin), migration | — | Accepted-but-pending user refused like a non-member; activation audited; cross-dealership activation refused |
 | M1-4 | **API contract** for M1 endpoints | `API_SPECIFICATION`; `INT-R-44…47`, `LEAD-R-26…28` | `docs/architecture/API_SPECIFICATION.md` | **F4** | Reviewed spec; no endpoint built outside it |
 | M1-5 | **Migration `V23`*** — nullable `leads.customer_id`, `contact_first_name`, `vehicle_registration` on leads; `lead_source_touches` | `LEAD-R-26`, `INT-R-47`, ERD §6b.5 | `db/migration`, `crm` entities | M1-4 | Upgrade test from V22_2; isolation test; schema test |
 | M1-6 | **Lead creation and matching service**: contact-less leads; match or create a customer by normalised phone or email; vehicle linking by registration; a source touch on every arrival; repeat enquiry attaches (`INT-R-39`) | `INT-R-36…47`, `LEAD-R-9…14, 26` | `crm/internal/service` | M1-5 | Unit tests for normalisation and matching; integration tests per rule; isolation test |
@@ -202,9 +203,9 @@ migration may be numbered `V22_3` or `V24` to keep `V23` for RLS. That is decide
   This is the shared schema and contract path, so one owner integrates it.
 - **Independent, can be delegated in separate worktrees:**
   - M1-2, which is tiny;
-  - M1-3, after F3;
+  - M1-3 and M1-3a (identity only);
   - M1-9, a self-contained package with fixtures.
-  None of these touches the files of the sequential path, except that M1-3 touches identity only.
+  None of these touches the files of the sequential path, except that M1-3 and M1-3a touch identity only.
 - One coordinating agent owns architecture, integration, review and acceptance (`AGENTS` §8a.1). GitHub issues are
   created only after you agree this scope.
 
@@ -212,6 +213,14 @@ migration may be numbered `V22_3` or `V24` to keep `V23` for RLS. That is decide
 V-RLS, platform screens, activity capture.
 
 ---
+
+## G0. Answers received 2026-12-15 10:06
+
+- **F1** → `MD-11`: accepting an invitation leaves the membership **pending** until an administrator activates it. Task M1-3a.
+- **F2** → `MD-13`: both get `platform.admin.manage` through the bootstrap; dealership roles are **not** inferred. Usernames, emails and dealership roles still to be confirmed.
+- **F3** → `MD-12`: role definitions are protected for everyone now, Cargem and platform administrators included. Any platform role editing needs a separate, approved, audited permission. Task M1-3 no longer depends on platform permissions in the session.
+- **F4** → `MD-14`: data model approved with five safeguards, recorded as `LEAD-R-29`, `LEAD-R-30`, `INT-R-48`.
+- **F5** (merge) — not yet answered.
 
 ## G. Questions for you
 
