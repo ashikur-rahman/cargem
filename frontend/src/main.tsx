@@ -7,6 +7,7 @@ import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/admin.css";
+import "./styles/crm.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

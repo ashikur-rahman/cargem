@@ -564,19 +564,24 @@ Errors: `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 IMAGE_LIMIT_EXCE
 **Note:** `customers.manage`/`customers.view` are the catalogue codes. `FR-CRM-057` cites a CRM-scoped customer
 permission that is absent from the catalogue; the endpoint uses the real code and the gap is recorded.
 
-### 2.7d Leads (`EP-LEAD`) — added 2026-12-15 (milestone M1, `MD-14`)
+### 2.7d Lead board and capture (`EP-LBC`) — added 2026-12-15 (milestone M1, `MD-14`)
+
+**ID note (corrected 2026-12-15).** This section first reused `EP-LEAD-001…006`, which §2.7b already uses for the
+designed lead endpoints; it was renamed `EP-LBC` before it left the working branch. `EP-LBC-006` is the built form
+of `EP-LEAD-002` (single assignment); the other `EP-LEAD` rows are still design only.
 
 The lead endpoints below were built with `V16` but had no entry here. They are recorded as built, with the M1 changes
 marked. Paths are under `/api/v1/crm`.
 
 | ID | Method and path | Purpose | Permission |
 |---|---|---|---|
-| EP-LEAD-001 | `GET /board` | Open leads by stage | `crm.view_lead` |
-| EP-LEAD-002 | `GET /leads/{publicId}` | The lead screen (below) | `crm.view_lead` |
-| EP-LEAD-003 | `POST /leads` | Staff capture of an enquiry (below) | `crm.view_lead` (as built; recorded) |
-| EP-LEAD-004 | `POST /leads/{publicId}/stage` | Move stage (= `EP-PIPE-002`) | `crm.move_lead` |
-| EP-LEAD-005 | `POST /leads/{publicId}/lost` | Mark lost with a reason | `crm.move_lead` |
-| EP-LEAD-006 | `POST /leads/{publicId}/assign` | Manual assignment | `crm.assign_lead` |
+| EP-LBC-001 | `GET /board` | Open leads by stage | `crm.view_lead` |
+| EP-LBC-002 | `GET /leads/{publicId}` | The lead screen (below) | `crm.view_lead` |
+| EP-LBC-003 | `POST /leads` | Staff capture of an enquiry (below) | `crm.view_lead` (as built; recorded) |
+| EP-LBC-004 | `POST /leads/{publicId}/stage` | Move stage (= `EP-PIPE-002`) | `crm.move_lead` |
+| EP-LBC-005 | `POST /leads/{publicId}/lost` | Mark lost with a reason | `crm.move_lead` |
+| EP-LBC-006 | `POST /leads/{publicId}/assign` | Manual assignment | `crm.assign_lead` |
+| EP-LBC-007 | `GET /lead-options` | **Added 2026-12-15 (M1 phase 5).** What the lead screens offer: `stages` and `lostReasons` (each `code`, `label`) and, **only for a caller with `crm.assign_lead`**, `assignees` (`id`, `name`): active members of the dealership whose role carries `crm.view_lead`. Absent otherwise | `crm.view_lead` |
 
 **`POST /leads` (M1).** Body: `firstName`, `lastName`, `email`, `phone`, `sourceCode`, and new
 `vehicleRegistration`. Every capture path (staff, partner API, email) goes through one service with these rules:
@@ -594,6 +599,10 @@ marked. Paths are under `/api/v1/crm`.
 6. The registration is linked to stock (`lead_vehicles`) **only** when exactly one vehicle of the dealership has that
    registration (`INT-R-48`).
 7. Every capture writes one `lead_source_touches` row. The lead's own `sourceCode` is its first source, never changed.
+
+**Names (M1 phase 5).** Board cards and the lead carry `assignedUserName`; assignment history items carry
+`fromUserName` and `toUserName`. A name is given only for a member of the lead's dealership, never across
+dealerships; other user fields stay ids.
 
 **`GET /leads/{publicId}` (M1 additions).** `customerPublicId` (nullable), `customerMatch`, `intakeFirstName`,
 `intakeLastName`, `vehicleRegistration` (as captured), `stockVehicleLinked` (boolean), `sourceTouches[]`
@@ -648,7 +657,7 @@ user with `integrations.view`.
 original it quotes (the innermost `From:` … `Subject:` block) when that original's sender is a known source; a forward
 of anything else is `NEEDS_REVIEW` `FORWARDED`. A message from an
 unknown sender, or one whose layout does not match its sender's format becomes `NEEDS_REVIEW`
-and creates no lead (`INT-R-34`, `INT-R-42`). A recognised message goes through the lead capture of `EP-LEAD-003`
+and creates no lead (`INT-R-34`, `INT-R-42`). A recognised message goes through the lead capture of `EP-LBC-003`
 with channel `EMAIL`: same matching, same repeat-enquiry attach, same source touch, and its text is stored as an
 inbound message on the lead (`INT-R-24`, `INT-R-39`, `INT-R-40`). Links in the message are never followed
 (`INT-R-37`). Where a parser's source has no active lead source of that code (today `CARWOW`, `CAZOO`), the lead
@@ -963,13 +972,16 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **13** |
 | **Lead lifecycle & conversion** | **7** |
+| **Lead board and capture, as built (`EP-LBC`)** | **7** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **162** |
+| **Total** | **169** |
 
-**Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**.
+**Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
+§2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
+**162 → 169**.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

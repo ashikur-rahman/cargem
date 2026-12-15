@@ -505,6 +505,16 @@ A hidden element must never be the only protection: the corresponding API call i
 and every enquiry of the same customer. These are working screens for testing the lead model, in the existing
 styles; the Ocean Teal CRM screens replace them in phase 5.
 
+**As built 2026-12-15 (M1 phase 5).** `/crm/leads/board` is built: one column per active lead stage with its
+count and target days, cards showing name, source, time in stage (overdue and due-soon badges carry words, not
+only colour) and the assignee's name. A card moves by its **Move to** list (keyboard route) or by dragging it to
+another column (accelerator), both through `EP-LBC-004`. `/crm/leads` and the board share a List / Board switch;
+the switch shows only with `crm.move_lead`. `/crm/leads/:publicId` adds an **Actions** card for an open lead
+(move stage and mark lost with `crm.move_lead`; assign with `crm.assign_lead`, from `EP-LBC-007`'s assignee list)
+and a **History** table of stage moves and assignments with names. `/crm/customers/:publicId` shows telephone and
+address, stage names instead of codes, and an open-enquiry count. Each page has loading, empty, error, 403 and
+404 states, and the CRM browser test in `frontend/e2e/` runs axe (WCAG 2 A/AA) on every one.
+
 **Configuration screens offer deactivate, never delete.** The control is labelled *Deactivate*, explains that
 records keep the item, and refuses with a named list when records would be orphaned (`CFG-R-5`, `CFG-R-20`).
 

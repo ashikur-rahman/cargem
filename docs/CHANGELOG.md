@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — M1 phase 5: CRM screens
+
+**Added:** `EP-LBC-007` lead options; assignee names on board, lead and history; `ADR-098` (`openapi-typescript`, `@axe-core/playwright`); generated client `frontend/src/generated/openapi.ts`; lead board `/crm/leads/board`; lead actions and history; customer page tidy-up; `e2e/crm.spec.ts` with axe; `docs/demos/M1-PHASE-5-GUIDE.md`. **Fixed:** §2.7d IDs renamed `EP-LEAD` → `EP-LBC` (clashed with §2.7b), endpoint count 169; grey text below WCAG AA. **Updated:** `API_SPECIFICATION`, `UI_UX_SPECIFICATION` §11.1, `END_TO_END_FLOW` 1.19, `HANDOFF`, journal.
+
 ## 2026-12-15 — QR code for authenticator set-up
 
 **Added:** `ADR-097`; `qrcode-generator` 2.0.4; `QrCode` component and test; QR tokens. Local admin unlocked and authenticator cleared (database only).

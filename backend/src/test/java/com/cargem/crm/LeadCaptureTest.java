@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
 /**
- * The one capture path for an enquiry (MD-14, EP-LEAD-003): a lead may exist without a customer, an
+ * The one capture path for an enquiry (MD-14, EP-LBC-003): a lead may exist without a customer, an
  * uncertain match is never merged, a repeat enquiry is attached to the open lead it repeats, every
  * arrival is a source touch, and stock is linked only on a confirmed match.
  */

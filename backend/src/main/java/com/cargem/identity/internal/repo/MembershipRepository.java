@@ -57,6 +57,53 @@ public class MembershipRepository {
             dealershipId));
   }
 
+  /** Display names of the given users who are live members of the dealership. */
+  public java.util.Map<Long, String> displayNames(
+      java.util.Collection<Long> userIds, long dealershipId) {
+    if (userIds.isEmpty()) {
+      return java.util.Map.of();
+    }
+    var params =
+        new org.springframework.jdbc.core.namedparam.MapSqlParameterSource()
+            .addValue("ids", userIds)
+            .addValue("dealershipId", dealershipId);
+    java.util.Map<Long, String> names = new java.util.HashMap<>();
+    new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc)
+        .query(
+            """
+            SELECT u.id, trim(u.first_name || ' ' || u.last_name) AS name
+            FROM users u JOIN dealership_memberships m ON m.user_id = u.id
+            WHERE u.id IN (:ids) AND m.dealership_id = :dealershipId AND m.status <> 'ENDED'
+            """,
+            params,
+            rs -> {
+              names.put(rs.getLong("id"), rs.getString("name"));
+            });
+    return names;
+  }
+
+  /** Active members with an active account who hold the permission in the dealership. */
+  public record StaffRow(long id, String name) {}
+
+  public List<StaffRow> staffWithPermission(long dealershipId, String permission) {
+    return jdbc.query(
+        """
+        SELECT DISTINCT u.id, trim(u.first_name || ' ' || u.last_name) AS name
+        FROM users u
+          JOIN dealership_memberships m ON m.user_id = u.id AND m.dealership_id = ?
+          JOIN dealerships d            ON d.id = m.dealership_id
+          JOIN user_roles ur            ON ur.user_id = u.id AND ur.dealership_id = m.dealership_id
+          JOIN role_permissions rp      ON rp.role_id = ur.role_id
+          JOIN permissions p            ON p.id = rp.permission_id
+        WHERE p.code = ? AND m.status = 'ACTIVE' AND d.active
+          AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
+        ORDER BY name, u.id
+        """,
+        (rs, i) -> new StaffRow(rs.getLong("id"), rs.getString("name")),
+        dealershipId,
+        permission);
+  }
+
   public boolean isLiveMember(long userId, long dealershipId) {
     return Boolean.TRUE.equals(
         jdbc.queryForObject(

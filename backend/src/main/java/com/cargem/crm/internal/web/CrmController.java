@@ -39,6 +39,12 @@ public class CrmController {
     return leads.board();
   }
 
+  @GetMapping("/lead-options")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
+  public CrmDtos.LeadOptions leadOptions() {
+    return leads.options();
+  }
+
   @GetMapping("/leads/{publicId}")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
   public CrmDtos.LeadDetail detail(@PathVariable String publicId) {
@@ -86,7 +92,7 @@ public class CrmController {
 
   /**
    * Creation body. Every field is optional, but at least one of phone, email, first name or
-   * registration must be present (EP-LEAD-003).
+   * registration must be present (EP-LBC-003).
    */
   public record CreateLeadBody(
       @Size(max = 80) String firstName,

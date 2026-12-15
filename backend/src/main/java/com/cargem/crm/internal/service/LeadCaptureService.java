@@ -28,8 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The one capture path for an enquiry, whoever brings it in: staff, a partner API or an email
- * (MD-14, EP-LEAD-003). It resolves the customer without ever merging an uncertain match, attaches
- * a repeat enquiry to the open lead it repeats, keeps the registration as captured and links stock
+ * (MD-14, EP-LBC-003). It resolves the customer without ever merging an uncertain match, attaches a
+ * repeat enquiry to the open lead it repeats, keeps the registration as captured and links stock
  * only on a confirmed match. Callers own their transaction, audit and channel-specific records.
  */
 @Service

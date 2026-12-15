@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
+import AgeingBadge from "@/features/crm/components/AgeingBadge";
+import LeadActions from "@/features/crm/components/LeadActions";
 import type { CustomerMatch } from "@/features/crm/types";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
@@ -16,13 +18,15 @@ const MATCH_TEXT: Record<CustomerMatch, string> = {
 };
 
 /**
- * The lead screen (EP-LEAD-002): what the enquiry said, how its customer was resolved, every source
- * that brought it in, and every other enquiry of the same customer (LEAD-R-27).
+ * The lead screen (EP-LBC-002): what the enquiry said, how its customer was resolved, every source
+ * that brought it in, every other enquiry of the same customer (LEAD-R-27), and (M1 phase 5) the
+ * actions on an open lead and its stage and assignment history.
  */
 export default function LeadPage() {
   const { publicId = "" } = useParams();
   const [params] = useSearchParams();
   const lead = useQuery({ queryKey: ["crm", "lead", publicId], queryFn: () => crmApi.lead(publicId) });
+  const options = useQuery({ queryKey: ["crm", "options"], queryFn: () => crmApi.options() });
 
   if (lead.isLoading) return <TableSkeleton rows={6} columns={2} />;
   if (lead.error instanceof ApiError && lead.error.isForbidden) return <ForbiddenPage />;
@@ -38,6 +42,11 @@ export default function LeadPage() {
 
   const l = lead.data;
   const outcome = params.get("outcome");
+  const stageLabel = (code?: string) =>
+    options.data?.stages.find((s) => s.code === code)?.label ?? code ?? "—";
+  const lostLabel = (code?: string) =>
+    options.data?.lostReasons.find((r) => r.code === code)?.label ?? code;
+  const isOpen = !l.wonAt && !l.lostAt;
 
   return (
     <main className="page">
@@ -48,8 +57,16 @@ export default function LeadPage() {
         <div>
           <h1>{l.customerName}</h1>
           <p className="page-subtitle">
-            {l.stageLabel} · first source {l.sourceCode}
+            {l.stageLabel} · first source {l.sourceCode} ·{" "}
+            {l.assignedUserName ? `assigned to ${l.assignedUserName}` : "unassigned"}
           </p>
+        </div>
+        <div className="page-actions">
+          {l.lostAt && <span className="badge badge-danger">Lost: {lostLabel(l.lostReasonCode)}</span>}
+          {l.wonAt && <span className="badge badge-success">Won</span>}
+          {isOpen && l.daysInStage != null && (
+            <AgeingBadge ageing={l.ageing ?? "OK"} days={l.daysInStage} />
+          )}
         </div>
       </header>
 
@@ -64,6 +81,8 @@ export default function LeadPage() {
           New lead created.
         </div>
       )}
+
+      {isOpen && options.data && <LeadActions key={`${l.stageCode}-${l.assignedUserId ?? ""}`} lead={l} options={options.data} />}
 
       <section className="card">
         <h2>Enquiry</h2>
@@ -130,6 +149,47 @@ export default function LeadPage() {
                   <td>{formatDate(t.touchedAt)}</td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>History</h2>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">When</th>
+                <th scope="col">What happened</th>
+                <th scope="col">Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ...l.stageHistory.map((h) => ({
+                  at: h.enteredAt,
+                  what: h.fromStageCode
+                    ? `Moved from ${stageLabel(h.fromStageCode)} to ${stageLabel(h.toStageCode)}`
+                    : `Started in ${stageLabel(h.toStageCode)}`,
+                  note: h.reason,
+                })),
+                ...l.assignments.map((a) => ({
+                  at: a.assignedAt,
+                  what: a.toUserName
+                    ? `Assigned to ${a.toUserName}${a.fromUserName ? ` (was ${a.fromUserName})` : ""}`
+                    : "Unassigned",
+                  note: a.reason,
+                })),
+              ]
+                .sort((x, y) => y.at.localeCompare(x.at))
+                .map((row, i) => (
+                  <tr key={`${row.at}-${i}`}>
+                    <td>{formatDate(row.at)}</td>
+                    <td>{row.what}</td>
+                    <td>{row.note ?? <span className="text-subtle">—</span>}</td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>

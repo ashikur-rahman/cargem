@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface LostReasonRepository extends JpaRepository<LostReason, Long> {
 
   Optional<LostReason> findByCodeAndActiveTrue(String code);
+
+  java.util.List<LostReason> findByActiveTrueOrderByLabelAsc();
 }

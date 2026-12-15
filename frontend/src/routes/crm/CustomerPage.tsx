@@ -17,6 +17,9 @@ export default function CustomerPage() {
     queryKey: ["crm", "customer", publicId],
     queryFn: () => crmApi.customer(publicId),
   });
+  const options = useQuery({ queryKey: ["crm", "options"], queryFn: () => crmApi.options() });
+  const stageLabel = (code: string) =>
+    options.data?.stages.find((s) => s.code === code)?.label ?? code;
 
   if (customer.isLoading) return <TableSkeleton rows={6} columns={2} />;
   if (customer.error instanceof ApiError && customer.error.isForbidden) return <ForbiddenPage />;
@@ -29,6 +32,8 @@ export default function CustomerPage() {
 
   const c = customer.data;
   const name = [c.firstName, c.lastName].filter(Boolean).join(" ") || "Customer";
+  const address = [c.addressLine1, c.addressLine2, c.city, c.postcode].filter(Boolean).join(", ");
+  const openCount = c.enquiries?.filter((e) => e.open).length ?? 0;
 
   return (
     <main className="page">
@@ -38,7 +43,10 @@ export default function CustomerPage() {
       <header className="page-header">
         <div>
           <h1>{name}</h1>
-          <p className="page-subtitle">Customer</p>
+          <p className="page-subtitle">
+            Customer
+            {c.enquiries && ` · ${openCount} open ${openCount === 1 ? "enquiry" : "enquiries"}`}
+          </p>
         </div>
       </header>
 
@@ -52,6 +60,14 @@ export default function CustomerPage() {
           <div>
             <dt>Mobile</dt>
             <dd>{c.mobile ?? <span className="text-subtle">None</span>}</dd>
+          </div>
+          <div>
+            <dt>Telephone</dt>
+            <dd>{c.telephone ?? <span className="text-subtle">None</span>}</dd>
+          </div>
+          <div>
+            <dt>Address</dt>
+            <dd>{address || <span className="text-subtle">None</span>}</dd>
           </div>
           <div>
             <dt>Vehicles of interest</dt>
@@ -75,6 +91,13 @@ export default function CustomerPage() {
                 </tr>
               </thead>
               <tbody>
+                {c.enquiries.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="text-subtle">
+                      No enquiries yet.
+                    </td>
+                  </tr>
+                )}
                 {c.enquiries.map((e) => (
                   <tr key={e.publicId}>
                     <td>
@@ -83,7 +106,7 @@ export default function CustomerPage() {
                       </Link>
                     </td>
                     <td>{e.sourceCode}</td>
-                    <td>{e.stageCode}</td>
+                    <td>{stageLabel(e.stageCode)}</td>
                     <td>{e.open ? "Open" : "Closed"}</td>
                     <td>{formatDate(e.createdAt)}</td>
                   </tr>
@@ -108,6 +131,13 @@ export default function CustomerPage() {
                 </tr>
               </thead>
               <tbody>
+                {c.sources.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="text-subtle">
+                      No sources recorded.
+                    </td>
+                  </tr>
+                )}
                 {c.sources.map((s) => (
                   <tr key={s.sourceCode}>
                     <td>{s.sourceCode}</td>

@@ -101,6 +101,7 @@ public class LeadService {
     Map<Long, List<Lead>> byStage =
         open.stream().collect(Collectors.groupingBy(l -> l.getStage().getId()));
 
+    Map<Long, String> names = namesOf(open.stream().map(Lead::getAssignedUserId).toList());
     List<CrmDtos.BoardColumn> columns =
         configured.stream()
             .map(
@@ -112,7 +113,7 @@ public class LeadService {
                       stage.getPosition(),
                       stage.getMaxDays(),
                       inStage.size(),
-                      inStage.stream().map(lead -> card(lead, now)).toList());
+                      inStage.stream().map(lead -> card(lead, now, names)).toList());
                 })
             .toList();
 
@@ -138,8 +139,17 @@ public class LeadService {
                         h.getReason()))
             .toList();
 
+    var assignmentRows = assignments.findByLeadIdOrderByAssignedAtDesc(lead.getId());
+    List<Long> people = new java.util.ArrayList<>();
+    people.add(lead.getAssignedUserId());
+    assignmentRows.forEach(
+        a -> {
+          people.add(a.getFromUserId());
+          people.add(a.getToUserId());
+        });
+    Map<Long, String> names = namesOf(people);
     List<CrmDtos.AssignmentItem> assignmentItems =
-        assignments.findByLeadIdOrderByAssignedAtDesc(lead.getId()).stream()
+        assignmentRows.stream()
             .map(
                 a ->
                     new CrmDtos.AssignmentItem(
@@ -148,7 +158,9 @@ public class LeadService {
                         a.getAssignmentType(),
                         a.getReason(),
                         a.getActorUserId(),
-                        a.getAssignedAt()))
+                        a.getAssignedAt(),
+                        names.get(a.getFromUserId()),
+                        names.get(a.getToUserId())))
             .toList();
 
     Customer customer = lead.getCustomer();
@@ -195,6 +207,7 @@ public class LeadService {
         stock.isLinked(lead.getId()),
         touchItems,
         enquiries,
+        names.get(lead.getAssignedUserId()),
         null);
   }
 
@@ -221,8 +234,8 @@ public class LeadService {
   // --- Writes --------------------------------------------------------------
 
   /**
-   * Staff capture of an enquiry (EP-LEAD-003). A new lead is assigned to its creator; a repeat of
-   * an open lead is attached to it with a source touch and leaves the assignment alone (INT-R-39).
+   * Staff capture of an enquiry (EP-LBC-003). A new lead is assigned to its creator; a repeat of an
+   * open lead is attached to it with a source touch and leaves the assignment alone (INT-R-39).
    */
   @Transactional
   public CrmDtos.LeadDetail create(CrmDtos.CreateLeadRequest request) {
@@ -361,7 +374,43 @@ public class LeadService {
 
   // --- Helpers -------------------------------------------------------------
 
-  private CrmDtos.LeadCard card(Lead lead, Instant now) {
+  /** EP-LBC-007: stages, lost reasons and, for a user who may assign, the possible assignees. */
+  @Transactional(readOnly = true)
+  public CrmDtos.LeadOptions options() {
+    List<CrmDtos.Option> stageOptions =
+        stages.findByBoardAndActiveTrueOrderByPositionAsc(LEAD_BOARD).stream()
+            .map(s -> new CrmDtos.Option(s.getCode(), s.getLabel()))
+            .toList();
+    List<CrmDtos.Option> reasons =
+        lostReasons.findByActiveTrueOrderByLabelAsc().stream()
+            .map(r -> new CrmDtos.Option(r.getCode(), r.getLabel()))
+            .toList();
+    boolean mayAssign =
+        identity
+            .currentUser()
+            .map(u -> u.permissions().contains(com.cargem.identity.api.Permissions.CRM_ASSIGN_LEAD))
+            .orElse(false);
+    List<CrmDtos.Assignee> assignees =
+        mayAssign
+            ? identity
+                .staffWithPermission(
+                    dealershipId(), com.cargem.identity.api.Permissions.CRM_VIEW_LEAD)
+                .stream()
+                .map(m -> new CrmDtos.Assignee(m.id(), m.name()))
+                .toList()
+            : null;
+    return new CrmDtos.LeadOptions(stageOptions, reasons, assignees);
+  }
+
+  private Map<Long, String> namesOf(java.util.Collection<Long> userIds) {
+    List<Long> ids = userIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+    // A HashMap, because an unassigned lead looks up a null id; immutable maps throw on that.
+    return ids.isEmpty()
+        ? new java.util.HashMap<>()
+        : new java.util.HashMap<>(identity.displayNames(ids, dealershipId()));
+  }
+
+  private CrmDtos.LeadCard card(Lead lead, Instant now, Map<Long, String> names) {
     PipelineStage stage = lead.getStage();
     return new CrmDtos.LeadCard(
         lead.getPublicId().toString(),
@@ -375,7 +424,8 @@ public class LeadService {
         lead.getTemperature(),
         StageAgeing.daysBetween(lead.getEnteredStageAt(), now),
         StageAgeing.daysRemaining(lead.getEnteredStageAt(), stage.getMaxDays(), now),
-        ageing(lead, now));
+        ageing(lead, now),
+        names.get(lead.getAssignedUserId()));
   }
 
   private String ageing(Lead lead, Instant now) {

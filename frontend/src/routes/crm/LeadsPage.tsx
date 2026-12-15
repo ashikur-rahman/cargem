@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
+import AgeingBadge from "@/features/crm/components/AgeingBadge";
+import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { useCan, P } from "@/lib/permissions";
 
 /**
- * Open leads (EP-LEAD-001), as one list. The kanban board is milestone M1 phase 5; this page exists so
- * captured leads can be found and opened. A salesperson sees their own leads; crm.assign_lead sees all.
+ * Open leads (EP-LBC-001) as one list; the board (/crm/leads/board) shows the same leads by stage.
+ * A salesperson sees their own leads; crm.assign_lead sees all.
  */
 export default function LeadsPage() {
   const canCreate = useCan(P.crmViewLead);
@@ -23,14 +25,17 @@ export default function LeadsPage() {
             {board.data ? `${board.data.totalOpen} open` : "Open enquiries"}
           </p>
         </div>
-        {canCreate && (
-          <Link to="/crm/leads/new" className="button-primary">
-            New enquiry
-          </Link>
-        )}
+        <div className="page-actions">
+          <LeadViewSwitch />
+          {canCreate && (
+            <Link to="/crm/leads/new" className="button-primary">
+              New enquiry
+            </Link>
+          )}
+        </div>
       </header>
 
-      {board.isLoading && <TableSkeleton rows={5} columns={5} />}
+      {board.isLoading && <TableSkeleton rows={5} columns={6} />}
       {board.isError && (
         <ErrorState
           message="Could not load leads."
@@ -53,7 +58,8 @@ export default function LeadsPage() {
                 <th scope="col">Phone</th>
                 <th scope="col">Source</th>
                 <th scope="col">Stage</th>
-                <th scope="col">Days in stage</th>
+                <th scope="col">Time in stage</th>
+                <th scope="col">Assigned to</th>
               </tr>
             </thead>
             <tbody>
@@ -67,7 +73,10 @@ export default function LeadsPage() {
                   <td>{lead.customerPhone ?? <span className="text-subtle">None</span>}</td>
                   <td>{lead.sourceCode}</td>
                   <td>{lead.stageLabel}</td>
-                  <td>{lead.daysInStage}</td>
+                  <td>
+                    <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
+                  </td>
+                  <td>{lead.assignedUserName ?? <span className="text-subtle">Unassigned</span>}</td>
                 </tr>
               ))}
             </tbody>

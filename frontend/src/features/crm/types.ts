@@ -1,89 +1,94 @@
-/** CRM wire types (API_SPECIFICATION §2.7c, §2.7d). Absent fields are omitted by the server. */
+/**
+ * CRM wire types, derived from the generated OpenAPI client (M1-11, `npm run openapi:generate`).
+ *
+ * springdoc marks every field optional, so each type names the fields the server always sends
+ * (API_SPECIFICATION §2.7c, §2.7d). A field renamed on the server breaks the build here, not the
+ * screen at run time. Absent fields are omitted by the server, never null.
+ */
+import type { components } from "@/generated/openapi";
+
+type Schemas = components["schemas"];
+
+/** T with the listed fields present and non-null. */
+type Present<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
 
 export type CustomerMatch = "CREATED" | "MATCHED" | "NONE" | "AMBIGUOUS";
 
-export interface LeadCard {
-  publicId: string;
-  customerName: string;
-  customerPhone?: string;
-  sourceCode: string;
-  stageCode: string;
-  stageLabel: string;
-  daysInStage: number;
-  ageing: string;
-}
+export type LeadCard = Present<
+  Schemas["LeadCard"],
+  "publicId" | "customerName" | "sourceCode" | "stageCode" | "stageLabel" | "daysInStage" | "ageing"
+>;
 
-export interface BoardColumn {
-  code: string;
-  label: string;
-  count: number;
-  leads: LeadCard[];
-}
+export type BoardColumn = Omit<
+  Present<Schemas["BoardColumn"], "code" | "label" | "count">,
+  "leads"
+> & { leads: LeadCard[] };
 
-export interface LeadBoard {
+export type LeadBoard = Omit<Present<Schemas["LeadBoard"], "totalOpen">, "columns"> & {
   columns: BoardColumn[];
-  totalOpen: number;
-}
+};
 
-export interface SourceTouchItem {
-  sourceCode: string;
-  channel: "STAFF" | "API" | "EMAIL" | "MIGRATED";
-  touchedAt: string;
-}
+export type SourceTouchItem = Present<
+  Schemas["SourceTouchItem"],
+  "sourceCode" | "channel" | "touchedAt"
+>;
 
-export interface EnquiryItem {
-  publicId: string;
-  vehicleRegistration?: string;
-  sourceCode: string;
-  stageCode: string;
-  open: boolean;
-  createdAt: string;
-}
+export type EnquiryItem = Present<
+  Schemas["EnquiryItem"],
+  "publicId" | "sourceCode" | "stageCode" | "open" | "createdAt"
+>;
 
-export interface LeadDetail {
-  publicId: string;
-  customerName: string;
-  customerEmail?: string;
-  customerPhone?: string;
-  customerPublicId?: string;
+export type StageHistoryItem = Present<Schemas["StageHistoryItem"], "toStageCode" | "enteredAt">;
+
+export type AssignmentItem = Present<
+  Schemas["AssignmentItem"],
+  "assignmentType" | "assignedAt"
+>;
+
+export type LeadDetail = Omit<
+  Present<
+    Schemas["LeadDetail"],
+    | "publicId"
+    | "customerName"
+    | "sourceCode"
+    | "stageCode"
+    | "stageLabel"
+    | "createdAt"
+    | "stockVehicleLinked"
+    | "doNotContact"
+  >,
+  "sourceTouches" | "customerEnquiries" | "stageHistory" | "assignments" | "customerMatch" | "outcome"
+> & {
   customerMatch?: CustomerMatch;
-  intakeFirstName?: string;
-  intakeLastName?: string;
-  vehicleRegistration?: string;
-  stockVehicleLinked: boolean;
-  sourceCode: string;
-  stageCode: string;
-  stageLabel: string;
-  createdAt: string;
+  outcome?: "CREATED" | "ATTACHED";
   sourceTouches: SourceTouchItem[];
   customerEnquiries: EnquiryItem[];
-  outcome?: "CREATED" | "ATTACHED";
-}
+  stageHistory: StageHistoryItem[];
+  assignments: AssignmentItem[];
+};
 
-export interface SourceSummaryItem {
-  sourceCode: string;
-  touches: number;
-  firstTouchedAt: string;
-  lastTouchedAt: string;
-}
+export type SourceSummaryItem = Present<
+  Schemas["SourceSummaryItem"],
+  "sourceCode" | "touches" | "firstTouchedAt" | "lastTouchedAt"
+>;
 
-export interface CustomerDetail {
-  publicId: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  mobile?: string;
-  telephone?: string;
+export type CustomerDetail = Omit<
+  Present<Schemas["CustomerDetail"], "publicId">,
+  "vrms" | "enquiries" | "sources"
+> & {
   vrms: string[];
   enquiries?: EnquiryItem[];
   sources?: SourceSummaryItem[];
+};
+
+export type Option = Present<Schemas["Option"], "code" | "label">;
+export type Assignee = Present<Schemas["Assignee"], "id" | "name">;
+
+export interface LeadOptions {
+  stages: Option[];
+  lostReasons: Option[];
+  /** Present only for a user who may assign (crm.assign_lead). */
+  assignees?: Assignee[];
 }
 
-export interface CreateLeadBody {
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  phone?: string;
-  sourceCode?: string;
-  vehicleRegistration?: string;
-}
+export type CreateLeadBody = Schemas["CreateLeadBody"];

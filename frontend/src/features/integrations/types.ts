@@ -1,40 +1,27 @@
-/** Email intake wire types (API_SPECIFICATION §2.7e). Absent fields are omitted by the server. */
+/**
+ * Email intake wire types (API_SPECIFICATION §2.7e), derived from the generated OpenAPI client
+ * (M1-11). Absent fields are omitted by the server.
+ */
+import type { components } from "@/generated/openapi";
+
+type Schemas = components["schemas"];
 
 export type IngestionState = "IMPORTED" | "NEEDS_REVIEW" | "FAILED";
 
-export interface IngestionItem {
+export type IngestionItem = Omit<Schemas["IngestionItemView"], "id" | "state" | "receivedAt" | "replayed" | "leadOutcome" | "customerMatch"> & {
   id: number;
   state: IngestionState;
-  reason?: string;
-  parserSource?: string;
-  formatKey?: string;
-  leadSourceCode?: string;
-  leadPublicId?: string;
-  leadOutcome?: "CREATED" | "ATTACHED";
-  customerMatch?: "CREATED" | "MATCHED" | "NONE" | "AMBIGUOUS";
   receivedAt: string;
   replayed: boolean;
-}
+  leadOutcome?: "CREATED" | "ATTACHED";
+  customerMatch?: "CREATED" | "MATCHED" | "NONE" | "AMBIGUOUS";
+};
 
-export interface IngestionDetail {
+export type IngestionDetail = Omit<Schemas["IngestionDetail"], "item" | "forwarded" | "attempts"> & {
   item: IngestionItem;
-  fileName?: string;
-  sender?: string;
-  subject?: string;
-  sentAt?: string;
   forwarded: boolean;
-  originalSender?: string;
-  extracted?: {
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-    phone?: string;
-    vehicleRegistration?: string;
-    reference?: string;
-  };
-  text?: string;
   attempts: number;
-}
+};
 
 export interface IngestionList {
   mockEnabled: boolean;

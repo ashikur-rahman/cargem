@@ -1,5 +1,8 @@
 package com.cargem.identity.api;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -40,6 +43,21 @@ public interface IdentityPort {
    * the dealership's default site (design §3 rule 3). {@code userId} is null for a partner client.
    */
   long siteForNewRecords(long dealershipId, Long userId);
+
+  /**
+   * "First Last" for each of the given users who is a member of the dealership (membership not
+   * ended). Anyone else is left out, so a name never crosses dealerships.
+   */
+  Map<Long, String> displayNames(Collection<Long> userIds, long dealershipId);
+
+  /**
+   * Active members of the dealership whose active account holds the permission there, sorted by
+   * name: for example the people a lead can be assigned to.
+   */
+  List<StaffMember> staffWithPermission(long dealershipId, String permission);
+
+  /** A colleague as other modules may show them: an id and a display name, nothing else. */
+  record StaffMember(long id, String name) {}
 
   /** A minimal, safe projection of the signed-in user. */
   record CurrentUser(

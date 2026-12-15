@@ -22,7 +22,8 @@ public final class CrmDtos {
       String temperature,
       long daysInStage,
       Long daysRemaining,
-      String ageing) {}
+      String ageing,
+      String assignedUserName) {}
 
   /** A column: its configuration plus the cards in it. */
   public record BoardColumn(
@@ -43,7 +44,9 @@ public final class CrmDtos {
       String assignmentType,
       String reason,
       Long actorUserId,
-      Instant assignedAt) {}
+      Instant assignedAt,
+      String fromUserName,
+      String toUserName) {}
 
   /** One arrival from a source on this lead (INT-R-47). */
   public record SourceTouchItem(String sourceCode, String channel, Instant touchedAt) {}
@@ -94,6 +97,7 @@ public final class CrmDtos {
       boolean stockVehicleLinked,
       List<SourceTouchItem> sourceTouches,
       List<EnquiryItem> customerEnquiries,
+      String assignedUserName,
       String outcome) {
 
     public LeadDetail withOutcome(String value) {
@@ -127,6 +131,7 @@ public final class CrmDtos {
           stockVehicleLinked,
           sourceTouches,
           customerEnquiries,
+          assignedUserName,
           value);
     }
   }
@@ -144,6 +149,23 @@ public final class CrmDtos {
   public record MarkLostRequest(String reasonCode, String note) {}
 
   public record AssignLeadRequest(Long userId, String reason) {}
+
+  /** A choice offered on the lead screens: a code and what staff read. */
+  public record Option(String code, String label) {}
+
+  /** A colleague a lead can be assigned to. */
+  public record Assignee(long id, String name) {}
+
+  /**
+   * What the lead screens offer (EP-LBC-007): the stages of the lead board, the active lost
+   * reasons, and, only for a user who may assign, the colleagues who can hold a lead.
+   */
+  public record LeadOptions(
+      List<Option> stages,
+      List<Option> lostReasons,
+      @com.fasterxml.jackson.annotation.JsonInclude(
+              com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+          List<Assignee> assignees) {}
 
   private CrmDtos() {}
 }

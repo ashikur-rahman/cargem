@@ -402,8 +402,10 @@ a.button-primary {
   color: var(--color-text-muted);
 }
 
+/* Secondary words ("None", "Unassigned"). --color-text-subtle is 3.19:1 on white, below WCAG AA for
+   text, so it stays for borders and decoration; text uses the AA-checked muted colour (axe, M1 phase 5). */
 .text-subtle {
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
 }
 
 .state-empty,

@@ -10,6 +10,11 @@
 
 ### 0.000 Position 2026-12-15 11:20 — milestone M1 phases 1–4 built
 
+**Update phase 5 (afternoon).** M1 phase 5 built on `feat/m1-phase4` (local, unpushed): lead board, lead actions and
+history with names, customer page, `EP-LBC-007`, generated client (`ADR-098`), Playwright CRM test with axe. §2.7d IDs
+renamed `EP-LBC` (clashed with §2.7b). Guide: `docs/demos/M1-PHASE-5-GUIDE.md`. Test totals are in the journal's phase 5
+completion report. QR code done (`ADR-097`). **Next:** the user tests phases 1–5; pushing waits for their word.
+
 **Update 13:00.** The user's test found forwarded emails sent to review; fixed (forwards read from the original;
 detail and retry, `EP-MAIL-003/004`), plus button, checkbox and title fixes. **215/215** backend. QR code for the
 authenticator waits on the user approving the `qrcode-generator` dependency.

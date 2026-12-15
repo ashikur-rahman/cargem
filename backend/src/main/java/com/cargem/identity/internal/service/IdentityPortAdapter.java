@@ -5,6 +5,9 @@ import com.cargem.identity.internal.domain.Role;
 import com.cargem.identity.internal.repo.MembershipRepository;
 import com.cargem.identity.internal.repo.RoleRepository;
 import com.cargem.identity.internal.security.CargemPrincipal;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -90,5 +93,19 @@ public class IdentityPortAdapter implements IdentityPort {
   @Transactional(readOnly = true)
   public long siteForNewRecords(long dealershipId, Long userId) {
     return memberships.siteForNewRecords(dealershipId, userId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<Long, String> displayNames(Collection<Long> userIds, long dealershipId) {
+    return memberships.displayNames(userIds, dealershipId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<StaffMember> staffWithPermission(long dealershipId, String permission) {
+    return memberships.staffWithPermission(dealershipId, permission).stream()
+        .map(row -> new StaffMember(row.id(), row.name()))
+        .toList();
   }
 }

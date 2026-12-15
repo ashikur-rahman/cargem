@@ -6,7 +6,7 @@ import type { CreateLeadBody } from "@/features/crm/types";
 import { ApiError } from "@/lib/api-client";
 
 /**
- * Staff capture of an enquiry (EP-LEAD-003). Every field is optional, but at least one of phone,
+ * Staff capture of an enquiry (EP-LBC-003). Every field is optional, but at least one of phone,
  * email, first name or registration is needed. The server decides whether the enquiry is a new lead
  * or a repeat of an open one, and whether it belongs to a known customer; this page only shows the
  * answer.

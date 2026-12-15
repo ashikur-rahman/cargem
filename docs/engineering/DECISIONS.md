@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-098 | Generated client types (`openapi-typescript`) and axe in Playwright (`@axe-core/playwright`) | Accepted 2026-12-15 (stack §2) | M1 |
 | ADR-097 | QR code for authenticator set-up: `qrcode-generator` in the frontend | Accepted 2026-12-15 (user, 12:13) | M1 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
@@ -1701,6 +1702,31 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-098 — The generated client and the accessibility check: `openapi-typescript` and `@axe-core/playwright`
+
+**Status.** Accepted 2026-12-15 (M1 phase 5, `M1-11`, `M1-12`). Both are named in the approved stack (`AGENTS` §2:
+"generated TypeScript client", "Playwright, axe"; §3: `openapi:generate`); this records which packages. Dev
+dependencies only: neither reaches the browser bundle.
+
+**Context.** The frontend's wire types were written by hand, so a renamed server field broke a screen at run time.
+`TESTING_STRATEGY` gate G7 asks for zero axe critical or serious violations, and nothing ran axe.
+
+**Decision.**
+
+1. `openapi-typescript` 7.13.0 (MIT) turns `/v3/api-docs` into `frontend/src/generated/openapi.ts` (types only, no
+   runtime code). `npm run openapi:generate` regenerates it against a running backend; the file is committed and never
+   edited by hand. Feature types (`features/crm/types.ts`, `features/integrations/types.ts`) derive from it and name
+   the fields the server always sends, because springdoc marks every field optional. The hand-written `api` client
+   stays: no runtime client library is added.
+2. `@axe-core/playwright` 4.14.1 (MPL-2.0, used unmodified as a test tool) runs WCAG 2 A and AA rules on each CRM
+   screen in `e2e/crm.spec.ts`; a violation fails the test.
+
+**Alternatives.** A runtime client generator (`openapi-fetch`, `orval`): more than types, and a second way to call
+the API beside `api-client`. Hand-written types: what was there, and why fields drifted. Axe in Vitest with jsdom:
+cannot measure colour contrast, which is the rule that found a real defect here (grey text at 3.19:1).
+
+**Consequences.** Regenerating needs the backend running. Two more dev packages to keep current.
 
 ### ADR-097 — QR code for authenticator set-up: `qrcode-generator` in the frontend
 
