@@ -6,6 +6,8 @@ import { crmApi } from "@/features/crm/api";
 import type { LeadDetail, MessageChannel, MessageItem } from "@/features/crm/types";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
+import { renderMarkup } from "@/lib/rich-text";
+import RichTextEditor from "./RichTextEditor";
 import { useCan, useSession, P } from "@/lib/permissions";
 
 const CHANNEL_LABEL: Record<MessageItem["channel"], string> = {
@@ -91,7 +93,11 @@ export default function LeadConversation({ lead }: { lead: LeadDetail }) {
                 )}
               </div>
               {m.subject && <p className="message-subject">{m.subject}</p>}
-              <p className="message-body">{m.body}</p>
+              {m.channel === "EMAIL" ? (
+                <div className="message-body message-rich">{renderMarkup(m.body)}</div>
+              ) : (
+                <p className="message-body">{m.body}</p>
+              )}
             </li>
           ))}
         </ol>
@@ -187,6 +193,7 @@ function ComposeDialog({
 }) {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const [editorKey, setEditorKey] = useState(0);
   const send = useMutation({
     mutationFn: () =>
       crmApi.addMessage(lead.publicId, {
@@ -197,6 +204,7 @@ function ComposeDialog({
     onSuccess: () => {
       setSubject("");
       setBody("");
+      setEditorKey((k) => k + 1);
       onSent();
     },
   });
@@ -281,14 +289,26 @@ function ComposeDialog({
         </div>
       )}
       <div className="field">
-        <label htmlFor="compose-body">Message</label>
-        <textarea
-          id="compose-body"
-          className="editor"
-          value={body}
-          maxLength={20000}
-          onChange={(e) => setBody(e.target.value)}
-        />
+        {isEmail ? (
+          <>
+            <span id="compose-body-label" className="field-label">
+              Message
+            </span>
+            {/* A new editor each time the box opens, so a sent email does not stay in it. */}
+            <RichTextEditor key={editorKey} labelId="compose-body-label" onChange={setBody} />
+          </>
+        ) : (
+          <>
+            <label htmlFor="compose-body">Message</label>
+            <textarea
+              id="compose-body"
+              className="editor"
+              value={body}
+              maxLength={1600}
+              onChange={(e) => setBody(e.target.value)}
+            />
+          </>
+        )}
       </div>
       {apiError && (
         <p className="form-error" role="alert">

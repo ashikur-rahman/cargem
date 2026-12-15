@@ -209,6 +209,12 @@
   align-self: flex-start;
 }
 
+/* In the column of an action the controls keep their own height (flex: 1 made them tall). */
+.lead-action select,
+.lead-action input {
+  flex: 0 0 auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board-column.skeleton-block {
     animation: none;
@@ -233,8 +239,7 @@
 
 .lead-grid {
   display: grid;
-  gap: 24px;
-  margin-bottom: 16px;
+  gap: var(--space-row) 24px;
 }
 
 .lead-grid > .card {
@@ -365,8 +370,106 @@
 .send-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
+  align-items: center;
   margin-top: 10px;
+}
+
+/* Buttons in a row of actions are sized to their label, side by side (the base primary is full
+   width for the sign-in forms). */
+.comment-actions .button-primary,
+.send-actions .button-primary,
+.dialog-footer .button-primary,
+.header-actions .button-primary,
+.form-narrow .button-primary {
+  width: auto;
+}
+
+/* ---------- Email editor (ADR-100) ---------- */
+
+.rte {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.rte:focus-within {
+  outline: 2px solid var(--color-accent-hover);
+  outline-offset: 1px;
+}
+
+.rte-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rte-button {
+  min-width: 34px;
+  height: 32px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+}
+
+.rte-button:hover {
+  border-color: var(--color-border-strong);
+}
+
+.rte-button[aria-pressed="true"] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.rte-b {
+  font-weight: 700;
+}
+
+.rte-i {
+  font-style: italic;
+}
+
+.rte-u {
+  text-decoration: underline;
+}
+
+.rte-area {
+  min-height: 260px;
+  max-height: 50vh;
+  padding: 10px 12px;
+  overflow-y: auto;
+  line-height: 1.5;
+  outline: none;
+}
+
+.rte-area ul,
+.rte-area ol,
+.message-rich ul,
+.message-rich ol {
+  padding-left: 24px;
+  margin: 0 0 8px;
+}
+
+.message-rich {
+  white-space: normal;
+}
+
+.message-rich p {
+  margin: 0 0 8px;
+}
+
+.message-rich > :last-child {
+  margin-bottom: 0;
 }
 
 .send-actions {

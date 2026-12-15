@@ -72,7 +72,13 @@ public class EmailService implements EmailPort {
   }
 
   @Override
-  public void sendAs(String fromAddress, String fromName, String to, String subject, String body) {
+  public void sendAs(
+      String fromAddress,
+      String fromName,
+      String to,
+      String subject,
+      String textBody,
+      String htmlBody) {
     JavaMailSender sender = mailSender.getIfAvailable();
     if (sender == null) {
       throw new IllegalStateException("Email is not set up on this server");
@@ -81,12 +87,16 @@ public class EmailService implements EmailPort {
     try {
       var helper =
           new org.springframework.mail.javamail.MimeMessageHelper(
-              message, false, java.nio.charset.StandardCharsets.UTF_8.name());
+              message, htmlBody != null, java.nio.charset.StandardCharsets.UTF_8.name());
       helper.setFrom(fromAddress, fromName);
       helper.setReplyTo(fromAddress);
       helper.setTo(to);
       helper.setSubject(subject);
-      helper.setText(body, false);
+      if (htmlBody != null) {
+        helper.setText(textBody, htmlBody);
+      } else {
+        helper.setText(textBody, false);
+      }
     } catch (jakarta.mail.MessagingException | java.io.UnsupportedEncodingException ex) {
       throw new IllegalArgumentException("The email could not be composed", ex);
     }

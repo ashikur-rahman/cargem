@@ -29,6 +29,9 @@ leaves this computer.
 8. **Send email.** On a lead whose customer has an email, **Send email**. *From* shows your name and address, *To*
    the customer's. Write a **Subject** and the **Message**, **Send email**. The timeline shows it with **Sent** (or
    **Not sent** and the reason). Open http://localhost:8025 to see the email exactly as the customer would.
+8a. **Formatting (added 15:20).** In the Send email box, the toolbar above Message has **B**, *I*, U, • List,
+   1. List, Link and Clear formatting (Ctrl+B / Ctrl+I / Ctrl+U work too). Send it: Communication shows it bold or
+   in a list, and in Mailpit the email is formatted (with a plain-text version for old mail programs).
 9. **SMS / WhatsApp.** **Send SMS** or **Send WhatsApp message** opens the same kind of box with the customer's
    phone. It says plainly that no provider is connected yet: **Record message** saves it on the lead as
    *Recorded*; it is **not sent** to the customer.
@@ -51,7 +54,7 @@ leaves this computer.
 ## Not done yet, and why
 
 - **SMS and WhatsApp are not sent**: a provider is a paid account and needs your decision (`OD-INT-2`).
-- **The email editor is plain text** (big box, line breaks kept). Bold, lists and links need a rich-text editor, a
-  new library; say if you want it.
+- The email editor does bold, italic, underline, lists and links. Headings, colours, pictures and tables are not
+  included (`ADR-100`).
 - **Mark lost** is in the Actions card, which now shows only to managers and the Controller, as you described. If a
   Sales Executive should mark their own leads lost, say so and it gets a place in their layout.

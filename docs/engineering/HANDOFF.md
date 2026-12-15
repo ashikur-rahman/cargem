@@ -29,9 +29,11 @@ first; whole board card opens the lead; lead page re-laid out (Actions for assig
 enquiries; History | Communication); comment box, Send email (from the salesperson's own address, after commit, to
 Mailpit locally), Send SMS / WhatsApp (recorded, **not sent**: no provider, `OD-INT-2`); **My profile** `/account`
 for everyone with own email (`EP-AUTH-015`) and change password. Guide: `docs/demos/M1-PHASE-5-CORRECTIONS-GUIDE.md`.
+At 15:20 the client asked for a text editor in the email box, buttons side by side and 5px between rows: done
+(`ADR-100`: formatting markup, toolbar editor, server-escaped HTML email; `--space-row` token).
 
 **Open with the user.** SMS/WhatsApp provider (`OD-INT-2`); whether a Sales Executive should mark lost from the lead
-page (the new layout gives Actions to assigners only); rich-text email (a new dependency); `CARWOW`/`CAZOO` lead
+page (the new layout gives Actions to assigners only); `CARWOW`/`CAZOO` lead
 sources; an AA Cars sample; the duplicate `INT-R-33…42` IDs; pushing the branches.
 
 #### Module map: what is built and how it connects

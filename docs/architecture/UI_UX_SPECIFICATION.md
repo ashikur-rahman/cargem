@@ -524,6 +524,11 @@ WhatsApp, each in a dialog (From and To filled in; Subject and a large message b
 for SMS and WhatsApp); Hide from board / Show on board for `crm.configure`. New route **`/account` My profile**
 (every signed-in user; linked from the top bar): account details, own email, change password.
 
+**15:20 follow-up (`ADR-100`).** The Send email box has a formatting editor (Bold, Italic, Underline, Bulleted and
+Numbered list, Link, Clear formatting); sent emails show their formatting in Communication. Action buttons sit side
+by side, sized to their labels, 12px apart. Every page's stacked rows are at least `--space-row` (5px) apart, set
+once in `tokens.css` and applied by `app.css`; the Actions card's drop-downs keep their natural height.
+
 **Configuration screens offer deactivate, never delete.** The control is labelled *Deactivate*, explains that
 records keep the item, and refuses with a named list when records would be orphaned (`CFG-R-5`, `CFG-R-20`).
 

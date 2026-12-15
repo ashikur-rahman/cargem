@@ -20,7 +20,10 @@ public class LeadEmailSender {
 
   private static final Logger log = LoggerFactory.getLogger(LeadEmailSender.class);
 
-  /** Published by {@link LeadConversationService} for each email it stores as QUEUED. */
+  /**
+   * Published by {@link LeadConversationService} for each email it stores as QUEUED; {@code body}
+   * is the {@link EmailMarkup} the salesperson wrote.
+   */
   public record Queued(
       long messageId, String from, String fromName, String to, String subject, String body) {}
 
@@ -37,7 +40,13 @@ public class LeadEmailSender {
   public void send(Queued queued) {
     String failure = null;
     try {
-      email.sendAs(queued.from(), queued.fromName(), queued.to(), queued.subject(), queued.body());
+      email.sendAs(
+          queued.from(),
+          queued.fromName(),
+          queued.to(),
+          queued.subject(),
+          EmailMarkup.toPlain(queued.body()),
+          EmailMarkup.toHtml(queued.body()));
     } catch (IllegalStateException ex) {
       failure = ex.getMessage();
     } catch (RuntimeException ex) {

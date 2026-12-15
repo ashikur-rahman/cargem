@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — Email editor, buttons and row spacing (client, 15:20)
+
+**Added:** `ADR-100`; formatted email (toolbar editor, server-built HTML, `EmailMarkup` + tests, `lib/rich-text.ts` + tests); `--space-row` token. **Fixed:** send buttons stacked full width; no gap between stacked cards; tall drop-downs in the Actions card. **Updated:** `API_SPECIFICATION` EP-LBC-010, `UI_UX` §11.1, journal, handoff.
+
 ## 2026-12-15 — Corrections after the client's phase 5 test
 
 **Added:** `ADR-099`, `OD-INT-2`; `V22_9` (`leads.board_hidden_at/by`); `EP-LBC-008…010`, `EP-AUTH-015` (`API_SPECIFICATION`, count 173); audit `LEAD_MESSAGE_SENT`, `LEAD_BOARD_VISIBILITY_CHANGED` (`SECURITY_DESIGN` §7.2); My profile `/account`; Communication panel; list filters; `docs/demos/M1-PHASE-5-CORRECTIONS-GUIDE.md`. **Fixed:** won leads vanished from the board. **Updated:** `ERD`, `UI_UX` §11.1, `M-CRM` §8.1 as built, `HANDOFF` (position and module map), `END_TO_END_FLOW` 1.20, journal.

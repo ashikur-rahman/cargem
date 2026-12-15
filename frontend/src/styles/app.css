@@ -354,6 +354,12 @@ a.button-primary {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
 
+/* Every stacked row of a page is at least --space-row apart; a row that already has a larger
+   margin keeps it (vertical margins collapse to the larger one). Zero specificity on purpose. */
+:where(.page) > :where(* + *) {
+  margin-top: var(--space-row);
+}
+
 .card {
   padding: 20px;
   background: var(--color-surface);

@@ -105,9 +105,18 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(`<e2e.sales.${run}@example.test>`)).toBeVisible();
   await dialog.getByLabel("Subject").fill("Your enquiry");
-  await dialog.getByLabel("Message").fill("Hello Avery, thank you for your enquiry.");
+  // The editor's toolbar formats the text; the email and the conversation keep the formatting.
+  const editor = dialog.getByRole("textbox", { name: "Message" });
+  await editor.click();
+  await dialog.getByRole("button", { name: "Bold" }).click();
+  await page.keyboard.type("Hello Avery");
+  await dialog.getByRole("button", { name: "Bold" }).click();
+  await page.keyboard.type(", thank you for your enquiry.");
+  await expect(dialog.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "false");
+  await expectNoAxeViolations(page);
   await dialog.getByRole("button", { name: "Send email" }).click();
   await expect(talk.getByText("Your enquiry")).toBeVisible();
+  await expect(talk.locator("strong", { hasText: "Hello Avery" })).toBeVisible();
   await expect(talk.getByText(/^(Sending|Sent|Not sent)/)).toBeVisible();
 
   // Unassign it; the history says so.

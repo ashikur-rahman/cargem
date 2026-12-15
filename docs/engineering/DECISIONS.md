@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-100 | Formatted lead email without a new dependency: a small markup stored as the body, a toolbar editor, server-built escaped HTML | Accepted 2026-12-15 (client, 15:20) | M1 |
 | ADR-099 | Lead screen and conversation after the client's phase 5 test: layout, email from the salesperson, SMS/WhatsApp recorded until a provider, won leads stay on the board, own email self-service | Accepted 2026-12-15 (client, 14:43) | M1 |
 | ADR-098 | Generated client types (`openapi-typescript`) and axe in Playwright (`@axe-core/playwright`) | Accepted 2026-12-15 (stack §2) | M1 |
 | ADR-097 | QR code for authenticator set-up: `qrcode-generator` in the frontend | Accepted 2026-12-15 (user, 12:13) | M1 |
@@ -1703,6 +1704,31 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-100 — Formatted lead email without a new dependency
+
+**Status.** Accepted 2026-12-15. The client asked for a text editor in the email box (15:20), answering the question
+left open in `ADR-099` §4.
+
+**Context.** A rich-text editor library (TipTap, Quill, Lexical) is a new dependency (AGENTS §2), and storing or
+sending user-written HTML needs a sanitiser on the server (another dependency) because the API, not the screen, is
+the boundary (§6.1).
+
+**Decision.** The body of an `EMAIL` message is a **small markup**, not HTML: `**bold**`, `*italic*`,
+`__underline__`, `[text](https://…)`, lines `- item` and `1. item`, a blank line between paragraphs, and a
+backslash for a literal `\ * _ [ ] - .`. The browser editor (`features/crm/components/RichTextEditor.tsx`) is an
+editable area with a toolbar (Bold, Italic, Underline, Bulleted list, Numbered list, Link, Clear formatting) that
+writes this markup (`lib/rich-text.ts`); pasting keeps the words only. The server builds the HTML part
+(`crm/internal/service/EmailMarkup.java`) by escaping every character of text and allowing only `http(s)` links,
+and sends plain-text and HTML alternatives (`EmailPort.sendAs`). The lead page shows stored emails formatted by
+building React elements, never `dangerouslySetInnerHTML`. Comments, SMS and WhatsApp stay plain text.
+
+**Alternatives.** A library editor plus a server HTML sanitiser (two dependencies, a larger attack surface, more
+than the client asked for); a plain textarea (what the client rejected).
+
+**Consequences.** The browser and server renderers must change together (each file says so; both have tests:
+`EmailMarkupTest`, `rich-text.test.ts`). Headings, colours, images and tables are not supported; adding them is a
+new decision.
 
 ### ADR-099 — Lead screen and conversation after the client's phase 5 test
 

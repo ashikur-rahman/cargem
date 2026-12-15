@@ -20,7 +20,14 @@ public interface EmailPort {
    * Sends a message written by a member of staff, from their own address (ADR-085). Unlike the
    * system mails this throws when it cannot send, because the caller records the outcome: an {@link
    * IllegalStateException} when no transport is configured, any other runtime exception for a
-   * delivery failure. The body is never logged.
+   * delivery failure. The body is never logged. With {@code htmlBody} the message is sent as plain
+   * text and HTML alternatives; the caller is responsible for the HTML being safe.
    */
-  void sendAs(String fromAddress, String fromName, String to, String subject, String body);
+  void sendAs(
+      String fromAddress,
+      String fromName,
+      String to,
+      String subject,
+      String textBody,
+      String htmlBody);
 }
