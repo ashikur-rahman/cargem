@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-097 | QR code for authenticator set-up: `qrcode-generator` in the frontend | Accepted 2026-12-15 (user, 12:13) | M1 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
 
 ### 2.1 Management decisions (2026-12-11)
@@ -1700,6 +1701,25 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-097 — QR code for authenticator set-up: `qrcode-generator` in the frontend
+
+**Status.** Accepted 2026-12-15. The user asked for it in writing (12:13: "add the qrcode-generator library to the
+frontend so the authenticator set-up screen shows a QR code"). New frontend dependency.
+
+**Context.** Authenticator enrolment (`ADR-075`) showed only a typed setup key. Typing 32 characters on a phone is
+slow and error-prone, and the server already returns the `otpauth://` URI an authenticator scans.
+
+**Decision.** Add `qrcode-generator` 2.0.4 (MIT, no dependencies, about 25 kB) and draw the code as React SVG in the
+browser (`components/ui/QrCode.tsx`). The secret never leaves the page for an image service; no `innerHTML`, no data
+URL, so the CSP is unchanged. The typed key stays on the screen as the fallback. Colours come from two tokens that do
+not follow the theme (`--qr-light`, `--qr-dark`), because many scanners cannot read an inverted code.
+
+**Alternatives.** Hand-written QR encoder (no dependency, but Reed–Solomon and masking are easy to get subtly
+wrong); server-side image (a Java dependency instead, and the secret crosses another boundary as an image); keep the
+typed key only (the user rejected this).
+
+**Consequences.** One more package to keep current. It runs only on the set-up screen.
 
 ### ADR-096 — Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit
 

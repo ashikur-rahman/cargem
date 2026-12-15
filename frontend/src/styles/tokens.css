@@ -18,6 +18,11 @@
   /* Money and tabular figures stay monospaced: Cargem's data-honesty rule, and no conflict with the skill. */
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
+  /* A QR code is dark modules on a light field in BOTH themes: many phone scanners cannot read an
+     inverted code, so these two never follow the theme. */
+  --qr-light: #ffffff;
+  --qr-dark: #111111;
+
   /* Type scale (skill: body 14, labels 12–13, section labels 11.5) */
   --text-xs: 12px;
   --text-sm: 13px;

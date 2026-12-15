@@ -1,3 +1,4 @@
+import QrCode from "@/components/ui/QrCode";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -168,11 +169,13 @@ function EnrolAuthenticator() {
         <form onSubmit={onSubmit} noValidate>
           <ol className="setup-steps">
             <li>
-              In Microsoft Authenticator or Google Authenticator, add an account and choose{" "}
-              <strong>enter a setup key</strong> (or "Other account").
+              In Microsoft Authenticator or Google Authenticator, add an account and{" "}
+              <strong>scan this QR code</strong>:
+              <QrCode value={begin.data.otpauthUri} label="QR code for your authenticator app" />
             </li>
             <li>
-              Account name: <strong>Cargem</strong>. Key:
+              Cannot scan? Choose <strong>enter a setup key</strong> instead. Account name:{" "}
+              <strong>Cargem</strong>. Key:
               <code className="secret-once">{groupSecret(begin.data.secret)}</code>
               Type: time-based.
             </li>

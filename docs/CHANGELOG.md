@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — QR code for authenticator set-up
+
+**Added:** `ADR-097`; `qrcode-generator` 2.0.4; `QrCode` component and test; QR tokens. Local admin unlocked and authenticator cleared (database only).
+
 ## 2026-12-15 — Fixes from the user's phase 1–4 test
 
 **Changed:** forwarded lead emails read from the original inside; `EP-MAIL-003` detail and `EP-MAIL-004` retry (`API_SPECIFICATION` §2.7e, count 162); Email intake Details panel; link buttons and role checkboxes styled properly; sign-in title "Cargem"; phase 4 guide updated; journal. QR code held for approval of a new dependency.
