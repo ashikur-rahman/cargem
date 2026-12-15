@@ -626,21 +626,28 @@ mailbox will use (`INT-R-42`).
 |---|---|---|---|
 | EP-MAIL-001 | `GET /items?state=` | The latest 100 received emails, newest first, optionally one state | `integrations.view` |
 | EP-MAIL-002 | `POST /mock` | Feed one `.eml` to the mock connector | `integrations.manage` |
+| EP-MAIL-003 | `GET /items/{id}` | One received email in full: file name, sender, subject, forwarded-from, the values extracted, the text, attempts. **Added 2026-12-15 after the user's phase 4 test** | `integrations.view` |
+| EP-MAIL-004 | `POST /items/{id}/retry` | Run an item without a lead through the pipeline again from the stored original (`M-INTEGRATION` §6 `INT-R-35`); `422` if it already became a lead | `integrations.manage` |
 
 **`POST /mock`.** Body: `{"fileName": "...", "contentBase64": "..."}`, the raw message at most 2 MB. Refused with
 `404 NOT_FOUND` unless the deployment sets `cargem.integration.mail-mock.enabled=true` (local only). Response `200`:
 the ingestion item. Re-sending the same message (same `Message-ID`) returns the **existing** item with
-`replayed: true` and changes nothing (`INT-R-25`).
+`replayed: true` and changes nothing (`INT-R-25`). **Amended 2026-12-15:** if that existing item has no lead yet (in
+review or failed), the re-send runs it through the pipeline again from the stored original, so an improved parser
+can still turn it into a lead; it is never a second item and never a second lead.
 
 **Item.** `id`, `state` (`IMPORTED`, `NEEDS_REVIEW`, `FAILED`), `reason` (for review or failure: `UNKNOWN_SENDER`,
 `FORWARDED`, `FORMAT_MISMATCH`, `NOTHING_TO_IDENTIFY`, `UNREADABLE`), `parserSource` (for example `CARWOW`),
 `formatKey` (for example `CARWOW_WEB`), `leadSourceCode` (the lead source used), `leadPublicId`, `leadOutcome`
 (`CREATED` or `ATTACHED`), `customerMatch`, `receivedAt`, `replayed`. The list response is
 `{"mockEnabled": bool, "items": [...]}`. No item carries the sender's address, the subject or the body: those are
-customer data and stay in the stored payload and on the lead's messages.
+customer data and stay in the stored payload and on the lead's messages; `EP-MAIL-003` shows them for one item, to a
+user with `integrations.view`.
 
-**Rules.** The source is decided by the original sender address, never by body text (`INT-R-33`). A message from an
-unknown sender, a forwarded copy, or one whose layout does not match its sender's format becomes `NEEDS_REVIEW`
+**Rules.** The source is decided by the original sender address, never by body text (`INT-R-33`). **Forwarded copies (amended 2026-12-15 after the user's test):** a copy forwarded by staff is read from the
+original it quotes (the innermost `From:` … `Subject:` block) when that original's sender is a known source; a forward
+of anything else is `NEEDS_REVIEW` `FORWARDED`. A message from an
+unknown sender, or one whose layout does not match its sender's format becomes `NEEDS_REVIEW`
 and creates no lead (`INT-R-34`, `INT-R-42`). A recognised message goes through the lead capture of `EP-LEAD-003`
 with channel `EMAIL`: same matching, same repeat-enquiry attach, same source touch, and its text is stored as an
 inbound message on the lead (`INT-R-24`, `INT-R-39`, `INT-R-40`). Links in the message are never followed
@@ -954,15 +961,15 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM activities** | **5** |
 | **Pipeline & queue** | **7** |
 | **CRM configuration** | **12** |
-| **Integration & ingestion** | **11** |
+| **Integration & ingestion** | **13** |
 | **Lead lifecycle & conversion** | **7** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **160** |
+| **Total** | **162** |
 
-**Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**.
+**Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

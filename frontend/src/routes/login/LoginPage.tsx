@@ -41,7 +41,7 @@ export default function LoginPage() {
     <main className="auth-layout">
       <div className="auth-card">
         <header className="auth-header">
-          <h1>Cargem Inventory</h1>
+          <h1>Cargem</h1>
           <p>Sign in to continue</p>
         </header>
 

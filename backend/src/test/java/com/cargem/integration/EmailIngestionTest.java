@@ -52,18 +52,19 @@ class EmailIngestionTest extends IntegrationTestBase {
             Map.entry("clickdealer-engage.eml", "IMPORTED"),
             Map.entry("clickdealer-website.eml", "IMPORTED"),
             Map.entry("unknown-sender.eml", "NEEDS_REVIEW"),
-            Map.entry("forwarded-cargurus.eml", "NEEDS_REVIEW"),
+            Map.entry("forwarded-cargurus.eml", "IMPORTED"),
+            Map.entry("forwarded-unknown.eml", "NEEDS_REVIEW"),
             Map.entry("cargurus-unexpected-layout.eml", "NEEDS_REVIEW"));
     for (var entry : expected.entrySet()) {
       JsonNode item = upload(entry.getKey(), fixture(entry.getKey()));
       assertThat(item.get("state").asText()).as(entry.getKey()).isEqualTo(entry.getValue());
     }
-    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(9);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(10);
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM lead_source_touches WHERE channel = 'EMAIL'", Integer.class))
-        .isEqualTo(9);
-    assertThat(mapper.readTree(admin.getRaw(ITEMS).getBody()).get("items")).hasSize(12);
+        .isEqualTo(10);
+    assertThat(mapper.readTree(admin.getRaw(ITEMS).getBody()).get("items")).hasSize(13);
   }
 
   @Test
@@ -150,6 +151,86 @@ class EmailIngestionTest extends IntegrationTestBase {
         .doesNotContain("morgan")
         .doesNotContain("07700900105")
         .doesNotContain("Enquiry -");
+  }
+
+  @Test
+  @DisplayName("the detail shows what was received and what was extracted")
+  void detailShowsTheMessageAndTheExtraction() throws Exception {
+    JsonNode item = upload("forwarded-cargurus.eml", fixture("forwarded-cargurus.eml"));
+    JsonNode detail =
+        mapper.readTree(admin.getRaw(ITEMS + "/" + item.get("id").asLong()).getBody());
+
+    assertThat(detail.get("fileName").asText()).isEqualTo("forwarded-cargurus.eml");
+    assertThat(detail.get("sender").asText()).isEqualTo("sales@dealer.example");
+    assertThat(detail.get("forwarded").asBoolean()).isTrue();
+    assertThat(detail.get("originalSender").asText())
+        .isEqualTo("dealer-leads@messages.cargurus.com");
+    assertThat(detail.get("extracted").get("firstName").asText()).isEqualTo("Alex");
+    assertThat(detail.get("text").asText()).contains("Name: Alex Fixture");
+    assertThat(detail.get("item").get("state").asText()).isEqualTo("IMPORTED");
+  }
+
+  @Test
+  @DisplayName("an item left in review by an older parser becomes a lead on retry, once")
+  void retryImportsAnItemTheParserNowUnderstands() throws Exception {
+    // The connector exists once anything has been received.
+    upload("unknown-sender.eml", fixture("unknown-sender.eml"));
+    // Stored as it was before forwarded copies were understood: in review, no lead.
+    String payload =
+        mapper.writeValueAsString(
+            Map.of(
+                "fileName",
+                "forwarded-cargurus.eml",
+                "mimeBase64",
+                Base64.getEncoder()
+                    .encodeToString(
+                        fixture("forwarded-cargurus.eml").getBytes(StandardCharsets.ISO_8859_1))));
+    Long id =
+        jdbc.queryForObject(
+            "INSERT INTO integration_ingestion (dealership_id, connector_id, external_ref,"
+                + " raw_payload, received_at, state, failure_detail)"
+                + " SELECT dealership_id, id, 'older-item', ?::jsonb, now(), 'NEEDS_REVIEW',"
+                + " 'FORWARDED' FROM integration_connectors RETURNING id",
+            Long.class,
+            payload);
+
+    ResponseEntity<String> retried = admin.post(ITEMS + "/" + id + "/retry", Map.of());
+    assertThat(retried.getStatusCode().value()).as(retried.getBody()).isEqualTo(200);
+    assertThat(mapper.readTree(retried.getBody()).get("state").asText()).isEqualTo("IMPORTED");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(1);
+
+    // Imported now: another retry is refused and nothing changes.
+    assertThat(admin.post(ITEMS + "/" + id + "/retry", Map.of()).getStatusCode().value())
+        .isEqualTo(422);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(1);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT attempts FROM integration_ingestion WHERE id = ?", Integer.class, id))
+        .isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("re-sending an email still in review tries it again; it stays one item")
+  void resendOfAReviewItemIsTriedAgain() throws Exception {
+    JsonNode first = upload("unknown-sender.eml", fixture("unknown-sender.eml"));
+    JsonNode again = upload("unknown-sender.eml", fixture("unknown-sender.eml"));
+    assertThat(again.get("id").asLong()).isEqualTo(first.get("id").asLong());
+    assertThat(again.get("replayed").asBoolean()).isTrue();
+    assertThat(jdbc.queryForObject("SELECT attempts FROM integration_ingestion", Integer.class))
+        .isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("retry re-reads the stored original of an item in review")
+  void retryOfAReviewItem() throws Exception {
+    JsonNode item = upload("unknown-sender.eml", fixture("unknown-sender.eml"));
+    ResponseEntity<String> retried =
+        admin.post(ITEMS + "/" + item.get("id").asLong() + "/retry", Map.of());
+    assertThat(retried.getStatusCode().value()).isEqualTo(200);
+    assertThat(mapper.readTree(retried.getBody()).get("reason").asText())
+        .isEqualTo("UNKNOWN_SENDER");
+    assertThat(jdbc.queryForObject("SELECT attempts FROM integration_ingestion", Integer.class))
+        .isEqualTo(2);
   }
 
   @Test

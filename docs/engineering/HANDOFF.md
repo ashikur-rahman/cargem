@@ -10,6 +10,10 @@
 
 ### 0.000 Position 2026-12-15 11:20 — milestone M1 phases 1–4 built
 
+**Update 13:00.** The user's test found forwarded emails sent to review; fixed (forwards read from the original;
+detail and retry, `EP-MAIL-003/004`), plus button, checkbox and title fixes. **215/215** backend. QR code for the
+authenticator waits on the user approving the `qrcode-generator` dependency.
+
 **Update 11:20.** `feat/m1-phase4` (built on phase 3, local, unpushed): email lead intake through a test mailbox
 (`EP-MAIL`, `V22_8`), nine sender formats, E.164 phone matching (`INT-R-45`). Full run **210/210** backend
 (`--rerun-tasks`), frontend clean; local stack at **V22.8** with the test mailbox on. Guide:

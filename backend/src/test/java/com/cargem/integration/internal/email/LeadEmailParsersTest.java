@@ -125,10 +125,21 @@ class LeadEmailParsersTest {
   }
 
   @Test
-  @DisplayName("an unknown sender, a forward and an unexpected layout all go to review")
+  @DisplayName("a forwarded copy is read from the original it quotes, when that sender is known")
+  void forwardedFromAKnownSource() throws Exception {
+    ParsedEnquiry e = parsed("forwarded-cargurus.eml");
+    assertThat(e.parserSource()).isEqualTo("CARGURUS");
+    assertThat(e.formatKey()).isEqualTo("CARGURUS_WEB");
+    assertThat(e.firstName()).isEqualTo("Alex");
+    assertThat(e.email()).isEqualTo("alex.fixture@example.com");
+    assertThat(e.message()).doesNotContain("Sent:").contains("Name: Alex Fixture");
+  }
+
+  @Test
+  @DisplayName("an unknown sender, a forward of one, and an unexpected layout all go to review")
   void reviewCases() throws Exception {
     assertThat(review("unknown-sender.eml").reason()).isEqualTo("UNKNOWN_SENDER");
-    assertThat(review("forwarded-cargurus.eml").reason()).isEqualTo("FORWARDED");
+    assertThat(review("forwarded-unknown.eml").reason()).isEqualTo("FORWARDED");
     LeadEmailParsers.Review layout = review("cargurus-unexpected-layout.eml");
     assertThat(layout.reason()).isEqualTo("FORMAT_MISMATCH");
     assertThat(layout.parserSource()).isEqualTo("CARGURUS");

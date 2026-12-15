@@ -16,6 +16,26 @@ export interface IngestionItem {
   replayed: boolean;
 }
 
+export interface IngestionDetail {
+  item: IngestionItem;
+  fileName?: string;
+  sender?: string;
+  subject?: string;
+  sentAt?: string;
+  forwarded: boolean;
+  originalSender?: string;
+  extracted?: {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
+    vehicleRegistration?: string;
+    reference?: string;
+  };
+  text?: string;
+  attempts: number;
+}
+
 export interface IngestionList {
   mockEnabled: boolean;
   items: IngestionItem[];

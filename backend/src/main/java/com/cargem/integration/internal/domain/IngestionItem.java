@@ -88,6 +88,15 @@ public class IngestionItem {
     this.state = State.NEEDS_REVIEW.name();
   }
 
+  /** Another attempt at the stored original (INT-R-35, §6): only an item without a lead. */
+  public void retried() {
+    this.attempts++;
+  }
+
+  public int getAttempts() {
+    return attempts;
+  }
+
   public void review(String reason, String parserSource, String formatKey) {
     this.state = State.NEEDS_REVIEW.name();
     this.failureDetail = reason;
@@ -98,6 +107,8 @@ public class IngestionItem {
   public void fail(String reason) {
     this.state = State.FAILED.name();
     this.failureDetail = reason;
+    this.parserSource = null;
+    this.formatKey = null;
   }
 
   public void imported(
@@ -121,6 +132,10 @@ public class IngestionItem {
 
   public Long getId() {
     return id;
+  }
+
+  public Long getConnectorId() {
+    return connectorId;
   }
 
   public String getState() {

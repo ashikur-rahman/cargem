@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { emailIntakeApi } from "@/features/integrations/api";
@@ -10,7 +10,7 @@ import { useCan, P } from "@/lib/permissions";
 
 const REASON_TEXT: Record<string, string> = {
   UNKNOWN_SENDER: "Sender is not a known lead source",
-  FORWARDED: "A forwarded copy, not the original",
+  FORWARDED: "A forwarded copy whose original sender is not a known lead source",
   FORMAT_MISMATCH: "Known sender, but not a lead format we recognise",
   NOTHING_TO_IDENTIFY: "No name, phone, email or registration found",
   UNREADABLE: "Not a readable email",
@@ -31,6 +31,121 @@ function toBase64(file: File): Promise<string> {
   });
 }
 
+/** One received email in full: who sent it, what was found, and the text (EP-MAIL-003). */
+function IngestionDetailPanel({ id, onClose }: { id: number; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const canManage = useCan(P.integrationsManage);
+  const detail = useQuery({
+    queryKey: ["integrations", "email", "item", id],
+    queryFn: () => emailIntakeApi.item(id),
+  });
+  const retry = useMutation({
+    mutationFn: () => emailIntakeApi.retry(id),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["integrations", "email"] });
+      void queryClient.invalidateQueries({ queryKey: ["crm"] });
+    },
+  });
+
+  const d = detail.data;
+  const x = d?.extracted;
+  const found = x
+    ? [
+        [x.firstName, x.lastName].filter(Boolean).join(" "),
+        x.email,
+        x.phone,
+        x.vehicleRegistration && `Reg ${x.vehicleRegistration}`,
+        x.reference && `Ref ${x.reference}`,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  return (
+    <section className="card" aria-labelledby="email-detail-title">
+      <div className="page-header">
+        <h2 id="email-detail-title">Received email</h2>
+        <button type="button" className="button-secondary" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {detail.isLoading && <p role="status">Loading…</p>}
+      {detail.isError && (
+        <ErrorState message="Could not load this email." onRetry={() => void detail.refetch()} />
+      )}
+      {d && (
+        <>
+          <dl className="detail-list">
+            <div>
+              <dt>File</dt>
+              <dd>{d.fileName ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>From</dt>
+              <dd>{d.sender ?? "—"}</dd>
+            </div>
+            {d.forwarded && (
+              <>
+                <div>
+                  <dt>Forwarded from</dt>
+                  <dd>{d.originalSender ?? "Could not tell"}</dd>
+                </div>
+              </>
+            )}
+            <div>
+              <dt>Subject</dt>
+              <dd>{d.subject ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Result</dt>
+              <dd>
+                {d.item.state === "IMPORTED"
+                  ? OUTCOME_TEXT[d.item.leadOutcome ?? "CREATED"]
+                  : (REASON_TEXT[d.item.reason ?? ""] ?? d.item.reason)}
+                {d.attempts > 1 && <span className="text-subtle"> (tried {d.attempts} times)</span>}
+              </dd>
+            </div>
+            <div>
+              <dt>Found</dt>
+              <dd>
+                {x ? (
+                  found || "Nothing"
+                ) : (
+                  <span className="text-subtle">Nothing: the message was not read as a lead</span>
+                )}
+              </dd>
+            </div>
+          </dl>
+          <div className="detail-actions">
+            {d.item.leadPublicId && (
+              <Link className="button-primary" to={`/crm/leads/${d.item.leadPublicId}`}>
+                Open lead
+              </Link>
+            )}
+            {canManage && d.item.state !== "IMPORTED" && (
+              <button
+                type="button"
+                className="button-secondary"
+                disabled={retry.isPending}
+                onClick={() => retry.mutate()}
+              >
+                {retry.isPending ? "Trying…" : "Try again"}
+              </button>
+            )}
+          </div>
+          {retry.isError && (
+            <p className="form-error" role="alert">
+              {retry.error instanceof Error ? retry.error.message : "Could not try again."}
+            </p>
+          )}
+          <h3>Message</h3>
+          <pre className="email-text">{d.text ?? "No readable text."}</pre>
+        </>
+      )}
+    </section>
+  );
+}
+
 /**
  * Received lead emails and their outcome (EP-MAIL-001). Where the deployment enables the mock
  * mailbox, a user with integrations.manage can feed .eml files through the real pipeline
@@ -42,6 +157,7 @@ export default function EmailIntakePage() {
   const [params, setParams] = useSearchParams();
   const state = params.get("state") ?? "";
   const [uploading, setUploading] = useState(false);
+  const [openId, setOpenId] = useState<number | null>(null);
   const [results, setResults] = useState<{ name: string; item?: IngestionItem; error?: string }[]>([]);
 
   const list = useQuery({
@@ -74,7 +190,10 @@ export default function EmailIntakePage() {
       <header className="page-header">
         <div>
           <h1>Email intake</h1>
-          <p className="page-subtitle">Lead emails received, and what became of each one.</p>
+          <p className="page-subtitle">
+            Lead emails received, and what became of each one. Open Details to see the message and
+            what was read from it.
+          </p>
         </div>
       </header>
 
@@ -97,7 +216,7 @@ export default function EmailIntakePage() {
                   <strong>{r.name}</strong>:{" "}
                   {r.error
                     ? r.error
-                    : r.item?.replayed
+                    : r.item?.replayed && r.item.state === "IMPORTED"
                       ? "already received; nothing changed"
                       : r.item?.state === "IMPORTED"
                         ? OUTCOME_TEXT[r.item.leadOutcome ?? "CREATED"]
@@ -108,6 +227,8 @@ export default function EmailIntakePage() {
           )}
         </section>
       )}
+
+      {openId !== null && <IngestionDetailPanel id={openId} onClose={() => setOpenId(null)} />}
 
       <div className="toolbar">
         <div className="toolbar-field">
@@ -147,6 +268,9 @@ export default function EmailIntakePage() {
                 <th scope="col">State</th>
                 <th scope="col">Result</th>
                 <th scope="col">Lead source</th>
+                <th scope="col">
+                  <span className="sr-only">Details</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -172,6 +296,11 @@ export default function EmailIntakePage() {
                     )}
                   </td>
                   <td>{item.leadSourceCode ?? "—"}</td>
+                  <td>
+                    <button type="button" className="button-ghost" onClick={() => setOpenId(item.id)}>
+                      Details
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

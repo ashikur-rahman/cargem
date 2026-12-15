@@ -17,7 +17,7 @@ test.describe("authentication", () => {
   }) => {
     await page.goto("/inventory");
     await expect(page).toHaveURL(/\/login\?returnTo=%2Finventory/);
-    await expect(page.getByRole("heading", { name: "Cargem Inventory" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cargem" })).toBeVisible();
     await expect(page.getByLabel("Username or email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
   });

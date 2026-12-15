@@ -48,6 +48,8 @@ class EmailIntakeSecurityTest extends IntegrationTestBase {
     HttpSession sales = as("mail.sales" + RUN.incrementAndGet() + "@example.test", "SALES_MANAGER");
     assertThat(sales.getRaw(ITEMS).getStatusCode().value()).isEqualTo(403);
     assertThat(sales.post(MOCK, body("cargurus-web.eml")).getStatusCode().value()).isEqualTo(403);
+    assertThat(sales.getRaw(ITEMS + "/1").getStatusCode().value()).isEqualTo(403);
+    assertThat(sales.post(ITEMS + "/1/retry", Map.of()).getStatusCode().value()).isEqualTo(403);
     assertThat(jdbc.queryForObject("SELECT count(*) FROM integration_ingestion", Integer.class))
         .isZero();
   }
@@ -77,6 +79,12 @@ class EmailIntakeSecurityTest extends IntegrationTestBase {
 
     assertThat(mapper.readTree(cargemAdmin.getRaw(ITEMS).getBody()).get("items")).hasSize(1);
     assertThat(mapper.readTree(otherAdmin.getRaw(ITEMS).getBody()).get("items")).hasSize(1);
+    long cargemItem =
+        mapper.readTree(cargemAdmin.getRaw(ITEMS).getBody()).get("items").get(0).get("id").asLong();
+    assertThat(otherAdmin.getRaw(ITEMS + "/" + cargemItem).getStatusCode().value()).isEqualTo(404);
+    assertThat(
+            otherAdmin.post(ITEMS + "/" + cargemItem + "/retry", Map.of()).getStatusCode().value())
+        .isEqualTo(404);
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(DISTINCT i.dealership_id) FROM integration_ingestion i"

@@ -6,6 +6,7 @@ import com.cargem.integration.internal.service.EmailIngestionService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,6 +31,18 @@ public class EmailIntakeController {
   @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_VIEW + "')")
   public EmailIntakeDtos.IngestionList items(@RequestParam(required = false) String state) {
     return ingestion.list(state);
+  }
+
+  @GetMapping("/items/{id}")
+  @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_VIEW + "')")
+  public EmailIntakeDtos.IngestionDetail item(@PathVariable long id) {
+    return ingestion.detail(id);
+  }
+
+  @PostMapping("/items/{id}/retry")
+  @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_MANAGE + "')")
+  public EmailIntakeDtos.IngestionItemView retry(@PathVariable long id) {
+    return ingestion.retry(id);
   }
 
   @PostMapping("/mock")

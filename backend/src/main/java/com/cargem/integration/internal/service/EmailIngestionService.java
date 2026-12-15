@@ -102,6 +102,57 @@ public class EmailIngestionService {
         mockEnabled, found.stream().map(i -> view(i, false)).toList());
   }
 
+  /** EP-MAIL-003: one item in full, re-read from the stored original. */
+  @Transactional(readOnly = true)
+  public EmailIntakeDtos.IngestionDetail detail(long id) {
+    IngestionItem item = find(id);
+    Stored stored = stored(item);
+    MailMessage mail = null;
+    try {
+      mail = MimeReader.read(stored.raw());
+    } catch (MimeReader.UnreadableMessage ex) {
+      // shown as received, with nothing extracted
+    }
+    boolean forwarded = mail != null && LeadEmailParsers.looksForwarded(mail);
+    MailMessage original = forwarded ? LeadEmailParsers.unwrapForward(mail) : null;
+    EmailIntakeDtos.Extracted extracted = null;
+    if (mail != null && LeadEmailParsers.parse(mail) instanceof LeadEmailParsers.Parsed(var e)) {
+      extracted =
+          new EmailIntakeDtos.Extracted(
+              e.firstName(), e.lastName(), e.email(), e.phone(), e.vrm(), e.businessRef());
+    }
+    return new EmailIntakeDtos.IngestionDetail(
+        view(item, false),
+        stored.fileName(),
+        mail == null ? null : mail.fromAddress(),
+        mail == null ? null : mail.subject(),
+        mail == null ? null : mail.sentAt(),
+        forwarded,
+        original == null ? null : original.fromAddress(),
+        extracted,
+        mail == null ? null : LeadEmailParsers.messageText(mail.text()),
+        item.getAttempts());
+  }
+
+  /**
+   * EP-MAIL-004: run an item without a lead through the pipeline again, from the stored original
+   * (INT-R-35, §6). An imported item is left alone: its lead exists.
+   */
+  @Transactional
+  public EmailIntakeDtos.IngestionItemView retry(long id) {
+    IngestionItem item = find(id);
+    if (IngestionItem.State.IMPORTED.name().equals(item.getState())) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "This email has already become a lead");
+    }
+    IntegrationConnector connector =
+        connectors
+            .findById(item.getConnectorId())
+            .orElseThrow(() -> new IllegalStateException("connector missing"));
+    item.retried();
+    return process(item, connector, stored(item).raw(), clock.instant(), false);
+  }
+
   private EmailIntakeDtos.IngestionItemView ingest(
       IntegrationConnector connector, byte[] raw, String fileName) {
     Instant now = clock.instant();
@@ -119,18 +170,32 @@ public class EmailIngestionService {
 
     var existing = items.findByConnectorIdAndExternalRef(connector.getId(), externalRef);
     if (existing.isPresent()) {
-      return view(existing.get(), true);
+      IngestionItem item = existing.get();
+      if (IngestionItem.State.IMPORTED.name().equals(item.getState())) {
+        return view(item, true);
+      }
+      // The same message again, still without a lead: try once more, from the stored original,
+      // in case the parsers have improved since (INT-R-25 still holds: at most one lead).
+      item.retried();
+      return process(item, connector, stored(item).raw(), now, true);
     }
 
     IngestionItem item =
         items.save(
             new IngestionItem(connector.getId(), externalRef, payload(raw, mail, fileName), now));
+    return process(item, connector, raw, now, false);
+  }
 
-    if (mail == null) {
+  private EmailIntakeDtos.IngestionItemView process(
+      IngestionItem item, IntegrationConnector connector, byte[] raw, Instant now, boolean replay) {
+    MailMessage mail;
+    try {
+      mail = MimeReader.read(raw);
+    } catch (MimeReader.UnreadableMessage ex) {
       item.fail("UNREADABLE");
       connector.attempted(false, now);
       log.info("Email ingestion item {}: unreadable", item.getId());
-      return view(item, false);
+      return view(item, replay);
     }
 
     LeadEmailParsers.Result result = LeadEmailParsers.parse(mail);
@@ -138,7 +203,7 @@ public class EmailIngestionService {
       item.review(review.reason(), review.parserSource(), review.formatKey());
       connector.attempted(true, now);
       log.info("Email ingestion item {}: needs review ({})", item.getId(), review.reason());
-      return view(item, false);
+      return view(item, replay);
     }
 
     LeadEmailParsers.ParsedEnquiry e = ((LeadEmailParsers.Parsed) result).enquiry();
@@ -172,7 +237,26 @@ public class EmailIngestionService {
         e.formatKey(),
         captured.leadPublicId(),
         captured.outcome());
-    return view(item, false);
+    return view(item, replay);
+  }
+
+  private IngestionItem find(long id) {
+    return items
+        .findById(id)
+        .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "No such email"));
+  }
+
+  private record Stored(byte[] raw, String fileName) {}
+
+  private Stored stored(IngestionItem item) {
+    try {
+      var node = json.readTree(item.getRawPayload());
+      return new Stored(
+          Base64.getDecoder().decode(node.path("mimeBase64").asText()),
+          node.hasNonNull("fileName") ? node.get("fileName").asText() : null);
+    } catch (JsonProcessingException ex) {
+      throw new IllegalStateException("stored payload unreadable", ex);
+    }
   }
 
   private IntegrationConnector connector() {

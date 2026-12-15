@@ -181,6 +181,17 @@ code {
   cursor: pointer;
 }
 
+/* A link styled as a button (New enquiry, Invite user): sized to its label, never underlined. */
+a.button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
 .button-primary:hover:not(:disabled) {
   background: var(--color-accent-hover);
   border-color: var(--color-accent-hover);

@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — Fixes from the user's phase 1–4 test
+
+**Changed:** forwarded lead emails read from the original inside; `EP-MAIL-003` detail and `EP-MAIL-004` retry (`API_SPECIFICATION` §2.7e, count 162); Email intake Details panel; link buttons and role checkboxes styled properly; sign-in title "Cargem"; phase 4 guide updated; journal. QR code held for approval of a new dependency.
+
 ## 2026-12-15 — M1 phase 4: lead emails into CRM
 
 **Added:** `V22_8` (`integration_connectors`, `integration_ingestion`, `lead_source_touches.ingestion_id`); `EP-MAIL-001/002` in `API_SPECIFICATION` §2.7e; `integration` module (MIME reader, nine sender formats, ingestion service, staff controller); `crm.api.LeadCapturePort` and `EmailLeadCapture`; Email intake page `/settings/integrations/email`; anonymised fixtures `backend/src/test/resources/lead-emails/`; `docs/demos/M1-PHASE-4-GUIDE.md`. **Changed:** UK phone numbers stored and matched as E.164 (`INT-R-45`); ERD §6b.5 as-built; `UI_UX_SPECIFICATION` §11.1; `M-INTEGRATION` §4 as-built note and the duplicate `INT-R-33…42` defect recorded; `END_TO_END_FLOW` 1.18; `HANDOFF`; journal.

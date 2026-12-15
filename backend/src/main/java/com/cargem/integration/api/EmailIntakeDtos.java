@@ -28,4 +28,29 @@ public final class EmailIntakeDtos {
       boolean replayed) {}
 
   public record IngestionList(boolean mockEnabled, List<IngestionItemView> items) {}
+
+  /**
+   * One received email in full (EP-MAIL-003): what was received and what the parser found. Customer
+   * data, so behind integrations.view and never in the list.
+   */
+  public record IngestionDetail(
+      IngestionItemView item,
+      String fileName,
+      String sender,
+      String subject,
+      Instant sentAt,
+      boolean forwarded,
+      String originalSender,
+      Extracted extracted,
+      String text,
+      int attempts) {}
+
+  /** The values the parser took from the message; absent when it found none. */
+  public record Extracted(
+      String firstName,
+      String lastName,
+      String email,
+      String phone,
+      String vehicleRegistration,
+      String reference) {}
 }

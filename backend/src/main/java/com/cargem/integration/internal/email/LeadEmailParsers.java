@@ -79,11 +79,16 @@ public final class LeadEmailParsers {
   private LeadEmailParsers() {}
 
   public static Result parse(MailMessage mail) {
-    String sender = mail.fromAddress() == null ? "" : mail.fromAddress();
     if (looksForwarded(mail)) {
-      Source known = BY_SENDER.get(sender);
-      return new Review(FORWARDED, known == null ? null : known.code(), null);
+      // A copy forwarded by staff (for example from the sales mailbox) is read from the original it
+      // quotes, when that original's sender is a known lead source. Anything else stays in review.
+      MailMessage inner = unwrapForward(mail);
+      if (inner == null || !BY_SENDER.containsKey(inner.fromAddress())) {
+        return new Review(FORWARDED, null, null);
+      }
+      mail = inner;
     }
+    String sender = mail.fromAddress() == null ? "" : mail.fromAddress();
     Source source = BY_SENDER.get(sender);
     if (source == null) {
       return new Review(UNKNOWN_SENDER, null, null);
@@ -331,7 +336,7 @@ public final class LeadEmailParsers {
    * A forwarded copy wraps the original in From:/Sent:/To:/Subject: lines. Production mail arrives
    * directly, so a forward is sent to review rather than parsed (LEAD_EMAIL_FORMATS §3.9).
    */
-  static boolean looksForwarded(MailMessage mail) {
+  public static boolean looksForwarded(MailMessage mail) {
     String subject = mail.subject() == null ? "" : mail.subject().trim().toLowerCase(Locale.ROOT);
     if (subject.startsWith("fw:") || subject.startsWith("fwd:")) {
       return true;
@@ -351,6 +356,47 @@ public final class LeadEmailParsers {
       }
     }
     return seen >= 2;
+  }
+
+  private static final Pattern QUOTED_ADDRESS =
+      Pattern.compile("<(?:mailto:)?([^<>@\\s]+@[^<>\\s]+)>");
+  private static final Pattern BARE_ADDRESS = Pattern.compile("([^\\s<>\"'()]+@[^\\s<>\"'()]+)");
+
+  /**
+   * The original message inside a forwarded copy: the innermost "From: … Subject: …" header block
+   * and the text below it. Null when no such block is found.
+   */
+  public static MailMessage unwrapForward(MailMessage mail) {
+    String[] lines = mail.text().split("\n", -1);
+    int fromLine = -1;
+    int subjectLine = -1;
+    for (int i = 0; i < lines.length; i++) {
+      if (!lines[i].trim().startsWith("From:")) {
+        continue;
+      }
+      for (int k = i + 1; k < Math.min(lines.length, i + 8); k++) {
+        if (lines[k].trim().startsWith("Subject:")) {
+          fromLine = i;
+          subjectLine = k;
+          break;
+        }
+      }
+    }
+    if (fromLine < 0) {
+      return null;
+    }
+    String from = lines[fromLine].trim().substring("From:".length());
+    Matcher quoted = QUOTED_ADDRESS.matcher(from);
+    Matcher bare = BARE_ADDRESS.matcher(from);
+    String address = quoted.find() ? quoted.group(1) : bare.find() ? bare.group(1) : null;
+    if (address == null) {
+      return null;
+    }
+    String subject = lines[subjectLine].trim().substring("Subject:".length()).trim();
+    String body =
+        String.join("\n", java.util.Arrays.copyOfRange(lines, subjectLine + 1, lines.length));
+    return new MailMessage(
+        mail.messageId(), address.toLowerCase(Locale.ROOT), subject, mail.sentAt(), body);
   }
 
   /** The value after {@code label} and its separator on a line of its own; null if absent. */
@@ -424,7 +470,7 @@ public final class LeadEmailParsers {
   private static final int MAX_MESSAGE = 20_000;
 
   /** The email as text for the lead's timeline, with link targets removed (INT-R-37). */
-  static String messageText(String text) {
+  public static String messageText(String text) {
     List<String> kept = new ArrayList<>();
     for (String line : text.split("\n")) {
       String t =
