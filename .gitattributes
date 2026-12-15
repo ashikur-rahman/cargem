@@ -1,0 +1,2 @@
+# Test emails keep their CRLF line endings byte for byte, as real mail has them.
+backend/src/test/resources/lead-emails/*.eml -text
