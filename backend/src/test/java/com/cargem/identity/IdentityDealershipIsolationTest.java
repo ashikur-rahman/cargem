@@ -37,8 +37,9 @@ class IdentityDealershipIsolationTest extends IntegrationTestBase {
   void twoDealerships() {
     dealerships.removeAllButCargem();
     other = dealerships.create();
-    cargemStaff = users.createActive("cargem.staff@example.test", "CONTROLLER").getId();
-    otherStaff = users.createActiveIn(other.id(), "other.staff@example.test", "CONTROLLER").getId();
+    cargemStaff = users.createActive("cargem.staff@example.test", "SALES_CONTROLLER").getId();
+    otherStaff =
+        users.createActiveIn(other.id(), "other.staff@example.test", "SALES_CONTROLLER").getId();
   }
 
   @AfterEach
@@ -87,7 +88,7 @@ class IdentityDealershipIsolationTest extends IntegrationTestBase {
                 String.class,
                 cargemStaff))
         .isEqualTo("Test/ACTIVE");
-    assertThat(users.findRolesForUserAsCodes(cargemStaff)).containsExactly("CONTROLLER");
+    assertThat(users.findRolesForUserAsCodes(cargemStaff)).containsExactly("SALES_CONTROLLER");
 
     // The same administrator does reach their own staff.
     assertThat(otherAdmin.getRaw(USERS + "/" + otherStaff).getStatusCode().value()).isEqualTo(200);
@@ -130,7 +131,7 @@ class IdentityDealershipIsolationTest extends IntegrationTestBase {
             """
             {"username":"new.starter","firstName":"New","lastName":"Starter","roleIds":[%d]}
             """
-                .formatted(ids.roleId("CONTROLLER")));
+                .formatted(ids.roleId("SALES_CONTROLLER")));
     assertThat(created.getStatusCode().value()).as(created.getBody()).isEqualTo(201);
 
     assertThat(
@@ -176,14 +177,14 @@ class IdentityDealershipIsolationTest extends IntegrationTestBase {
   @DisplayName("sign-in needs an active membership of an active dealership")
   void signInNeedsAnAdmittingMembership() {
     // Suspended membership, active account.
-    users.createActiveIn(other.id(), "suspended.member@example.test", "CONTROLLER");
+    users.createActiveIn(other.id(), "suspended.member@example.test", "SALES_CONTROLLER");
     jdbc.update(
         "UPDATE dealership_memberships SET status = 'SUSPENDED' WHERE user_id = ?",
         ids.userId("suspended.member@example.test"));
     assertRefused("suspended.member@example.test");
 
     // Ended membership, nothing live.
-    users.createActiveIn(other.id(), "ended.member@example.test", "CONTROLLER");
+    users.createActiveIn(other.id(), "ended.member@example.test", "SALES_CONTROLLER");
     jdbc.update(
         "UPDATE dealership_memberships SET status = 'ENDED', ended_at = now(), end_reason = 'left'"
             + " WHERE user_id = ?",
@@ -221,20 +222,21 @@ class IdentityDealershipIsolationTest extends IntegrationTestBase {
         "INSERT INTO user_roles (user_id, dealership_id, role_id) VALUES (?, ?, ?)",
         mover,
         cargem,
-        ids.roleId("CONTROLLER"));
+        ids.roleId("SALES_CONTROLLER"));
 
     HttpSession session = asAnonymous();
     session.login("mover@example.test", TestUserFactory.PASSWORD);
     JsonNode me = mapper.readTree(session.getRaw(AUTH + "/me").getBody());
     assertThat(me.findValuesAsText("roles").toString()).doesNotContain("SYSTEM_ADMIN");
     assertThat(me.toString()).doesNotContain("users.manage");
-    // CONTROLLER may view staff but not manage them; SYSTEM_ADMIN, held in the old dealership, is
+    // SALES_CONTROLLER may view staff but not manage them; SYSTEM_ADMIN, held in the old
+    // dealership, is
     // gone.
     assertThat(
             session
                 .put(
                     USERS + "/" + cargemStaff + "/roles",
-                    "{\"roleIds\":[" + ids.roleId("CONTROLLER") + "]}")
+                    "{\"roleIds\":[" + ids.roleId("SALES_CONTROLLER") + "]}")
                 .getStatusCode()
                 .value())
         .isEqualTo(403);

@@ -36,7 +36,7 @@ class TenancyColumnsTest extends IntegrationTestBase {
   @Test
   @DisplayName("a lead created by the current application lands in Cargem at Rainham")
   void newLeadLandsInCargemAtTheDefaultSite() throws Exception {
-    HttpSession controller = as("controller@example.test", "CONTROLLER");
+    HttpSession controller = as("controller@example.test", "SALES_CONTROLLER");
     String unique = UUID.randomUUID().toString().substring(0, 8);
     ResponseEntity<String> created =
         controller.post(

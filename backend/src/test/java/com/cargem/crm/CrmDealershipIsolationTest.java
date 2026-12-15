@@ -174,7 +174,9 @@ class CrmDealershipIsolationTest extends IntegrationTestBase {
     long otherUser =
         jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, otherAdminName);
     long cargemUser =
-        users.createActive("cargem.sales" + RUN.get() + "@example.test", "CONTROLLER").getId();
+        users
+            .createActive("cargem.sales" + RUN.get() + "@example.test", "SALES_CONTROLLER")
+            .getId();
 
     ResponseEntity<String> refused =
         cargemAdmin.post(LEADS + "/" + lead + "/assign", "{\"userId\":" + otherUser + "}");

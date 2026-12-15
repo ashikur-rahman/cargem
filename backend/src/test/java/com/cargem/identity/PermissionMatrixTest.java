@@ -105,7 +105,8 @@ class PermissionMatrixTest extends IntegrationTestBase {
     assertThat(response.getStatusCode().value()).isEqualTo(403);
   }
 
-  // --- CONTROLLER and RECEPTIONIST (MD-02, MD-03, ADR-093) -----------------------------------
+  // --- SALES_CONTROLLER and RECEPTIONIST (MD-02, MD-03, ADR-093, ADR-101)
+  // -----------------------------------
 
   private static final String BOARD = "/api/v1/crm/board";
   private static final String LEADS = "/api/v1/crm/leads";
@@ -114,7 +115,7 @@ class PermissionMatrixTest extends IntegrationTestBase {
   @Test
   @DisplayName("a Controller and a Receptionist hold exactly the grants SECURITY_DESIGN §4.3 lists")
   void newRolesHoldExactlyTheirGrants() {
-    assertThat(grantsOf("CONTROLLER"))
+    assertThat(grantsOf("SALES_CONTROLLER"))
         .containsExactlyInAnyOrder(
             "crm.view_lead",
             "crm.move_lead",
@@ -134,7 +135,7 @@ class PermissionMatrixTest extends IntegrationTestBase {
   @DisplayName("a Controller sees the board, creates and assigns a lead, and manages customers")
   void controllerWorksLeadsAndCustomers() throws Exception {
     var salesperson = users.createActive("ctl-target@example.test", "SALES_EXECUTIVE");
-    var controller = as("controller@example.test", "CONTROLLER");
+    var controller = as("controller@example.test", "SALES_CONTROLLER");
 
     assertThat(controller.getRaw(BOARD).getStatusCode().value()).isEqualTo(200);
     String leadId = createLead(controller);
@@ -156,7 +157,7 @@ class PermissionMatrixTest extends IntegrationTestBase {
   @DisplayName("a Controller cannot create users, change roles or reach roles and settings")
   void controllerIsRefusedUserAndRoleAdministration() {
     var target = users.createActive("ctl-victim@example.test", "SALES_EXECUTIVE");
-    var controller = as("controller2@example.test", "CONTROLLER");
+    var controller = as("controller2@example.test", "SALES_CONTROLLER");
 
     String createBody =
         """
@@ -186,7 +187,7 @@ class PermissionMatrixTest extends IntegrationTestBase {
   @Test
   @DisplayName("a Receptionist cannot see, create or assign leads, or reach user administration")
   void receptionistIsRefusedLeadsAndAdministration() throws Exception {
-    var controller = as("controller3@example.test", "CONTROLLER");
+    var controller = as("controller3@example.test", "SALES_CONTROLLER");
     String leadId = createLead(controller);
     var reception = as("reception2@example.test", "RECEPTIONIST");
 

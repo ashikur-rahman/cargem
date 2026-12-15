@@ -91,8 +91,9 @@ class TenancyContractSchemaTest extends IntegrationTestBase {
   @Test
   @DisplayName("a role, a team place or a lead can only go to a member of that dealership")
   void peopleMustBeMembers() {
-    long cargemUser = users.createActive("cargem.member@example.test", "CONTROLLER").getId();
-    int role = jdbc.queryForObject("SELECT id FROM roles WHERE code = 'CONTROLLER'", Integer.class);
+    long cargemUser = users.createActive("cargem.member@example.test", "SALES_CONTROLLER").getId();
+    int role =
+        jdbc.queryForObject("SELECT id FROM roles WHERE code = 'SALES_CONTROLLER'", Integer.class);
 
     assertThatThrownBy(
             () ->

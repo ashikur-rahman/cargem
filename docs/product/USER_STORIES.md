@@ -4629,7 +4629,7 @@ Then cross-dealership access is refused
 
 ```gherkin
 AC-US-UAM-001-01
-Given the CONTROLLER role
+Given the SALES_CONTROLLER role
 Then it can view all teams, read customers outside its team, assign and reassign leads, and manage team membership and profile fields
 And it cannot create users, change roles or enter cash
 ```

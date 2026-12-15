@@ -18,7 +18,7 @@ without an authenticator code and are not run (known, to update).
 
 **Local stack.** `docker compose --env-file .env -f docker/compose.yml up --build -d` → app http://localhost:8089, API
 :8080, Mailpit http://localhost:8025 (all local outgoing mail lands there, `application-local.yml`). Database at
-**V22.9**. Accounts (local only, made by SQL, no `USER_CREATED` audit rows): `admin` (System Admin; the user's own
+**V22.10**. Accounts (local only, made by SQL, no `USER_CREATED` audit rows): `admin` (System Admin; the user's own
 password and authenticator), `e2e.sales` (Sales Manager, for the browser test; reset with
 `node frontend/e2e/support/seed-e2e-user.mjs`), Sales Executives `sales.jordan`, `sales.priya`, `sales.tom` (temporary
 passwords in git-ignored `.tools/sales-test-accounts.txt`).
@@ -31,6 +31,8 @@ Mailpit locally), Send SMS / WhatsApp (recorded, **not sent**: no provider, `OD-
 for everyone with own email (`EP-AUTH-015`) and change password. Guide: `docs/demos/M1-PHASE-5-CORRECTIONS-GUIDE.md`.
 At 15:20 the client asked for a text editor in the email box, buttons side by side and 5px between rows: done
 (`ADR-100`: formatting markup, toolbar editor, server-escaped HTML email; `--space-row` token).
+At 15:34 the Controller role was renamed **Sales Controller, `SALES_CONTROLLER`** (`ADR-101`, `V22_10`; same row,
+grants and holders). Database now at **V22.10**.
 
 **Open with the user.** SMS/WhatsApp provider (`OD-INT-2`); whether a Sales Executive should mark lost from the lead
 page (the new layout gives Actions to assigners only); `CARWOW`/`CAZOO` lead

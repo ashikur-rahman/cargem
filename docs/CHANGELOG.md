@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — Controller renamed Sales Controller (client, 15:34)
+
+**Added:** `ADR-101`; `V22_10` (role code `SALES_CONTROLLER`, name Sales Controller, same row, grants and holders). **Updated:** `SECURITY_DESIGN` §4.3 and §14.1, `PRODUCT_REQUIREMENTS` FR-UAM-001, `USER_STORIES`, `MANAGEMENT_DECISIONS` MD-04, tests naming the role, handoff, journal.
+
 ## 2026-12-15 — Email editor, buttons and row spacing (client, 15:20)
 
 **Added:** `ADR-100`; formatted email (toolbar editor, server-built HTML, `EmailMarkup` + tests, `lib/rich-text.ts` + tests); `--space-row` token. **Fixed:** send buttons stacked full width; no gap between stacked cards; tall drop-downs in the Actions card. **Updated:** `API_SPECIFICATION` EP-LBC-010, `UI_UX` §11.1, journal, handoff.

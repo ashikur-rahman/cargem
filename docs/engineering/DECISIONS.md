@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-101 | The Controller role is renamed Sales Controller, code `SALES_CONTROLLER`; grants and holders unchanged | Accepted 2026-12-15 (client, 15:34) | M1 |
 | ADR-100 | Formatted lead email without a new dependency: a small markup stored as the body, a toolbar editor, server-built escaped HTML | Accepted 2026-12-15 (client, 15:20) | M1 |
 | ADR-099 | Lead screen and conversation after the client's phase 5 test: layout, email from the salesperson, SMS/WhatsApp recorded until a provider, won leads stay on the board, own email self-service | Accepted 2026-12-15 (client, 14:43) | M1 |
 | ADR-098 | Generated client types (`openapi-typescript`) and axe in Playwright (`@axe-core/playwright`) | Accepted 2026-12-15 (stack §2) | M1 |
@@ -1704,6 +1705,20 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-101 — Controller becomes Sales Controller (`SALES_CONTROLLER`)
+
+**Status.** Accepted 2026-12-15. The client asked in writing (15:34): "make Controller CONTROLLER as Sales Controller
+SALES_CONTROLLER". This supersedes only the **code and name** chosen in `ADR-093` and `MD-04`; nothing else in them.
+
+**Decision.** Migration `V22_10` updates the one `roles` row in place: code `SALES_CONTROLLER`, name "Sales
+Controller". The row keeps its id, so its ten grants (`role_permissions`) and every user holding it
+(`user_roles`) are untouched; no permission is added, removed or regranted. The application never decides access
+from a role code (AGENTS §6.1), so no code path changes; tests that named the role are updated. Legacy references to
+"Sales Assistant Manager" and "Controller" map to `SALES_CONTROLLER` (`MD-04` mapping).
+
+**Consequences.** Upgrade tests pinned to versions before `V22_10` still name `CONTROLLER`, correctly for those
+versions. Historical journals and changelog entries keep the old code as written.
 
 ### ADR-100 — Formatted lead email without a new dependency
 

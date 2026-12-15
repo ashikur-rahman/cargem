@@ -79,7 +79,7 @@
 | **Impacted ADRs** | `ADR-042` |
 | **Implementation implications** | No role row to rename and no data migration. Update the legacy mapping, permission matrix and import mapping so future data lands on `CONTROLLER`. Historical audit and user records are never rewritten. |
 | **Dependencies** | None. |
-| **Acceptance criteria** | `CONTROLLER` exists; no `SALES_ASSISTANT_MANAGER` role is seeded; legacy references map to Controller. |
+| **Acceptance criteria** | *(2026-12-15: renamed `SALES_CONTROLLER`, Sales Controller, `ADR-101`.)* `CONTROLLER` exists; no `SALES_ASSISTANT_MANAGER` role is seeded; legacy references map to Controller. |
 | **Open questions** | None. |
 | **Supersedes** | Any earlier mapping that treated Sales Assistant Manager as distinct. |
 
