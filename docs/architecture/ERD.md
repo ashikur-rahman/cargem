@@ -1027,6 +1027,17 @@ a secret.**
 `failure_detail`, `lead_id`, `attempts`. Unique `(dealership_id, connector_id, external_ref)` — **the idempotency
 key** (`INT-R-27`).
 
+**As built (`V22_8`, 2026-12-15, M1 phase 4).** Both tables exist with the columns above, plus: on
+`integration_connectors`, `version` and `uq_integration_connectors_code (dealership_id, code)`; `status` is `MOCK`,
+`DISABLED` or `ACTIVE`. On `integration_ingestion`: `parser_source`, `format_key` (which parser read it),
+`lead_public_id`, `lead_outcome` (`CREATED`|`ATTACHED`), `lead_source_code`, `customer_match`, `created_at`;
+the constraint allows all six states, but the code writes only `IMPORTED`, `NEEDS_REVIEW` and `FAILED` so far (the
+other three arrive with the worklist actions); `failure_detail` holds the reason code; `ck_integration_ingestion_lead`: an item is `IMPORTED` exactly when
+it has a lead outcome. `raw_payload` holds the original message (base64 MIME) with its file name, Message-ID, sender,
+subject and date. `external_ref` is the Message-ID, or `sha256:` and the hash of the bytes when there is none.
+`lead_source_touches` gains `ingestion_id` (FK → `integration_ingestion`, `ON DELETE RESTRICT`), and `fk_lst_intake`
+becomes `ON DELETE RESTRICT` so the append-only trigger is never asked to clear a column.
+
 `lead_vehicles`: `id`, `dealership_id`, `lead_id` (FK), `vehicle_id` (FK), `match_basis`
 (`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.
 Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).

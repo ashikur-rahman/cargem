@@ -22,10 +22,11 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
   java.util.List<Long> findIdsByEmail(
       @org.springframework.data.repository.query.Param("email") String email);
 
-  /** Live customers whose phone or mobile is this number. */
+  /** Live customers whose phone or mobile is any of these forms of one number. */
   @Query(
       "select c.id from Customer c where c.deletedAt is null"
-          + " and (c.phone = :phone or c.mobile = :phone)")
-  java.util.List<Long> findIdsByPhone(
-      @org.springframework.data.repository.query.Param("phone") String phone);
+          + " and (c.phone in :phones or c.mobile in :phones)")
+  java.util.List<Long> findIdsByPhones(
+      @org.springframework.data.repository.query.Param("phones")
+          java.util.Collection<String> phones);
 }

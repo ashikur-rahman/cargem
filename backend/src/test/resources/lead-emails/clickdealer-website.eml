@@ -1,0 +1,19 @@
+From: Click Dealer <enquiries@clickdealer.co.uk>
+To: Sales <sales@dealer.example>
+Subject: New Enquiry
+Date: Tue, 15 Dec 2026 09:30:00 +0000
+Message-ID: <fx-clickweb-1@fixtures.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
+
+Subject =3D Application to reserve vehicle: FX11CDW 31/05/2011 AUDI A1
+Vehicle id =3D 1000001
+Enquiry url =3D https://www.dealer.example/used-audi-a1-1000001
+Enquiry form =3D /email.php?buy_it_now=3D1000001
+Name =3D Taylor Testcase
+Telephone =3D 07700900107
+Email =3D taylor.testcase@example.com
+Question =3D I'm interested
+Active status =3D active
+

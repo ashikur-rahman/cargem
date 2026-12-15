@@ -1,0 +1,232 @@
+package com.cargem.integration.internal.service;
+
+import com.cargem.crm.api.LeadCapturePort;
+import com.cargem.integration.api.EmailIntakeDtos;
+import com.cargem.integration.internal.domain.IngestionItem;
+import com.cargem.integration.internal.domain.IntegrationConnector;
+import com.cargem.integration.internal.email.LeadEmailParsers;
+import com.cargem.integration.internal.email.MailMessage;
+import com.cargem.integration.internal.email.MimeReader;
+import com.cargem.integration.internal.repo.IngestionItemRepository;
+import com.cargem.integration.internal.repo.IntegrationConnectorRepository;
+import com.cargem.platform.api.error.DomainException;
+import com.cargem.platform.api.error.ErrorCode;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The email ingestion pipeline (EP-MAIL): store the original, read it, recognise its source and
+ * format, and either hand it to CRM lead capture or leave it for review. Nothing is discarded and
+ * nothing is force-parsed (INT-R-20/34/42). Re-delivering a message changes nothing (INT-R-25).
+ *
+ * <p>Today the only connector is the mock mailbox (INT-R-40); a Microsoft 365 connector will call
+ * {@link #ingest} with the same bytes (INT-R-42/43).
+ */
+@Service
+public class EmailIngestionService {
+
+  private static final Logger log = LoggerFactory.getLogger(EmailIngestionService.class);
+
+  static final String MOCK_CONNECTOR = "MAIL_MOCK";
+  static final int MAX_BYTES = 2 * 1024 * 1024;
+  private static final int LIST_LIMIT = 100;
+
+  private final IntegrationConnectorRepository connectors;
+  private final IngestionItemRepository items;
+  private final LeadCapturePort leads;
+  private final ObjectMapper json;
+  private final Clock clock;
+  private final boolean mockEnabled;
+
+  public EmailIngestionService(
+      IntegrationConnectorRepository connectors,
+      IngestionItemRepository items,
+      LeadCapturePort leads,
+      ObjectMapper json,
+      Clock clock,
+      @Value("${cargem.integration.mail-mock.enabled:false}") boolean mockEnabled) {
+    this.connectors = connectors;
+    this.items = items;
+    this.leads = leads;
+    this.json = json;
+    this.clock = clock;
+    this.mockEnabled = mockEnabled;
+  }
+
+  /**
+   * EP-MAIL-002: one .eml through the mock connector. Not found unless enabled for this deployment.
+   */
+  @Transactional
+  public EmailIntakeDtos.IngestionItemView ingestMock(EmailIntakeDtos.MockEmailRequest request) {
+    if (!mockEnabled) {
+      throw new DomainException(ErrorCode.NOT_FOUND, "The mock mailbox is not enabled");
+    }
+    byte[] raw;
+    try {
+      raw = Base64.getMimeDecoder().decode(request.contentBase64());
+    } catch (IllegalArgumentException ex) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "contentBase64 is not base64");
+    }
+    if (raw.length == 0 || raw.length > MAX_BYTES) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "The message must be 1 byte to 2 MB");
+    }
+    return ingest(connector(), raw, request.fileName());
+  }
+
+  @Transactional(readOnly = true)
+  public EmailIntakeDtos.IngestionList list(String state) {
+    PageRequest page = PageRequest.of(0, LIST_LIMIT);
+    List<IngestionItem> found =
+        state == null || state.isBlank()
+            ? items.findAllByOrderByReceivedAtDescIdDesc(page)
+            : items.findByStateOrderByReceivedAtDescIdDesc(
+                state.trim().toUpperCase(Locale.ROOT), page);
+    return new EmailIntakeDtos.IngestionList(
+        mockEnabled, found.stream().map(i -> view(i, false)).toList());
+  }
+
+  private EmailIntakeDtos.IngestionItemView ingest(
+      IntegrationConnector connector, byte[] raw, String fileName) {
+    Instant now = clock.instant();
+    MailMessage mail = null;
+    String externalRef;
+    try {
+      mail = MimeReader.read(raw);
+      externalRef =
+          mail.messageId() != null && !mail.messageId().isBlank()
+              ? truncate(mail.messageId().trim(), 255)
+              : "sha256:" + sha256(raw);
+    } catch (MimeReader.UnreadableMessage ex) {
+      externalRef = "sha256:" + sha256(raw);
+    }
+
+    var existing = items.findByConnectorIdAndExternalRef(connector.getId(), externalRef);
+    if (existing.isPresent()) {
+      return view(existing.get(), true);
+    }
+
+    IngestionItem item =
+        items.save(
+            new IngestionItem(connector.getId(), externalRef, payload(raw, mail, fileName), now));
+
+    if (mail == null) {
+      item.fail("UNREADABLE");
+      connector.attempted(false, now);
+      log.info("Email ingestion item {}: unreadable", item.getId());
+      return view(item, false);
+    }
+
+    LeadEmailParsers.Result result = LeadEmailParsers.parse(mail);
+    if (result instanceof LeadEmailParsers.Review review) {
+      item.review(review.reason(), review.parserSource(), review.formatKey());
+      connector.attempted(true, now);
+      log.info("Email ingestion item {}: needs review ({})", item.getId(), review.reason());
+      return view(item, false);
+    }
+
+    LeadEmailParsers.ParsedEnquiry e = ((LeadEmailParsers.Parsed) result).enquiry();
+    LeadCapturePort.Captured captured =
+        leads.captureEmail(
+            new LeadCapturePort.EmailEnquiry(
+                e.firstName(),
+                e.lastName(),
+                e.email(),
+                e.phone(),
+                e.vrm(),
+                e.leadSourceCode(),
+                mail.subject(),
+                e.message(),
+                item.getId(),
+                mail.sentAt() == null ? now : mail.sentAt()));
+    item.imported(
+        e.parserSource(),
+        e.formatKey(),
+        captured.leadId(),
+        UUID.fromString(captured.leadPublicId()),
+        captured.outcome(),
+        captured.leadSourceCode(),
+        captured.customerMatch());
+    connector.attempted(true, now);
+    // Identifiers and outcomes only: never the body or contact details (INT-R-39, AGENTS §6.7).
+    log.info(
+        "Email ingestion item {}: {} {} -> lead {} {}",
+        item.getId(),
+        e.parserSource(),
+        e.formatKey(),
+        captured.leadPublicId(),
+        captured.outcome());
+    return view(item, false);
+  }
+
+  private IntegrationConnector connector() {
+    return connectors
+        .findByCode(MOCK_CONNECTOR)
+        .orElseGet(
+            () ->
+                connectors.save(
+                    new IntegrationConnector(
+                        MOCK_CONNECTOR, "MOCK", "EMAIL", "MOCK", clock.instant())));
+  }
+
+  /** The original, kept whole for audit and replay (INT-R-21, INT-R-29). */
+  private String payload(byte[] raw, MailMessage mail, String fileName) {
+    Map<String, Object> p = new LinkedHashMap<>();
+    p.put("fileName", fileName);
+    if (mail != null) {
+      p.put("messageId", mail.messageId());
+      p.put("from", mail.fromAddress());
+      p.put("subject", mail.subject());
+      p.put("sentAt", mail.sentAt() == null ? null : mail.sentAt().toString());
+    }
+    p.put("mimeBase64", Base64.getEncoder().encodeToString(raw));
+    try {
+      return json.writeValueAsString(p);
+    } catch (JsonProcessingException ex) {
+      throw new IllegalStateException("payload could not be serialised", ex);
+    }
+  }
+
+  private static EmailIntakeDtos.IngestionItemView view(IngestionItem i, boolean replayed) {
+    return new EmailIntakeDtos.IngestionItemView(
+        i.getId(),
+        i.getState(),
+        i.getFailureDetail(),
+        i.getParserSource(),
+        i.getFormatKey(),
+        i.getLeadSourceCode(),
+        i.getLeadPublicId() == null ? null : i.getLeadPublicId().toString(),
+        i.getLeadOutcome(),
+        i.getCustomerMatch(),
+        i.getReceivedAt(),
+        replayed);
+  }
+
+  private static String sha256(byte[] raw) {
+    try {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw));
+    } catch (NoSuchAlgorithmException ex) {
+      throw new IllegalStateException(ex);
+    }
+  }
+
+  private static String truncate(String value, int max) {
+    return value.length() <= max ? value : value.substring(0, max);
+  }
+}

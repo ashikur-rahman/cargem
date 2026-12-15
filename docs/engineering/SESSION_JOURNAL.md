@@ -75,7 +75,7 @@ entry is the durable record.
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §V21 | **V21 + V21_1 implemented and tested:** dealership columns with transitional defaults, lead sites, audit grant column, activity log table; integration 27/27, unit 71/71, security 31/31 | see entry |
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §V22 | **V22 + V22_1 implemented and tested** (approved 15:08, `ADR-096`): dealership required everywhere, composite keys, roles per dealership, membership admission, `@TenantId` scoping, four yard areas; `D-015…D-017` found, `D-016` fixed; ERD duplication repaired; unit 73, integration 41, security 46 | see entry |
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §16:00 | **`D-015` fixed** (refused sign-ins recorded, lockout works), **`V22_2`** retires the four placeholder yard areas, **platform bootstrap** for `gulam`/`ashikur` built; readiness report written; unit 73, integration 41, security 51 | see entry |
-| 2026-12-15 | [day-start](./../journal/2026-12-15-day-start.md) | Local DB backed up (was empty); eligibility placeholder recorded; integration credentials requested | see entry |
+| 2026-12-15 | [day-start](./../journal/2026-12-15-day-start.md) | Local DB backed up (was empty); eligibility placeholder recorded; integration credentials requested; merged to main; M1 phases 1–4 built (CI, invite, role protection, CRM lead model, lead emails) | see entry |
 
 ## Conventions
 

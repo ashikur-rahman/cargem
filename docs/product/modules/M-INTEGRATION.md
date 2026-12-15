@@ -145,6 +145,26 @@ read through Graph**, and it is used **only to fetch leads** — not to send.
 enquiries that say "is the blue one still available?" with no name, no phone and no stock number. Discarding
 those loses the lead entirely; holding them for review costs a minute.
 
+> **Known defect, recorded 2026-12-15 (not yet fixed).** `INT-R-33` to `INT-R-42` are used **twice** in this file
+> with different meanings: once in §4 (email ingestion: multi-source mailbox, per-source parsing, attach a repeat
+> enquiry, new lead stores the message…) and again in §6, §7 and §8a (states, worklists, retries, logging, mock
+> connector, shared path, email abstraction). IDs are never renumbered (AGENTS §10), so the fix needs a recorded
+> decision giving the second set new IDs. Until then, a citation names its section: "`INT-R-40` (§8a, mock connector)"
+> or "`INT-R-39` (§4, repeat enquiry)". The M1 phase 4 code and `EP-MAIL` cite them that way in context.
+
+**As built 2026-12-15 (M1 phase 4, `EP-MAIL`).** Email ingestion runs through a **mock mailbox** only: an
+`integrations.manage` user uploads `.eml` files on **Settings → Email intake** where the deployment switches it on
+(`MAIL_MOCK_ENABLED`, local only). Each message is stored whole in `integration_ingestion` (§4 `INT-R-21`),
+recognised by its **sender address** (§4 `INT-R-33`), parsed by a per-sender, per-subject format (§4 `INT-R-34`;
+nine formats: Auto Trader, CarGurus web and phone, Carwow web and call, Cazoo, eBay Motors Group, ClickDealer
+ClickEngage and website form), and either handed to the same CRM capture as staff and partner leads (channel
+`EMAIL`, §4 `INT-R-39/40`, `MD-14`) or left in `NEEDS_REVIEW` (unknown sender, forwarded copy, unexpected layout,
+nothing to identify). Re-sending the same `Message-ID` changes nothing (`INT-R-25`). Not built yet: the Microsoft
+365 connection (`INT-R-19`, needs credentials), retry and resolve actions on the worklist (§6 `INT-R-34/35`),
+`DUPLICATE` and `IGNORED` states, the connector dashboard (§3), and the Auto Trader API-plus-email de-duplication
+(§4 `INT-R-35`). Carwow and Cazoo have no lead source of their own, so their leads use `EMAIL` (open question to the
+client).
+
 ## 5. The ingestion engine
 
 One service, every source.

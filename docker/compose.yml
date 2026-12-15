@@ -43,6 +43,8 @@ services:
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-change-me-in-production-1}
       BOOTSTRAP_ADMIN_DEALERSHIP: ${BOOTSTRAP_ADMIN_DEALERSHIP:-}
       BOOTSTRAP_PLATFORM_ADMINS: ${BOOTSTRAP_PLATFORM_ADMINS:-}
+      # The mock mailbox for trying lead emails (EP-MAIL-002). Off by default; the local .env turns it on.
+      MAIL_MOCK_ENABLED: ${MAIL_MOCK_ENABLED:-false}
       SESSION_COOKIE_NAME: cargem-session
       OPENAPI_ENABLED: "true"
       UPLOAD_ROOT: /data/uploads

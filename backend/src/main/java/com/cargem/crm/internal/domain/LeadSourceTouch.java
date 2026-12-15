@@ -52,6 +52,10 @@ public class LeadSourceTouch {
   @Column(name = "lead_intake_id", updatable = false)
   private Long leadIntakeId;
 
+  /** The email ingestion item this arrival came from (V22_8), if it came from the mailbox. */
+  @Column(name = "ingestion_id", updatable = false)
+  private Long ingestionId;
+
   @Column(name = "touched_at", nullable = false, updatable = false)
   private Instant touchedAt;
 
@@ -68,6 +72,7 @@ public class LeadSourceTouch {
       Long sourceId,
       Channel channel,
       Long leadIntakeId,
+      Long ingestionId,
       Instant touchedAt,
       Long createdBy) {
     this.leadId = leadId;
@@ -75,6 +80,7 @@ public class LeadSourceTouch {
     this.sourceId = sourceId;
     this.channel = channel.name();
     this.leadIntakeId = leadIntakeId;
+    this.ingestionId = ingestionId;
     this.touchedAt = touchedAt;
     this.createdBy = createdBy;
   }

@@ -615,6 +615,38 @@ when the match is `AMBIGUOUS`. Each push writes a source touch with channel `API
 **Source reporting (M1-8).** No endpoint yet: the read model is the view `v_lead_source_summary` (ERD), for the
 report screen that follows.
 
+### 2.7e Email lead intake (`EP-MAIL`) — added 2026-12-15 (milestone M1 phase 4)
+
+Paths under `/api/v1/integrations/email`: plural, a signed-in staff endpoint with a session and CSRF. (The singular
+`/api/v1/integration/**` is the partner API-key chain and is never used for staff.) There is no mailbox connection yet (`INT-R-19` needs Microsoft 365
+credentials); a **mock connector** (`INT-R-40`) accepts one `.eml` at a time and runs it through the same pipeline a
+mailbox will use (`INT-R-42`).
+
+| ID | Method and path | Purpose | Permission |
+|---|---|---|---|
+| EP-MAIL-001 | `GET /items?state=` | The latest 100 received emails, newest first, optionally one state | `integrations.view` |
+| EP-MAIL-002 | `POST /mock` | Feed one `.eml` to the mock connector | `integrations.manage` |
+
+**`POST /mock`.** Body: `{"fileName": "...", "contentBase64": "..."}`, the raw message at most 2 MB. Refused with
+`404 NOT_FOUND` unless the deployment sets `cargem.integration.mail-mock.enabled=true` (local only). Response `200`:
+the ingestion item. Re-sending the same message (same `Message-ID`) returns the **existing** item with
+`replayed: true` and changes nothing (`INT-R-25`).
+
+**Item.** `id`, `state` (`IMPORTED`, `NEEDS_REVIEW`, `FAILED`), `reason` (for review or failure: `UNKNOWN_SENDER`,
+`FORWARDED`, `FORMAT_MISMATCH`, `NOTHING_TO_IDENTIFY`, `UNREADABLE`), `parserSource` (for example `CARWOW`),
+`formatKey` (for example `CARWOW_WEB`), `leadSourceCode` (the lead source used), `leadPublicId`, `leadOutcome`
+(`CREATED` or `ATTACHED`), `customerMatch`, `receivedAt`, `replayed`. The list response is
+`{"mockEnabled": bool, "items": [...]}`. No item carries the sender's address, the subject or the body: those are
+customer data and stay in the stored payload and on the lead's messages.
+
+**Rules.** The source is decided by the original sender address, never by body text (`INT-R-33`). A message from an
+unknown sender, a forwarded copy, or one whose layout does not match its sender's format becomes `NEEDS_REVIEW`
+and creates no lead (`INT-R-34`, `INT-R-42`). A recognised message goes through the lead capture of `EP-LEAD-003`
+with channel `EMAIL`: same matching, same repeat-enquiry attach, same source touch, and its text is stored as an
+inbound message on the lead (`INT-R-24`, `INT-R-39`, `INT-R-40`). Links in the message are never followed
+(`INT-R-37`). Where a parser's source has no active lead source of that code (today `CARWOW`, `CAZOO`), the lead
+uses `EMAIL` and the item keeps `parserSource`.
+
 ### 2.7 Suppliers and purchases
 
 | EP | Method & path | Purpose | Permission |
@@ -922,13 +954,15 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM activities** | **5** |
 | **Pipeline & queue** | **7** |
 | **CRM configuration** | **12** |
-| **Integration & ingestion** | **9** |
+| **Integration & ingestion** | **11** |
 | **Lead lifecycle & conversion** | **7** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **158** |
+| **Total** | **160** |
+
+**Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

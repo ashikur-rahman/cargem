@@ -1,0 +1,41 @@
+package com.cargem.integration.internal.web;
+
+import com.cargem.identity.api.Permissions;
+import com.cargem.integration.api.EmailIntakeDtos;
+import com.cargem.integration.internal.service.EmailIngestionService;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Email lead intake for staff (EP-MAIL). Session-authenticated with CSRF, under the plural path so
+ * it never falls into the partner API-key chain at {@code /api/v1/integration/**}.
+ */
+@RestController
+@RequestMapping("/api/v1/integrations/email")
+public class EmailIntakeController {
+
+  private final EmailIngestionService ingestion;
+
+  public EmailIntakeController(EmailIngestionService ingestion) {
+    this.ingestion = ingestion;
+  }
+
+  @GetMapping("/items")
+  @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_VIEW + "')")
+  public EmailIntakeDtos.IngestionList items(@RequestParam(required = false) String state) {
+    return ingestion.list(state);
+  }
+
+  @PostMapping("/mock")
+  @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_MANAGE + "')")
+  public EmailIntakeDtos.IngestionItemView mock(
+      @Valid @RequestBody EmailIntakeDtos.MockEmailRequest request) {
+    return ingestion.ingestMock(request);
+  }
+}

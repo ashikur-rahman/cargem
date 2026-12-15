@@ -16,6 +16,7 @@ export default function AppShell() {
   const canViewRoles = useCan(P.rolesView);
   const canViewSettings = useCan(P.settingsView);
   const canViewLeads = useCan(P.crmViewLead);
+  const canViewIntegrations = useCan(P.integrationsView);
 
   function onLogout() {
     logout.mutate(undefined, {
@@ -42,7 +43,7 @@ export default function AppShell() {
             </NavLink>
           )}
 
-          {(canViewUsers || canViewRoles || canViewSettings) && (
+          {(canViewUsers || canViewRoles || canViewSettings || canViewIntegrations) && (
             <p className="nav-section">Administration</p>
           )}
 
@@ -55,6 +56,11 @@ export default function AppShell() {
           {canViewRoles && (
             <NavLink to="/admin/roles" className="nav-item">
               Roles
+            </NavLink>
+          )}
+          {canViewIntegrations && (
+            <NavLink to="/settings/integrations/email" className="nav-item">
+              Email intake
             </NavLink>
           )}
         </nav>

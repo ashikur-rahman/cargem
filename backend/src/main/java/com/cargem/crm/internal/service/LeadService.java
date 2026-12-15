@@ -262,7 +262,7 @@ public class LeadService {
       audit.record(
           AuditAction.LEAD_CREATED, "LEAD", lead.getId(), null, "repeat enquiry attached", null);
     }
-    capture.touch(lead, source, LeadSourceTouch.Channel.STAFF, null, actor, now);
+    capture.touch(lead, source, LeadSourceTouch.Channel.STAFF, null, null, actor, now);
 
     return detail(lead.getPublicId().toString()).withOutcome(result.outcome().name());
   }

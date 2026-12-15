@@ -88,7 +88,7 @@ public class LeadCaptureService {
   @Transactional(propagation = Propagation.MANDATORY)
   public Result capture(Enquiry in) {
     String email = in.email();
-    String phone = in.phone();
+    String phone = toE164(in.phone());
     String vrm = in.vrm();
     String first = trimmed(in.firstName());
     String last = trimmed(in.lastName());
@@ -108,7 +108,7 @@ public class LeadCaptureService {
         ids.addAll(customers.findIdsByEmail(email));
       }
       if (phone != null) {
-        ids.addAll(customers.findIdsByPhone(phone));
+        ids.addAll(customers.findIdsByPhones(phoneVariants(phone)));
       }
       if (ids.isEmpty()) {
         customer = customers.save(new Customer(first, last, email, phone));
@@ -160,6 +160,7 @@ public class LeadCaptureService {
       LeadSource source,
       LeadSourceTouch.Channel channel,
       Long intakeId,
+      Long ingestionId,
       Long actorId,
       Instant now) {
     touches.save(
@@ -169,8 +170,49 @@ public class LeadCaptureService {
             source.getId(),
             channel,
             intakeId,
+            ingestionId,
             now,
             actorId));
+  }
+
+  /**
+   * UK numbers to E.164 (INT-R-45): {@code 07700 900123}, {@code 447700900123}, {@code 0044…} and
+   * {@code +44 (0)7700…} all become {@code +447700900123}. A number that cannot be read as UK or
+   * international is kept as given, digits only.
+   */
+  static String toE164(String digits) {
+    if (digits == null) {
+      return null;
+    }
+    String d = digits;
+    if (d.startsWith("00")) {
+      d = "+" + d.substring(2);
+    }
+    if (d.startsWith("+440")) {
+      d = "+44" + d.substring(4);
+    }
+    if (d.startsWith("+")) {
+      return d;
+    }
+    if (d.startsWith("44") && d.length() == 12) {
+      return "+" + d;
+    }
+    if (d.startsWith("0") && d.length() == 11) {
+      return "+44" + d.substring(1);
+    }
+    return d;
+  }
+
+  /**
+   * The forms a stored number may have, for matching: profiles store numbers as typed, so a UK
+   * number is looked up as {@code +44…}, {@code 0…} and {@code 44…}.
+   */
+  static List<String> phoneVariants(String e164) {
+    if (e164.startsWith("+44") && e164.length() > 3) {
+      String national = e164.substring(3);
+      return List.of(e164, "0" + national, "44" + national);
+    }
+    return List.of(e164);
   }
 
   static String normaliseEmail(String value) {

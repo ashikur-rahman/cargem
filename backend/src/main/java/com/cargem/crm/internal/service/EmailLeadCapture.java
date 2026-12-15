@@ -1,0 +1,154 @@
+package com.cargem.crm.internal.service;
+
+import com.cargem.audit.api.AuditAction;
+import com.cargem.audit.api.AuditPort;
+import com.cargem.crm.api.LeadCapturePort;
+import com.cargem.crm.internal.domain.Lead;
+import com.cargem.crm.internal.domain.LeadMessage;
+import com.cargem.crm.internal.domain.LeadSource;
+import com.cargem.crm.internal.domain.LeadSourceTouch;
+import com.cargem.crm.internal.domain.LeadStageHistory;
+import com.cargem.crm.internal.repo.LeadMessageRepository;
+import com.cargem.crm.internal.repo.LeadSourceRepository;
+import com.cargem.crm.internal.repo.LeadStageHistoryRepository;
+import com.cargem.identity.api.IdentityPort;
+import com.cargem.platform.api.error.DomainException;
+import com.cargem.platform.api.error.ErrorCode;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Locale;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Email capture (EP-MAIL, INT-R-24/39/40): the parsed enquiry goes through {@link
+ * LeadCaptureService} with channel EMAIL, and the email's text is kept on the lead as an inbound
+ * message, whether the lead is new or the enquiry was attached to an open one. A new lead is not
+ * assigned: assignment is a separate, not-yet-built step (MD-06).
+ */
+@Service
+public class EmailLeadCapture implements LeadCapturePort {
+
+  private static final String FALLBACK_SOURCE = "EMAIL";
+
+  private final LeadCaptureService capture;
+  private final LeadSourceRepository sources;
+  private final LeadMessageRepository messages;
+  private final LeadStageHistoryRepository history;
+  private final IdentityPort identity;
+  private final AuditPort audit;
+  private final Clock clock;
+
+  public EmailLeadCapture(
+      LeadCaptureService capture,
+      LeadSourceRepository sources,
+      LeadMessageRepository messages,
+      LeadStageHistoryRepository history,
+      IdentityPort identity,
+      AuditPort audit,
+      Clock clock) {
+    this.capture = capture;
+    this.sources = sources;
+    this.messages = messages;
+    this.history = history;
+    this.identity = identity;
+    this.audit = audit;
+    this.clock = clock;
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Captured captureEmail(EmailEnquiry in) {
+    long dealership =
+        identity
+            .currentUser()
+            .map(IdentityPort.CurrentUser::dealershipId)
+            .orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
+    LeadSource source = resolveSource(in.sourceCode());
+    Instant now = clock.instant();
+
+    LeadCaptureService.Result result =
+        capture.capture(
+            new LeadCaptureService.Enquiry(
+                in.firstName(),
+                in.lastName(),
+                safeEmail(in.email()),
+                safePhone(in.phone()),
+                safeVrm(in.vehicleRegistration()),
+                source,
+                dealership,
+                identity.siteForNewRecords(dealership, null),
+                false,
+                now));
+    Lead lead = result.lead();
+    boolean created = result.outcome() == LeadCaptureService.Outcome.CREATED;
+
+    if (created) {
+      history.save(
+          new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, null, "email"));
+    }
+    if (in.message() != null && !in.message().isBlank()) {
+      String subject =
+          in.subject() == null
+              ? null
+              : in.subject().substring(0, Math.min(200, in.subject().length()));
+      messages.save(new LeadMessage(lead, "EMAIL", "INBOUND", subject, in.message(), now));
+    }
+    capture.touch(lead, source, LeadSourceTouch.Channel.EMAIL, null, in.ingestionId(), null, now);
+    audit.record(
+        AuditAction.LEAD_CREATED,
+        "LEAD",
+        lead.getId(),
+        null,
+        created ? "lead created from email" : "repeat email attached",
+        null);
+
+    return new Captured(
+        lead.getId(),
+        lead.getPublicId().toString(),
+        result.outcome().name(),
+        result.match().name(),
+        source.getCode());
+  }
+
+  /** The parser's source when the dealership has it active, otherwise EMAIL (EP-MAIL rules). */
+  private LeadSource resolveSource(String code) {
+    if (code != null) {
+      var found = sources.findByCodeAndActiveTrue(code.toUpperCase(Locale.ROOT));
+      if (found.isPresent()) {
+        return found.get();
+      }
+    }
+    return sources
+        .findByCodeAndActiveTrue(FALLBACK_SOURCE)
+        .or(() -> sources.findByCodeAndActiveTrue("OTHER"))
+        .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "No EMAIL lead source"));
+  }
+
+  // A parsed value that fails validation is dropped, not fatal: extraction is best-effort
+  // (INT-R-23).
+  private static String safeEmail(String value) {
+    try {
+      return LeadCaptureService.normaliseEmail(value);
+    } catch (DomainException ex) {
+      return null;
+    }
+  }
+
+  private static String safePhone(String value) {
+    try {
+      return LeadCaptureService.normalisePhone(value);
+    } catch (DomainException ex) {
+      return null;
+    }
+  }
+
+  private static String safeVrm(String value) {
+    try {
+      return LeadCaptureService.normaliseVrm(value);
+    } catch (DomainException ex) {
+      return null;
+    }
+  }
+}

@@ -100,6 +100,7 @@ public class SecondDealership {
           "dealership_access_grants",
           "stage_automations",
           "lead_sources",
+          "integration_connectors",
           "pipeline_stages",
           "lost_reasons"
         }) {

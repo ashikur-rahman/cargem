@@ -8,7 +8,15 @@
 
 ## 0. Where to start, right now
 
-### 0.000 Position 2026-12-15 11:00 — milestone M1 phases 1–3 built
+### 0.000 Position 2026-12-15 11:20 — milestone M1 phases 1–4 built
+
+**Update 11:20.** `feat/m1-phase4` (built on phase 3, local, unpushed): email lead intake through a test mailbox
+(`EP-MAIL`, `V22_8`), nine sender formats, E.164 phone matching (`INT-R-45`). Full run **210/210** backend
+(`--rerun-tasks`), frontend clean; local stack at **V22.8** with the test mailbox on. Guide:
+`docs/demos/M1-PHASE-4-GUIDE.md`. **Next:** phase 5, Ocean Teal CRM screens (board, generated client, Playwright).
+Open with the user: add `CARWOW` and `CAZOO` lead sources?; an AA Cars sample; the duplicate `INT-R-33…42` IDs in
+`M-INTEGRATION` need a renumbering decision. The paragraph below is the 11:00 position.
+
 
 `main` = `500af29` on both remotes (the planning set). Development is on **local, unpushed** branches, each built on the
 last: `feat/m1-phase1` (CI, Invite user, account set-up screens), `feat/m1-phase2` (role protection with

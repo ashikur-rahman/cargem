@@ -1,0 +1,169 @@
+package com.cargem.integration.internal.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.TenantId;
+import org.hibernate.type.SqlTypes;
+
+/**
+ * One received item, whatever happened to it (INT-R-20/21/33). The original is kept in {@code
+ * rawPayload}; {@code externalRef} (the Message-ID for email) makes a re-delivery a no-op.
+ */
+@Entity
+@Table(name = "integration_ingestion")
+public class IngestionItem {
+
+  public enum State {
+    IMPORTED,
+    NEEDS_REVIEW,
+    FAILED
+  }
+
+  @TenantId
+  @Column(name = "dealership_id", nullable = false, updatable = false)
+  private Long dealershipId;
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  @Column(name = "connector_id", nullable = false, updatable = false)
+  private Long connectorId;
+
+  @Column(name = "external_ref", nullable = false, length = 255, updatable = false)
+  private String externalRef;
+
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "raw_payload", nullable = false, updatable = false)
+  private String rawPayload;
+
+  @Column(name = "received_at", nullable = false, updatable = false)
+  private Instant receivedAt;
+
+  @Column(nullable = false, length = 14)
+  private String state;
+
+  @Column(name = "failure_detail", length = 40)
+  private String failureDetail;
+
+  @Column(name = "parser_source", length = 40)
+  private String parserSource;
+
+  @Column(name = "format_key", length = 40)
+  private String formatKey;
+
+  @Column(name = "lead_id")
+  private Long leadId;
+
+  @Column(name = "lead_public_id")
+  private java.util.UUID leadPublicId;
+
+  @Column(name = "lead_outcome", length = 10)
+  private String leadOutcome;
+
+  @Column(name = "lead_source_code", length = 40)
+  private String leadSourceCode;
+
+  @Column(name = "customer_match", length = 10)
+  private String customerMatch;
+
+  @Column(nullable = false)
+  private int attempts = 1;
+
+  protected IngestionItem() {
+    // for JPA
+  }
+
+  public IngestionItem(Long connectorId, String externalRef, String rawPayload, Instant now) {
+    this.connectorId = connectorId;
+    this.externalRef = externalRef;
+    this.rawPayload = rawPayload;
+    this.receivedAt = now;
+    this.state = State.NEEDS_REVIEW.name();
+  }
+
+  public void review(String reason, String parserSource, String formatKey) {
+    this.state = State.NEEDS_REVIEW.name();
+    this.failureDetail = reason;
+    this.parserSource = parserSource;
+    this.formatKey = formatKey;
+  }
+
+  public void fail(String reason) {
+    this.state = State.FAILED.name();
+    this.failureDetail = reason;
+  }
+
+  public void imported(
+      String parserSource,
+      String formatKey,
+      long leadId,
+      java.util.UUID leadPublicId,
+      String outcome,
+      String leadSourceCode,
+      String customerMatch) {
+    this.state = State.IMPORTED.name();
+    this.failureDetail = null;
+    this.parserSource = parserSource;
+    this.formatKey = formatKey;
+    this.leadId = leadId;
+    this.leadPublicId = leadPublicId;
+    this.leadOutcome = outcome;
+    this.leadSourceCode = leadSourceCode;
+    this.customerMatch = customerMatch;
+  }
+
+  public Long getId() {
+    return id;
+  }
+
+  public String getState() {
+    return state;
+  }
+
+  public String getFailureDetail() {
+    return failureDetail;
+  }
+
+  public String getParserSource() {
+    return parserSource;
+  }
+
+  public String getFormatKey() {
+    return formatKey;
+  }
+
+  public Long getLeadId() {
+    return leadId;
+  }
+
+  public java.util.UUID getLeadPublicId() {
+    return leadPublicId;
+  }
+
+  public String getLeadOutcome() {
+    return leadOutcome;
+  }
+
+  public String getLeadSourceCode() {
+    return leadSourceCode;
+  }
+
+  public String getCustomerMatch() {
+    return customerMatch;
+  }
+
+  public Instant getReceivedAt() {
+    return receivedAt;
+  }
+
+  public String getRawPayload() {
+    return rawPayload;
+  }
+}

@@ -1,0 +1,22 @@
+From: ClickEngage <noreply@clickdealer.co.uk>
+To: Sales <sales@dealer.example>
+Subject: A customer made an enquiry!
+Date: Tue, 15 Dec 2026 09:30:00 +0000
+Message-ID: <fx-clickengage-1@fixtures.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+<html><head><style>td{padding:2px}</style></head><body>
+<p>15th December 2026</p><h1>A customer made an enquiry!</h1>
+<table>
+<tr><th>Vehicle</th></tr>
+<tr><td>Title:</td><td>2020 VOLKSWAGEN POLO 1.0 TSI Match 5dr</td></tr>
+<tr><td>Registration:</td><td>FX70CDE</td></tr>
+<tr><th>Customer</th></tr>
+<tr><td>Name:</td><td>Sam Placeholder</td></tr>
+<tr><td>Email:</td><td><a href=3D"mailto:sam.placeholder@example.com">sam.p=
+laceholder@example.com</a></td></tr>
+<tr><td>Telephone:</td><td>447700900106</td></tr>
+</table>
+<p>Copyright =A9 Example Motors</p></body></html>

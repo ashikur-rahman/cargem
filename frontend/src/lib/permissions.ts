@@ -66,4 +66,6 @@ export const P = {
   dashboardView: "dashboard.view",
   settingsView: "settings.view",
   settingsManage: "settings.manage",
+  integrationsView: "integrations.view",
+  integrationsManage: "integrations.manage",
 } as const;

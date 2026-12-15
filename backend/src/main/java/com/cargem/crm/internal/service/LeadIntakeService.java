@@ -159,7 +159,7 @@ public class LeadIntakeService {
                 lead.getId(),
                 client.sandbox(),
                 now));
-    capture.touch(lead, source, LeadSourceTouch.Channel.API, row.getId(), null, now);
+    capture.touch(lead, source, LeadSourceTouch.Channel.API, row.getId(), null, null, now);
 
     audit.recordForActor(
         0L,

@@ -17,6 +17,7 @@ import LeadsPage from "@/routes/crm/LeadsPage";
 import NewLeadPage from "@/routes/crm/NewLeadPage";
 import LeadPage from "@/routes/crm/LeadPage";
 import CustomerPage from "@/routes/crm/CustomerPage";
+import EmailIntakePage from "@/routes/integrations/EmailIntakePage";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 
@@ -112,6 +113,16 @@ export default function App() {
             element={
               <RequirePermission permission="customers.view">
                 <CustomerPage />
+              </RequirePermission>
+            }
+          />
+
+          {/* Integrations (M1 phase 4): received lead emails and the test mailbox. */}
+          <Route
+            path="/settings/integrations/email"
+            element={
+              <RequirePermission permission="integrations.view">
+                <EmailIntakePage />
               </RequirePermission>
             }
           />

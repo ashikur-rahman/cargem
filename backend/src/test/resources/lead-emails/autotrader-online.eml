@@ -1,0 +1,53 @@
+From: Autotrader <no-reply@autotrader.co.uk>
+To: Sales <sales@dealer.example>
+Subject: You have a new online lead via Autotrader
+Date: Tue, 15 Dec 2026 09:30:00 +0000
+Message-ID: <fx-autotrader-1@fixtures.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="----=_fixture_boundary_01"
+
+------=_fixture_boundary_01
+Content-Type: text/plain; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
+
+You have a new lead via Autotrader
+
+[Autotrader]
+Lead update
+You have a new lead via Autotrader
+View online lead in portal <https://portal.example/lead>
+
+Hi Dealer,
+
+Riley T****r has submitted an online lead for your Volvo XC60, registration=
+ FX21ATR.
+
+Lead details
+
+Reservation request
+
+Riley also added:
+  *   Finance
+
+Vehicle details
+
+Description
+XC60 2.0 B5 MHEV R-Design Auto AWD 5dr
+
+VRM
+FX21ATR
+
+Mileage
+42,000 miles
+
+Price
+=A318,995
+
+------=_fixture_boundary_01
+Content-Type: text/html; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Hi Dealer,</p><p>Riley T****r has submitted an online lead f=
+or your Volvo XC60, registration FX21ATR.</p><p>Price &pound;18,995</p></bo=
+dy></html>
+------=_fixture_boundary_01--

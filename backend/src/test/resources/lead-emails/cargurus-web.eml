@@ -1,0 +1,39 @@
+From: CarGurus customer lead <dealer-leads@messages.cargurus.com>
+To: Sales <sales@dealer.example>
+Subject: Lead submission from CarGurus
+Date: Tue, 15 Dec 2026 09:30:00 +0000
+Message-ID: <fx-cargurus-web-1@fixtures.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="----=_fixture_boundary_01"
+
+------=_fixture_boundary_01
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dealer Resource Centre<https://tracking.example/abc>
+You have a new customer lead for your 2022 Audi A1 25 Tfsi Technik 5dr
+Your lead's contact details are below
+Respond by phone <tel:07700%20900101>
+Name: Alex Fixture
+Email: alex.fixture@example.com
+Phone number: 07700 900101
+Postcode: ZZ1 1ZZ
+Customer comments: Is this car still available? (CarGurus IMV: =C2=A313,553=
+ / Deal rating: Good Deal)
+Listing
+Reg: FX22CGW
+Reg. date: 15 Jul 2022
+Vehicle: 2022 Audi A1 25 Tfsi Technik 5dr
+Stock number: 100000000000001
+Listing price: =C2=A313,354
+Transaction ID: TX-FIXTURE-0001
+Seller details
+Name: Example Motors Ltd
+
+------=_fixture_boundary_01
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Name: Alex Fixture</p><p>Email: alex.fixture@example.com</p>=
+</body></html>
+------=_fixture_boundary_01--

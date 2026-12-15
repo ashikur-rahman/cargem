@@ -1,0 +1,19 @@
+From: carwow <dealers@t.carwow.co.uk>
+To: Sales <sales@dealer.example>
+Subject: You have a new inbound call enquiry from carwow for Example Motors
+Date: Tue, 15 Dec 2026 09:30:00 +0000
+Message-ID: <fx-carwow-call-1@fixtures.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+You have a new call enquiry from carwow for Example Motors
+
+Hi Example Motors Sales Team,
+
+Customer details:
+Telephone number - +447700900104
+Enquiry Type - Unknown state vehicle
+Source - carwow
+Message - You were called from the phone number: +447700900104
+

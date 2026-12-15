@@ -9,6 +9,9 @@ springdoc:
     enabled: false
 
 cargem:
+  integration:
+    mail-mock:
+      enabled: true
   bootstrap:
     admin-email: admin@test.local
     admin-password: test-password-12345

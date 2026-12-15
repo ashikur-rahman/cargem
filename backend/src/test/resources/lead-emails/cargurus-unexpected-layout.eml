@@ -1,0 +1,11 @@
+From: CarGurus customer lead <dealer-leads@messages.cargurus.com>
+To: Sales <sales@dealer.example>
+Subject: Your monthly CarGurus report
+Date: Tue, 15 Dec 2026 09:30:00 +0000
+Message-ID: <fx-cargurus-report-1@fixtures.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Your listings received 120 views this month.
+

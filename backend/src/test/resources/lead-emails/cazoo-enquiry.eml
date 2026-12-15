@@ -1,0 +1,33 @@
+From: Cazoo <dealerleads@info.cazoo.co.uk>
+To: Sales <sales@dealer.example>
+Subject: Enquiry - BMW 5 Series FX67CZO - Morgan
+Date: Tue, 15 Dec 2026 09:30:00 +0000
+Message-ID: <fx-cazoo-1@fixtures.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="----=_fixture_boundary_01"
+
+------=_fixture_boundary_01
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+New sales lead
+BMW 5 Series
+FX67CZO         Listed at =C2=A311,408
+Question
+Respond within 1 hour for best conversion rates.
+Call Morgan <tel:07700900105>
+Email Morgan <mailto:morgan.example@example.com>
+Customer message
+Hi, I'm interested in your car. Is this still available? The buyer would li=
+ke to book a test drive.
+Enquiry type
+Question
+Original Recipients: sales@dealer.example
+CorrelationID: 00000000000000000000000000000001
+
+------=_fixture_boundary_01
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Call Morgan</p></body></html>
+------=_fixture_boundary_01--

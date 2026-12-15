@@ -117,6 +117,11 @@ cargem:
       temporary-password-bytes: 18
   email:
     from: ${SMTP_FROM:no-reply@cargem.local}
+  integration:
+    # EP-MAIL-002: the mock mailbox accepts uploaded .eml files (INT-R-40). Off unless a deployment turns
+    # it on; the local compose stack does, so lead emails can be tried without a mailbox.
+    mail-mock:
+      enabled: ${MAIL_MOCK_ENABLED:false}
   bootstrap:
     # Sign-in identity first; the address is optional contact data. When the username is blank it is
     # derived from the email local part, so an existing deployment keeps bootstrapping unchanged.

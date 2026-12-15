@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — M1 phase 4: lead emails into CRM
+
+**Added:** `V22_8` (`integration_connectors`, `integration_ingestion`, `lead_source_touches.ingestion_id`); `EP-MAIL-001/002` in `API_SPECIFICATION` §2.7e; `integration` module (MIME reader, nine sender formats, ingestion service, staff controller); `crm.api.LeadCapturePort` and `EmailLeadCapture`; Email intake page `/settings/integrations/email`; anonymised fixtures `backend/src/test/resources/lead-emails/`; `docs/demos/M1-PHASE-4-GUIDE.md`. **Changed:** UK phone numbers stored and matched as E.164 (`INT-R-45`); ERD §6b.5 as-built; `UI_UX_SPECIFICATION` §11.1; `M-INTEGRATION` §4 as-built note and the duplicate `INT-R-33…42` defect recorded; `END_TO_END_FLOW` 1.18; `HANDOFF`; journal.
+
 ## 2026-12-15 — M1 phase 3: CRM lead model
 
 **Added:** `V22_5` (lead without a customer; intake name; `customer_match`), `V22_6` (`lead_source_touches`, append-only, back-filled), `V22_7` (`v_lead_source_summary`); one capture service for staff and partner leads; customer 360 enquiries and sources; Leads, New enquiry, Lead and Customer pages; `docs/demos/M1-PHASE-3-GUIDE.md`. **Docs:** API_SPECIFICATION §2.7d and EP-CUST-002; ERD; UI_UX §11.1; MD-14 implemented; END_TO_END_FLOW 1.17. **Tests:** 184/184 backend, frontend clean.
