@@ -12,7 +12,7 @@
 
 **Where we stopped.** Branch `docs/rebaseline`, pushed to both remotes (`origin` = ashikur-rahman/cargem, `office` =
 cargem/cargem). **Not merged to `main`.** Built and tested today: tenancy `V20`, `V21`, `V21_1`, `V22`, `V22_1`, `V22_2`;
-the `D-015` sign-in lockout fix; the one-time platform bootstrap (`BOOTSTRAP_PLATFORM_ADMINS=gulam,ashikur`). Last full
+the `D-015` sign-in lockout fix; the one-time platform bootstrap (`BOOTSTRAP_PLATFORM_ADMINS=ashikur,rabbani`, MD-13). Last full
 run: unit 73/73, integration 41/41, security 51/51, `doc-lint` green. Applied **only to throwaway databases**.
 
 **Answered today, not yet built:** `Q-073` (lead → deal at zero balance), `Q-080` (one deal per lead; a second
@@ -26,7 +26,7 @@ it). Recorded in `CLARIFICATION_REGISTER` and `MANAGEMENT_DECISIONS` `MD-06`.
 1. User reviews and merges `docs/rebaseline` into `main`.
 2. **Done 2026-12-15 09:13:** local `docker_pgdata` backed up to `C:\cargem-backups\cargem-before-v20-2026-12-15.dump`.
    It was **empty** (no tables, never migrated), so starting the app applies V1–V22_2 from scratch; nothing to lose.
-3. Create the `gulam` and `ashikur` accounts so the platform bootstrap can fire.
+3. Create the `ashikur` and `rabbani` accounts (MD-13) so the platform bootstrap can fire.
    Merge waits until the docs are clear, just before CRM and user-access development (user, 2026-12-15 09:12).
 4. Browser walkthrough of the tenancy change with a guide in `docs/demos/` (demo gate, `AGENTS` §8b).
 5. Enforce `TQ-8` (dealership admins cannot edit global roles) before any second dealership exists.
@@ -78,7 +78,7 @@ superuser, so RLS needs separate owner/app roles (`TQ-7`); `set_config(…, true
 
 **V22 + V22_1 implemented and tested (approved 2026-12-14 15:08, `ADR-096`).** Every `dealership_id` is required with no default (audit and activity log excepted); composite keys keep child rows and person references inside one dealership; codes, stock ids, registrations and VINs are unique per dealership; `user_roles` and `numbering_sequences` keyed by dealership; all sessions ended. The principal carries the dealership; permissions come only from roles in an `ACTIVE` membership of an active dealership (else sign-in refused, reason `NO_ACTIVE_MEMBERSHIP`); CRM entities scoped by Hibernate `@TenantId`; user administration and recovery limited to the administrator's dealership. Yard areas: Forecourt (Rainham), Prep Site B (Beckton), Prep Site A (Canning Town), Storage Site (Thames). Tests: unit 73/73, integration 41/41, security 46/46, build and doc-lint green. Throwaway databases only; **not demonstrated, not deployed**. Defects: `D-015` (refused sign-ins rolled back, lockout inert; **open, fix awaits approval**), `D-016` (partner intake always 500; fixed), `D-017` (lead creation audit action; open). The ERD's duplicated block from the V21 edit is repaired.
 
-**D-015 fixed, V22_2, platform bootstrap (approved 2026-12-14 16:00).** Refused sign-ins are now recorded and lock the account after five. `V22_2` retires the four `V12` placeholder yard areas (inactive, rows kept). `BOOTSTRAP_PLATFORM_ADMINS=gulam,ashikur` gives both `platform.admin.manage` once at start-up when both accounts exist and are active (`PlatformBootstrapService`); it confers nothing usable until platform permissions reach the principal and platform APIs exist. Tests: unit 73/73, integration 41/41, security 51/51; doc-lint green. Branch `docs/rebaseline` pushed to both remotes (`origin`, `office`); **not merged to `main`, not deployed, no real database migrated**.
+**D-015 fixed, V22_2, platform bootstrap (approved 2026-12-14 16:00).** Refused sign-ins are now recorded and lock the account after five. `V22_2` retires the four `V12` placeholder yard areas (inactive, rows kept). `BOOTSTRAP_PLATFORM_ADMINS=ashikur,rabbani`, MD-13 gives both `platform.admin.manage` once at start-up when both accounts exist and are active (`PlatformBootstrapService`); it confers nothing usable until platform permissions reach the principal and platform APIs exist. Tests: unit 73/73, integration 41/41, security 51/51; doc-lint green. Branch `docs/rebaseline` pushed to both remotes (`origin`, `office`); **not merged to `main`, not deployed, no real database migrated**.
 
 **`Q-073` and `Q-077` answered 16:33** (recorded in `CLARIFICATION_REGISTER`, `MD-06`); follow-ups `Q-080`, `Q-081` answered 16:41. Automatic assignment needs HR rota and holiday data, not yet built.
 

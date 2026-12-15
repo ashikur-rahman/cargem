@@ -171,9 +171,9 @@ path. Everything is dealership-isolated and tested.
 | # | Task | Reference | Files and modules | Depends on | Acceptance and tests |
 |---|---|---|---|---|---|
 | M1-0 | **CI**: GitHub Actions running backend `test`, `integrationTest`, `securityTest`, `spotlessCheck`, and frontend test, lint and build | `AGENTS` §3, §9; `CICD_STRATEGY` | `.github/workflows/ci.yml` | Merge | Pull requests to `main` show the checks green |
-| M1-1 | **Local DB and browser gate** + demo guide | `AGENTS` §8b | `docs/demos/` | Merge | App boots on the empty local DB at V22_2; admin signs in; admin screens work; guide written |
+| M1-1 | **Local DB and browser gate** + demo guide | `AGENTS` §8b | `docs/demos/` | Merge | Accounts `ashikur` and `rabbani` created (System Admin + Sales Manager, `MD-13`), bootstrap fires; app boots on the empty local DB at V22_2; admin signs in; admin screens work; guide written |
 | M1-2 | **`D-017`** audit action | `D-017` | `crm/internal/service/LeadService` | — | Test C1 |
-| M1-3 | **Role-definition protection**: create, edit and delete of roles refused for everyone, platform administrators included; no new permission code | `MD-12`, `TQ-8` | `identity` (`RoleAdminService`) | — | 403 for all users incl. a platform administrator; assignment unchanged; matrix passes |
+| M1-3 | **Role-definition protection** with one audited exception: a new platform permission `platform.roles.manage` (additive migration) lets its holders edit or delete a shared role, never `SYSTEM_ADMIN`; create stays refused for everyone; the session loads platform permissions; the bootstrap also assigns the new code | `MD-12` and its amendment, `TQ-8`, review §11.4 | `identity` (principal, `RoleAdminService`, `PlatformBootstrapService`), migration | — | Holder edits and deletes (audited); non-holder incl. other `platform.admin.manage` holders gets 403; `SYSTEM_ADMIN` still frozen; create 403 for all; matrix passes |
 | M1-3a | **Pending membership on invitation**: new `PENDING` state (additive migration); accepting leaves it pending; an administrator of the same dealership activates it, audited | `MD-11` | `identity` (`PasswordService`, membership admin), migration | — | Accepted-but-pending user refused like a non-member; activation audited; cross-dealership activation refused |
 | M1-4 | **API contract** for M1 endpoints | `API_SPECIFICATION`; `INT-R-44…47`, `LEAD-R-26…28` | `docs/architecture/API_SPECIFICATION.md` | **F4** | Reviewed spec; no endpoint built outside it |
 | M1-5 | **Migration `V23`*** — nullable `leads.customer_id`, `contact_first_name`, `vehicle_registration` on leads; `lead_source_touches` | `LEAD-R-26`, `INT-R-47`, ERD §6b.5 | `db/migration`, `crm` entities | M1-4 | Upgrade test from V22_2; isolation test; schema test |
@@ -217,7 +217,8 @@ V-RLS, platform screens, activity capture.
 ## G0. Answers received 2026-12-15 10:06
 
 - **F1** → `MD-11`: accepting an invitation leaves the membership **pending** until an administrator activates it. Task M1-3a.
-- **F2** → `MD-13`: both get `platform.admin.manage` through the bootstrap; dealership roles are **not** inferred. Usernames, emails and dealership roles still to be confirmed.
+- **F2** → `MD-13`: `ashikur` and `rabbani`, both System Admin + Sales Manager; both get the platform codes through the bootstrap.
+- **10:13** → `MD-12` amendment: these two may **edit or delete** roles through a separate, audited `platform.roles.manage`.
 - **F3** → `MD-12`: role definitions are protected for everyone now, Cargem and platform administrators included. Any platform role editing needs a separate, approved, audited permission. Task M1-3 no longer depends on platform permissions in the session.
 - **F4** → `MD-14`: data model approved with five safeguards, recorded as `LEAD-R-29`, `LEAD-R-30`, `INT-R-48`.
 - **F5** (merge) — not yet answered.

@@ -663,6 +663,7 @@ easier to audit than a role layer. Platform roles can be added later as their ow
 | `platform.admin.manage` | Assign and revoke platform permissions | Assigning to self; removing the last holder of `platform.admin.manage`; does **not** imply the other platform codes | Approved (`MD-08`) |
 | `platform.support_access.use` | Be the grantee of a support grant | Anything without an active grant | **Approved 13:19 (`TQ-22`)** |
 | `platform.audit.view` | Read platform-level audit rows (`dealership_id` null) and support-access audit across dealerships | Dealership business audit outside support records | **Approved 13:19 (`TQ-22`)** |
+| `platform.roles.manage` | Edit the permissions of, or delete, a shared role definition; audited | The frozen `SYSTEM_ADMIN` role; creating a role (not approved); assigning roles to users (that stays with `roles.manage`) | **Approved 2026-12-15 10:13 (`MD-12` amendment); not yet seeded** |
 
 **Naming collision to fix in the documents:** `SECURITY_DESIGN` §4 lists `settings.view` and `settings.manage` with
 module "platform" — that is the **Java module** name, not platform authority. Those two remain **dealership**

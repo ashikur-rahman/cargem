@@ -222,6 +222,7 @@
 | **Acceptance criteria** | Role create, edit and delete return 403 for every user, including a `SYSTEM_ADMIN` holding `platform.admin.manage`. Role assignment is unchanged. Permission matrix regenerated. |
 | **Open questions** | Whether a dealership-owned custom role, or a platform role-editing permission, is wanted later. |
 | **Supersedes** | Nothing. Enforces `TQ-8`. |
+| **Amendment 2026-12-15 10:13** | User: "Allow these two user to edit or delete a role in the app" (`ashikur`, `rabbani`). Per the user's own condition, this is a **separate, audited platform permission**, `platform.roles.manage`: edit a shared role's permissions or delete it, never the frozen `SYSTEM_ADMIN` role. It is **not** implied by `platform.admin.manage`. Held by `ashikur` and `rabbani` only, assigned by the audited bootstrap. Everyone else, Cargem administrators included, stays refused. **Creating** a role was not asked for and stays refused. Requires: an additive migration seeding the code; the session loading platform permissions; a role-change audit event. |
 
 ---
 
@@ -230,9 +231,10 @@
 | | |
 |---|---|
 | **Brief ref** | User answer to F2, 2026-12-15 10:06; `MD-08` |
-| **Status** | **APPROVED in principle 2026-12-15.** Accounts not created: awaiting usernames, emails and dealership roles |
+| **Status** | **APPROVED 2026-12-15 10:13.** Accounts not created yet (milestone task M1-1) |
+| **Accounts** | `ashikur`, ashikur.rahman@cargem.co.uk, dealership roles System Admin and Sales Manager. `rabbani` (Gulam Rabbani), gulam.rabbani@cargem.co.uk, dealership roles System Admin and Sales Manager. Both in the Cargem dealership. |
 | **Management decision** | Gulam Rabbani (System Administrator) and Ashikur Rahman (System Architect) both receive `platform.admin.manage` through the audited bootstrap (TQ-20). Their **dealership roles are not inferred** from those titles. Exact usernames, email addresses and dealership roles are confirmed before the accounts are created. |
-| **Implementation implications** | No account is created and `BOOTSTRAP_PLATFORM_ADMINS` stays unset until confirmed. |
+| **Implementation implications** | `BOOTSTRAP_PLATFORM_ADMINS=ashikur,rabbani` (the username is `rabbani`, not `gulam` as earlier examples assumed). The bootstrap assigns `platform.admin.manage` and, after the `MD-12` amendment, `platform.roles.manage`. |
 | **Supersedes** | Nothing. |
 
 ---
