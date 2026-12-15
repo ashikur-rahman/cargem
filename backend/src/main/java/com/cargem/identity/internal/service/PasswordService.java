@@ -276,11 +276,8 @@ public class PasswordService {
     user.changePassword(encoder.encode(newPassword), now);
     if (user.getStatus() == UserStatus.INVITED) {
       user.changeStatus(UserStatus.ACTIVE, now);
-      // A membership follows its account until memberships are managed on their own (V22 interim
-      // rule). An invitation issued before V22 left the membership SUSPENDED; accepting it admits.
-      memberships
-          .findLive(user.getId())
-          .ifPresent(m -> memberships.setLiveStatus(user.getId(), m.dealershipId(), "ACTIVE"));
+      // Accepting an invitation sets the password and nothing else (MD-11): the membership stays as
+      // it is, PENDING until an administrator of the dealership activates it.
     }
     users.save(user);
 

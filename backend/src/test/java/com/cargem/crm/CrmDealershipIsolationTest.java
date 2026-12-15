@@ -87,6 +87,19 @@ class CrmDealershipIsolationTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("a staff-created lead is audited as LEAD_CREATED, never as a user change (D-017)")
+  void staffCreatedLeadIsAuditedAsLeadCreated() throws Exception {
+    String lead = createLead(cargemAdmin);
+    assertThat(
+            jdbc.queryForList(
+                "SELECT a.action FROM audit_logs a JOIN leads l ON l.id = a.entity_id"
+                    + " WHERE a.entity_type = 'LEAD' AND l.public_id = ?::uuid",
+                String.class,
+                lead))
+        .containsExactly("LEAD_CREATED");
+  }
+
+  @Test
   @DisplayName("a lead is placed at the creator's primary site when they have one")
   void leadUsesTheCreatorsPrimarySite() throws Exception {
     long user = inOther("yard.user" + RUN.get() + "@example.test", "SYSTEM_ADMIN");

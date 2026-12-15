@@ -83,7 +83,9 @@ class TenancyContractUpgradeTest {
       stockLocationsBefore = Long.parseLong(single(c, "SELECT max(id) FROM stock_locations"));
       placeholdersBefore = single(c, placeholderHash());
     }
-    flyway(null).migrate();
+    // Stops at V22_2: this test verifies the V22 contract. Later migrations (V22_3 adds a catalogue
+    // row, V22_4 widens a constraint) are verified by their own tests.
+    flyway("22.2").migrate();
   }
 
   @AfterAll

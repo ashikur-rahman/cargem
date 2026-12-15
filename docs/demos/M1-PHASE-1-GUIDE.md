@@ -32,7 +32,7 @@ is backed up at `C:\cargem-backups\cargem-before-v20-2026-12-15.dump`.
 | 4 | Sign in again with password **and** code | Dashboard |
 | 5 | Administration → Users → **Invite user** (new screen) | Form: username, email (optional), names, job title, roles |
 | 6 | Create `ashikur`, ashikur.rahman@cargem.co.uk, Ashikur Rahman, roles **System Administrator** and **Sales Manager** | Opens his user page, status *Invited* |
-| 7 | On his page: **Reactivate**, then **Issue temporary password** | Status *Active*; a temporary password shown **once**. Give it to him in person, not by email |
+| 7 | On his page: **Activate access** (phase 2 renamed it from Reactivate), then **Issue temporary password** | Status *Active*, Dealership access *Active*; a temporary password shown **once**. Give it to him in person, not by email |
 | 8 | Repeat 6–7 for `rabbani`, gulam.rabbani@cargem.co.uk, Gulam Rabbani, same two roles | Same |
 | 9 | Sign out. Sign in as `ashikur` with the temporary password | **"Choose your password"** screen (new) |
 | 10 | Enter the temporary password and a new one (12+ characters) twice | Back on sign-in: "Password saved…" |
@@ -41,7 +41,7 @@ is backed up at `C:\cargem-backups\cargem-before-v20-2026-12-15.dump`.
 
 ## Known limits of this phase
 
-- **Accepting access is immediate.** `MD-11` (pending until an admin activates) is built in phase 2.
+- Phase 2 (built 10:35) changes step 7: the button is **Activate access**, and a new user waits as "Waiting for activation" until it is pressed (`MD-11`).
 - **Platform permissions are not assigned yet.** `BOOTSTRAP_PLATFORM_ADMINS` stays unset until phase 2 adds
   `platform.roles.manage`, because the bootstrap runs only once ever.
 - **Role editing is not yet restricted** (`MD-12`, phase 2).

@@ -56,6 +56,21 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
   List<String> findPermissionCodesForUser(
       @Param("userId") Long userId, @Param("dealershipId") Long dealershipId);
 
+  /**
+   * Platform permission codes the user holds through an active assignment (MD-08). They are added
+   * to the session only when the user is admitted to a dealership, so a platform holder with no
+   * live membership still cannot sign in to anything.
+   */
+  @Query(
+      value =
+          """
+          SELECT permission_code FROM platform_permission_assignments
+          WHERE user_id = :userId AND revoked_at IS NULL
+          ORDER BY permission_code
+          """,
+      nativeQuery = true)
+  List<String> findActivePlatformPermissionCodes(@Param("userId") Long userId);
+
   /** Permission codes granted by one role. */
   @Query(
       value =

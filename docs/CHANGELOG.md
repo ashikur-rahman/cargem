@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — M1 phase 2: access controls
+
+**Added:** `V22_3` (`platform.roles.manage`), `V22_4` (`PENDING` membership), platform permissions in the session, Delete role and Activate access controls, `docs/demos/M1-PHASE-2-GUIDE.md`. **Fixed:** `D-017`. **Changed:** role edit/delete need `platform.roles.manage`; role create refused for everyone; new users wait for activation (`MD-11`, `MD-12`).
+
 ## 2026-12-15 — Merged to main; M1 phase 1
 
 **Merged:** `main` = `500af29` on both remotes. **Added:** CI workflow; `.dockerignore`; Invite user screen; account set-up screens (password change, authenticator enrolment); `docs/demos/M1-PHASE-1-GUIDE.md`. **Fixed:** backend Docker build context.

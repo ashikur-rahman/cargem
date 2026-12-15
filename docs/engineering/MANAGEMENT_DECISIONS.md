@@ -198,7 +198,7 @@
 | | |
 |---|---|
 | **Brief ref** | User answer to pre-merge question F1, 2026-12-15 10:06 |
-| **Status** | **APPROVED 2026-12-15.** Not implemented: milestone task M1-3a |
+| **Status** | **APPROVED 2026-12-15. Implemented and tested 2026-12-15** (`V22_4`, `PendingMembershipTest`); activation is the existing status command, shown as "Activate access" |
 | **Management decision** | "Accepting an invitation does not automatically activate dealership access. It should move the account to a pending state until an authorised Admin activates it." |
 | **Rationale** | Explicit administrator control over dealership membership. |
 | **Impacted modules** | `identity` (`PasswordService` invitation acceptance, membership administration) |
@@ -215,7 +215,7 @@
 | | |
 |---|---|
 | **Brief ref** | User answer to F3, 2026-12-15 10:06; completes `TQ-8` |
-| **Status** | **APPROVED 2026-12-15.** Not implemented: milestone task M1-3 |
+| **Status** | **APPROVED 2026-12-15. Implemented and tested 2026-12-15** with its amendment (`V22_3`, `RoleDefinitionProtectionTest`) |
 | **Management decision** | "Protect shared/global role definitions immediately, including for Cargem. Do not give every holder of `platform.admin.manage` unrestricted role-editing powers. If platform-level role editing is required, define a separate permission and audit it." |
 | **Implementation implications** | All roles are global today: `roles` has no `dealership_id`. Creating, editing the permissions of, or deleting a role through the application is therefore **refused for everyone**, with no exception for `platform.admin.manage`. `roles.manage` keeps assigning roles to users within one's own dealership. Role definitions change only through a reviewed migration until a separate, audited platform permission is approved. **No new permission code is seeded** without that approval. |
 | **Consequence to note** | Cargem administrators can no longer create custom roles in the app. |

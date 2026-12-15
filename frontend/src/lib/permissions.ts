@@ -59,6 +59,8 @@ export const P = {
   usersManage: "users.manage",
   rolesView: "roles.view",
   rolesManage: "roles.manage",
+  // Platform permission (MD-12): editing or deleting a shared role definition.
+  platformRolesManage: "platform.roles.manage",
   auditView: "audit.view",
   dashboardView: "dashboard.view",
   settingsView: "settings.view",

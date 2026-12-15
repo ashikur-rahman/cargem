@@ -142,7 +142,8 @@ class IdentityDealershipIsolationTest extends IntegrationTestBase {
                 WHERE u.username = 'new.starter'
                 """,
                 String.class))
-        .isEqualTo("OTHER/ACTIVE/LISTED");
+        // PENDING until an administrator of OTHER activates it (MD-11).
+        .isEqualTo("OTHER/PENDING/LISTED");
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM user_roles ur JOIN users u ON u.id = ur.user_id"

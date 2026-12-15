@@ -43,6 +43,10 @@ public final class AdminDtos {
       boolean mustChangePassword,
       /** Whether a second factor is enrolled. Never the secret itself. */
       boolean totpEnrolled,
+      /**
+       * The live dealership membership: PENDING (awaiting activation, MD-11), ACTIVE or SUSPENDED.
+       */
+      String membershipStatus,
       long version) {}
 
   /**

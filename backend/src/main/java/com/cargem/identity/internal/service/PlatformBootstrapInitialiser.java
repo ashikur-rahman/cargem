@@ -46,7 +46,7 @@ public class PlatformBootstrapInitialiser implements ApplicationRunner {
               result.usernames());
       case ASSIGNED ->
           log.info(
-              "Platform bootstrap complete: platform.admin.manage assigned to {}.",
+              "Platform bootstrap complete: platform.admin.manage and platform.roles.manage assigned to {}.",
               result.usernames());
     }
   }

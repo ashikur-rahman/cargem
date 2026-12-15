@@ -235,7 +235,7 @@ users ──< user_roles >── roles ──< role_permissions >── permissi
 | 24 | `users.view` | identity | List and read users |
 | 25 | `users.manage` | identity | Create, edit, status, invite, reset, assign roles |
 | 26 | `roles.view` | identity | Read roles and the permission catalog |
-| 27 | `roles.manage` | identity | Edit role permission grants |
+| 27 | `roles.manage` | identity | Assign roles to users within the dealership. Since 2026-12-15 (`MD-12`) editing, creating or deleting a role definition is **not** part of it: edit and delete need the platform permission `platform.roles.manage`, and create is refused |
 | 28 | `audit.view` | audit | Read audit events and download restricted documents for investigation |
 | 29 | `dashboard.view` | dashboard | Access the dashboard |
 | 30 | `settings.view` | platform | Read settings |

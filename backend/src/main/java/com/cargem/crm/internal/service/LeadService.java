@@ -190,7 +190,7 @@ public class LeadService {
 
     history.save(
         new LeadStageHistory(lead.getId(), null, first.getId(), now, actorId(), "created"));
-    audit.record(AuditAction.USER_UPDATED, "LEAD", lead.getId(), null, "lead created", null);
+    audit.record(AuditAction.LEAD_CREATED, "LEAD", lead.getId(), null, "lead created", null);
 
     return detail(lead.getPublicId().toString());
   }

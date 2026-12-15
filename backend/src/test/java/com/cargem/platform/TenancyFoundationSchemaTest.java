@@ -208,7 +208,7 @@ class TenancyFoundationSchemaTest extends IntegrationTestBase {
   // ---- platform authority ---------------------------------------------------------------------
 
   @Test
-  @DisplayName("the platform catalogue holds exactly the eight approved codes")
+  @DisplayName("the platform catalogue holds exactly the nine approved codes (MD-08, TQ-22, MD-12)")
   void platformCatalogueIsTheApprovedSet() {
     assertThat(
             jdbc.queryForList("SELECT code FROM platform_permissions ORDER BY code", String.class))
@@ -217,6 +217,7 @@ class TenancyFoundationSchemaTest extends IntegrationTestBase {
             "platform.audit.view",
             "platform.dealership.create",
             "platform.dealership.manage",
+            "platform.roles.manage",
             "platform.settings.manage",
             "platform.support_access.grant",
             "platform.support_access.revoke",

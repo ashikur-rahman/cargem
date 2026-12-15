@@ -159,7 +159,7 @@ Set-Cookie: __Host-cargem-session=…; Path=/; Secure; HttpOnly; SameSite=Lax
 | EP | Method & path | Purpose | Permission | Request | Success | Errors |
 |---|---|---|---|---|---|---|
 | EP-USR-001 | `GET /users` | List users | `users.view` | `q, status, roleCode, page, size, sort` | `200` paginated `UserSummary` | 403 |
-| EP-USR-002 | `GET /users/{id}` | User detail | `users.view` | — | `200` `UserDetail` | 404 |
+| EP-USR-002 | `GET /users/{id}` | User detail | `users.view` | — | `200` `UserDetail`, including `membershipStatus` (`PENDING`, `ACTIVE`, `SUSPENDED`; added 2026-12-15, `MD-11`) | 404 |
 | EP-USR-003 | `POST /users` | Create + invite | `users.manage` | `{email, firstName, lastName, jobTitle?, phone?, roleIds[]}` | `201` `UserDetail` | 409 `EMAIL_ALREADY_EXISTS`, 403 `PRIVILEGE_ESCALATION`, 422 |
 | EP-USR-004 | `PATCH /users/{id}` | Update profile | `users.manage` | `{firstName?, lastName?, email?, jobTitle?, phone?, version}` | `200` | 412, 409, 422 |
 | EP-USR-005 | `POST /users/{id}/status` | Change status | `users.manage` | `{status, reason?}` | `200` | 409 `LAST_ADMIN_PROTECTED`, 422 `REASON_REQUIRED` |
@@ -168,9 +168,9 @@ Set-Cookie: __Host-cargem-session=…; Path=/; Secure; HttpOnly; SameSite=Lax
 | EP-USR-008 | `GET /users/{id}/activity` | Recent audit for user | `audit.view` | `page,size,from,to` | `200` paginated `AuditEvent` | 403 |
 | EP-ROLE-001 | `GET /roles` | List roles | `roles.view` | — | `200` `RoleSummary[]` with `userCount` | 403 |
 | EP-ROLE-002 | `GET /roles/{id}` | Role with grants | `roles.view` | — | `200` `RoleDetail` | 404 |
-| EP-ROLE-003 | `PUT /roles/{id}/permissions` | Replace grants | `roles.manage` | `{permissionCodes[]}` | `200` `RoleDetail` | 403 `SYSTEM_ROLE_IMMUTABLE`/`PRIVILEGE_ESCALATION`, 422 `UNKNOWN_PERMISSION` |
-| EP-ROLE-004 | `POST /roles` | Create role | `roles.manage` | `{code, name, description, permissionCodes[]}` | `201` | 409, 422 |
-| EP-ROLE-005 | `DELETE /roles/{id}` | Delete unused custom role | `roles.manage` | — | `204` | 409 (in use or system) |
+| EP-ROLE-003 | `PUT /roles/{id}/permissions` | Replace grants | **`platform.roles.manage`** (MD-12, 2026-12-15; was `roles.manage`) | `{permissionCodes[]}` | `200` `RoleDetail` | 403 `SYSTEM_ROLE_IMMUTABLE`/`PRIVILEGE_ESCALATION`, 422 `UNKNOWN_PERMISSION` |
+| EP-ROLE-004 | `POST /roles` | Create role | **refused for everyone** (MD-12, 2026-12-15) | `{code, name, description, permissionCodes[]}` | `201` | 409, 422 |
+| EP-ROLE-005 | `DELETE /roles/{id}` | Delete an unused role | **`platform.roles.manage`** (MD-12, 2026-12-15) | — | `204` | 409 (in use or system) |
 | EP-PERM-001 | `GET /permissions` | Read-only catalog | `roles.view` | — | `200` `{code, module, description, isDangerous}[]` | 403 |
 
 **`POST /users`**

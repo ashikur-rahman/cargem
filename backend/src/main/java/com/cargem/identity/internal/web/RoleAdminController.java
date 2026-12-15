@@ -2,6 +2,7 @@ package com.cargem.identity.internal.web;
 
 import com.cargem.identity.api.AdminDtos;
 import com.cargem.identity.api.Permissions;
+import com.cargem.identity.api.PlatformPermissions;
 import com.cargem.identity.internal.service.RoleAdminService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -40,15 +41,23 @@ public class RoleAdminController {
     return service.detail(id);
   }
 
+  /**
+   * Role definitions are shared by every dealership, so changing one is a platform act (MD-12): it
+   * needs {@code platform.roles.manage}, never the dealership's {@code roles.manage}.
+   */
   @PutMapping("/roles/{id}/permissions")
-  @PreAuthorize("hasAuthority('" + Permissions.ROLES_MANAGE + "')")
+  @PreAuthorize("hasAuthority('" + PlatformPermissions.ROLES_MANAGE + "')")
   public AdminDtos.RoleDetail replacePermissions(
       @PathVariable long id, @Valid @RequestBody AdminDtos.UpdateRolePermissionsRequest request) {
     return service.replacePermissions(id, request);
   }
 
+  /**
+   * Refused for everyone (MD-12): creating a shared role was not approved, including for holders of
+   * {@code platform.roles.manage}. Kept as a route so the refusal is explicit and tested.
+   */
   @PostMapping("/roles")
-  @PreAuthorize("hasAuthority('" + Permissions.ROLES_MANAGE + "')")
+  @PreAuthorize("denyAll()")
   public ResponseEntity<AdminDtos.RoleDetail> create(
       @Valid @RequestBody AdminDtos.CreateRoleRequest request) {
     return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
@@ -59,7 +68,7 @@ public class RoleAdminController {
    * to any user; each refusal carries its own code.
    */
   @DeleteMapping("/roles/{id}")
-  @PreAuthorize("hasAuthority('" + Permissions.ROLES_MANAGE + "')")
+  @PreAuthorize("hasAuthority('" + PlatformPermissions.ROLES_MANAGE + "')")
   public ResponseEntity<Void> delete(@PathVariable long id) {
     service.delete(id);
     return ResponseEntity.noContent().build();

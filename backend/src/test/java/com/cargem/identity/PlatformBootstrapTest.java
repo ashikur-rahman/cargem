@@ -55,7 +55,8 @@ class PlatformBootstrapTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("both ready: each gets platform.admin.manage, audited without a dealership, once")
+  @DisplayName(
+      "both ready: each gets platform.admin.manage and platform.roles.manage, audited, once")
   void assignsOnce() {
     long gulam = users.createActive("gulam@example.test", "SYSTEM_ADMIN").getId();
     long ashikur = users.createActive("ashikur@example.test", "SYSTEM_ADMIN").getId();
@@ -70,14 +71,20 @@ class PlatformBootstrapTest extends IntegrationTestBase {
                     + " AND granted_by IS NULL ORDER BY user_id",
                 Long.class))
         .containsExactly(gulam, ashikur);
-    assertThat(assignments()).isEqualTo(2);
+    assertThat(assignments()).isEqualTo(4);
     assertThat(securityVersion(gulam)).isEqualTo(versionBefore + 1);
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM audit_logs WHERE action = 'PLATFORM_PERMISSION_ASSIGNED'"
                     + " AND dealership_id IS NULL AND actor_user_id IS NULL",
                 Integer.class))
-        .isEqualTo(2);
+        .isEqualTo(4);
+    assertThat(
+            jdbc.queryForList(
+                "SELECT user_id FROM platform_permission_assignments"
+                    + " WHERE permission_code = 'platform.roles.manage' ORDER BY user_id",
+                Long.class))
+        .containsExactly(gulam, ashikur);
 
     // Once: a second start-up, even with the list changed, does nothing.
     users.createActive("third@example.test", "SYSTEM_ADMIN");
@@ -89,7 +96,7 @@ class PlatformBootstrapTest extends IntegrationTestBase {
         gulam,
         ashikur);
     assertThat(bootstrap.run("gulam,ashikur").outcome()).isEqualTo(Outcome.ALREADY_DONE);
-    assertThat(assignments()).isEqualTo(2);
+    assertThat(assignments()).isEqualTo(4);
   }
 
   private int assignments() {

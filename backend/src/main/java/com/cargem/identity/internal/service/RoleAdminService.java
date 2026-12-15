@@ -4,6 +4,7 @@ import com.cargem.audit.api.AuditAction;
 import com.cargem.audit.api.AuditPort;
 import com.cargem.identity.api.AdminDtos;
 import com.cargem.identity.api.Permissions;
+import com.cargem.identity.api.PlatformPermissions;
 import com.cargem.identity.internal.domain.Permission;
 import com.cargem.identity.internal.domain.Role;
 import com.cargem.identity.internal.domain.RolePermission;
@@ -118,7 +119,7 @@ public class RoleAdminService {
 
   // --- Commands ------------------------------------------------------------
 
-  @PreAuthorize("hasAuthority('" + Permissions.ROLES_MANAGE + "')")
+  @PreAuthorize("hasAuthority('" + PlatformPermissions.ROLES_MANAGE + "')")
   @Transactional
   public AdminDtos.RoleDetail replacePermissions(
       long roleId, AdminDtos.UpdateRolePermissionsRequest request) {
@@ -180,7 +181,7 @@ public class RoleAdminService {
     return detail(roleId);
   }
 
-  @PreAuthorize("hasAuthority('" + Permissions.ROLES_MANAGE + "')")
+  @PreAuthorize("denyAll()")
   @Transactional
   public AdminDtos.RoleDetail create(AdminDtos.CreateRoleRequest request) {
     String code = request.code().trim().toUpperCase().replace(' ', '_');
@@ -229,7 +230,7 @@ public class RoleAdminService {
    * rather than erased (ADR-068). The refusal order matters: a system role is refused on its nature
    * even if it happens to have no holders.
    */
-  @PreAuthorize("hasAuthority('" + Permissions.ROLES_MANAGE + "')")
+  @PreAuthorize("hasAuthority('" + PlatformPermissions.ROLES_MANAGE + "')")
   @Transactional
   public void delete(long roleId) {
     Role role =

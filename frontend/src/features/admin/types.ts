@@ -54,6 +54,8 @@ export interface UserDetail {
   mustChangePassword: boolean;
   /** Whether a second factor is enrolled. The secret is never returned. */
   totpEnrolled: boolean;
+  /** PENDING until an administrator activates dealership access (MD-11). */
+  membershipStatus: "PENDING" | "ACTIVE" | "SUSPENDED" | null;
   version: number;
 }
 

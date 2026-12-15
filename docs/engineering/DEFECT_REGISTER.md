@@ -247,7 +247,7 @@ setter falls back to it; `CustomerProfileService` already defaulted the same way
 
 | | |
 |---|---|
-| **Found** | 2026-12-14 · **Severity** Low · **Status** **OPEN** |
+| **Found** | 2026-12-14 · **Severity** Low · **Status** **FIXED 2026-12-15** (M1-2; test `CrmDealershipIsolationTest.staffCreatedLeadIsAuditedAsLeadCreated`) |
 | **Where** | `LeadService.assign` |
 
 The audit row for a lead assignment uses the role-assignment action, so an audit search for role changes returns
@@ -296,7 +296,7 @@ the actor stays named by its `api:<client>` label. The contract is written on `A
 
 | | |
 |---|---|
-| **Found** | 2026-12-14 · **Severity** Low · **Status** **OPEN** |
+| **Found** | 2026-12-14 · **Severity** Low · **Status** **FIXED 2026-12-15** (M1-2; test `CrmDealershipIsolationTest.staffCreatedLeadIsAuditedAsLeadCreated`) |
 | **Where** | `LeadService.create` |
 
 Staff-created leads are audited with action `USER_UPDATED` (entity type `LEAD`, reason "lead created"); partner

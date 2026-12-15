@@ -4,6 +4,7 @@ import com.cargem.identity.internal.domain.UserAccount;
 import com.cargem.identity.internal.repo.MembershipRepository;
 import com.cargem.identity.internal.repo.RoleRepository;
 import com.cargem.platform.api.tenancy.DealershipScoped;
+import java.util.HashSet;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
@@ -35,10 +36,13 @@ public class PrincipalFactory {
             .map(MembershipRepository.LiveMembership::dealershipId)
             .orElse(DealershipScoped.NO_DEALERSHIP);
     boolean admitted = membership.map(MembershipRepository.LiveMembership::admits).orElse(false);
-    Set<String> permissions =
-        admitted
-            ? Set.copyOf(roles.findPermissionCodesForUser(user.getId(), dealershipId))
-            : Set.of();
+    Set<String> permissions = new HashSet<>();
+    if (admitted) {
+      permissions.addAll(roles.findPermissionCodesForUser(user.getId(), dealershipId));
+      // Platform codes are namespaced "platform." and can never collide with a dealership code
+      // (ck_permissions_not_platform), so one set serves both kinds of check.
+      permissions.addAll(roles.findActivePlatformPermissionCodes(user.getId()));
+    }
     return new CargemPrincipal(
         user.getId(),
         user.getPublicId().toString(),

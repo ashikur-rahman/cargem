@@ -111,6 +111,8 @@ export default function UserDetailPage() {
 
   const user = userQuery.data;
   const heldRoleIds = new Set(user.roles.map((r) => r.id));
+  // A new member waits for an administrator to activate dealership access (MD-11).
+  const activating = user.status === "INVITED" || user.membershipStatus === "PENDING";
 
   function toggleRole(roleId: number) {
     const next = new Set(heldRoleIds);
@@ -180,6 +182,18 @@ export default function UserDetailPage() {
           <div>
             <dt>Password change required</dt>
             <dd>{user.mustChangePassword ? "Yes" : "No"}</dd>
+          </div>
+          <div>
+            <dt>Dealership access</dt>
+            <dd>
+              {user.membershipStatus === "PENDING"
+                ? "Waiting for activation"
+                : user.membershipStatus === "ACTIVE"
+                  ? "Active"
+                  : user.membershipStatus === "SUSPENDED"
+                    ? "Suspended"
+                    : "None"}
+            </dd>
           </div>
         </dl>
         {canManage && (
@@ -285,7 +299,7 @@ export default function UserDetailPage() {
               Suspending or disabling an account ends its sessions immediately.
             </p>
             <div className="button-row">
-              {user.status !== "ACTIVE" && (
+              {(user.status !== "ACTIVE" || user.membershipStatus === "PENDING") && (
                 <button
                   type="button"
                   className="button-secondary"
@@ -293,12 +307,12 @@ export default function UserDetailPage() {
                   onClick={() =>
                     changeStatus.mutate({
                       status: "ACTIVE",
-                      reason: "reactivated",
+                      reason: activating ? "activated dealership access" : "reactivated",
                       version: user.version,
                     })
                   }
                 >
-                  Reactivate
+                  {activating ? "Activate access" : "Reactivate"}
                 </button>
               )}
               {user.status === "ACTIVE" && (

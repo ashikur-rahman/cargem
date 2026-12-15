@@ -78,6 +78,10 @@ public class HttpSession {
     return exchange(HttpMethod.PUT, path, body, String.class);
   }
 
+  public ResponseEntity<String> delete(String path) {
+    return exchange(HttpMethod.DELETE, path, null, String.class);
+  }
+
   public ResponseEntity<String> patch(String path, Object body) {
     return exchange(HttpMethod.PATCH, path, body, String.class);
   }

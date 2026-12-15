@@ -81,6 +81,8 @@ export const rolesApi = {
   permissions: () => api.get<PermissionSummary[]>("/permissions"),
   replacePermissions: (id: number, permissionCodes: string[]) =>
     api.put<RoleDetail>(`/roles/${id}/permissions`, { permissionCodes }),
+  /** Refused unless the caller holds platform.roles.manage; never SYSTEM_ADMIN (MD-12). */
+  remove: (id: number) => api.del<void>(`/roles/${id}`),
   create: (body: {
     code: string;
     name: string;

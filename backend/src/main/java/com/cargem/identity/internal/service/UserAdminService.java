@@ -157,11 +157,11 @@ public class UserAdminService {
     user.setMustChangePassword(true);
     UserAccount saved = users.saveAndFlush(user);
 
-    // The new person joins the administrator's own dealership (V22, design §2). The membership is
-    // ACTIVE; the INVITED account still refuses sign-in until the invitation is accepted. Site
-    // scope is
-    // LISTED with no sites: site access is granted explicitly, never implied (TQ-2, TQ-15).
-    memberships.create(saved.getId(), dealership(), "ACTIVE", currentActorId());
+    // The new person joins the administrator's own dealership (V22, design §2) as PENDING (MD-11):
+    // nothing admits them until an administrator of this dealership activates the membership, and
+    // accepting an invitation does not. Site scope is LISTED with no sites: site access is granted
+    // explicitly, never implied (TQ-2, TQ-15).
+    memberships.create(saved.getId(), dealership(), "PENDING", currentActorId());
 
     for (Role role : targetRoles) {
       userRoles.save(new UserRole(saved.getId(), dealership(), role.getId(), currentActorId()));
@@ -568,6 +568,10 @@ public class UserAdminService {
         user.getUpdatedAt(),
         user.isMustChangePassword(),
         user.isTotpEnrolled(),
+        memberships
+            .findLive(user.getId())
+            .map(MembershipRepository.LiveMembership::status)
+            .orElse(null),
         user.getVersion());
   }
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { rolesApi } from "@/features/admin/api";
 import { ErrorState } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
@@ -16,8 +16,10 @@ import { P, useCan } from "@/lib/permissions";
 export default function RoleDetailPage() {
   const { roleId } = useParams<{ roleId: string }>();
   const id = Number(roleId);
-  const canManage = useCan(P.rolesManage);
+  // Role definitions are shared by every dealership: editing one is a platform act (MD-12).
+  const canManage = useCan(P.platformRolesManage);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -39,6 +41,15 @@ export default function RoleDetailPage() {
       setError(null);
       void queryClient.invalidateQueries({ queryKey: ["role", id] });
       void queryClient.invalidateQueries({ queryKey: ["roles"] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err : null),
+  });
+
+  const remove = useMutation({
+    mutationFn: () => rolesApi.remove(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["roles"] });
+      navigate("/admin/roles", { replace: true });
     },
     onError: (err) => setError(err instanceof ApiError ? err : null),
   });
@@ -100,7 +111,32 @@ export default function RoleDetailPage() {
           </p>
         </div>
         {role.system && <span className="badge badge-info">System role</span>}
+        {!readOnly && (
+          <button
+            type="button"
+            className="button-danger"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Delete the role "${role.name}" for every dealership? This cannot be undone.`,
+                )
+              ) {
+                remove.mutate();
+              }
+            }}
+          >
+            {remove.isPending ? "Deleting…" : "Delete role"}
+          </button>
+        )}
       </header>
+
+      {!canManage && !role.system && (
+        <p className="notice">
+          Role definitions are shared by every dealership. Only a platform administrator with
+          role-editing permission can change or delete them.
+        </p>
+      )}
 
       {role.system && (
         <p className="notice">
@@ -113,7 +149,9 @@ export default function RoleDetailPage() {
         <div className="form-error" role="alert">
           {error.code === "PRIVILEGE_ESCALATION"
             ? "You cannot grant permissions you do not hold yourself."
-            : error.message}
+            : error.code === "ROLE_IN_USE"
+              ? "This role is still given to people. Move them to another role first."
+              : error.message}
         </div>
       )}
 

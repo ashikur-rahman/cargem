@@ -2,6 +2,7 @@ package com.cargem.identity.internal.service;
 
 import com.cargem.audit.api.AuditAction;
 import com.cargem.audit.api.AuditPort;
+import com.cargem.identity.api.PlatformPermissions;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,7 +37,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PlatformBootstrapService {
 
-  static final String ADMIN_CODE = "platform.admin.manage";
+  static final String ADMIN_CODE = PlatformPermissions.ADMIN_MANAGE;
+
+  /**
+   * Codes each initial administrator receives. {@code platform.roles.manage} is named explicitly
+   * for these two people (MD-12 amendment, MD-13); it is never implied by {@code
+   * platform.admin.manage}.
+   */
+  static final List<String> INITIAL_CODES =
+      List.of(PlatformPermissions.ADMIN_MANAGE, PlatformPermissions.ROLES_MANAGE);
+
   static final String REASON = "Initial platform administrator, assigned once at start-up (TQ-20)";
 
   /** What a run did. */
@@ -107,22 +117,24 @@ public class PlatformBootstrapService {
     }
 
     for (long id : ids) {
-      jdbc.update(
-          """
-          INSERT INTO platform_permission_assignments (user_id, permission_code, reason, granted_by)
-          VALUES (?, ?, ?, NULL)
-          """,
-          id,
-          ADMIN_CODE,
-          REASON);
+      for (String code : INITIAL_CODES) {
+        jdbc.update(
+            """
+            INSERT INTO platform_permission_assignments (user_id, permission_code, reason, granted_by)
+            VALUES (?, ?, ?, NULL)
+            """,
+            id,
+            code,
+            REASON);
+        audit.recordForActor(
+            0L,
+            "system:platform-bootstrap",
+            AuditAction.PLATFORM_PERMISSION_ASSIGNED,
+            "USER",
+            id,
+            code + " — " + REASON);
+      }
       jdbc.update("UPDATE users SET security_version = security_version + 1 WHERE id = ?", id);
-      audit.recordForActor(
-          0L,
-          "system:platform-bootstrap",
-          AuditAction.PLATFORM_PERMISSION_ASSIGNED,
-          "USER",
-          id,
-          ADMIN_CODE + " — " + REASON);
     }
     return new Result(Outcome.ASSIGNED, usernames);
   }
