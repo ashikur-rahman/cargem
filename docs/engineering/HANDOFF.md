@@ -39,6 +39,8 @@ operation in `docs/engineering/M365_MAILBOX_SETUP.md`). **First live check faile
 ID is not a known tenant (AADSTS90002) and, tried with the domain instead, the secret is refused (AADSTS7000215). The
 client must correct `M365_TENANT_ID` and `M365_CLIENT_SECRET` (the secret's *Value*), then restrict the app to the
 one mailbox (guide §3). Live reading is therefore **not yet demonstrated**.
+**17:08 update:** tenant ID and secret now correct (sign-in succeeds); the mailbox returns 403 until the client's
+admin completes guide §3 (Exchange RBAC for Applications). Work is on branch `CRM`; resume there.
 
 **Open with the user.** SMS/WhatsApp provider (`OD-INT-7`); whether a Sales Executive should mark lost from the lead
 page (the new layout gives Actions to assigners only); `CARWOW`/`CAZOO` lead
