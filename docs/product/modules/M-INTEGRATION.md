@@ -287,8 +287,8 @@ format proof, not only the mailbox connection.
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Mailbox provider identified | ☐ |
-| 2 | Authentication method confirmed (OAuth application vs app password vs other) | ☐ |
+| 1 | Mailbox provider identified | ☑ Microsoft 365 (`INT-R-19`, confirmed 2026-12-10) |
+| 2 | Authentication method confirmed (OAuth application vs app password vs other) | ☐ Proposed 2026-12-15: Entra app registration, client-credentials, `Mail.Read` scoped to `sales@cargem.co.uk` by Exchange RBAC for Applications (the successor to Application Access Policies), never granted tenant-wide |
 | 3 | Permissions granted to read the mailbox | ☐ |
 | 4 | **Source-resolution rules agreed** — sender/envelope → source, for all seven sources | ☐ |
 | 5 | **One real sample message per source** received and stored as a test fixture | ☐ |

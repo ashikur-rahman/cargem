@@ -24,9 +24,10 @@ it). Recorded in `CLARIFICATION_REGISTER` and `MANAGEMENT_DECISIONS` `MD-06`.
 **Left to do, in order** (detail: [READINESS_BEFORE_DEVELOPMENT_2026-12-14](./READINESS_BEFORE_DEVELOPMENT_2026-12-14.md)):
 
 1. User reviews and merges `docs/rebaseline` into `main`.
-2. **Back up the local `docker_pgdata` database first:** starting the app from this branch applies V20–V22_2 to it
-   automatically (Flyway on start-up). Everyone signs in again afterwards.
+2. **Done 2026-12-15 09:13:** local `docker_pgdata` backed up to `C:\cargem-backups\cargem-before-v20-2026-12-15.dump`.
+   It was **empty** (no tables, never migrated), so starting the app applies V1–V22_2 from scratch; nothing to lose.
 3. Create the `gulam` and `ashikur` accounts so the platform bootstrap can fire.
+   Merge waits until the docs are clear, just before CRM and user-access development (user, 2026-12-15 09:12).
 4. Browser walkthrough of the tenancy change with a guide in `docs/demos/` (demo gate, `AGENTS` §8b).
 5. Enforce `TQ-8` (dealership admins cannot edit global roles) before any second dealership exists.
 6. **Feature development (planned for 2026-12-15): CRM core (Phase 2)** on the unblocked parts: manual assignment,

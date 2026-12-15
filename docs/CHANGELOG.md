@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — Day start: backup, eligibility placeholder
+
+**Done:** local database backed up (it was empty, never migrated). **Recorded:** interim "eligible for leads" flag, true for everyone, until HR exists (`MD-06`, `Q-081`); `M-INTEGRATION` mailbox provider and proposed auth. **Added:** journal `2026-12-15-day-start`.
+
 ## 2026-12-14 (fifteenth) — end-of-day handoff
 
 **Changed:** `HANDOFF` §0.00 "Start here on 2026-12-15": where work stopped, what was answered, the ordered list of what is left, and what is blocked. Branch pushed to both remotes.
