@@ -126,6 +126,13 @@ graph LR
 
 Parallelism: stages 2, 3, 4 and 7 run in parallel after stage 1; 8 depends on 2–6; 9–12 depend on 8.
 
+### 4.1a As built (2026-12-15, M1-0)
+
+`.github/workflows/ci.yml` runs on every pull request and on push to `main`: `spotlessCheck`, `test`, `integrationTest`,
+`securityTest` and `build` (backend); `npm run lint`, `npm test` and `npm run build` (frontend); `doc-lint`. **Not yet
+built:** SAST, dependency and image scans, image build, Playwright, axe, OpenAPI drift and every deploy stage. Branch
+protection requiring these checks is a GitHub setting for the repository owner.
+
 ### 4.2 Caching
 
 Gradle build cache and dependency cache keyed by the lockfile hash; pnpm store cache; Docker layer cache with BuildKit. Cache misses slow the pipeline but never change behaviour.
