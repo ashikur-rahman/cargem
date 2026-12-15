@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — Lead email formats; WhatsApp Cloud API
+
+**Added:** `docs/legacy/reference/LEAD_EMAIL_FORMATS_2026-12-15.md` (six sources, formats only, no personal data). **Answered:** `Q-050` (Cloud API); `Q-065` partly (AA missing).
+
 ## 2026-12-15 — Day start: backup, eligibility placeholder
 
 **Done:** local database backed up (it was empty, never migrated). **Recorded:** interim "eligible for leads" flag, true for everyone, until HR exists (`MD-06`, `Q-081`); `M-INTEGRATION` mailbox provider and proposed auth. **Added:** journal `2026-12-15-day-start`.

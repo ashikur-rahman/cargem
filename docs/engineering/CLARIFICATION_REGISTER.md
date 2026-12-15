@@ -467,7 +467,7 @@ The four blocking ones are `Q-045`, `Q-046`, `Q-055`, `Q-059`.
 | `Q-047` | Must MOT be valid **before reservation**, before **deposit**, or only before handover? | Business decision | High | Client | **OPEN** | `MS-R2`, publication gate |
 | `Q-048` | What OCR confidence threshold applies, and must **every** extracted field be confirmed by a human? | Business decision | High | Client | **OPEN** | `M-DUE_IN` OCR, `§6.4` |
 | `Q-049` | Confirm SMS is **disabled at launch** while templates remain configured. | Scope confirmation | Low | Client | **OPEN** | `M-CRM-AUTOMATION`, `Q-019` |
-| `Q-050` | WhatsApp: Cloud API, Business app, or click-to-chat only? | Technical investigation | Medium | Client + provider | **OPEN** | `ENG-R-*`, `Q-019` |
+| `Q-050` | WhatsApp: Cloud API, Business app, or click-to-chat only? | Technical investigation | Medium | Client + provider | **ANSWERED 2026-12-15 09:22** — WhatsApp **Cloud API**. Needs the Meta business details and a public webhook address (hosting, `OD-009`) | `ENG-R-*`, `Q-019` |
 | `Q-051` | Which vehicle-lookup API (DVLA VES, HPI, CAP) and at what cost? | Technical investigation | Medium | Client | **OPEN** | `DUE-R-*` |
 | `Q-052` | Is in-transit tracking **manual**, provider-fed, or out of scope? | Business decision | Low | Client | **OPEN** | `M-TRANSPORT` |
 | `Q-053` | What tolerance makes a delivery **overdue**? | Business decision | Medium | Client | **OPEN** | `M-TRANSPORT` |
@@ -498,7 +498,7 @@ one real message per source. These six questions are the complete unblocking set
 |---|---|---|---|---|---|---|
 | `Q-063` | Which mailbox provider and authentication serves `sales@cargem.co.uk` — Microsoft 365/Graph, Google Workspace, or IMAP? | Technical investigation | High | Client + IT | **ANSWERED 2026-12-10** — **Microsoft 365, read through Graph** | `INT-R-19`, `OD-INT-2` |
 | `Q-064` | Do we read the **live shared inbox**, or does a forwarding rule feed a dedicated address (e.g. `leads@`)? | Business / data protection | High | Client + DPO | **ANSWERED 2026-12-10** — read **`sales@cargem.co.uk` directly**, used **only to fetch leads**. Replies are sent from the assigned salesperson's address (`ADR-085`) | `INT-R-19`, `INT-R-36` |
-| `Q-065` | Can you supply **one real message per source** — Auto Trader, CarGurus, AA, Carwow, Cazoo, eBay Motors Group, ClickDealer (one per form) — including any with attachments? | Evidence | Critical | Client | **DEFERRED 2026-12-10** — formats will be supplied **when parser development starts**. Parsers therefore remain blocked; the connector and review queue are not | `INT-R-34`, `ACQ-R-26` |
+| `Q-065` | Can you supply **one real message per source** — Auto Trader, CarGurus, AA, Carwow, Cazoo, eBay Motors Group, ClickDealer (one per form) — including any with attachments? | Evidence | Critical | Client | **PARTLY ANSWERED 2026-12-15 09:22** — nine real samples for six sources (Auto Trader, CarGurus ×2, Carwow ×2, Cazoo, eBay Motors Group, ClickDealer ×2); formats in `docs/legacy/reference/LEAD_EMAIL_FORMATS_2026-12-15.md`, raw files kept outside Git. **AA still needed** | `INT-R-34`, `ACQ-R-26` |
 | `Q-066` | For Auto Trader, do we use the **API only**, the **email only**, or **both with dedupe**? | Business decision | High | Client | **OPEN** | `INT-R-35`, `FR-INT-028` |
 | `Q-067` | How long are raw sales emails and their attachments retained, and on what lawful basis? | Business / legal | High | Director + DPO | **OPEN** | `INT-R-21`, `ADR-076` |
 | `Q-068` | Who triages the `NEEDS_REVIEW` queue (unrecognised format or incomplete message), and within what time? | Business decision | Medium | Client | **OPEN** | `INT-R-20`, `INT-R-22` |
@@ -539,8 +539,8 @@ keep their IDs and status; these seven are new.
 
 | Status | Count | Questions |
 |---|---|---|
-| ANSWERED | 32 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-026, Q-028, Q-029, Q-031, Q-032, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-063, Q-064, Q-069, Q-070, Q-071, Q-072, Q-073, Q-077, Q-078, Q-080, Q-081 |
-| OPEN | 41 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-038, Q-039, **Q-045…Q-062**, **Q-066…Q-068**, **Q-074…Q-076**, **Q-079** |
+| ANSWERED | 33 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-026, Q-028, Q-029, Q-031, Q-032, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-050, Q-063, Q-064, Q-069, Q-070, Q-071, Q-072, Q-073, Q-077, Q-078, Q-080, Q-081 |
+| OPEN | 40 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-038, Q-039, **Q-045…Q-049**, **Q-051…Q-062**, **Q-066…Q-068**, **Q-074…Q-076**, **Q-079** |
 | BLOCKED (external API or unknown infrastructure) | 2 | Q-027, Q-030 |
 | DEFERRED | 6 | Q-015, Q-016, Q-035, Q-036, Q-037, Q-065 |
 | **Total** | **81** | — |

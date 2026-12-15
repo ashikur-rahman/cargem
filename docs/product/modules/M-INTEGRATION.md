@@ -291,7 +291,7 @@ format proof, not only the mailbox connection.
 | 2 | Authentication method confirmed (OAuth application vs app password vs other) | ☐ Proposed 2026-12-15: Entra app registration, client-credentials, `Mail.Read` scoped to `sales@cargem.co.uk` by Exchange RBAC for Applications (the successor to Application Access Policies), never granted tenant-wide |
 | 3 | Permissions granted to read the mailbox | ☐ |
 | 4 | **Source-resolution rules agreed** — sender/envelope → source, for all seven sources | ☐ |
-| 5 | **One real sample message per source** received and stored as a test fixture | ☐ |
+| 5 | **One real sample message per source** received and stored as a test fixture | ◐ 2026-12-15: six of seven sources received (AA missing); formats in `docs/legacy/reference/LEAD_EMAIL_FORMATS_2026-12-15.md`; anonymised fixtures still to make |
 | 6 | Extraction rules agreed for structured and free-text enquiries | ☐ |
 | 7 | Attachment handling and retention agreed | ☐ |
 | 8 | Adapter built and proven against test messages | ☐ |
