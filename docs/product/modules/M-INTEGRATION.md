@@ -135,6 +135,10 @@ read through Graph**, and it is used **only to fetch leads** — not to send.
 | INT-R-40 | A **new** lead stores the **initial message** in the conversation store at creation, with channel, direction and arrival time. |
 | INT-R-41 | A new customer is created only when no profile matches on a **verified phone or email** (`ENG-R-1…3`). An existing profile gains the new vehicle interest instead. |
 | INT-R-42 | Mailbox parsing is **additive**: a source whose format is unknown still produces an intake item in `NEEDS_REVIEW`. `Q-065` defers the formats, not the connector. |
+| INT-R-44 | **User 2026-12-15 09:36.** A message with **no phone or email** (e.g. Auto Trader email) still creates a lead, carrying the **first name** as shown and the **vehicle registration**; no customer profile is created until a verified phone or email is known (`INT-R-36`). |
+| INT-R-45 | **User 2026-12-15 09:36.** A message with a phone **or** an email creates or matches a customer profile on that identifier (normalised; phone to E.164) and links the lead to it (`INT-R-41`). |
+| INT-R-46 | **User 2026-12-15 09:36.** Every enquiry's vehicle registration is matched to stock and linked to the lead (`lead_vehicles`, `LEAD-R-1`); an unmatched registration stays on the lead as text until stock exists. |
+| INT-R-47 | **User 2026-12-15 09:36.** The same customer may arrive from several sources. Every arrival is recorded as a **source touch** (`lead_source_touches`: customer, lead, source, intake item, time), including one that `INT-R-39` attaches to an existing lead, so no source is lost. The lead keeps its first source (`INT-R-31`). |
 
 **`INT-R-20` is the rule the brief is most emphatic about, and it is right.** A dealer's sales inbox receives
 enquiries that say "is the blue one still available?" with no name, no phone and no stock number. Discarding

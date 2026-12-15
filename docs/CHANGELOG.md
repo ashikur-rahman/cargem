@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — Lead sources per customer, contact-less leads, multi-vehicle view
+
+**Added (design):** `INT-R-44…47`, `LEAD-R-26…28`, ERD `lead_source_touches`. `LEAD-R-26` amends `LEAD-R-9` (a lead may have no customer until a phone or email is known).
+
 ## 2026-12-15 — Lead email formats; WhatsApp Cloud API
 
 **Added:** `docs/legacy/reference/LEAD_EMAIL_FORMATS_2026-12-15.md` (six sources, formats only, no personal data). **Answered:** `Q-050` (Cloud API); `Q-065` partly (AA missing).

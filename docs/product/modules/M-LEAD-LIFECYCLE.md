@@ -46,6 +46,9 @@ one enquiry as two.
 | LEAD-R-12 | An **ambiguous** match does not merge people and does not guess: the lead goes to a review queue for an authorised decision, which is recorded. |
 | LEAD-R-13 | Missing customer information filled in on a later lead **updates the profile** where the field is empty, and never overwrites a value a human set. |
 | LEAD-R-14 | All previous enquiry and communication history is preserved when a customer is reused. |
+| LEAD-R-26 | **User 2026-12-15 09:36 (amends `LEAD-R-9`).** A lead from a message with no phone or email has **no customer yet**: it carries the first name and vehicle registration from the message, and is linked to a customer when a verified phone or email is recorded. Every other lead belongs to exactly one customer. |
+| LEAD-R-27 | **User 2026-12-15 09:36.** A customer may enquire about **several vehicles**, through one or more leads. The salesperson working any of that customer's leads sees **all** of the customer's vehicles of interest and open leads, with their sources, in one view. |
+| LEAD-R-28 | **User 2026-12-15 09:36.** The lead's **source** is kept through assignment and conversion, so an administrator can report which source produced each completed deal (`Q-073`); other sources that touched the same customer are reported from `lead_source_touches` (`INT-R-47`). |
 
 ## 4. Distribution: manager → controller → team → salesperson
 

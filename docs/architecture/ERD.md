@@ -1031,6 +1031,8 @@ key** (`INT-R-27`).
 (`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.
 Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).
 
+`lead_source_touches` (designed 2026-12-15, `INT-R-47`; not built): `id`, `dealership_id`, `customer_id` (FK, nullable until the customer is identified), `lead_id` (FK), `lead_source_id` (FK → `lead_sources`), `intake_id` (FK → the intake item, nullable for manual entry), `touched_at`. One row per arrival, append-only; unique `(intake_id)` where not null. The lead's own `source_id` stays the first source.
+
 `lead_assignments`: append-only — `id`, `dealership_id`, `lead_id`, `from_user_id`, `to_user_id`,
 `assignment_type`, `reason`, `actor_id`, `assigned_at` (`ASSIGN-R-3/5`).
 
