@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — M1 phase 3: CRM lead model
+
+**Added:** `V22_5` (lead without a customer; intake name; `customer_match`), `V22_6` (`lead_source_touches`, append-only, back-filled), `V22_7` (`v_lead_source_summary`); one capture service for staff and partner leads; customer 360 enquiries and sources; Leads, New enquiry, Lead and Customer pages; `docs/demos/M1-PHASE-3-GUIDE.md`. **Docs:** API_SPECIFICATION §2.7d and EP-CUST-002; ERD; UI_UX §11.1; MD-14 implemented; END_TO_END_FLOW 1.17. **Tests:** 184/184 backend, frontend clean.
+
 ## 2026-12-15 — M1 phase 2: access controls
 
 **Added:** `V22_3` (`platform.roles.manage`), `V22_4` (`PENDING` membership), platform permissions in the session, Delete role and Activate access controls, `docs/demos/M1-PHASE-2-GUIDE.md`. **Fixed:** `D-017`. **Changed:** role edit/delete need `platform.roles.manage`; role create refused for everyone; new users wait for activation (`MD-11`, `MD-12`).

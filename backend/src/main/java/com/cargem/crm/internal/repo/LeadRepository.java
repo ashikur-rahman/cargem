@@ -18,7 +18,7 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
       """
       select l from Lead l
         join fetch l.stage s
-        join fetch l.customer c
+        left join fetch l.customer c
         join fetch l.source src
       where l.wonAt is null and l.lostAt is null
         and l.sandbox = false
@@ -55,4 +55,17 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
       """)
   List<Lead> findOpenByCustomerAndVehicle(
       @Param("customerId") long customerId, @Param("vrm") String vrm, Pageable pageable);
+
+  /**
+   * Every lead of a customer, newest first: the salesperson's view of all enquiries (LEAD-R-27).
+   */
+  @Query(
+      """
+      select l from Lead l
+        join fetch l.stage s
+        join fetch l.source src
+      where l.customer.id = :customerId and l.sandbox = false
+      order by l.createdAt desc
+      """)
+  List<Lead> findByCustomer(@Param("customerId") long customerId);
 }

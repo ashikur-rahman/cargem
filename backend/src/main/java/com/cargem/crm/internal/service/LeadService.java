@@ -7,6 +7,7 @@ import com.cargem.crm.internal.domain.Customer;
 import com.cargem.crm.internal.domain.Lead;
 import com.cargem.crm.internal.domain.LeadAssignment;
 import com.cargem.crm.internal.domain.LeadSource;
+import com.cargem.crm.internal.domain.LeadSourceTouch;
 import com.cargem.crm.internal.domain.LeadStageHistory;
 import com.cargem.crm.internal.domain.LostReason;
 import com.cargem.crm.internal.domain.PipelineStage;
@@ -14,9 +15,11 @@ import com.cargem.crm.internal.repo.CustomerRepository;
 import com.cargem.crm.internal.repo.LeadAssignmentRepository;
 import com.cargem.crm.internal.repo.LeadRepository;
 import com.cargem.crm.internal.repo.LeadSourceRepository;
+import com.cargem.crm.internal.repo.LeadSourceTouchRepository;
 import com.cargem.crm.internal.repo.LeadStageHistoryRepository;
 import com.cargem.crm.internal.repo.LostReasonRepository;
 import com.cargem.crm.internal.repo.PipelineStageRepository;
+import com.cargem.crm.internal.repo.StockMatchRepository;
 import com.cargem.identity.api.IdentityPort;
 import com.cargem.platform.api.error.DomainException;
 import com.cargem.platform.api.error.ErrorCode;
@@ -53,6 +56,9 @@ public class LeadService {
   private final IdentityPort identity;
   private final AuditPort audit;
   private final Clock clock;
+  private final LeadCaptureService capture;
+  private final LeadSourceTouchRepository touches;
+  private final StockMatchRepository stock;
 
   public LeadService(
       LeadRepository leads,
@@ -64,7 +70,10 @@ public class LeadService {
       LeadAssignmentRepository assignments,
       IdentityPort identity,
       AuditPort audit,
-      Clock clock) {
+      Clock clock,
+      LeadCaptureService capture,
+      LeadSourceTouchRepository touches,
+      StockMatchRepository stock) {
     this.leads = leads;
     this.customers = customers;
     this.sources = sources;
@@ -75,6 +84,9 @@ public class LeadService {
     this.identity = identity;
     this.audit = audit;
     this.clock = clock;
+    this.capture = capture;
+    this.touches = touches;
+    this.stock = stock;
   }
 
   // --- Reads ---------------------------------------------------------------
@@ -139,11 +151,25 @@ public class LeadService {
                         a.getAssignedAt()))
             .toList();
 
+    Customer customer = lead.getCustomer();
+    Map<Long, String> sourceCodes = new java.util.HashMap<>();
+    List<CrmDtos.SourceTouchItem> touchItems =
+        touches.findByLeadIdOrderByTouchedAtAsc(lead.getId()).stream()
+            .map(
+                t ->
+                    new CrmDtos.SourceTouchItem(
+                        sourceCodes.computeIfAbsent(t.getSourceId(), this::sourceCode),
+                        t.getChannel(),
+                        t.getTouchedAt()))
+            .toList();
+    List<CrmDtos.EnquiryItem> enquiries =
+        customer == null ? List.of() : enquiriesOf(customer.getId());
+
     return new CrmDtos.LeadDetail(
         lead.getPublicId().toString(),
-        lead.getCustomer().displayName(),
-        lead.getCustomer().getEmail(),
-        lead.getCustomer().getPhone(),
+        lead.displayName(),
+        customer == null ? null : customer.getEmail(),
+        customer == null ? null : customer.getPhone(),
         lead.getSource().getCode(),
         stage.getCode(),
         stage.getLabel(),
@@ -160,39 +186,85 @@ public class LeadService {
         lead.getNotes(),
         lead.getCreatedAt(),
         stageHistory,
-        assignmentItems);
+        assignmentItems,
+        customer == null ? null : customer.getPublicId().toString(),
+        lead.getCustomerMatch(),
+        lead.getIntakeFirstName(),
+        lead.getIntakeLastName(),
+        lead.getVehicleVrm(),
+        stock.isLinked(lead.getId()),
+        touchItems,
+        enquiries,
+        null);
+  }
+
+  /** Every enquiry of a customer, newest first: each vehicle they asked about (LEAD-R-27). */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.EnquiryItem> enquiriesOf(long customerId) {
+    return leads.findByCustomer(customerId).stream()
+        .map(
+            l ->
+                new CrmDtos.EnquiryItem(
+                    l.getPublicId().toString(),
+                    l.getVehicleVrm(),
+                    l.getSource().getCode(),
+                    l.getStage().getCode(),
+                    l.isOpen(),
+                    l.getCreatedAt()))
+        .toList();
+  }
+
+  private String sourceCode(Long sourceId) {
+    return sources.findById(sourceId).map(LeadSource::getCode).orElse(null);
   }
 
   // --- Writes --------------------------------------------------------------
 
+  /**
+   * Staff capture of an enquiry (EP-LEAD-003). A new lead is assigned to its creator; a repeat of
+   * an open lead is attached to it with a source touch and leaves the assignment alone (INT-R-39).
+   */
   @Transactional
   public CrmDtos.LeadDetail create(CrmDtos.CreateLeadRequest request) {
     LeadSource source =
         sources
-            .findByCodeAndActiveTrue(request.sourceCode() == null ? "OTHER" : request.sourceCode())
+            .findByCodeAndActiveTrue(
+                request.sourceCode() == null || request.sourceCode().isBlank()
+                    ? "OTHER"
+                    : request.sourceCode().trim().toUpperCase(java.util.Locale.ROOT))
             .orElseThrow(
                 () -> new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown lead source"));
 
-    PipelineStage first =
-        stages
-            .findByBoardAndCode(LEAD_BOARD, "NEW_LEAD")
-            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "NEW_LEAD stage missing"));
-
-    Customer customer =
-        customers.save(
-            new Customer(
-                request.firstName(), request.lastName(), request.email(), request.phone()));
-
     Instant now = clock.instant();
-    long site = identity.siteForNewRecords(dealershipId(), actorId());
-    Lead lead = leads.save(new Lead(customer, source, first, site, now));
-    lead.assignTo(actorId(), now);
+    long dealership = dealershipId();
+    long actor = actorId();
+    LeadCaptureService.Result result =
+        capture.capture(
+            new LeadCaptureService.Enquiry(
+                request.firstName(),
+                request.lastName(),
+                LeadCaptureService.normaliseEmail(request.email()),
+                LeadCaptureService.normalisePhone(request.phone()),
+                LeadCaptureService.normaliseVrm(request.vehicleRegistration()),
+                source,
+                dealership,
+                identity.siteForNewRecords(dealership, actor),
+                false,
+                now));
+    Lead lead = result.lead();
 
-    history.save(
-        new LeadStageHistory(lead.getId(), null, first.getId(), now, actorId(), "created"));
-    audit.record(AuditAction.LEAD_CREATED, "LEAD", lead.getId(), null, "lead created", null);
+    if (result.outcome() == LeadCaptureService.Outcome.CREATED) {
+      lead.assignTo(actor, now);
+      history.save(
+          new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, actor, "created"));
+      audit.record(AuditAction.LEAD_CREATED, "LEAD", lead.getId(), null, "lead created", null);
+    } else {
+      audit.record(
+          AuditAction.LEAD_CREATED, "LEAD", lead.getId(), null, "repeat enquiry attached", null);
+    }
+    capture.touch(lead, source, LeadSourceTouch.Channel.STAFF, null, actor, now);
 
-    return detail(lead.getPublicId().toString());
+    return detail(lead.getPublicId().toString()).withOutcome(result.outcome().name());
   }
 
   @Transactional
@@ -293,8 +365,8 @@ public class LeadService {
     PipelineStage stage = lead.getStage();
     return new CrmDtos.LeadCard(
         lead.getPublicId().toString(),
-        lead.getCustomer().displayName(),
-        lead.getCustomer().getPhone(),
+        lead.displayName(),
+        lead.getCustomer() == null ? null : lead.getCustomer().getPhone(),
         lead.getSource().getCode(),
         stage.getCode(),
         stage.getLabel(),

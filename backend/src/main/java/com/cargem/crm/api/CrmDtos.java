@@ -45,8 +45,24 @@ public final class CrmDtos {
       Long actorUserId,
       Instant assignedAt) {}
 
+  /** One arrival from a source on this lead (INT-R-47). */
+  public record SourceTouchItem(String sourceCode, String channel, Instant touchedAt) {}
+
+  /** One enquiry of the same customer: every vehicle they asked about (LEAD-R-27). */
+  public record EnquiryItem(
+      String publicId,
+      String vehicleRegistration,
+      String sourceCode,
+      String stageCode,
+      boolean open,
+      Instant createdAt) {}
+
   /**
    * The lead screen: customer, vehicle interest, communication and activity are separate endpoints.
+   *
+   * <p>{@code customerPublicId} is null when the enquiry had no phone or email ({@code
+   * customerMatch} NONE) or matched more than one customer (AMBIGUOUS). {@code outcome} is set only
+   * in the response to {@code POST /leads}: CREATED or ATTACHED.
    */
   public record LeadDetail(
       String publicId,
@@ -69,10 +85,59 @@ public final class CrmDtos {
       String notes,
       Instant createdAt,
       List<StageHistoryItem> stageHistory,
-      List<AssignmentItem> assignments) {}
+      List<AssignmentItem> assignments,
+      String customerPublicId,
+      String customerMatch,
+      String intakeFirstName,
+      String intakeLastName,
+      String vehicleRegistration,
+      boolean stockVehicleLinked,
+      List<SourceTouchItem> sourceTouches,
+      List<EnquiryItem> customerEnquiries,
+      String outcome) {
+
+    public LeadDetail withOutcome(String value) {
+      return new LeadDetail(
+          publicId,
+          customerName,
+          customerEmail,
+          customerPhone,
+          sourceCode,
+          stageCode,
+          stageLabel,
+          stageMaxDays,
+          daysInStage,
+          daysRemaining,
+          ageing,
+          assignedUserId,
+          temperature,
+          doNotContact,
+          wonAt,
+          lostAt,
+          lostReasonCode,
+          notes,
+          createdAt,
+          stageHistory,
+          assignments,
+          customerPublicId,
+          customerMatch,
+          intakeFirstName,
+          intakeLastName,
+          vehicleRegistration,
+          stockVehicleLinked,
+          sourceTouches,
+          customerEnquiries,
+          value);
+    }
+  }
 
   public record CreateLeadRequest(
-      String firstName, String lastName, String email, String phone, String sourceCode) {}
+      String firstName,
+      String lastName,
+      String email,
+      String phone,
+      String sourceCode,
+      String vehicleRegistration) {}
 
   public record MoveStageRequest(String stageCode) {}
 

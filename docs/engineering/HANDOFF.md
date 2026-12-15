@@ -8,6 +8,16 @@
 
 ## 0. Where to start, right now
 
+### 0.000 Position 2026-12-15 11:00 — milestone M1 phases 1–3 built
+
+`main` = `500af29` on both remotes (the planning set). Development is on **local, unpushed** branches, each built on the
+last: `feat/m1-phase1` (CI, Invite user, account set-up screens), `feat/m1-phase2` (role protection with
+`platform.roles.manage`, pending membership, D-017), `feat/m1-phase3` (CRM lead model, MD-14). Pushing and merging
+wait for the user's instruction. Last full run on phase 3: **184/184** backend (`--rerun-tasks`), frontend clean.
+Local stack at **V22.7** on http://localhost:8089; only the `admin` account exists. The user has the guides
+`docs/demos/M1-PHASE-1-GUIDE.md` to `M1-PHASE-3-GUIDE.md` and has not yet reported results. Detail: the
+[2026-12-15 journal](../journal/2026-12-15-day-start.md). **Next:** phase 4, email parsing on anonymised fixtures.
+
 ### 0.00 Start here on 2026-12-15 (written at the end of 2026-12-14)
 
 **Where we stopped.** Branch `docs/rebaseline`, pushed to both remotes (`origin` = ashikur-rahman/cargem, `office` =

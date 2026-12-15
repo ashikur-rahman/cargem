@@ -51,9 +51,32 @@ public class Lead {
   @Column(name = "public_id", nullable = false, updatable = false)
   private UUID publicId = UUID.randomUUID();
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "customer_id", nullable = false)
+  /**
+   * Null when the enquiry carried no phone or email ({@code NONE}) or matched more than one
+   * customer ({@code AMBIGUOUS}): MD-14, LEAD-R-26. The lead then stands on its intake name and
+   * registration.
+   */
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "customer_id")
   private Customer customer;
+
+  /** How the customer was resolved at capture (V22_5). Null for leads created before V22_5. */
+  public enum CustomerMatch {
+    CREATED,
+    MATCHED,
+    NONE,
+    AMBIGUOUS
+  }
+
+  @Column(name = "customer_match", length = 10, updatable = false)
+  private String customerMatch;
+
+  /** The names as the enquiry gave them; never updated (LEAD-R-30). */
+  @Column(name = "intake_first_name", length = 80, updatable = false)
+  private String intakeFirstName;
+
+  @Column(name = "intake_last_name", length = 80, updatable = false)
+  private String intakeLastName;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "source_id", nullable = false)
@@ -122,6 +145,47 @@ public class Lead {
     this.enteredStageAt = now;
     this.createdAt = now;
     this.updatedAt = now;
+  }
+
+  /** Records what the enquiry said and how its customer was resolved. Called once, at capture. */
+  public void recordIntake(
+      String firstName, String lastName, CustomerMatch match, String vrm, Instant now) {
+    if (this.customerMatch != null) {
+      throw new IllegalStateException("Intake already recorded");
+    }
+    if (customer == null && match != CustomerMatch.NONE && match != CustomerMatch.AMBIGUOUS) {
+      throw new IllegalStateException("A lead without a customer must be NONE or AMBIGUOUS");
+    }
+    this.intakeFirstName = firstName;
+    this.intakeLastName = lastName;
+    this.customerMatch = match.name();
+    this.vehicleVrm = vrm;
+    this.updatedAt = now;
+  }
+
+  public String getCustomerMatch() {
+    return customerMatch;
+  }
+
+  public String getIntakeFirstName() {
+    return intakeFirstName;
+  }
+
+  public String getIntakeLastName() {
+    return intakeLastName;
+  }
+
+  /** The customer's name when there is one, otherwise the name the enquiry gave. */
+  public String displayName() {
+    if (customer != null) {
+      return customer.displayName();
+    }
+    String name =
+        ((intakeFirstName == null ? "" : intakeFirstName)
+                + " "
+                + (intakeLastName == null ? "" : intakeLastName))
+            .trim();
+    return name.isEmpty() ? (vehicleVrm == null ? "Unknown" : vehicleVrm) : name;
   }
 
   /** True when the lead is still on the board. A won or lost lead is terminal. */

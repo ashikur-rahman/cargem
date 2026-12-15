@@ -1,6 +1,8 @@
 package com.cargem.crm.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -64,5 +66,12 @@ public final class CustomerDtos {
       String telephone,
       String email,
       String sourceCode,
-      List<String> vrms) {}
+      List<String> vrms,
+      // Customer 360 (EP-CUST-002, MD-14). Absent, not null, without crm.view_lead.
+      @JsonInclude(JsonInclude.Include.NON_NULL) List<CrmDtos.EnquiryItem> enquiries,
+      @JsonInclude(JsonInclude.Include.NON_NULL) List<SourceSummaryItem> sources) {}
+
+  /** A source that has touched the customer through any of their leads (INT-R-47). */
+  public record SourceSummaryItem(
+      String sourceCode, long touches, Instant firstTouchedAt, Instant lastTouchedAt) {}
 }

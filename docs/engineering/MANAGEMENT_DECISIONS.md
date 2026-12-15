@@ -244,7 +244,7 @@
 | | |
 |---|---|
 | **Brief ref** | User answer to F4, 2026-12-15 10:06; user instruction 09:36 |
-| **Status** | **APPROVED 2026-12-15** |
+| **Status** | **APPROVED 2026-12-15. Implemented and tested 2026-12-15** (`V22_5`, `V22_6`, `V22_7`, `LeadCaptureService`, `LeadCaptureTest`). "Goes to review": an ambiguous lead is created with no customer and `customerMatch = AMBIGUOUS`, shown on the lead screen; a dedicated review queue is not built yet |
 | **Management decision** | A lead may exist without a customer record. The lead stores the initial first name and vehicle registration as intake information. A separate source-history table records each lead source and its history. Safeguards: a lead remains an independent enquiry even when linked to an existing customer; source history is never overwritten when a lead is updated; a registration is a captured value, not proof that the vehicle exists in inventory; customer matching never merges uncertain matches automatically; the original lead information is preserved for audit and troubleshooting. |
 | **Impacted rules** | `INT-R-44…48`, `LEAD-R-26…30`; existing `LEAD-R-11` (new lead per enquiry), `LEAD-R-12` (no merge on ambiguity), `INT-R-21` (original message preserved), `INT-R-31` (first source kept) |
 | **Impacted tables** | `leads` (nullable `customer_id`, intake first name and registration), `lead_source_touches` (append-only), `lead_vehicles` (confirmed link only) |

@@ -1031,7 +1031,27 @@ key** (`INT-R-27`).
 (`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.
 Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).
 
-`lead_source_touches` (designed 2026-12-15, `INT-R-47`; not built): `id`, `dealership_id`, `customer_id` (FK, nullable until the customer is identified), `lead_id` (FK), `lead_source_id` (FK → `lead_sources`), `intake_id` (FK → the intake item, nullable for manual entry), `touched_at`. One row per arrival, append-only; unique `(intake_id)` where not null. The lead's own `source_id` stays the first source.
+`lead_source_touches` (`V22_6`, 2026-12-15, `INT-R-47`, `MD-14`): `id`, `dealership_id`, `lead_id` (FK, composite with
+dealership), `customer_id` (FK, nullable until the customer is identified), `source_id` (FK → `lead_sources`),
+`channel` (`STAFF`, `API`, `EMAIL`, `MIGRATED`), `lead_intake_id` (FK → `lead_intake`, nullable), `touched_at`,
+`created_by` (nullable). Append-only (a trigger refuses `UPDATE` and `DELETE`). Every existing lead receives one
+`MIGRATED` row for its own source. The lead's own `source_id` stays its first source.
+
+`leads` additions (`V22_5`, `MD-14`): `customer_id` becomes **nullable**; `intake_first_name`, `intake_last_name`
+(as received, never updated); `customer_match` (`CREATED`, `MATCHED`, `NONE`, `AMBIGUOUS`; null for leads created
+before `V22_5`); `ck_leads_customer_match`: a lead without a customer is `NONE` or `AMBIGUOUS`. The existing
+`vehicle_vrm` (`V18`) is the captured registration.
+
+`v_lead_source_summary` (`V22_7`, M1-8): read-only view, one row per dealership and lead source —
+`leads_first_source`, `leads_won`, `leads_lost`, `leads_open` (leads whose own source it is) and `touches`,
+`customers_touched` (from `lead_source_touches`). Sandbox leads excluded. `leads_won` stands for completed deals
+until the deals table exists (`Q-073`). Callers filter by `dealership_id`.
+
+`lead_vehicles` **as built** (`V16`): `lead_id`, `vehicle_id`, `created_at`, `dealership_id` (`V21`), primary key
+`(lead_id, vehicle_id)`. It has no `id`, `match_basis` or `is_confirmed`: since M1 a row is written only on a
+confirmed match (exactly one live vehicle of the dealership with that registration, `INT-R-48`), so every row is
+confirmed. The design above is unchanged; the gap is recorded, not closed.
+
 
 `lead_assignments`: append-only — `id`, `dealership_id`, `lead_id`, `from_user_id`, `to_user_id`,
 `assignment_type`, `reason`, `actor_id`, `assigned_at` (`ASSIGN-R-3/5`).

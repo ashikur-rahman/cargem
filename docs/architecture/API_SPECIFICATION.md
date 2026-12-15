@@ -564,6 +564,57 @@ Errors: `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 IMAGE_LIMIT_EXCE
 **Note:** `customers.manage`/`customers.view` are the catalogue codes. `FR-CRM-057` cites a CRM-scoped customer
 permission that is absent from the catalogue; the endpoint uses the real code and the gap is recorded.
 
+### 2.7d Leads (`EP-LEAD`) — added 2026-12-15 (milestone M1, `MD-14`)
+
+The lead endpoints below were built with `V16` but had no entry here. They are recorded as built, with the M1 changes
+marked. Paths are under `/api/v1/crm`.
+
+| ID | Method and path | Purpose | Permission |
+|---|---|---|---|
+| EP-LEAD-001 | `GET /board` | Open leads by stage | `crm.view_lead` |
+| EP-LEAD-002 | `GET /leads/{publicId}` | The lead screen (below) | `crm.view_lead` |
+| EP-LEAD-003 | `POST /leads` | Staff capture of an enquiry (below) | `crm.view_lead` (as built; recorded) |
+| EP-LEAD-004 | `POST /leads/{publicId}/stage` | Move stage (= `EP-PIPE-002`) | `crm.move_lead` |
+| EP-LEAD-005 | `POST /leads/{publicId}/lost` | Mark lost with a reason | `crm.move_lead` |
+| EP-LEAD-006 | `POST /leads/{publicId}/assign` | Manual assignment | `crm.assign_lead` |
+
+**`POST /leads` (M1).** Body: `firstName`, `lastName`, `email`, `phone`, `sourceCode`, and new
+`vehicleRegistration`. Every capture path (staff, partner API, email) goes through one service with these rules:
+
+1. Email is lower-cased; phone keeps digits and a leading `+`. **At least one of** a phone, an email, a first name or a
+   registration is required, otherwise `422 VALIDATION_FAILED`.
+2. **No phone and no email** → the lead is created with **no customer** (`customerMatch: NONE`), carrying the first
+   name and registration (`INT-R-44`, `LEAD-R-26`).
+3. Otherwise customers of the caller's dealership are looked up by email, phone and mobile. **None** → a customer is
+   created (`CREATED`). **Exactly one** → linked (`MATCHED`). **More than one** → no customer is linked and nothing is
+   merged (`AMBIGUOUS`, `LEAD-R-12`); a person decides later.
+4. `MATCHED` with an **open lead for the same registration** → no new lead; a source touch is added to that lead and
+   the response is `200` with `outcome: ATTACHED` (`INT-R-39`, `INT-R-47`). Otherwise `201`, `outcome: CREATED`.
+5. A known customer with a registration gains a vehicle of interest (`customer_vehicle_interests`).
+6. The registration is linked to stock (`lead_vehicles`) **only** when exactly one vehicle of the dealership has that
+   registration (`INT-R-48`).
+7. Every capture writes one `lead_source_touches` row. The lead's own `sourceCode` is its first source, never changed.
+
+**`GET /leads/{publicId}` (M1 additions).** `customerPublicId` (nullable), `customerMatch`, `intakeFirstName`,
+`intakeLastName`, `vehicleRegistration` (as captured), `stockVehicleLinked` (boolean), `sourceTouches[]`
+(`sourceCode`, `touchedAt`) for this lead, and `customerEnquiries[]`: every lead of the same customer, including this
+one (`publicId`, `vehicleRegistration`, `sourceCode`, `stageCode`, `open`, `createdAt`), so the salesperson sees every
+vehicle the customer has asked about (`LEAD-R-27`). No cost or margin field appears. `outcome` appears only in the
+`POST` response. As everywhere in this API, a null field is **absent** from the JSON (`default-property-inclusion:
+non_null`), so a lead without a customer has no `customerPublicId` key.
+
+**`GET /customers/{publicId}` (EP-CUST-002, M1 additions).** `enquiries[]` as above, and `sources[]`: each source that
+has touched the customer, with its first and latest touch and the count (`INT-R-47`). Both are **absent** unless the
+caller also holds `crm.view_lead`: `customers.view` alone (for example `FINANCE_OFFICER`) shows the profile without
+the enquiry history.
+
+**Partner intake (`POST /api/v1/integration/leads`, M1).** Uses the same capture rules. The wire contract is
+unchanged: `status` is `CREATED` or `DUPLICATE` (a repeat attached to an open lead), and `customerPublicId` is absent
+when the match is `AMBIGUOUS`. Each push writes a source touch with channel `API` and its intake row.
+
+**Source reporting (M1-8).** No endpoint yet: the read model is the view `v_lead_source_summary` (ERD), for the
+report screen that follows.
+
 ### 2.7 Suppliers and purchases
 
 | EP | Method & path | Purpose | Permission |

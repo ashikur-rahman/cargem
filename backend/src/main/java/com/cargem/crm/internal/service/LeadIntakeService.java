@@ -3,12 +3,11 @@ package com.cargem.crm.internal.service;
 import com.cargem.audit.api.AuditAction;
 import com.cargem.audit.api.AuditPort;
 import com.cargem.crm.api.LeadIntakeDtos;
-import com.cargem.crm.internal.domain.Customer;
 import com.cargem.crm.internal.domain.Lead;
 import com.cargem.crm.internal.domain.LeadIntake;
 import com.cargem.crm.internal.domain.LeadMessage;
 import com.cargem.crm.internal.domain.LeadSource;
-import com.cargem.crm.internal.domain.PipelineStage;
+import com.cargem.crm.internal.domain.LeadSourceTouch;
 import com.cargem.crm.internal.repo.CustomerRepository;
 import com.cargem.crm.internal.repo.LeadIntakeRepository;
 import com.cargem.crm.internal.repo.LeadMessageRepository;
@@ -23,11 +22,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,6 +49,7 @@ public class LeadIntakeService {
   private final AuditPort audit;
   private final ObjectMapper json;
   private final Clock clock;
+  private final LeadCaptureService capture;
 
   public LeadIntakeService(
       LeadIntakeRepository intake,
@@ -63,7 +61,8 @@ public class LeadIntakeService {
       IdentityPort identity,
       AuditPort audit,
       ObjectMapper json,
-      Clock clock) {
+      Clock clock,
+      LeadCaptureService capture) {
     this.intake = intake;
     this.customers = customers;
     this.leads = leads;
@@ -74,6 +73,7 @@ public class LeadIntakeService {
     this.audit = audit;
     this.json = json;
     this.clock = clock;
+    this.capture = capture;
   }
 
   @Transactional
@@ -117,66 +117,28 @@ public class LeadIntakeService {
             .findByCodeAndActiveTrue(request.source().trim().toUpperCase(Locale.ROOT))
             .orElseThrow(
                 () -> new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown lead source"));
-    PipelineStage stage =
-        stages
-            .findByBoardAndCode(LEAD_BOARD, NEW_LEAD)
-            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "NEW_LEAD stage missing"));
-
-    Optional<Customer> matched = matchCustomer(email, phone);
     String vrm = normaliseVrm(request.vehicle() == null ? null : request.vehicle().vrm());
 
-    if (matched.isPresent() && vrm != null) {
-      List<Lead> duplicate =
-          leads.findOpenByCustomerAndVehicle(matched.get().getId(), vrm, PageRequest.of(0, 1));
-      if (!duplicate.isEmpty()) {
-        Lead existing = duplicate.get(0);
-        intake.save(
-            new LeadIntake(
-                client.id(),
-                externalRef,
-                trimmed(idempotencyKey),
-                requestHash,
-                payload,
-                LeadIntake.Status.DUPLICATE,
-                existing.getId(),
+    // One capture path for every channel (MD-14): matching never merges an uncertain match, and a
+    // repeat of an open lead for the same customer and vehicle is attached, not duplicated.
+    LeadCaptureService.Result result =
+        capture.capture(
+            new LeadCaptureService.Enquiry(
+                request.customer().firstName(),
+                request.customer().lastName(),
+                email,
+                phone,
+                vrm,
+                source,
+                client.dealershipId(),
+                // A partner client has no primary site: the dealership's default site (V22).
+                identity.siteForNewRecords(client.dealershipId(), null),
                 client.sandbox(),
                 now));
-        audit.recordForActor(
-            0L,
-            "api:" + client.publicId(),
-            AuditAction.LEAD_CREATED,
-            "LEAD",
-            existing.getId(),
-            "duplicate intake from API client");
-        return new LeadIntakeDtos.LeadIntakeResponse(
-            externalRef,
-            existing.getPublicId().toString(),
-            matched.get().getPublicId().toString(),
-            "DUPLICATE",
-            existing.getPublicId().toString(),
-            now);
-      }
-    }
+    Lead lead = result.lead();
+    boolean attached = result.outcome() == LeadCaptureService.Outcome.ATTACHED;
 
-    Customer customer =
-        matched.orElseGet(
-            () ->
-                customers.save(
-                    new Customer(
-                        request.customer().firstName(),
-                        request.customer().lastName(),
-                        email,
-                        phone)));
-
-    // A partner client has no primary site: the lead is at its dealership's default site (V22).
-    Lead lead =
-        new Lead(
-            customer, source, stage, identity.siteForNewRecords(client.dealershipId(), null), now);
-    lead.setVehicleVrm(vrm, now);
-    lead.setSandbox(client.sandbox());
-    leads.save(lead);
-
-    if (request.message() != null) {
+    if (!attached && request.message() != null) {
       String body = firstNonBlank(request.message().body(), request.message().subject());
       if (body != null) {
         messages.save(
@@ -185,17 +147,19 @@ public class LeadIntakeService {
       }
     }
 
-    intake.save(
-        new LeadIntake(
-            client.id(),
-            externalRef,
-            trimmed(idempotencyKey),
-            requestHash,
-            payload,
-            LeadIntake.Status.CREATED,
-            lead.getId(),
-            client.sandbox(),
-            now));
+    LeadIntake row =
+        intake.save(
+            new LeadIntake(
+                client.id(),
+                externalRef,
+                trimmed(idempotencyKey),
+                requestHash,
+                payload,
+                attached ? LeadIntake.Status.DUPLICATE : LeadIntake.Status.CREATED,
+                lead.getId(),
+                client.sandbox(),
+                now));
+    capture.touch(lead, source, LeadSourceTouch.Channel.API, row.getId(), null, now);
 
     audit.recordForActor(
         0L,
@@ -203,14 +167,14 @@ public class LeadIntakeService {
         AuditAction.LEAD_CREATED,
         "LEAD",
         lead.getId(),
-        "lead created by API client");
+        attached ? "duplicate intake from API client" : "lead created by API client");
 
     return new LeadIntakeDtos.LeadIntakeResponse(
         externalRef,
         lead.getPublicId().toString(),
-        customer.getPublicId().toString(),
-        "CREATED",
-        null,
+        lead.getCustomer() == null ? null : lead.getCustomer().getPublicId().toString(),
+        attached ? "DUPLICATE" : "CREATED",
+        attached ? lead.getPublicId().toString() : null,
         now);
   }
 
@@ -242,23 +206,12 @@ public class LeadIntakeService {
     return new LeadIntakeDtos.LeadIntakeResponse(
         externalRef,
         lead == null ? null : lead.getPublicId().toString(),
-        lead == null ? null : lead.getCustomer().getPublicId().toString(),
+        lead == null || lead.getCustomer() == null
+            ? null
+            : lead.getCustomer().getPublicId().toString(),
         row.getStatus(),
         "DUPLICATE".equals(row.getStatus()) && lead != null ? lead.getPublicId().toString() : null,
         row.getReceivedAt());
-  }
-
-  private Optional<Customer> matchCustomer(String email, String phone) {
-    Optional<Customer> byEmail =
-        email == null ? Optional.empty() : customers.findFirstByEmailAndDeletedAtIsNull(email);
-    if (byEmail.isPresent()) {
-      return byEmail;
-    }
-    return phone == null
-        ? Optional.empty()
-        : customers
-            .findFirstByPhoneAndDeletedAtIsNull(phone)
-            .or(() -> customers.findFirstByMobileAndDeletedAtIsNull(phone));
   }
 
   private String serialise(LeadIntakeDtos.LeadIntakeRequest request) {

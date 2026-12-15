@@ -1,0 +1,126 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams } from "react-router-dom";
+import { crmApi } from "@/features/crm/api";
+import { ErrorState, TableSkeleton } from "@/components/feedback/States";
+import { ApiError } from "@/lib/api-client";
+import { formatDate } from "@/lib/format";
+import ForbiddenPage from "@/routes/errors/ForbiddenPage";
+import NotFoundPage from "@/routes/errors/NotFoundPage";
+
+/**
+ * Customer 360 (EP-CUST-002): contact details, vehicles of interest, every enquiry and every source
+ * that touched the customer. Enquiries and sources are absent for a user without crm.view_lead.
+ */
+export default function CustomerPage() {
+  const { publicId = "" } = useParams();
+  const customer = useQuery({
+    queryKey: ["crm", "customer", publicId],
+    queryFn: () => crmApi.customer(publicId),
+  });
+
+  if (customer.isLoading) return <TableSkeleton rows={6} columns={2} />;
+  if (customer.error instanceof ApiError && customer.error.isForbidden) return <ForbiddenPage />;
+  if (customer.error instanceof ApiError && customer.error.status === 404) return <NotFoundPage />;
+  if (customer.isError || !customer.data) {
+    return (
+      <ErrorState message="Could not load this customer." onRetry={() => void customer.refetch()} />
+    );
+  }
+
+  const c = customer.data;
+  const name = [c.firstName, c.lastName].filter(Boolean).join(" ") || "Customer";
+
+  return (
+    <main className="page">
+      <Link to="/crm/leads" className="back-link">
+        Back to leads
+      </Link>
+      <header className="page-header">
+        <div>
+          <h1>{name}</h1>
+          <p className="page-subtitle">Customer</p>
+        </div>
+      </header>
+
+      <section className="card">
+        <h2>Contact</h2>
+        <dl className="detail-list">
+          <div>
+            <dt>Email</dt>
+            <dd>{c.email ?? <span className="text-subtle">None</span>}</dd>
+          </div>
+          <div>
+            <dt>Mobile</dt>
+            <dd>{c.mobile ?? <span className="text-subtle">None</span>}</dd>
+          </div>
+          <div>
+            <dt>Vehicles of interest</dt>
+            <dd>{c.vrms.length > 0 ? c.vrms.join(", ") : <span className="text-subtle">None</span>}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {c.enquiries && (
+        <section className="card">
+          <h2>Enquiries</h2>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Registration</th>
+                  <th scope="col">First source</th>
+                  <th scope="col">Stage</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {c.enquiries.map((e) => (
+                  <tr key={e.publicId}>
+                    <td>
+                      <Link className="row-link" to={`/crm/leads/${e.publicId}`}>
+                        {e.vehicleRegistration ?? "None"}
+                      </Link>
+                    </td>
+                    <td>{e.sourceCode}</td>
+                    <td>{e.stageCode}</td>
+                    <td>{e.open ? "Open" : "Closed"}</td>
+                    <td>{formatDate(e.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {c.sources && (
+        <section className="card">
+          <h2>Sources that brought this customer in</h2>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Source</th>
+                  <th scope="col">Times</th>
+                  <th scope="col">First</th>
+                  <th scope="col">Latest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {c.sources.map((s) => (
+                  <tr key={s.sourceCode}>
+                    <td>{s.sourceCode}</td>
+                    <td>{s.touches}</td>
+                    <td>{formatDate(s.firstTouchedAt)}</td>
+                    <td>{formatDate(s.lastTouchedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}

@@ -496,6 +496,13 @@ A hidden element must never be the only protection: the corresponding API call i
 | `/crm/leads` | Lead inbox, filtered to the actor's authorised scope | `crm.view_lead` |
 | `/crm/leads/:publicId` | Lead detail with customer, vehicles, source, enquiry, history | `crm.view_lead` |
 | `/crm/leads/:publicId/convert` | Vehicle selection and conversion to a deal | `sales.move_deal` |
+| `/crm/leads/new` | **Added 2026-12-15 (M1 phase 3).** Staff capture of an enquiry; shows whether it became a new lead or was attached to an open one | `crm.view_lead` |
+| `/crm/customers/:publicId` | **Added 2026-12-15 (M1 phase 3).** Customer 360: contact, vehicles of interest, every enquiry, every source (enquiries and sources only with `crm.view_lead`) | `customers.view` |
+
+**As built 2026-12-15 (M1 phase 3).** `/crm/leads` is a plain list of open leads (the board view is phase 5);
+`/crm/leads/:publicId` shows the enquiry as received, the customer match, the stock link, the sources on the lead
+and every enquiry of the same customer. These are working screens for testing the lead model, in the existing
+styles; the Ocean Teal CRM screens replace them in phase 5.
 
 **Configuration screens offer deactivate, never delete.** The control is labelled *Deactivate*, explains that
 records keep the item, and refuses with a named list when records would be orphaned (`CFG-R-5`, `CFG-R-20`).

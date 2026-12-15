@@ -1,0 +1,222 @@
+package com.cargem.crm.internal.service;
+
+import com.cargem.crm.internal.domain.Customer;
+import com.cargem.crm.internal.domain.CustomerVehicleInterest;
+import com.cargem.crm.internal.domain.Lead;
+import com.cargem.crm.internal.domain.Lead.CustomerMatch;
+import com.cargem.crm.internal.domain.LeadSource;
+import com.cargem.crm.internal.domain.LeadSourceTouch;
+import com.cargem.crm.internal.domain.PipelineStage;
+import com.cargem.crm.internal.repo.CustomerRepository;
+import com.cargem.crm.internal.repo.CustomerVehicleInterestRepository;
+import com.cargem.crm.internal.repo.LeadRepository;
+import com.cargem.crm.internal.repo.LeadSourceTouchRepository;
+import com.cargem.crm.internal.repo.PipelineStageRepository;
+import com.cargem.crm.internal.repo.StockMatchRepository;
+import com.cargem.platform.api.error.DomainException;
+import com.cargem.platform.api.error.ErrorCode;
+import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The one capture path for an enquiry, whoever brings it in: staff, a partner API or an email
+ * (MD-14, EP-LEAD-003). It resolves the customer without ever merging an uncertain match, attaches
+ * a repeat enquiry to the open lead it repeats, keeps the registration as captured and links stock
+ * only on a confirmed match. Callers own their transaction, audit and channel-specific records.
+ */
+@Service
+public class LeadCaptureService {
+
+  static final String LEAD_BOARD = "LEAD";
+  static final String NEW_LEAD = "NEW_LEAD";
+  private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+
+  /** What arrived, already validated for its channel. */
+  public record Enquiry(
+      String firstName,
+      String lastName,
+      String email,
+      String phone,
+      String vrm,
+      LeadSource source,
+      long dealershipId,
+      long siteId,
+      boolean sandbox,
+      Instant now) {}
+
+  public enum Outcome {
+    CREATED,
+    ATTACHED
+  }
+
+  public record Result(Lead lead, Outcome outcome, CustomerMatch match) {}
+
+  private final CustomerRepository customers;
+  private final CustomerVehicleInterestRepository interests;
+  private final LeadRepository leads;
+  private final PipelineStageRepository stages;
+  private final LeadSourceTouchRepository touches;
+  private final StockMatchRepository stock;
+
+  public LeadCaptureService(
+      CustomerRepository customers,
+      CustomerVehicleInterestRepository interests,
+      LeadRepository leads,
+      PipelineStageRepository stages,
+      LeadSourceTouchRepository touches,
+      StockMatchRepository stock) {
+    this.customers = customers;
+    this.interests = interests;
+    this.leads = leads;
+    this.stages = stages;
+    this.touches = touches;
+    this.stock = stock;
+  }
+
+  /**
+   * Creates the lead, or finds the open lead this enquiry repeats. Writes no source touch: the
+   * caller does that with {@link #touch} once any intake row it owns exists.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Result capture(Enquiry in) {
+    String email = in.email();
+    String phone = in.phone();
+    String vrm = in.vrm();
+    String first = trimmed(in.firstName());
+    String last = trimmed(in.lastName());
+    if (email == null && phone == null && first == null && vrm == null) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED,
+          "An enquiry needs at least a phone, an email, a first name or a registration");
+    }
+
+    Customer customer = null;
+    CustomerMatch match;
+    if (email == null && phone == null) {
+      match = CustomerMatch.NONE;
+    } else {
+      Set<Long> ids = new LinkedHashSet<>();
+      if (email != null) {
+        ids.addAll(customers.findIdsByEmail(email));
+      }
+      if (phone != null) {
+        ids.addAll(customers.findIdsByPhone(phone));
+      }
+      if (ids.isEmpty()) {
+        customer = customers.save(new Customer(first, last, email, phone));
+        match = CustomerMatch.CREATED;
+      } else if (ids.size() == 1) {
+        customer = customers.getReferenceById(ids.iterator().next());
+        match = CustomerMatch.MATCHED;
+      } else {
+        // LEAD-R-12: two or more candidates. Link none, merge nothing; a person decides.
+        match = CustomerMatch.AMBIGUOUS;
+      }
+    }
+
+    if (match == CustomerMatch.MATCHED && vrm != null) {
+      List<Lead> open =
+          leads.findOpenByCustomerAndVehicle(customer.getId(), vrm, PageRequest.of(0, 1));
+      if (!open.isEmpty()) {
+        return new Result(open.get(0), Outcome.ATTACHED, match);
+      }
+    }
+
+    PipelineStage stage =
+        stages
+            .findByBoardAndCode(LEAD_BOARD, NEW_LEAD)
+            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "NEW_LEAD stage missing"));
+    Lead lead = new Lead(customer, in.source(), stage, in.siteId(), in.now());
+    lead.recordIntake(first, last, match, vrm, in.now());
+    lead.setSandbox(in.sandbox());
+    leads.save(lead);
+
+    if (customer != null
+        && vrm != null
+        && vrm.length() >= 2
+        && !interests.existsByCustomerIdAndVrm(customer.getId(), vrm)) {
+      interests.save(new CustomerVehicleInterest(customer, vrm, false, in.now()));
+    }
+    if (vrm != null && !in.sandbox()) {
+      stock
+          .findSingleVehicle(in.dealershipId(), vrm)
+          .ifPresent(vehicle -> stock.link(in.dealershipId(), lead.getId(), vehicle));
+    }
+    return new Result(lead, Outcome.CREATED, match);
+  }
+
+  /** Records one arrival from a source. Append-only (INT-R-47). */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void touch(
+      Lead lead,
+      LeadSource source,
+      LeadSourceTouch.Channel channel,
+      Long intakeId,
+      Long actorId,
+      Instant now) {
+    touches.save(
+        new LeadSourceTouch(
+            lead.getId(),
+            lead.getCustomer() == null ? null : lead.getCustomer().getId(),
+            source.getId(),
+            channel,
+            intakeId,
+            now,
+            actorId));
+  }
+
+  static String normaliseEmail(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    String email = value.trim().toLowerCase(Locale.ROOT);
+    if (!EMAIL.matcher(email).matches()) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "email is not a valid address");
+    }
+    return email;
+  }
+
+  /**
+   * Digits and a leading {@code +}; the same form customer profiles store (CustomerProfileService).
+   */
+  static String normalisePhone(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    String digits = value.replaceAll("[^0-9+]", "");
+    if (digits.startsWith("+")) {
+      digits = "+" + digits.substring(1).replace("+", "");
+    }
+    String bare = digits.replace("+", "");
+    if (bare.length() < 7 || bare.length() > 15) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "phone is not a valid number");
+    }
+    return digits;
+  }
+
+  static String normaliseVrm(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    String vrm = value.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
+    if (vrm.isEmpty()) {
+      return null;
+    }
+    if (vrm.length() > 10) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "registration is too long");
+    }
+    return vrm;
+  }
+
+  private static String trimmed(String value) {
+    return value == null || value.isBlank() ? null : value.trim();
+  }
+}

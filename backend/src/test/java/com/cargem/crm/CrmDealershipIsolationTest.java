@@ -187,6 +187,45 @@ class CrmDealershipIsolationTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("lead capture matches customers and stock only inside the dealership (MD-14)")
+  void captureNeverMatchesAcrossDealerships() throws Exception {
+    String email = "both-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";
+    String body =
+        "{\"firstName\":\"Sam\",\"email\":\"" + email + "\",\"vehicleRegistration\":\"QQ11QQQ\"}";
+    jdbc.update(
+        """
+        INSERT INTO vehicles (stock_id, make_id, model_id, year, fuel_type, transmission,
+                              body_type, colour, registration_number, dealership_id)
+        SELECT 'ISO-' || substr(md5(random()::text), 1, 8), m.make_id, m.id, 2020, 'PETROL',
+               'MANUAL', 'HATCHBACK', 'Blue', 'QQ11 QQQ', ?
+        FROM vehicle_models m ORDER BY m.id LIMIT 1
+        """,
+        other.id());
+    try {
+      JsonNode inOther = mapper.readTree(otherAdmin.post(LEADS, body).getBody());
+      JsonNode inCargem = mapper.readTree(cargemAdmin.post(LEADS, body).getBody());
+
+      // The same email in another dealership is a new customer here, not a match.
+      assertThat(inCargem.get("customerMatch").asText()).isEqualTo("CREATED");
+      assertThat(inCargem.get("customerPublicId").asText())
+          .isNotEqualTo(inOther.get("customerPublicId").asText());
+      assertThat(inCargem.get("customerEnquiries")).hasSize(1);
+      // Only the other dealership has that vehicle in stock.
+      assertThat(inOther.get("stockVehicleLinked").asBoolean()).isTrue();
+      assertThat(inCargem.get("stockVehicleLinked").asBoolean()).isFalse();
+      assertThat(
+              jdbc.queryForObject(
+                  "SELECT count(*) FROM lead_source_touches t JOIN leads l ON l.id = t.lead_id"
+                      + " WHERE t.dealership_id <> l.dealership_id",
+                  Integer.class))
+          .isZero();
+    } finally {
+      jdbc.update("DELETE FROM lead_vehicles WHERE dealership_id = ?", other.id());
+      jdbc.update("DELETE FROM vehicles WHERE stock_id LIKE 'ISO-%'");
+    }
+  }
+
+  @Test
   @DisplayName("customers are per dealership: not found across, duplicates checked within")
   void customersArePerDealership() throws Exception {
     String email = "shared-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";

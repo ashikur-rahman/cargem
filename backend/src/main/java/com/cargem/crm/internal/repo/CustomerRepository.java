@@ -4,6 +4,7 @@ import com.cargem.crm.internal.domain.Customer;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
@@ -15,4 +16,16 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
   Optional<Customer> findFirstByPhoneAndDeletedAtIsNull(String phone);
 
   Optional<Customer> findFirstByMobileAndDeletedAtIsNull(String mobile);
+
+  /** Live customers with this email (CITEXT, so case-insensitive). Matching: LEAD-R-10. */
+  @Query("select c.id from Customer c where c.deletedAt is null and c.email = :email")
+  java.util.List<Long> findIdsByEmail(
+      @org.springframework.data.repository.query.Param("email") String email);
+
+  /** Live customers whose phone or mobile is this number. */
+  @Query(
+      "select c.id from Customer c where c.deletedAt is null"
+          + " and (c.phone = :phone or c.mobile = :phone)")
+  java.util.List<Long> findIdsByPhone(
+      @org.springframework.data.repository.query.Param("phone") String phone);
 }

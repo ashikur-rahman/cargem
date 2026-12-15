@@ -7,6 +7,9 @@ import com.cargem.crm.internal.domain.LeadSource;
 import com.cargem.crm.internal.repo.CustomerRepository;
 import com.cargem.crm.internal.repo.CustomerVehicleInterestRepository;
 import com.cargem.crm.internal.repo.LeadSourceRepository;
+import com.cargem.crm.internal.repo.LeadSourceTouchRepository;
+import com.cargem.identity.api.IdentityPort;
+import com.cargem.identity.api.Permissions;
 import com.cargem.platform.api.error.DomainException;
 import com.cargem.platform.api.error.ErrorCode;
 import java.time.Clock;
@@ -33,16 +36,25 @@ public class CustomerProfileService {
   private final CustomerVehicleInterestRepository interests;
   private final LeadSourceRepository sources;
   private final Clock clock;
+  private final LeadService leads;
+  private final LeadSourceTouchRepository touches;
+  private final IdentityPort identity;
 
   public CustomerProfileService(
       CustomerRepository customers,
       CustomerVehicleInterestRepository interests,
       LeadSourceRepository sources,
-      Clock clock) {
+      Clock clock,
+      LeadService leads,
+      LeadSourceTouchRepository touches,
+      IdentityPort identity) {
     this.customers = customers;
     this.interests = interests;
     this.sources = sources;
     this.clock = clock;
+    this.leads = leads;
+    this.touches = touches;
+    this.identity = identity;
   }
 
   @Transactional
@@ -136,6 +148,7 @@ public class CustomerProfileService {
   }
 
   private CustomerDtos.CustomerDetail detail(Customer customer) {
+    boolean seesLeads = canSeeLeads();
     List<String> vrms =
         interests.findByCustomerIdOrderByCreatedAtAsc(customer.getId()).stream()
             .map(CustomerVehicleInterest::getVrm)
@@ -167,7 +180,29 @@ public class CustomerProfileService {
         customer.getTelephone(),
         customer.getEmail(),
         customer.getAcquisitionSource() == null ? null : customer.getAcquisitionSource().getCode(),
-        vrms);
+        vrms,
+        seesLeads ? leads.enquiriesOf(customer.getId()) : null,
+        seesLeads ? sourceSummary(customer.getId()) : null);
+  }
+
+  private List<CustomerDtos.SourceSummaryItem> sourceSummary(long customerId) {
+    return touches.summariseForCustomer(customerId).stream()
+        .map(
+            row ->
+                new CustomerDtos.SourceSummaryItem(
+                    sources.findById(row.getSourceId()).map(LeadSource::getCode).orElse(null),
+                    row.getTouches(),
+                    row.getFirstTouchedAt(),
+                    row.getLastTouchedAt()))
+        .toList();
+  }
+
+  /** The customer 360 shows enquiries only to someone who may see leads (crm.view_lead). */
+  private boolean canSeeLeads() {
+    return identity
+        .currentUser()
+        .map(u -> u.permissions().contains(Permissions.CRM_VIEW_LEAD))
+        .orElse(false);
   }
 
   static String normaliseEmail(String value) {

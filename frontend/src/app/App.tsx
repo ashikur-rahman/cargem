@@ -13,6 +13,10 @@ import NewUserPage from "@/routes/admin/NewUserPage";
 import UserDetailPage from "@/routes/admin/UserDetailPage";
 import RolesPage from "@/routes/admin/RolesPage";
 import RoleDetailPage from "@/routes/admin/RoleDetailPage";
+import LeadsPage from "@/routes/crm/LeadsPage";
+import NewLeadPage from "@/routes/crm/NewLeadPage";
+import LeadPage from "@/routes/crm/LeadPage";
+import CustomerPage from "@/routes/crm/CustomerPage";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 
@@ -77,6 +81,40 @@ export default function App() {
         >
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+
+          {/* CRM (M1 phase 3). New enquiry is declared before :publicId so it is not read as an id. */}
+          <Route
+            path="/crm/leads"
+            element={
+              <RequirePermission permission="crm.view_lead">
+                <LeadsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/crm/leads/new"
+            element={
+              <RequirePermission permission="crm.view_lead">
+                <NewLeadPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/crm/leads/:publicId"
+            element={
+              <RequirePermission permission="crm.view_lead">
+                <LeadPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/crm/customers/:publicId"
+            element={
+              <RequirePermission permission="customers.view">
+                <CustomerPage />
+              </RequirePermission>
+            }
+          />
 
           {/*
             Administration routes. Each is wrapped in a permission guard so an unauthorised user

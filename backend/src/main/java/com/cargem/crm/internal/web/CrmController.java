@@ -5,6 +5,7 @@ import com.cargem.crm.internal.service.LeadService;
 import com.cargem.identity.api.Permissions;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -13,7 +14,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -45,13 +45,22 @@ public class CrmController {
     return leads.detail(publicId);
   }
 
+  /** 201 for a new lead; 200 when the enquiry repeats an open lead and was attached to it. */
   @PostMapping("/leads")
-  @ResponseStatus(HttpStatus.CREATED)
   @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
-  public CrmDtos.LeadDetail create(@Valid @RequestBody CreateLeadBody body) {
-    return leads.create(
-        new CrmDtos.CreateLeadRequest(
-            body.firstName(), body.lastName(), body.email(), body.phone(), body.sourceCode()));
+  public ResponseEntity<CrmDtos.LeadDetail> create(@Valid @RequestBody CreateLeadBody body) {
+    CrmDtos.LeadDetail lead =
+        leads.create(
+            new CrmDtos.CreateLeadRequest(
+                body.firstName(),
+                body.lastName(),
+                body.email(),
+                body.phone(),
+                body.sourceCode(),
+                body.vehicleRegistration()));
+    return ResponseEntity.status(
+            "ATTACHED".equals(lead.outcome()) ? HttpStatus.OK : HttpStatus.CREATED)
+        .body(lead);
   }
 
   @PostMapping("/leads/{publicId}/stage")
@@ -75,9 +84,17 @@ public class CrmController {
     return leads.assign(publicId, new CrmDtos.AssignLeadRequest(body.userId(), body.reason()));
   }
 
-  /** Creation body. Email and phone are optional; a lead with neither is still a lead. */
+  /**
+   * Creation body. Every field is optional, but at least one of phone, email, first name or
+   * registration must be present (EP-LEAD-003).
+   */
   public record CreateLeadBody(
-      String firstName, String lastName, String email, String phone, String sourceCode) {}
+      @Size(max = 80) String firstName,
+      @Size(max = 80) String lastName,
+      @Size(max = 160) String email,
+      @Size(max = 40) String phone,
+      @Size(max = 40) String sourceCode,
+      @Size(max = 12) String vehicleRegistration) {}
 
   public record StageBody(@NotBlank String stageCode) {}
 
