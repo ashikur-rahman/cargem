@@ -645,6 +645,8 @@ mailbox will use (`INT-R-42`).
 | EP-MAIL-001 | `GET /items?state=` | The latest 100 received emails, newest first, optionally one state | `integrations.view` |
 | EP-MAIL-002 | `POST /mock` | Feed one `.eml` to the mock connector | `integrations.manage` |
 | EP-MAIL-003 | `GET /items/{id}` | One received email in full: file name, sender, subject, forwarded-from, the values extracted, the text, attempts. **Added 2026-12-15 after the user's phase 4 test** | `integrations.view` |
+| EP-MAIL-005 | `GET /mailbox` | **Added 2026-12-15 (`ADR-102`).** The Microsoft 365 mailbox reader for the caller's dealership: `connected`, `enabled`, `missingSettings` (names of unset environment variables, never values), `mailbox`, `folder`, `checkEveryMinutes`, `lastCheckedAt`, `lastSuccessfulAt`, `nextCheckAt`, `lastError`, `lastCheck {listed, added, alreadyHeld, tooLarge}`, `manualUploadEnabled`. Another dealership gets `connected: false` and no mailbox name | `integrations.view` |
+| EP-MAIL-006 | `POST /mailbox/check` | **Added 2026-12-15 (`ADR-102`).** Read the mailbox now instead of waiting for the next scheduled check; returns the `EP-MAIL-005` body. `404` unless this dealership's mailbox is connected. Audited `EMAIL_MAILBOX_CHECKED` with counts only | `integrations.manage` |
 | EP-MAIL-004 | `POST /items/{id}/retry` | Run an item without a lead through the pipeline again from the stored original (`M-INTEGRATION` §6 `INT-R-35`); `422` if it already became a lead | `integrations.manage` |
 
 **`POST /mock`.** Body: `{"fileName": "...", "contentBase64": "..."}`, the raw message at most 2 MB. Refused with
@@ -652,10 +654,12 @@ mailbox will use (`INT-R-42`).
 the ingestion item. Re-sending the same message (same `Message-ID`) returns the **existing** item with
 `replayed: true` and changes nothing (`INT-R-25`). **Amended 2026-12-15:** if that existing item has no lead yet (in
 review or failed), the re-send runs it through the pipeline again from the stored original, so an improved parser
-can still turn it into a lead; it is never a second item and never a second lead.
+can still turn it into a lead; it is never a second item and never a second lead. **Amended 2026-12-15 (`ADR-102`):** a
+message the dealership already holds through the **other** connector (read from the Microsoft 365 mailbox, or uploaded
+by hand) returns that item with `replayed: true`, so one message is one lead whichever way it arrived.
 
 **Item.** `id`, `state` (`IMPORTED`, `NEEDS_REVIEW`, `FAILED`), `reason` (for review or failure: `UNKNOWN_SENDER`,
-`FORWARDED`, `FORMAT_MISMATCH`, `NOTHING_TO_IDENTIFY`, `UNREADABLE`), `parserSource` (for example `CARWOW`),
+`FORWARDED`, `FORMAT_MISMATCH`, `NOTHING_TO_IDENTIFY`, `UNREADABLE`, `TOO_LARGE` (a mailbox message over 15 MB, recorded but not stored, `ADR-102`)), `parserSource` (for example `CARWOW`),
 `formatKey` (for example `CARWOW_WEB`), `leadSourceCode` (the lead source used), `leadPublicId`, `leadOutcome`
 (`CREATED` or `ATTACHED`), `customerMatch`, `receivedAt`, `replayed`. The list response is
 `{"mockEnabled": bool, "items": [...]}`. No item carries the sender's address, the subject or the body: those are
@@ -979,18 +983,18 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM activities** | **5** |
 | **Pipeline & queue** | **7** |
 | **CRM configuration** | **12** |
-| **Integration & ingestion** | **13** |
+| **Integration & ingestion** | **15** |
 | **Lead lifecycle & conversion** | **7** |
 | **Lead board and capture, as built (`EP-LBC`)** | **10** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **173** |
+| **Total** | **175** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

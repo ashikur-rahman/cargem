@@ -152,15 +152,16 @@ those loses the lead entirely; holding them for review costs a minute.
 > decision giving the second set new IDs. Until then, a citation names its section: "`INT-R-40` (§8a, mock connector)"
 > or "`INT-R-39` (§4, repeat enquiry)". The M1 phase 4 code and `EP-MAIL` cite them that way in context.
 
-**As built 2026-12-15 (M1 phase 4, `EP-MAIL`).** Email ingestion runs through a **mock mailbox** only: an
+**As built 2026-12-15 (M1 phase 4, `EP-MAIL`).** Email ingestion first ran through a **mock mailbox** only: an
 `integrations.manage` user uploads `.eml` files on **Settings → Email intake** where the deployment switches it on
-(`MAIL_MOCK_ENABLED`, local only). Each message is stored whole in `integration_ingestion` (§4 `INT-R-21`),
+(`MAIL_MOCK_ENABLED`, local only; **from 2026-12-15 also the manual upload kept beside the live reader**, `ADR-102`). Each message is stored whole in `integration_ingestion` (§4 `INT-R-21`),
 recognised by its **sender address** (§4 `INT-R-33`), parsed by a per-sender, per-subject format (§4 `INT-R-34`;
 nine formats: Auto Trader, CarGurus web and phone, Carwow web and call, Cazoo, eBay Motors Group, ClickDealer
 ClickEngage and website form), and either handed to the same CRM capture as staff and partner leads (channel
 `EMAIL`, §4 `INT-R-39/40`, `MD-14`) or left in `NEEDS_REVIEW` (unknown sender, forwarded copy, unexpected layout,
-nothing to identify). Re-sending the same `Message-ID` changes nothing (`INT-R-25`). Not built yet: the Microsoft
-365 connection (`INT-R-19`, needs credentials), retry and resolve actions on the worklist (§6 `INT-R-34/35`),
+nothing to identify). Re-sending the same `Message-ID` changes nothing (`INT-R-25`). **Built 2026-12-15 (`ADR-102`):** the Microsoft
+365 reader (`INT-R-19`): every 10 minutes it reads new messages from `sales@cargem.co.uk` only, through Graph,
+into the same path, and the Email intake page shows its state with Check now (`EP-MAIL-005/006`). Not built yet: retry and resolve actions on the worklist (§6 `INT-R-34/35`),
 `DUPLICATE` and `IGNORED` states, the connector dashboard (§3), and the Auto Trader API-plus-email de-duplication
 (§4 `INT-R-35`). Carwow and Cazoo have no lead source of their own, so their leads use `EMAIL` (open question to the
 client).
@@ -313,14 +314,14 @@ format proof, not only the mailbox connection.
 | # | Item | Status |
 |---|---|---|
 | 1 | Mailbox provider identified | ☑ Microsoft 365 (`INT-R-19`, confirmed 2026-12-10) |
-| 2 | Authentication method confirmed (OAuth application vs app password vs other) | ☐ Proposed 2026-12-15: Entra app registration, client-credentials, `Mail.Read` scoped to `sales@cargem.co.uk` by Exchange RBAC for Applications (the successor to Application Access Policies), never granted tenant-wide |
-| 3 | Permissions granted to read the mailbox | ☐ |
+| 2 | Authentication method confirmed (OAuth application vs app password vs other) | ☑ 2026-12-15 15:46: the client created the app and supplied its values (`ADR-102`). Proposed earlier the same day: Entra app registration, client-credentials, `Mail.Read` scoped to `sales@cargem.co.uk` by Exchange RBAC for Applications (the successor to Application Access Policies), never granted tenant-wide |
+| 3 | Permissions granted to read the mailbox | ◐ Granted by the client; the scope to `sales@cargem.co.uk` alone is to be confirmed with `Test-ServicePrincipalAuthorization` (`docs/engineering/M365_MAILBOX_SETUP.md` §3) |
 | 4 | **Source-resolution rules agreed** — sender/envelope → source, for all seven sources | ☐ |
 | 5 | **One real sample message per source** received and stored as a test fixture | ◐ 2026-12-15: six of seven sources received (AA missing); formats in `docs/legacy/reference/LEAD_EMAIL_FORMATS_2026-12-15.md`; anonymised fixtures still to make |
 | 6 | Extraction rules agreed for structured and free-text enquiries | ☐ |
 | 7 | Attachment handling and retention agreed | ☐ |
-| 8 | Adapter built and proven against test messages | ☐ |
-| 9 | Live polling enabled and monitored | ☐ |
+| 8 | Adapter built and proven against test messages | ☑ 2026-12-15: `GraphMailbox` and `MailboxReader`, tested against a fake Graph (`GraphMailboxTest`, `MailboxReaderTest`) |
+| 9 | Live polling enabled and monitored | ◐ 2026-12-15: every 10 minutes where the four values are set; monitored on the Email intake page (`EP-MAIL-005`); see the journal for the first live check |
 
 ## 9. Open questions
 

@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-102 | Read lead emails from the Microsoft 365 mailbox through Graph every 10 minutes, into the same ingestion path as manual uploads, which stay available | Accepted 2026-12-15 (client, 15:46) | M1 |
 | ADR-101 | The Controller role is renamed Sales Controller, code `SALES_CONTROLLER`; grants and holders unchanged | Accepted 2026-12-15 (client, 15:34) | M1 |
 | ADR-100 | Formatted lead email without a new dependency: a small markup stored as the body, a toolbar editor, server-built escaped HTML | Accepted 2026-12-15 (client, 15:20) | M1 |
 | ADR-099 | Lead screen and conversation after the client's phase 5 test: layout, email from the salesperson, SMS/WhatsApp recorded until a provider, won leads stay on the board, own email self-service | Accepted 2026-12-15 (client, 14:43) | M1 |
@@ -1706,6 +1707,55 @@ in the product.
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
 
+### ADR-102 — Automatic reading of the Microsoft 365 lead mailbox
+
+**Status.** Accepted 2026-12-15. The client asked in writing (15:46) for automatic reading of `sales@cargem.co.uk`
+every 10 minutes, reading **only** that mailbox, with manual upload kept for now and switched off later once the
+automatic reader has proved itself; they created the Entra app and put `M365_EMAIL`, `M365_TENANT_ID`,
+`M365_CLIENT_ID` and `M365_CLIENT_SECRET` in the server's `.env`. This is the approval AGENTS §11.2 requires for a
+third-party integration; it completes readiness items 2, 8 and 9 of `M-INTEGRATION` §8 for the mailbox.
+
+**Decision.**
+
+1. **Graph, client credentials, read-only.** `GraphMailbox` signs in with the app's client secret and calls only
+   `GET /users/{M365_EMAIL}/mailFolders/{M365_FOLDER}/messages` (id, Message-ID, received time; filtered and ordered
+   by received time) and `GET /users/{M365_EMAIL}/messages/{id}/$value` (the original MIME). It never sends, marks,
+   moves or deletes mail. The mailbox in every URL is the configured one; paging links are followed only when they
+   point at that same mailbox. Plain JDK `HttpClient`: **no Microsoft SDK, no new dependency** (AGENTS §2).
+2. **Only that mailbox, enforced twice.** The code addresses one mailbox; Microsoft must also restrict the app to it
+   (`INT-R-19`) with **Exchange Online RBAC for Applications** (role "Application Mail.Read" scoped to that mailbox),
+   and the app must **not** hold a tenant-wide `Mail.Read` grant in Entra, which would bypass the scope. Steps and the
+   check are in `docs/engineering/M365_MAILBOX_SETUP.md`. Until that is done, Microsoft would let the app read other
+   mailboxes; this application still would not.
+3. **Same path as a manual upload** (`INT-R-42/43`). Each message goes to `EmailIngestionService` under connector
+   `M365_SALES`: stored whole, parsed per source, made a lead or left for review, exactly like an upload. A message
+   the dealership already holds through either connector (by Message-ID) is not downloaded again and never makes a
+   second lead (`INT-R-25`); this also stops an upload after the reader, or the reader after an upload, from adding
+   a second source touch.
+4. **Every `M365_POLL_INTERVAL` (default 10 minutes)**, first check a minute after start-up. A cursor (received
+   time of the last message handled) lives in the connector's `config`; the very first check reads back
+   `M365_BACKFILL` (default one day), not the whole mailbox. At most `M365_MAX_PER_CHECK` (200) messages per check;
+   the rest follow at the next one. Each message is its own transaction; if one cannot be stored the check stops and
+   the cursor stays before it, so it is tried again (`INT-R-32`). A message over 15 MB is recorded `FAILED`
+   `TOO_LARGE` and left in the mailbox (`INT-R-33`).
+5. **Acts for one dealership** (`M365_DEALERSHIP_CODE`, default `CARGEM`) through a connector principal with no user
+   and no authority (`DealershipScoped`, `ADR-096`); lead capture accepts that principal's dealership. Another
+   dealership never sees the mailbox's name or state (`EP-MAIL-005`) and cannot trigger it (`EP-MAIL-006`, 404).
+6. **Visible, never silent** (`INT-R-38`). The Email intake page shows the mailbox, last and next check, what the
+   last check found, and the last error in words; Check now for `integrations.manage`. Logs carry counts only.
+7. **Manual upload stays** (`EP-MAIL-002`, `MAIL_MOCK_ENABLED`). Switching it off later is one setting
+   (`MAIL_MOCK_ENABLED=false`) and a restart; nothing else changes. Turning the reader off is `M365_ENABLED=false`.
+
+**Alternatives.** The Microsoft Graph Java SDK (a large new dependency for two GET calls); change notifications /
+webhooks (need a public HTTPS endpoint, which the local and VPS set-up does not offer yet, and still need polling as
+a safety net); IMAP with OAuth (its own consent set-up and a mail-protocol client, for no gain over two Graph calls); a delta query
+(more state for no gain at this volume).
+
+**Consequences.** Every message in the folder is stored, including non-lead mail, and appears as "Needs review"
+when its sender is not a known source (`INT-R-20/22`); a rule for ignoring known non-lead senders is a follow-up.
+Scheduling assumes one backend instance (single VPS); a second instance would need a lock. The client secret
+expires on the date set in Entra: rotate it there and in `.env`; the page shows the sign-in failure when it lapses.
+
 ### ADR-101 — Controller becomes Sales Controller (`SALES_CONTROLLER`)
 
 **Status.** Accepted 2026-12-15. The client asked in writing (15:34): "make Controller CONTROLLER as Sales Controller
@@ -1770,7 +1820,7 @@ a Communication panel with Send SMS / email / WhatsApp, and a way for any user t
    (`ADR-085`, `CRM-R-102/103`) after the request commits, with the outcome recorded (`SENT`/`FAILED`);
    locally it goes to Mailpit, in production through the SMTP of `OD-009`. The editor is a plain-text box: a
    rich-text editor would be a new dependency and HTML mail needs sanitising, so it waits for a request.
-   **SMS and WhatsApp** have no provider (`OD-INT-2`): the dialog records the message and says it was not sent.
+   **SMS and WhatsApp** have no provider (`OD-INT-7`; first written `OD-INT-2`, an ID already in use, corrected the same day): the dialog records the message and says it was not sent.
 5. **My profile** (`/account`) for every user: name, username, roles, **own email** (`EP-AUTH-015`, current
    password required because the email is also a sign-in identifier, `ADR-073`) and change password.
 
@@ -1910,7 +1960,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-VAT-2 | Confirm VAT rate and reclaim treatment per scheme | Finance | 20.00%, flagged `pending_approval` | MS-R2 |
 | OD-MIG-1 | FileMaker extraction method and cutover window | Director / Tech Lead | **CLOSED 2026-12-11 — not needed now** | MS-R0 |
 | OD-AI-1 | AI provider, data residency and PII handling / DPIA | Director / DPO | Provider chosen by env; no PII to third party without DPIA | MS-R4/R5 |
-| OD-INT-2 | **Added 2026-12-15.** SMS and WhatsApp provider for lead messages (e.g. Twilio, MessageBird, WhatsApp Business via a provider); a paid service and an account, so it needs the Director (AGENTS §11.2) | Director | Send SMS / Send WhatsApp **record** the message on the lead (`LOGGED`) and say plainly it was not sent | Before staff rely on it |
+| OD-INT-7 | **Added 2026-12-15** (first written as `OD-INT-2`, which already meant the mailbox provider). SMS and WhatsApp provider for lead messages (e.g. Twilio, MessageBird, WhatsApp Business via a provider); a paid service and an account, so it needs the Director (AGENTS §11.2) | Director | Send SMS / Send WhatsApp **record** the message on the lead (`LOGGED`) and say plainly it was not sent | Before staff rely on it |
 | OD-INT-1 | Which integrations are active, their accounts and rate limits | Director | Provider-independent adapters; credentials via env | MS-R6 |
 | OD-HR-1 | Payroll compliance scope (PAYE/NI, pension, RTI, statutory pay) | Director / accountant | Deferred post-cutover | Post-cutover |
 | OD-MOB-1 | Mobile auth model (bearer token vs OAuth2/OIDC) | Director / Tech Lead | Bearer path reserved; not implemented | Post-cutover |

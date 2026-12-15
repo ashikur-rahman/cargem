@@ -401,6 +401,7 @@ No signed URLs in MVP; a signed URL would bypass the audit point. If a future CD
 | Data | `DOCUMENT_UPLOADED`, `DOCUMENT_DOWNLOADED`, `DOCUMENT_DELETED`, `MEDIA_UPLOADED`, `REPORT_EXPORTED`, `AUDIT_QUERIED` |
 | Security | `ACCESS_DENIED`, `RATE_LIMIT_TRIGGERED`, `SETTING_CHANGED` |
 | CRM | `LEAD_CREATED`, `LEAD_MESSAGE_SENT` (channel and status only, never the text or address), `LEAD_BOARD_VISIBILITY_CHANGED` (added 2026-12-15) |
+| Integration | `EMAIL_MAILBOX_CHECKED` (a member pressed Check now; counts only, never a sender, subject or address; added 2026-12-15, `ADR-102`). Scheduled checks are not audited per run: they are recorded on the connector (`last_attempted_at`, `last_successful_at`, `last_error`) and logged as counts |
 | Platform | `PLATFORM_PERMISSION_ASSIGNED` (no dealership, `TQ-10`; the first two by the one-time start-up bootstrap, `TQ-20`) |
 
 ### 7.3 Tamper evidence

@@ -2,6 +2,7 @@ package com.cargem.integration.internal.web;
 
 import com.cargem.identity.api.Permissions;
 import com.cargem.integration.api.EmailIntakeDtos;
+import com.cargem.integration.internal.mailbox.MailboxStatusService;
 import com.cargem.integration.internal.service.EmailIngestionService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,9 +23,25 @@ import org.springframework.web.bind.annotation.RestController;
 public class EmailIntakeController {
 
   private final EmailIngestionService ingestion;
+  private final MailboxStatusService mailbox;
 
-  public EmailIntakeController(EmailIngestionService ingestion) {
+  public EmailIntakeController(EmailIngestionService ingestion, MailboxStatusService mailbox) {
     this.ingestion = ingestion;
+    this.mailbox = mailbox;
+  }
+
+  /** EP-MAIL-005: the Microsoft 365 mailbox reader for this dealership (ADR-102). */
+  @GetMapping("/mailbox")
+  @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_VIEW + "')")
+  public EmailIntakeDtos.MailboxStatus mailbox() {
+    return mailbox.status();
+  }
+
+  /** EP-MAIL-006: read the mailbox now instead of waiting for the next check. */
+  @PostMapping("/mailbox/check")
+  @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_MANAGE + "')")
+  public EmailIntakeDtos.MailboxStatus checkMailbox() {
+    return mailbox.checkNow();
   }
 
   @GetMapping("/items")

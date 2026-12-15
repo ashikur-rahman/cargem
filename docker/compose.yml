@@ -45,6 +45,15 @@ services:
       BOOTSTRAP_PLATFORM_ADMINS: ${BOOTSTRAP_PLATFORM_ADMINS:-}
       # The mock mailbox for trying lead emails (EP-MAIL-002). Off by default; the local .env turns it on.
       MAIL_MOCK_ENABLED: ${MAIL_MOCK_ENABLED:-false}
+      # The Microsoft 365 lead mailbox (ADR-102). Values come only from .env, never from this file.
+      M365_ENABLED: ${M365_ENABLED:-true}
+      M365_EMAIL: ${M365_EMAIL:-}
+      M365_TENANT_ID: ${M365_TENANT_ID:-}
+      M365_CLIENT_ID: ${M365_CLIENT_ID:-}
+      M365_CLIENT_SECRET: ${M365_CLIENT_SECRET:-}
+      M365_FOLDER: ${M365_FOLDER:-inbox}
+      M365_POLL_INTERVAL: ${M365_POLL_INTERVAL:-PT10M}
+      M365_BACKFILL: ${M365_BACKFILL:-P1D}
       # Outgoing mail of the local stack goes to the Mailpit container (http://localhost:8025).
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"

@@ -13,4 +13,10 @@ public interface IngestionItemRepository extends JpaRepository<IngestionItem, Lo
   List<IngestionItem> findAllByOrderByReceivedAtDescIdDesc(Pageable page);
 
   List<IngestionItem> findByStateOrderByReceivedAtDescIdDesc(String state, Pageable page);
+
+  boolean existsByExternalRef(String externalRef);
+
+  java.util.Optional<IngestionItem> findFirstByExternalRefOrderByIdAsc(String externalRef);
+
+  long countByConnectorIdAndReceivedAtAfter(Long connectorId, java.time.Instant after);
 }

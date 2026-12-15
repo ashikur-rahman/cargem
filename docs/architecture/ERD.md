@@ -1029,7 +1029,10 @@ key** (`INT-R-27`).
 
 **As built (`V22_8`, 2026-12-15, M1 phase 4).** Both tables exist with the columns above, plus: on
 `integration_connectors`, `version` and `uq_integration_connectors_code (dealership_id, code)`; `status` is `MOCK`,
-`DISABLED` or `ACTIVE`. On `integration_ingestion`: `parser_source`, `format_key` (which parser read it),
+`DISABLED` or `ACTIVE`. **Microsoft 365 reader (2026-12-15, `ADR-102`, no migration):** connector code `M365_SALES`,
+provider `MICROSOFT_365`, status `ACTIVE`, `credential_ref` `env:M365_CLIENT_SECRET` (a reference, never the secret);
+`config` holds `mailbox`, `folder`, `cursor` (received time of the last message handled) and `lastCheck`
+`{at, listed, added, alreadyHeld, tooLarge}`; `last_error` holds the readable reason a check stopped. On `integration_ingestion`: `parser_source`, `format_key` (which parser read it),
 `lead_public_id`, `lead_outcome` (`CREATED`|`ATTACHED`), `lead_source_code`, `customer_match`, `created_at`;
 the constraint allows all six states, but the code writes only `IMPORTED`, `NEEDS_REVIEW` and `FAILED` so far (the
 other three arrive with the worklist actions); `failure_detail` holds the reason code; `ck_integration_ingestion_lead`: an item is `IMPORTED` exactly when

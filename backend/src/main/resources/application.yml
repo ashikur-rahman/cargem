@@ -122,6 +122,21 @@ cargem:
     # it on; the local compose stack does, so lead emails can be tried without a mailbox.
     mail-mock:
       enabled: ${MAIL_MOCK_ENABLED:false}
+    # ADR-102: read new lead emails from one Microsoft 365 mailbox through Graph. Active only when all
+    # four of M365_EMAIL, M365_TENANT_ID, M365_CLIENT_ID and M365_CLIENT_SECRET are set; switch off
+    # with M365_ENABLED=false. Setup: docs/engineering/M365_MAILBOX_SETUP.md.
+    m365:
+      enabled: ${M365_ENABLED:true}
+      mailbox: ${M365_EMAIL:}
+      tenant-id: ${M365_TENANT_ID:}
+      client-id: ${M365_CLIENT_ID:}
+      client-secret: ${M365_CLIENT_SECRET:}
+      folder: ${M365_FOLDER:inbox}
+      poll-interval: ${M365_POLL_INTERVAL:PT10M}
+      initial-delay: ${M365_INITIAL_DELAY:PT1M}
+      backfill: ${M365_BACKFILL:P1D}
+      dealership-code: ${M365_DEALERSHIP_CODE:CARGEM}
+      max-per-check: ${M365_MAX_PER_CHECK:200}
   bootstrap:
     # Sign-in identity first; the address is optional contact data. When the username is blank it is
     # derived from the email local part, so an existing deployment keeps bootstrapping unchanged.

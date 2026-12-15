@@ -388,7 +388,7 @@ description, and what each part means:
 | ID | Rule |
 |---|---|
 **As built 2026-12-15 (`ADR-099`).** The Communication panel is one timeline with a comment box and three send
-buttons, not tabs; email follows `CRM-R-102/103`; SMS and WhatsApp are recorded only until `OD-INT-2`; the
+buttons, not tabs; email follows `CRM-R-102/103`; SMS and WhatsApp are recorded only until `OD-INT-7`; the
 Activity panel (scheduled activities) and the Vehicle, Invoices panels are not built yet.
 
 | CRM-R-101 | The lead screen shows customer contact details, the vehicle of interest and the full communication history without leaving the page. |

@@ -36,8 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
  * format, and either hand it to CRM lead capture or leave it for review. Nothing is discarded and
  * nothing is force-parsed (INT-R-20/34/42). Re-delivering a message changes nothing (INT-R-25).
  *
- * <p>Today the only connector is the mock mailbox (INT-R-40); a Microsoft 365 connector will call
- * {@link #ingest} with the same bytes (INT-R-42/43).
+ * <p>Two connectors feed it the same bytes (INT-R-42/43): the manual upload, kept under its first
+ * name "mock mailbox" (INT-R-40), and the Microsoft 365 reader ({@code MailboxReader}, ADR-102).
  */
 @Service
 public class EmailIngestionService {
@@ -88,6 +88,50 @@ public class EmailIngestionService {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "The message must be 1 byte to 2 MB");
     }
     return ingest(connector(), raw, request.fileName());
+  }
+
+  /**
+   * One message read from a live mailbox (ADR-102): stored and processed exactly as an upload is,
+   * under that mailbox's connector, created on first use.
+   */
+  @Transactional
+  public EmailIntakeDtos.IngestionItemView ingestFromMailbox(
+      String connectorCode, String provider, byte[] raw) {
+    return ingest(connectorFor(connectorCode, provider, "ACTIVE"), raw, null);
+  }
+
+  /**
+   * A message too large to store whole is still recorded, as FAILED, so it is visible and nothing
+   * is silently dropped (INT-R-33); its content stays in the mailbox.
+   */
+  @Transactional
+  public void recordTooLarge(String connectorCode, String provider, String externalRef) {
+    IntegrationConnector connector = connectorFor(connectorCode, provider, "ACTIVE");
+    String ref = truncate(externalRef, 255);
+    if (items.findByConnectorIdAndExternalRef(connector.getId(), ref).isPresent()) {
+      return;
+    }
+    Instant now = clock.instant();
+    Map<String, Object> p = new LinkedHashMap<>();
+    p.put("tooLarge", true);
+    p.put("messageId", externalRef);
+    p.put("mimeBase64", "");
+    IngestionItem item;
+    try {
+      item = items.save(new IngestionItem(connector.getId(), ref, json.writeValueAsString(p), now));
+    } catch (JsonProcessingException ex) {
+      throw new IllegalStateException("payload could not be serialised", ex);
+    }
+    item.fail("TOO_LARGE");
+  }
+
+  /**
+   * Whether any connector of this dealership already holds the message, so the mailbox reader
+   * neither downloads it again nor makes a second lead from a message also uploaded by hand.
+   */
+  @Transactional(readOnly = true)
+  public boolean alreadyReceived(String externalRef) {
+    return externalRef != null && items.existsByExternalRef(truncate(externalRef.trim(), 255));
   }
 
   @Transactional(readOnly = true)
@@ -169,6 +213,14 @@ public class EmailIngestionService {
     }
 
     var existing = items.findByConnectorIdAndExternalRef(connector.getId(), externalRef);
+    if (existing.isEmpty()) {
+      // Already received through the other connector (read from the mailbox, or uploaded by hand):
+      // report that item rather than make a second lead from the same message (INT-R-25).
+      var elsewhere = items.findFirstByExternalRefOrderByIdAsc(externalRef);
+      if (elsewhere.isPresent()) {
+        return view(elsewhere.get(), true);
+      }
+    }
     if (existing.isPresent()) {
       IngestionItem item = existing.get();
       if (IngestionItem.State.IMPORTED.name().equals(item.getState())) {
@@ -260,13 +312,16 @@ public class EmailIngestionService {
   }
 
   private IntegrationConnector connector() {
+    return connectorFor(MOCK_CONNECTOR, "MOCK", "MOCK");
+  }
+
+  private IntegrationConnector connectorFor(String code, String provider, String status) {
     return connectors
-        .findByCode(MOCK_CONNECTOR)
+        .findByCode(code)
         .orElseGet(
             () ->
                 connectors.save(
-                    new IntegrationConnector(
-                        MOCK_CONNECTOR, "MOCK", "EMAIL", "MOCK", clock.instant())));
+                    new IntegrationConnector(code, provider, "EMAIL", status, clock.instant())));
   }
 
   /** The original, kept whole for audit and replay (INT-R-21, INT-R-29). */

@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-15 — Microsoft 365 lead mailbox read automatically (client, 15:46)
+
+**Added:** `ADR-102`; `EP-MAIL-005/006` (count 175); audit `EMAIL_MAILBOX_CHECKED`; `integration/internal/mailbox` (`GraphMailbox`, `MailboxReader`, `MailboxStatusService`, `M365Settings`, `MailboxSource`); `platform.api.tenancy.CurrentDealership`; *Microsoft 365 mailbox* card with Check now; `docs/engineering/M365_MAILBOX_SETUP.md`; `M365_*` settings in `application.yml`, compose and `.env.example`; tests `GraphMailboxTest` (5), `MailboxReaderTest` (5). **Changed:** one message is one lead across both connectors; the upload card is *Upload emails by hand*. **Fixed:** `OD-INT-2` was reused for the SMS question; it is `OD-INT-7`. **Updated:** `M-INTEGRATION` §4a/§8, `ERD` §6b.5, `SECURITY_DESIGN` §7.2, `UI_UX`, docs index, handoff, journal.
+
 ## 2026-12-15 — Controller renamed Sales Controller (client, 15:34)
 
 **Added:** `ADR-101`; `V22_10` (role code `SALES_CONTROLLER`, name Sales Controller, same row, grants and holders). **Updated:** `SECURITY_DESIGN` §4.3 and §14.1, `PRODUCT_REQUIREMENTS` FR-UAM-001, `USER_STORIES`, `MANAGEMENT_DECISIONS` MD-04, tests naming the role, handoff, journal.
@@ -13,7 +17,7 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 ## 2026-12-15 — Corrections after the client's phase 5 test
 
-**Added:** `ADR-099`, `OD-INT-2`; `V22_9` (`leads.board_hidden_at/by`); `EP-LBC-008…010`, `EP-AUTH-015` (`API_SPECIFICATION`, count 173); audit `LEAD_MESSAGE_SENT`, `LEAD_BOARD_VISIBILITY_CHANGED` (`SECURITY_DESIGN` §7.2); My profile `/account`; Communication panel; list filters; `docs/demos/M1-PHASE-5-CORRECTIONS-GUIDE.md`. **Fixed:** won leads vanished from the board. **Updated:** `ERD`, `UI_UX` §11.1, `M-CRM` §8.1 as built, `HANDOFF` (position and module map), `END_TO_END_FLOW` 1.20, journal.
+**Added:** `ADR-099`, `OD-INT-7` (first written `OD-INT-2` in error); `V22_9` (`leads.board_hidden_at/by`); `EP-LBC-008…010`, `EP-AUTH-015` (`API_SPECIFICATION`, count 173); audit `LEAD_MESSAGE_SENT`, `LEAD_BOARD_VISIBILITY_CHANGED` (`SECURITY_DESIGN` §7.2); My profile `/account`; Communication panel; list filters; `docs/demos/M1-PHASE-5-CORRECTIONS-GUIDE.md`. **Fixed:** won leads vanished from the board. **Updated:** `ERD`, `UI_UX` §11.1, `M-CRM` §8.1 as built, `HANDOFF` (position and module map), `END_TO_END_FLOW` 1.20, journal.
 
 ## 2026-12-15 — M1 phase 5: CRM screens
 

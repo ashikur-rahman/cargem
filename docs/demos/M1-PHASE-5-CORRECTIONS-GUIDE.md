@@ -53,7 +53,7 @@ leaves this computer.
 
 ## Not done yet, and why
 
-- **SMS and WhatsApp are not sent**: a provider is a paid account and needs your decision (`OD-INT-2`).
+- **SMS and WhatsApp are not sent**: a provider is a paid account and needs your decision (`OD-INT-7`).
 - The email editor does bold, italic, underline, lists and links. Headings, colours, pictures and tables are not
   included (`ADR-100`).
 - **Mark lost** is in the Actions card, which now shows only to managers and the Controller, as you described. If a

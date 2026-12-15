@@ -45,6 +45,28 @@ public final class EmailIntakeDtos {
       String text,
       int attempts) {}
 
+  /**
+   * The Microsoft 365 mailbox reader (EP-MAIL-005, ADR-102). Names the environment variables that
+   * are missing, never their values. Another dealership sees {@code connected=false} and nothing
+   * else.
+   */
+  public record MailboxStatus(
+      boolean connected,
+      boolean enabled,
+      List<String> missingSettings,
+      String mailbox,
+      String folder,
+      long checkEveryMinutes,
+      Instant lastCheckedAt,
+      Instant lastSuccessfulAt,
+      Instant nextCheckAt,
+      String lastError,
+      LastCheck lastCheck,
+      boolean manualUploadEnabled) {}
+
+  /** What the most recent check found. */
+  public record LastCheck(int listed, int added, int alreadyHeld, int tooLarge) {}
+
   /** The values the parser took from the message; absent when it found none. */
   public record Extracted(
       String firstName,

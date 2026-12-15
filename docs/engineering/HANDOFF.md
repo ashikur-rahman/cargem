@@ -27,14 +27,20 @@ passwords in git-ignored `.tools/sales-test-accounts.txt`).
 board query showed open leads only); managers hide/show a lead (`EP-LBC-008`, `V22_9`); list filters and newest
 first; whole board card opens the lead; lead page re-laid out (Actions for assigners; Enquiry; Sources | Other
 enquiries; History | Communication); comment box, Send email (from the salesperson's own address, after commit, to
-Mailpit locally), Send SMS / WhatsApp (recorded, **not sent**: no provider, `OD-INT-2`); **My profile** `/account`
+Mailpit locally), Send SMS / WhatsApp (recorded, **not sent**: no provider, `OD-INT-7`); **My profile** `/account`
 for everyone with own email (`EP-AUTH-015`) and change password. Guide: `docs/demos/M1-PHASE-5-CORRECTIONS-GUIDE.md`.
 At 15:20 the client asked for a text editor in the email box, buttons side by side and 5px between rows: done
 (`ADR-100`: formatting markup, toolbar editor, server-escaped HTML email; `--space-row` token).
 At 15:34 the Controller role was renamed **Sales Controller, `SALES_CONTROLLER`** (`ADR-101`, `V22_10`; same row,
 grants and holders). Database now at **V22.10**.
+At 15:46 the client supplied Microsoft 365 app values in `.env` and asked for automatic reading of
+`sales@cargem.co.uk` every 10 minutes beside manual upload: **built** (`ADR-102`, `EP-MAIL-005/006`, setup and
+operation in `docs/engineering/M365_MAILBOX_SETUP.md`). **First live check failed at Microsoft sign-in**: the tenant
+ID is not a known tenant (AADSTS90002) and, tried with the domain instead, the secret is refused (AADSTS7000215). The
+client must correct `M365_TENANT_ID` and `M365_CLIENT_SECRET` (the secret's *Value*), then restrict the app to the
+one mailbox (guide §3). Live reading is therefore **not yet demonstrated**.
 
-**Open with the user.** SMS/WhatsApp provider (`OD-INT-2`); whether a Sales Executive should mark lost from the lead
+**Open with the user.** SMS/WhatsApp provider (`OD-INT-7`); whether a Sales Executive should mark lost from the lead
 page (the new layout gives Actions to assigners only); `CARWOW`/`CAZOO` lead
 sources; an AA Cars sample; the duplicate `INT-R-33…42` IDs; pushing the branches.
 
@@ -50,9 +56,10 @@ documents, ai, hr, dashboard, reporting) is **specified only**. Cross-module cal
 | `identity` | `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `dealership_memberships`, tokens, `user_profiles` | `EP-AUTH-001…015`, users, roles | login, account set-up (QR), users, roles, **My profile** | `platform`, `audit`; exposes `IdentityPort` (current user, names, staff with a permission, `emailOf`) |
 | `audit` | `audit_logs` (append-only) | — | — | exposes `AuditPort`; every module writes through it |
 | `crm` | `leads`, `customers`, `lead_messages`, `lead_stage_history`, `lead_assignments`, `lead_source_touches`, `pipeline_stages`, `lead_sources`, `lost_reasons`, intake and API-client tables | `EP-LBC-001…010`, `EP-CUST`, partner intake `/api/v1/integration/**` | `/crm/leads` list + board, lead page, new enquiry, customer page | `identity` (`IdentityPort`), `platform` (`EmailPort` for lead email, after commit via `LeadEmailSender`), `audit`; exposes `LeadCapturePort` |
-| `integration` | `integration_connectors`, `integration_ingestion` | `EP-MAIL-001…004` | `/settings/integrations/email` (Email intake) | `crm` through `LeadCapturePort` (one capture path for staff, partner API and email) |
+| `integration` | `integration_connectors`, `integration_ingestion` | `EP-MAIL-001…006` | `/settings/integrations/email` (Email intake, mailbox card) | `crm` through `LeadCapturePort` (one capture path for staff, partner API, manual upload and the Microsoft 365 reader); Microsoft Graph over HTTPS (`ADR-102`) |
 
-**Flows that cross modules.** (1) Lead email → `integration` parses → `LeadCapturePort` → `crm` capture (match customer,
+**Flows that cross modules.** (1) Lead email (uploaded, or read from Microsoft 365 every 10 minutes by `MailboxReader` acting as a connector
+principal for its dealership) → `integration` parses → `LeadCapturePort` → `crm` capture (match customer,
 attach or create lead, source touch). (2) Lead page email → `crm` stores `QUEUED` → after commit `EmailPort.sendAs` →
 `SENT`/`FAILED` on the message. (3) Every lead read and write is scoped by `crm.assign_lead` ("sees all") or "own
 leads", and by dealership (Hibernate `@TenantId`; native SQL filters `dealership_id`). (4) Names on leads come only

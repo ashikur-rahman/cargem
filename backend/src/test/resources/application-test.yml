@@ -12,6 +12,10 @@ cargem:
   integration:
     mail-mock:
       enabled: true
+    # The Microsoft 365 reader stays off in tests unless a test turns it on against a fake Graph.
+    m365:
+      enabled: false
+      initial-delay: PT1H
   bootstrap:
     admin-email: admin@test.local
     admin-password: test-password-12345

@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/email/mailbox/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkMailbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/email/items/{id}/retry": {
         parameters: {
             query?: never;
@@ -564,6 +580,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/email/mailbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mailbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/email/items": {
         parameters: {
             query?: never;
@@ -834,6 +866,34 @@ export interface components {
             /** Format: date-time */
             receivedAt?: string;
             replayed?: boolean;
+        };
+        LastCheck: {
+            /** Format: int32 */
+            listed?: number;
+            /** Format: int32 */
+            added?: number;
+            /** Format: int32 */
+            alreadyHeld?: number;
+            /** Format: int32 */
+            tooLarge?: number;
+        };
+        MailboxStatus: {
+            connected?: boolean;
+            enabled?: boolean;
+            missingSettings?: string[];
+            mailbox?: string;
+            folder?: string;
+            /** Format: int64 */
+            checkEveryMinutes?: number;
+            /** Format: date-time */
+            lastCheckedAt?: string;
+            /** Format: date-time */
+            lastSuccessfulAt?: string;
+            /** Format: date-time */
+            nextCheckAt?: string;
+            lastError?: string;
+            lastCheck?: components["schemas"]["LastCheck"];
+            manualUploadEnabled?: boolean;
         };
         CustomerBody: {
             firstName?: string;
@@ -1473,6 +1533,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["IngestionItemView"];
+                };
+            };
+        };
+    };
+    checkMailbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailboxStatus"];
                 };
             };
         };
@@ -2203,6 +2283,26 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    mailbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailboxStatus"];
                 };
             };
         };

@@ -32,6 +32,7 @@ This is the entry point for the planning set. Read [PROJECT_PLAN.md](./PROJECT_P
 | [architecture/DESIGN_CONFLICTS.md](./architecture/DESIGN_CONFLICTS.md) | Where the three design sources disagree, and the decision required | conflicts, options, recommendation | Client, Design |
 | [architecture/UI_UX_COMPLIANCE_CHECKLIST.md](./architecture/UI_UX_COMPLIANCE_CHECKLIST.md) | Every design rule mapped to the screens that must obey it | rules, screen matrix, blocked items | Frontend, QA |
 | [engineering/TESTING_STRATEGY.md](./engineering/TESTING_STRATEGY.md) | Test levels and gates | `TST-*`, authorization matrix | QA, engineers |
+| [engineering/M365_MAILBOX_SETUP.md](./engineering/M365_MAILBOX_SETUP.md) | Microsoft 365 lead mailbox: settings, restricting the app to one mailbox, operation, troubleshooting | `ADR-102`, `EP-MAIL-005/006` | Admin, engineers |
 | [engineering/CICD_STRATEGY.md](./engineering/CICD_STRATEGY.md) | Pipeline, environments, deploy, rollback | pipeline, environments | DevOps, engineers |
 | [engineering/IMPLEMENTATION_ROADMAP.md](./engineering/IMPLEMENTATION_ROADMAP.md) | Delivery sequence and demo gates | `MS-R*` | Product, engineers |
 | [engineering/DEVELOPMENT_READINESS.md](./engineering/DEVELOPMENT_READINESS.md) | What is ready to build, per area, and what blocks it | readiness, gaps, four open questions | Client, engineering |

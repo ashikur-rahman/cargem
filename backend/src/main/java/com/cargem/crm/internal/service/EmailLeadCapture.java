@@ -60,11 +60,15 @@ public class EmailLeadCapture implements LeadCapturePort {
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public Captured captureEmail(EmailEnquiry in) {
+    // A member uploading by hand, or the mailbox reader acting for its dealership (ADR-102).
     long dealership =
         identity
             .currentUser()
             .map(IdentityPort.CurrentUser::dealershipId)
-            .orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
+            .orElseGet(
+                () ->
+                    com.cargem.platform.api.tenancy.CurrentDealership.get()
+                        .orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED)));
     LeadSource source = resolveSource(in.sourceCode());
     Instant now = clock.instant();
 

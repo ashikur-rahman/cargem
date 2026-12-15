@@ -23,6 +23,18 @@ export type IngestionDetail = Omit<Schemas["IngestionDetail"], "item" | "forward
   attempts: number;
 };
 
+/** EP-MAIL-005 (ADR-102): the Microsoft 365 mailbox reader. */
+export type MailboxStatus = Omit<
+  Schemas["MailboxStatus"],
+  "connected" | "enabled" | "missingSettings" | "checkEveryMinutes" | "manualUploadEnabled"
+> & {
+  connected: boolean;
+  enabled: boolean;
+  missingSettings: string[];
+  checkEveryMinutes: number;
+  manualUploadEnabled: boolean;
+};
+
 export interface IngestionList {
   mockEnabled: boolean;
   items: IngestionItem[];

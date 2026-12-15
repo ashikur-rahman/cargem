@@ -496,7 +496,7 @@ A hidden element must never be the only protection: the corresponding API call i
 | `/crm/leads` | Lead inbox, filtered to the actor's authorised scope | `crm.view_lead` |
 | `/crm/leads/:publicId` | Lead detail with customer, vehicles, source, enquiry, history | `crm.view_lead` |
 | `/crm/leads/:publicId/convert` | Vehicle selection and conversion to a deal | `sales.move_deal` |
-| `/settings/integrations/email` | **Added 2026-12-15 (M1 phase 4).** Received lead emails with their state, sender format and result (no sender address, subject or body); where the deployment enables the test mailbox, an `integrations.manage` user can upload `.eml` files | `integrations.view` |
+| `/settings/integrations/email` | **2026-12-15 (`ADR-102`):** a *Microsoft 365 mailbox* card at the top (mailbox, checked every, last and next check, what the last check found, last error, Check now for `integrations.manage`; or which settings are missing); the upload card is renamed *Upload emails by hand*. **Added 2026-12-15 (M1 phase 4).** Received lead emails with their state, sender format and result (no sender address, subject or body); where the deployment enables the test mailbox, an `integrations.manage` user can upload `.eml` files | `integrations.view` |
 | `/crm/leads/new` | **Added 2026-12-15 (M1 phase 3).** Staff capture of an enquiry; shows whether it became a new lead or was attached to an open one | `crm.view_lead` |
 | `/crm/customers/:publicId` | **Added 2026-12-15 (M1 phase 3).** Customer 360: contact, vehicles of interest, every enquiry, every source (enquiries and sources only with `crm.view_lead`) | `customers.view` |
 
