@@ -23,13 +23,38 @@ public final class CrmDtos {
       long daysInStage,
       Long daysRemaining,
       String ageing,
-      String assignedUserName) {}
+      String assignedUserName,
+      boolean open,
+      boolean hidden,
+      Instant createdAt) {}
 
   /** A column: its configuration plus the cards in it. */
   public record BoardColumn(
       String code, String label, short position, Short maxDays, long count, List<LeadCard> leads) {}
 
   public record LeadBoard(List<BoardColumn> columns, long totalOpen, Instant asOf) {}
+
+  /** EP-LBC-008. */
+  public record BoardVisibilityRequest(boolean hidden) {}
+
+  /** One entry of a lead's conversation (EP-LBC-009). */
+  public record MessageItem(
+      long id,
+      String channel,
+      String direction,
+      String subject,
+      String body,
+      String sendStatus,
+      String failureReason,
+      Instant occurredAt,
+      String actorName) {}
+
+  /** EP-LBC-010: a comment, an email, or a recorded SMS or WhatsApp message. */
+  public record NewMessageRequest(
+      @jakarta.validation.constraints.NotBlank String channel,
+      @jakarta.validation.constraints.Size(max = 200) String subject,
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 20000)
+          String body) {}
 
   public record StageHistoryItem(
       String fromStageCode,
@@ -98,6 +123,7 @@ public final class CrmDtos {
       List<SourceTouchItem> sourceTouches,
       List<EnquiryItem> customerEnquiries,
       String assignedUserName,
+      boolean boardHidden,
       String outcome) {
 
     public LeadDetail withOutcome(String value) {
@@ -132,6 +158,7 @@ public final class CrmDtos {
           sourceTouches,
           customerEnquiries,
           assignedUserName,
+          boardHidden,
           value);
     }
   }

@@ -71,6 +71,28 @@ public class EmailService implements EmailPort {
     return mailSender.getIfAvailable() != null;
   }
 
+  @Override
+  public void sendAs(String fromAddress, String fromName, String to, String subject, String body) {
+    JavaMailSender sender = mailSender.getIfAvailable();
+    if (sender == null) {
+      throw new IllegalStateException("Email is not set up on this server");
+    }
+    jakarta.mail.internet.MimeMessage message = sender.createMimeMessage();
+    try {
+      var helper =
+          new org.springframework.mail.javamail.MimeMessageHelper(
+              message, false, java.nio.charset.StandardCharsets.UTF_8.name());
+      helper.setFrom(fromAddress, fromName);
+      helper.setReplyTo(fromAddress);
+      helper.setTo(to);
+      helper.setSubject(subject);
+      helper.setText(body, false);
+    } catch (jakarta.mail.MessagingException | java.io.UnsupportedEncodingException ex) {
+      throw new IllegalArgumentException("The email could not be composed", ex);
+    }
+    sender.send(message);
+  }
+
   private void send(String to, String subject, String body) {
     JavaMailSender sender = mailSender.getIfAvailable();
     if (sender == null) {

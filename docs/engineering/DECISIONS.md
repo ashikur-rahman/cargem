@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-099 | Lead screen and conversation after the client's phase 5 test: layout, email from the salesperson, SMS/WhatsApp recorded until a provider, won leads stay on the board, own email self-service | Accepted 2026-12-15 (client, 14:43) | M1 |
 | ADR-098 | Generated client types (`openapi-typescript`) and axe in Playwright (`@axe-core/playwright`) | Accepted 2026-12-15 (stack §2) | M1 |
 | ADR-097 | QR code for authenticator set-up: `qrcode-generator` in the frontend | Accepted 2026-12-15 (user, 12:13) | M1 |
 | ADR-061 | Milestone identifiers are permanent; priority is expressed as a build order | Accepted | Continuous |
@@ -1703,6 +1704,42 @@ in the product.
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
 
+### ADR-099 — Lead screen and conversation after the client's phase 5 test
+
+**Status.** Accepted 2026-12-15. The client asked for every part in writing (14:43) after testing phase 5.
+
+**Context.** Testing the board and lead page, the client found that a lead moved to **Won / Sold** vanished (the board
+query showed open leads only), asked for list filters, a card that opens on a click, a different lead page layout,
+a Communication panel with Send SMS / email / WhatsApp, and a way for any user to add their own email.
+
+**Decision.**
+
+1. **Won leads stay on the board** in the Won column; lost leads still leave it (`LEAD-R-22`). A holder of
+   `crm.configure` (Sales Manager, System Admin) hides a lead from the board and list, or shows it again
+   (`EP-LBC-008`, `V22_9`); the list has a "Show hidden leads" check box for them. No other rule changes.
+2. **List:** newest lead first (board too, within a stage); source, stage and assignee filters for those who see
+   every lead (`crm.assign_lead`), kept in the URL. **Board:** the whole card is the lead link (a stretched link, so
+   it stays one keyboard stop); dragging and the Move to list are unchanged; won cards do not move.
+3. **Lead page layout** (`M-CRM` §8.1 as built): Actions (move, assign, mark lost) only for `crm.assign_lead`
+   holders, as the client named System Admin, Sales Manager and Controller; then Enquiry; then Sources and **Other
+   enquiries** side by side; then History (one third) beside **Communication** (two thirds). A Sales Executive moves
+   a lead on the board; marking lost from the lead page is a manager action in this layout.
+4. **Communication** uses the existing conversation store `lead_messages` (`EP-LBC-009/010`): a comment box
+   (`NOTE`), and Send email, Send SMS, Send WhatsApp. **Email** is sent from the salesperson's own address
+   (`ADR-085`, `CRM-R-102/103`) after the request commits, with the outcome recorded (`SENT`/`FAILED`);
+   locally it goes to Mailpit, in production through the SMTP of `OD-009`. The editor is a plain-text box: a
+   rich-text editor would be a new dependency and HTML mail needs sanitising, so it waits for a request.
+   **SMS and WhatsApp** have no provider (`OD-INT-2`): the dialog records the message and says it was not sent.
+5. **My profile** (`/account`) for every user: name, username, roles, **own email** (`EP-AUTH-015`, current
+   password required because the email is also a sign-in identifier, `ADR-073`) and change password.
+
+**Alternatives.** Keep won leads off the board and add a "Won" report (rejected by the client); send SMS through a
+provider now (needs an account and spend, `AGENTS` §11.2); let a user change their email without a password
+(a stolen session could then take over the account through a reset).
+
+**Consequences.** Two new audit actions (`LEAD_MESSAGE_SENT`, `LEAD_BOARD_VISIBILITY_CHANGED`); won leads
+accumulate on the board until hidden (the 500-card cap still applies).
+
 ### ADR-098 — The generated client and the accessibility check: `openapi-typescript` and `@axe-core/playwright`
 
 **Status.** Accepted 2026-12-15 (M1 phase 5, `M1-11`, `M1-12`). Both are named in the approved stack (`AGENTS` §2:
@@ -1832,6 +1869,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-VAT-2 | Confirm VAT rate and reclaim treatment per scheme | Finance | 20.00%, flagged `pending_approval` | MS-R2 |
 | OD-MIG-1 | FileMaker extraction method and cutover window | Director / Tech Lead | **CLOSED 2026-12-11 — not needed now** | MS-R0 |
 | OD-AI-1 | AI provider, data residency and PII handling / DPIA | Director / DPO | Provider chosen by env; no PII to third party without DPIA | MS-R4/R5 |
+| OD-INT-2 | **Added 2026-12-15.** SMS and WhatsApp provider for lead messages (e.g. Twilio, MessageBird, WhatsApp Business via a provider); a paid service and an account, so it needs the Director (AGENTS §11.2) | Director | Send SMS / Send WhatsApp **record** the message on the lead (`LOGGED`) and say plainly it was not sent | Before staff rely on it |
 | OD-INT-1 | Which integrations are active, their accounts and rate limits | Director | Provider-independent adapters; credentials via env | MS-R6 |
 | OD-HR-1 | Payroll compliance scope (PAYE/NI, pension, RTI, statutory pay) | Director / accountant | Deferred post-cutover | Post-cutover |
 | OD-MOB-1 | Mobile auth model (bearer token vs OAuth2/OIDC) | Director / Tech Lead | Bearer path reserved; not implemented | Post-cutover |

@@ -1,6 +1,7 @@
 package com.cargem.crm.internal.web;
 
 import com.cargem.crm.api.CrmDtos;
+import com.cargem.crm.internal.service.LeadConversationService;
 import com.cargem.crm.internal.service.LeadService;
 import com.cargem.identity.api.Permissions;
 import jakarta.validation.Valid;
@@ -28,15 +29,42 @@ import org.springframework.web.bind.annotation.RestController;
 public class CrmController {
 
   private final LeadService leads;
+  private final LeadConversationService conversation;
 
-  public CrmController(LeadService leads) {
+  public CrmController(LeadService leads, LeadConversationService conversation) {
     this.leads = leads;
+    this.conversation = conversation;
   }
 
   @GetMapping("/board")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
-  public CrmDtos.LeadBoard board() {
-    return leads.board();
+  public CrmDtos.LeadBoard board(
+      @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false")
+          boolean includeHidden) {
+    return leads.board(includeHidden);
+  }
+
+  /** EP-LBC-008: hide a lead from, or show it again on, the board and list. */
+  @PostMapping("/leads/{publicId}/board-visibility")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_CONFIGURE + "')")
+  public CrmDtos.LeadDetail boardVisibility(
+      @PathVariable String publicId, @RequestBody CrmDtos.BoardVisibilityRequest request) {
+    return leads.setBoardVisibility(publicId, request.hidden());
+  }
+
+  /** EP-LBC-009: the lead's conversation, oldest first. */
+  @GetMapping("/leads/{publicId}/messages")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
+  public java.util.List<CrmDtos.MessageItem> messages(@PathVariable String publicId) {
+    return conversation.conversation(publicId);
+  }
+
+  /** EP-LBC-010: a comment, an email, or a recorded SMS or WhatsApp message. */
+  @PostMapping("/leads/{publicId}/messages")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  public ResponseEntity<CrmDtos.MessageItem> addMessage(
+      @PathVariable String publicId, @Valid @RequestBody CrmDtos.NewMessageRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(conversation.add(publicId, request));
   }
 
   @GetMapping("/lead-options")

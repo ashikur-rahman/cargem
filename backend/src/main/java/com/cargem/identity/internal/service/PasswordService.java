@@ -328,6 +328,38 @@ public class PasswordService {
         user.getId(), user.getUsername(), AuditAction.PASSWORD_CHANGED, "USER", userId, null);
   }
 
+  /**
+   * EP-AUTH-015: a user sets, changes or removes their own email (the sender address of ADR-085).
+   * The current password is required because the address is also a sign-in identifier (ADR-073).
+   * The audit row names the field only; the address is personal data (SECURITY_DESIGN §7.4).
+   */
+  @Transactional
+  public UserAccount changeOwnEmail(long userId, String currentPassword, String newEmail) {
+    UserAccount user =
+        users
+            .findById(userId)
+            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "User not found"));
+    if (!encoder.matches(currentPassword == null ? "" : currentPassword, user.getPasswordHash())) {
+      throw new DomainException(ErrorCode.INVALID_CURRENT_PASSWORD);
+    }
+    String email = newEmail == null ? "" : newEmail.trim().toLowerCase();
+    if (!email.isEmpty()
+        && !email.equalsIgnoreCase(user.getEmail())
+        && users.existsByEmailIgnoreCase(email)) {
+      throw new DomainException(ErrorCode.EMAIL_ALREADY_EXISTS);
+    }
+    user.applyProfile(null, null, null, email, clock.instant());
+    UserAccount saved = users.save(user);
+    audit.record(
+        AuditAction.USER_UPDATED,
+        "USER",
+        userId,
+        null,
+        "own email",
+        java.util.Map.of("changed", java.util.List.of("email")));
+    return saved;
+  }
+
   // --- Rules ---------------------------------------------------------------
 
   private void validatePassword(String password, UserAccount user) {

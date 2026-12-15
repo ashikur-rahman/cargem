@@ -51,6 +51,12 @@ public interface IdentityPort {
   Map<Long, String> displayNames(Collection<Long> userIds, long dealershipId);
 
   /**
+   * The stored email of a live member of the dealership, read now rather than from the session, so
+   * a lead email always goes from the sender's current address (ADR-085, CRM-R-102).
+   */
+  java.util.Optional<String> emailOf(long userId, long dealershipId);
+
+  /**
    * Active members of the dealership whose active account holds the permission there, sorted by
    * name: for example the people a lead can be assigned to.
    */

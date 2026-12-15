@@ -10,9 +10,10 @@ import { ApiError } from "@/lib/api-client";
 import { useCan, P } from "@/lib/permissions";
 
 /**
- * The lead board (EP-LBC-001, UI_UX §11.1 `/crm/leads/board`): open leads in stage columns. A card
- * moves by its "Move to" list or by dragging it to another column; both call the same stage
- * command (EP-LBC-004), and the server decides whether the move is allowed.
+ * The lead board (EP-LBC-001, UI_UX §11.1 `/crm/leads/board`): leads in stage columns, newest
+ * first; won leads stay in the Won column until a manager hides them (EP-LBC-008). Clicking anywhere
+ * on a card opens the lead. An open card moves by its "Move to" list or by dragging it to another
+ * column; both call the same stage command (EP-LBC-004), and the server decides.
  */
 export default function LeadBoardPage() {
   const queryClient = useQueryClient();
@@ -31,6 +32,7 @@ export default function LeadBoardPage() {
   const columns = board.data?.columns ?? [];
 
   function onDrop(e: DragEvent, column: BoardColumn) {
+    if (!canMove) return;
     e.preventDefault();
     const lead = e.dataTransfer.getData("text/plain");
     setDropTarget(null);
@@ -111,7 +113,7 @@ export default function LeadBoardPage() {
                     key={lead.publicId}
                     lead={lead}
                     columns={columns}
-                    canMove={canMove}
+                    canMove={canMove && lead.open}
                     moving={move.isPending && move.variables?.lead === lead.publicId}
                     onMove={(stage) => move.mutate({ lead: lead.publicId, stage })}
                     onDragStart={() => setDragging(lead.publicId)}
@@ -151,7 +153,7 @@ function BoardCard({
   const selectId = `move-${lead.publicId}`;
   return (
     <li
-      className="board-card"
+      className="board-card is-clickable"
       draggable={canMove}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", lead.publicId);
@@ -160,12 +162,18 @@ function BoardCard({
       }}
       onDragEnd={onDragEnd}
     >
-      <Link className="board-card-title" to={`/crm/leads/${lead.publicId}`}>
+      {/* The title link stretches over the whole card (crm.css), so a click anywhere opens the
+          lead and the keyboard reaches it as one link; the Move to list sits above it. */}
+      <Link className="board-card-title" to={`/crm/leads/${lead.publicId}`} draggable={false}>
         {lead.customerName}
       </Link>
       <div className="board-card-meta">
         <span className="chip">{lead.sourceCode}</span>
-        <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
+        {lead.open ? (
+          <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
+        ) : (
+          <span className="badge badge-success">Won</span>
+        )}
       </div>
       <p className="board-card-owner">
         {lead.assignedUserName ?? <span className="text-subtle">Unassigned</span>}

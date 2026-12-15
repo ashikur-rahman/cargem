@@ -32,6 +32,15 @@ export async function logout(): Promise<void> {
   await api.post<void>("/auth/logout");
 }
 
+/** EP-AUTH-015: set, change or remove one's own email; answers with the refreshed session. */
+export async function changeOwnEmail(email: string, currentPassword: string): Promise<MeResponse> {
+  return api.post<MeResponse>("/auth/me/email", { email, currentPassword });
+}
+
+export async function changeOwnPassword(currentPassword: string, newPassword: string): Promise<void> {
+  await api.post<void>("/auth/change-password", { currentPassword, newPassword });
+}
+
 export async function fetchMe(): Promise<MeResponse> {
   return api.get<MeResponse>("/auth/me");
 }

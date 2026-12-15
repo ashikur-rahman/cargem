@@ -13,19 +13,26 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
 
   Optional<Lead> findByPublicId(UUID publicId);
 
-  /** The board: open leads only, in stage order, longest-waiting first within a stage. */
+  /**
+   * The board: open leads and won leads (a won lead stays in the Won column), never lost ones, in
+   * stage order, newest first within a stage. Hidden leads only when asked (EP-LBC-008).
+   */
   @Query(
       """
       select l from Lead l
         join fetch l.stage s
         left join fetch l.customer c
         join fetch l.source src
-      where l.wonAt is null and l.lostAt is null
+      where l.lostAt is null
         and l.sandbox = false
+        and (:includeHidden = true or l.boardHiddenAt is null)
         and (:assignedUserId is null or l.assignedUserId = :assignedUserId)
-      order by s.position asc, l.enteredStageAt asc
+      order by s.position asc, l.createdAt desc, l.id desc
       """)
-  List<Lead> findBoard(@Param("assignedUserId") Long assignedUserId, Pageable pageable);
+  List<Lead> findBoard(
+      @Param("assignedUserId") Long assignedUserId,
+      @Param("includeHidden") boolean includeHidden,
+      Pageable pageable);
 
   /** Open leads for one stage, used by the breach scan and the stuck-lead report. */
   @Query(

@@ -92,11 +92,13 @@ public class LeadService {
   // --- Reads ---------------------------------------------------------------
 
   @Transactional(readOnly = true)
-  public CrmDtos.LeadBoard board() {
+  public CrmDtos.LeadBoard board(boolean includeHidden) {
     Instant now = clock.instant();
     Long scope = canSeeAll() ? null : actorId();
+    // Hidden leads are for those who may hide them (crm.configure); anyone else never sees them.
+    boolean withHidden = includeHidden && holds(com.cargem.identity.api.Permissions.CRM_CONFIGURE);
     List<PipelineStage> configured = stages.findByBoardAndActiveTrueOrderByPositionAsc(LEAD_BOARD);
-    List<Lead> open = leads.findBoard(scope, PageRequest.of(0, MAX_BOARD_CARDS));
+    List<Lead> open = leads.findBoard(scope, withHidden, PageRequest.of(0, MAX_BOARD_CARDS));
 
     Map<Long, List<Lead>> byStage =
         open.stream().collect(Collectors.groupingBy(l -> l.getStage().getId()));
@@ -117,7 +119,7 @@ public class LeadService {
                 })
             .toList();
 
-    return new CrmDtos.LeadBoard(columns, open.size(), now);
+    return new CrmDtos.LeadBoard(columns, open.stream().filter(Lead::isOpen).count(), now);
   }
 
   @Transactional(readOnly = true)
@@ -208,6 +210,7 @@ public class LeadService {
         touchItems,
         enquiries,
         names.get(lead.getAssignedUserId()),
+        lead.isBoardHidden(),
         null);
   }
 
@@ -372,6 +375,36 @@ public class LeadService {
     return detail(lead.getPublicId().toString());
   }
 
+  /** EP-LBC-008: a manager hides a lead from the board and list, or shows it again. */
+  @Transactional
+  public CrmDtos.LeadDetail setBoardVisibility(String publicId, boolean hidden) {
+    Lead lead = requireLead(publicId);
+    if (lead.isBoardHidden() != hidden) {
+      lead.setBoardHidden(hidden, actorId(), clock.instant());
+      leads.save(lead);
+      audit.record(
+          AuditAction.LEAD_BOARD_VISIBILITY_CHANGED,
+          "LEAD",
+          lead.getId(),
+          null,
+          hidden ? "hidden from board" : "shown on board",
+          Map.of("hidden", hidden));
+    }
+    return detail(lead.getPublicId().toString());
+  }
+
+  /** The lead, if it exists in the dealership and the caller may see it; otherwise 404. */
+  Lead requireVisibleLead(String publicId) {
+    Lead lead = requireLead(publicId);
+    requireVisible(lead);
+    return lead;
+  }
+
+  /** Display names for user ids, within the caller's dealership. */
+  Map<Long, String> displayNames(java.util.Collection<Long> userIds) {
+    return namesOf(userIds);
+  }
+
   // --- Helpers -------------------------------------------------------------
 
   /** EP-LBC-007: stages, lost reasons and, for a user who may assign, the possible assignees. */
@@ -425,7 +458,10 @@ public class LeadService {
         StageAgeing.daysBetween(lead.getEnteredStageAt(), now),
         StageAgeing.daysRemaining(lead.getEnteredStageAt(), stage.getMaxDays(), now),
         ageing(lead, now),
-        names.get(lead.getAssignedUserId()));
+        names.get(lead.getAssignedUserId()),
+        lead.isOpen(),
+        lead.isBoardHidden(),
+        lead.getCreatedAt());
   }
 
   private String ageing(Lead lead, Instant now) {
@@ -468,10 +504,11 @@ public class LeadService {
   }
 
   private boolean canSeeAll() {
-    return identity
-        .currentUser()
-        .map(u -> u.permissions().contains(com.cargem.identity.api.Permissions.CRM_ASSIGN_LEAD))
-        .orElse(false);
+    return holds(com.cargem.identity.api.Permissions.CRM_ASSIGN_LEAD);
+  }
+
+  private boolean holds(String permission) {
+    return identity.currentUser().map(u -> u.permissions().contains(permission)).orElse(false);
   }
 
   private long dealershipId() {

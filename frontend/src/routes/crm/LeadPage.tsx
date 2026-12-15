@@ -1,12 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadActions from "@/features/crm/components/LeadActions";
-import type { CustomerMatch } from "@/features/crm/types";
+import LeadConversation from "@/features/crm/components/LeadConversation";
+import type { CustomerMatch, LeadDetail } from "@/features/crm/types";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
+import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 
@@ -18,26 +20,28 @@ const MATCH_TEXT: Record<CustomerMatch, string> = {
 };
 
 /**
- * The lead screen (EP-LBC-002): what the enquiry said, how its customer was resolved, every source
- * that brought it in, every other enquiry of the same customer (LEAD-R-27), and (M1 phase 5) the
- * actions on an open lead and its stage and assignment history.
+ * The lead screen (EP-LBC-002), laid out as the client asked after the phase 5 test:
+ * Actions (for those who may assign: System Admin, Sales Manager, Controller), then the Enquiry,
+ * then Sources and Other enquiries side by side, then History (narrow) beside Communication (wide).
  */
 export default function LeadPage() {
   const { publicId = "" } = useParams();
   const [params] = useSearchParams();
+  const queryClient = useQueryClient();
+  const canAssign = useCan(P.crmAssignLead);
+  const canHide = useCan(P.crmConfigure);
   const lead = useQuery({ queryKey: ["crm", "lead", publicId], queryFn: () => crmApi.lead(publicId) });
   const options = useQuery({ queryKey: ["crm", "options"], queryFn: () => crmApi.options() });
+  const visibility = useMutation({
+    mutationFn: (hidden: boolean) => crmApi.setBoardVisibility(publicId, hidden),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
+  });
 
   if (lead.isLoading) return <TableSkeleton rows={6} columns={2} />;
   if (lead.error instanceof ApiError && lead.error.isForbidden) return <ForbiddenPage />;
   if (lead.error instanceof ApiError && lead.error.status === 404) return <NotFoundPage />;
   if (lead.isError || !lead.data) {
-    return (
-      <ErrorState
-        message="Could not load this lead."
-        onRetry={() => void lead.refetch()}
-      />
-    );
+    return <ErrorState message="Could not load this lead." onRetry={() => void lead.refetch()} />;
   }
 
   const l = lead.data;
@@ -47,9 +51,10 @@ export default function LeadPage() {
   const lostLabel = (code?: string) =>
     options.data?.lostReasons.find((r) => r.code === code)?.label ?? code;
   const isOpen = !l.wonAt && !l.lostAt;
+  const others = l.customerEnquiries.filter((e) => e.publicId !== l.publicId);
 
   return (
-    <main className="page">
+    <main className="page page-wide">
       <Link to="/crm/leads" className="back-link">
         Back to leads
       </Link>
@@ -61,15 +66,31 @@ export default function LeadPage() {
             {l.assignedUserName ? `assigned to ${l.assignedUserName}` : "unassigned"}
           </p>
         </div>
-        <div className="page-actions">
+        <div className="header-actions">
           {l.lostAt && <span className="badge badge-danger">Lost: {lostLabel(l.lostReasonCode)}</span>}
           {l.wonAt && <span className="badge badge-success">Won</span>}
+          {l.boardHidden && <span className="badge badge-muted">Hidden from board</span>}
           {isOpen && l.daysInStage != null && (
             <AgeingBadge ageing={l.ageing ?? "OK"} days={l.daysInStage} />
+          )}
+          {canHide && !l.lostAt && (
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={visibility.isPending}
+              onClick={() => visibility.mutate(!l.boardHidden)}
+            >
+              {l.boardHidden ? "Show on board" : "Hide from board"}
+            </button>
           )}
         </div>
       </header>
 
+      {visibility.isError && (
+        <p className="form-error" role="alert">
+          {visibility.error instanceof Error ? visibility.error.message : "Not changed."}
+        </p>
+      )}
       {outcome === "ATTACHED" && (
         <div className="notice" role="status">
           This enquiry repeats an open lead for the same customer and vehicle, so it was added to this
@@ -82,156 +103,163 @@ export default function LeadPage() {
         </div>
       )}
 
-      {isOpen && options.data && <LeadActions key={`${l.stageCode}-${l.assignedUserId ?? ""}`} lead={l} options={options.data} />}
+      {canAssign && isOpen && options.data && (
+        <LeadActions
+          key={`${l.stageCode}-${l.assignedUserId ?? ""}`}
+          lead={l}
+          options={options.data}
+        />
+      )}
 
-      <section className="card">
-        <h2>Enquiry</h2>
-        <dl className="detail-list">
-          <div>
-            <dt>Name as received</dt>
-            <dd>
-              {[l.intakeFirstName, l.intakeLastName].filter(Boolean).join(" ") || (
-                <span className="text-subtle">Not given</span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Registration as received</dt>
-            <dd>{l.vehicleRegistration ?? <span className="text-subtle">Not given</span>}</dd>
-          </div>
-          <div>
-            <dt>In stock</dt>
-            <dd>{l.stockVehicleLinked ? "Linked to a stock vehicle" : "No stock match"}</dd>
-          </div>
-          <div>
-            <dt>Customer</dt>
-            <dd>
-              {l.customerMatch ? MATCH_TEXT[l.customerMatch] : "Recorded before matching existed"}
-              {l.customerPublicId && (
-                <>
-                  {" · "}
-                  <Link to={`/crm/customers/${l.customerPublicId}`}>Open customer</Link>
-                </>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Email</dt>
-            <dd>{l.customerEmail ?? <span className="text-subtle">None</span>}</dd>
-          </div>
-          <div>
-            <dt>Phone</dt>
-            <dd>{l.customerPhone ?? <span className="text-subtle">None</span>}</dd>
-          </div>
-          <div>
-            <dt>Created</dt>
-            <dd>{formatDate(l.createdAt)}</dd>
-          </div>
-        </dl>
-      </section>
+      <EnquiryCard lead={l} />
 
-      <section className="card">
-        <h2>Sources on this lead</h2>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Source</th>
-                <th scope="col">Channel</th>
-                <th scope="col">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {l.sourceTouches.map((t, i) => (
-                <tr key={`${t.touchedAt}-${i}`}>
-                  <td>{t.sourceCode}</td>
-                  <td>{t.channel}</td>
-                  <td>{formatDate(t.touchedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="card">
-        <h2>History</h2>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">When</th>
-                <th scope="col">What happened</th>
-                <th scope="col">Note</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ...l.stageHistory.map((h) => ({
-                  at: h.enteredAt,
-                  what: h.fromStageCode
-                    ? `Moved from ${stageLabel(h.fromStageCode)} to ${stageLabel(h.toStageCode)}`
-                    : `Started in ${stageLabel(h.toStageCode)}`,
-                  note: h.reason,
-                })),
-                ...l.assignments.map((a) => ({
-                  at: a.assignedAt,
-                  what: a.toUserName
-                    ? `Assigned to ${a.toUserName}${a.fromUserName ? ` (was ${a.fromUserName})` : ""}`
-                    : "Unassigned",
-                  note: a.reason,
-                })),
-              ]
-                .sort((x, y) => y.at.localeCompare(x.at))
-                .map((row, i) => (
-                  <tr key={`${row.at}-${i}`}>
-                    <td>{formatDate(row.at)}</td>
-                    <td>{row.what}</td>
-                    <td>{row.note ?? <span className="text-subtle">—</span>}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {l.customerEnquiries.length > 0 && (
-        <section className="card">
-          <h2>All enquiries from this customer</h2>
+      <div className="lead-grid lead-grid-halves">
+        <section className="card" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources on this lead</h2>
           <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th scope="col">Registration</th>
                   <th scope="col">Source</th>
-                  <th scope="col">Stage</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Created</th>
+                  <th scope="col">Channel</th>
+                  <th scope="col">When</th>
                 </tr>
               </thead>
               <tbody>
-                {l.customerEnquiries.map((e) => (
-                  <tr key={e.publicId}>
-                    <td>
-                      {e.publicId === l.publicId ? (
-                        <strong>{e.vehicleRegistration ?? "None"} (this lead)</strong>
-                      ) : (
-                        <Link className="row-link" to={`/crm/leads/${e.publicId}`}>
-                          {e.vehicleRegistration ?? "None"}
-                        </Link>
-                      )}
-                    </td>
-                    <td>{e.sourceCode}</td>
-                    <td>{e.stageCode}</td>
-                    <td>{e.open ? "Open" : "Closed"}</td>
-                    <td>{formatDate(e.createdAt)}</td>
+                {l.sourceTouches.map((t, i) => (
+                  <tr key={`${t.touchedAt}-${i}`}>
+                    <td>{t.sourceCode}</td>
+                    <td>{t.channel}</td>
+                    <td>{formatDate(t.touchedAt)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </section>
-      )}
+
+        <section className="card" aria-labelledby="others-title">
+          <h2 id="others-title">Other enquiries</h2>
+          {others.length === 0 ? (
+            <p className="text-subtle">No other enquiries from this customer.</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Registration</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Stage</th>
+                    <th scope="col">Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {others.map((e) => (
+                    <tr key={e.publicId}>
+                      <td>
+                        <Link className="row-link" to={`/crm/leads/${e.publicId}`}>
+                          {e.vehicleRegistration ?? "None"}
+                        </Link>
+                      </td>
+                      <td>{e.sourceCode}</td>
+                      <td>
+                        {stageLabel(e.stageCode)}
+                        {!e.open && <span className="text-subtle"> (closed)</span>}
+                      </td>
+                      <td>{formatDate(e.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="lead-grid lead-grid-4-8">
+        <section className="card" aria-labelledby="history-title">
+          <h2 id="history-title">History</h2>
+          <ol className="history-list">
+            {historyOf(l, stageLabel).map((row, i) => (
+              <li key={`${row.at}-${i}`}>
+                <span className="history-when">{formatDate(row.at)}</span>
+                {row.what}
+                {row.note && <span className="history-note">{row.note}</span>}
+              </li>
+            ))}
+          </ol>
+        </section>
+        <LeadConversation lead={l} />
+      </div>
     </main>
+  );
+}
+
+function historyOf(l: LeadDetail, stageLabel: (code?: string) => string) {
+  return [
+    ...l.stageHistory.map((h) => ({
+      at: h.enteredAt,
+      what: h.fromStageCode
+        ? `Moved from ${stageLabel(h.fromStageCode)} to ${stageLabel(h.toStageCode)}`
+        : `Started in ${stageLabel(h.toStageCode)}`,
+      note: h.reason,
+    })),
+    ...l.assignments.map((a) => ({
+      at: a.assignedAt,
+      what: a.toUserName
+        ? `Assigned to ${a.toUserName}${a.fromUserName ? ` (was ${a.fromUserName})` : ""}`
+        : "Unassigned",
+      note: a.reason,
+    })),
+  ].sort((x, y) => y.at.localeCompare(x.at));
+}
+
+function EnquiryCard({ lead: l }: { lead: LeadDetail }) {
+  return (
+    <section className="card" aria-labelledby="enquiry-title">
+      <h2 id="enquiry-title">Enquiry</h2>
+      <dl className="detail-list">
+        <div>
+          <dt>Name as received</dt>
+          <dd>
+            {[l.intakeFirstName, l.intakeLastName].filter(Boolean).join(" ") || (
+              <span className="text-subtle">Not given</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>Registration as received</dt>
+          <dd>{l.vehicleRegistration ?? <span className="text-subtle">Not given</span>}</dd>
+        </div>
+        <div>
+          <dt>In stock</dt>
+          <dd>{l.stockVehicleLinked ? "Linked to a stock vehicle" : "No stock match"}</dd>
+        </div>
+        <div>
+          <dt>Customer</dt>
+          <dd>
+            {l.customerMatch ? MATCH_TEXT[l.customerMatch] : "Recorded before matching existed"}
+            {l.customerPublicId && (
+              <>
+                {" · "}
+                <Link to={`/crm/customers/${l.customerPublicId}`}>Open customer</Link>
+              </>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>{l.customerEmail ?? <span className="text-subtle">None</span>}</dd>
+        </div>
+        <div>
+          <dt>Phone</dt>
+          <dd>{l.customerPhone ?? <span className="text-subtle">None</span>}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd>{formatDate(l.createdAt)}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }

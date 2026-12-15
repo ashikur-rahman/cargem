@@ -1,20 +1,63 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
+import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 
+const UNASSIGNED = "none";
+
 /**
- * Open leads (EP-LBC-001) as one list; the board (/crm/leads/board) shows the same leads by stage.
- * A salesperson sees their own leads; crm.assign_lead sees all.
+ * Leads on the board (EP-LBC-001) as one list, newest first. Someone who sees every lead
+ * (crm.assign_lead) filters by source, stage and salesperson; someone who may hide leads
+ * (crm.configure) can include hidden ones. Filters live in the URL (AGENTS §7).
  */
 export default function LeadsPage() {
   const canCreate = useCan(P.crmViewLead);
-  const board = useQuery({ queryKey: ["crm", "board"], queryFn: () => crmApi.board() });
-  const leads = (board.data?.columns ?? []).flatMap((column) => column.leads);
+  const canFilter = useCan(P.crmAssignLead);
+  const canHide = useCan(P.crmConfigure);
+  const [params, setParams] = useSearchParams();
+  const source = params.get("source") ?? "";
+  const stage = params.get("stage") ?? "";
+  const assignee = params.get("assignee") ?? "";
+  const includeHidden = canHide && params.get("hidden") === "1";
+
+  const board = useQuery({
+    queryKey: ["crm", "board", includeHidden],
+    queryFn: () => crmApi.board(includeHidden),
+  });
+
+  const all = (board.data?.columns ?? [])
+    .flatMap((column) => column.leads)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const leads = all.filter(
+    (l) =>
+      (!source || l.sourceCode === source) &&
+      (!stage || l.stageCode === stage) &&
+      (!assignee ||
+        (assignee === UNASSIGNED
+          ? l.assignedUserId == null
+          : String(l.assignedUserId) === assignee)),
+  );
+  const sources = [...new Set(all.map((l) => l.sourceCode))].sort();
+  const people = [
+    ...new Map(
+      all
+        .filter((l) => l.assignedUserId != null)
+        .map((l) => [String(l.assignedUserId), l.assignedUserName ?? `User ${l.assignedUserId}`]),
+    ),
+  ].sort((a, b) => a[1].localeCompare(b[1]));
+  const filtered = Boolean(source || stage || assignee);
+
+  function setFilter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
 
   return (
     <main className="page">
@@ -22,7 +65,9 @@ export default function LeadsPage() {
         <div>
           <h1>Leads</h1>
           <p className="page-subtitle">
-            {board.data ? `${board.data.totalOpen} open` : "Open enquiries"}
+            {board.data
+              ? `${board.data.totalOpen} open${filtered ? ` · ${leads.length} shown` : ""}`
+              : "Enquiries"}
           </p>
         </div>
         <div className="page-actions">
@@ -35,7 +80,77 @@ export default function LeadsPage() {
         </div>
       </header>
 
-      {board.isLoading && <TableSkeleton rows={5} columns={6} />}
+      {canFilter && board.data && (
+        <div className="toolbar">
+          <div className="field toolbar-field">
+            <label htmlFor="lead-source">Source</label>
+            <select id="lead-source" value={source} onChange={(e) => setFilter("source", e.target.value)}>
+              <option value="">All sources</option>
+              {sources.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field toolbar-field">
+            <label htmlFor="lead-stage-filter">Stage</label>
+            <select
+              id="lead-stage-filter"
+              value={stage}
+              onChange={(e) => setFilter("stage", e.target.value)}
+            >
+              <option value="">All stages</option>
+              {board.data.columns.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field toolbar-field">
+            <label htmlFor="lead-assignee-filter">Assigned to</label>
+            <select
+              id="lead-assignee-filter"
+              value={assignee}
+              onChange={(e) => setFilter("assignee", e.target.value)}
+            >
+              <option value="">Everyone</option>
+              <option value={UNASSIGNED}>Unassigned</option>
+              {people.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {canHide && (
+            <label className="toolbar-check">
+              <input
+                type="checkbox"
+                checked={includeHidden}
+                onChange={(e) => setFilter("hidden", e.target.checked ? "1" : "")}
+              />
+              Show hidden leads
+            </label>
+          )}
+          {filtered && (
+            <button
+              type="button"
+              className="button-ghost"
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                ["source", "stage", "assignee"].forEach((k) => next.delete(k));
+                setParams(next, { replace: true });
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
+
+      {board.isLoading && <TableSkeleton rows={5} columns={7} />}
       {board.isError && (
         <ErrorState
           message="Could not load leads."
@@ -45,8 +160,12 @@ export default function LeadsPage() {
       )}
       {board.data && leads.length === 0 && (
         <EmptyState
-          title="No open leads"
-          description="Capture an enquiry to create the first lead."
+          title={filtered ? "No leads match these filters" : "No leads"}
+          description={
+            filtered
+              ? "Try another source, stage or salesperson, or clear the filters."
+              : "Capture an enquiry to create the first lead."
+          }
         />
       )}
       {leads.length > 0 && (
@@ -60,6 +179,7 @@ export default function LeadsPage() {
                 <th scope="col">Stage</th>
                 <th scope="col">Time in stage</th>
                 <th scope="col">Assigned to</th>
+                <th scope="col">Received</th>
               </tr>
             </thead>
             <tbody>
@@ -69,14 +189,20 @@ export default function LeadsPage() {
                     <Link className="row-link" to={`/crm/leads/${lead.publicId}`}>
                       {lead.customerName}
                     </Link>
+                    {lead.hidden && <span className="badge badge-muted badge-tiny">Hidden</span>}
                   </td>
                   <td>{lead.customerPhone ?? <span className="text-subtle">None</span>}</td>
                   <td>{lead.sourceCode}</td>
                   <td>{lead.stageLabel}</td>
                   <td>
-                    <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
+                    {lead.open ? (
+                      <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
+                    ) : (
+                      <span className="badge badge-success">Won</span>
+                    )}
                   </td>
                   <td>{lead.assignedUserName ?? <span className="text-subtle">Unassigned</span>}</td>
+                  <td>{formatDate(lead.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

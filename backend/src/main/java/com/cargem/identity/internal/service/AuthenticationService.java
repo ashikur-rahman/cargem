@@ -206,6 +206,13 @@ public class AuthenticationService {
         sessionExpiry);
   }
 
+  /**
+   * The session's principal rebuilt from the stored user, after the user changed their own data.
+   */
+  public CargemPrincipal refreshed(UserAccount user, CargemPrincipal current) {
+    return principals.build(user, current.restriction());
+  }
+
   private CargemPrincipal toPrincipal(UserAccount user, String restriction) {
     return principals.build(user, restriction);
   }

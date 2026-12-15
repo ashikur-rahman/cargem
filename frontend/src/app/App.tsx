@@ -17,6 +17,7 @@ import LeadsPage from "@/routes/crm/LeadsPage";
 import NewLeadPage from "@/routes/crm/NewLeadPage";
 import LeadPage from "@/routes/crm/LeadPage";
 import LeadBoardPage from "@/routes/crm/LeadBoardPage";
+import ProfilePage from "@/routes/account/ProfilePage";
 import CustomerPage from "@/routes/crm/CustomerPage";
 import EmailIntakePage from "@/routes/integrations/EmailIntakePage";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
@@ -83,6 +84,8 @@ export default function App() {
         >
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+          {/* Every signed-in user, whatever their role: their own account only. */}
+          <Route path="/account" element={<ProfilePage />} />
 
           {/* CRM (M1 phase 3). New enquiry is declared before :publicId so it is not read as an id. */}
           <Route

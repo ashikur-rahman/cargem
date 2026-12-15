@@ -57,6 +57,21 @@ public class MembershipRepository {
             dealershipId));
   }
 
+  /** The email of a user who is a live member of the dealership, if they have one. */
+  public java.util.Optional<String> emailOf(long userId, long dealershipId) {
+    return jdbc
+        .query(
+            """
+            SELECT u.email FROM users u JOIN dealership_memberships m ON m.user_id = u.id
+            WHERE u.id = ? AND m.dealership_id = ? AND m.status <> 'ENDED' AND u.email IS NOT NULL
+            """,
+            (rs, i) -> rs.getString(1),
+            userId,
+            dealershipId)
+        .stream()
+        .findFirst();
+  }
+
   /** Display names of the given users who are live members of the dealership. */
   public java.util.Map<Long, String> displayNames(
       java.util.Collection<Long> userIds, long dealershipId) {

@@ -51,6 +51,12 @@ public class LeadMessage {
   @Column(name = "send_status", nullable = false, length = 16)
   private String sendStatus = "LOGGED";
 
+  @Column(name = "actor_user_id")
+  private Long actorUserId;
+
+  @Column(name = "failure_reason", length = 255)
+  private String failureReason;
+
   protected LeadMessage() {
     // for JPA
   }
@@ -76,6 +82,64 @@ public class LeadMessage {
 
   public Lead getLead() {
     return lead;
+  }
+
+  /** A message written by a member of staff (EP-LBC-010). */
+  public static LeadMessage outbound(
+      Lead lead,
+      String channel,
+      String subject,
+      String body,
+      Long actorUserId,
+      String status,
+      Instant now) {
+    LeadMessage message = new LeadMessage(lead, channel, "OUTBOUND", subject, body, now);
+    message.actorUserId = actorUserId;
+    message.sendStatus = status;
+    return message;
+  }
+
+  public void sent() {
+    this.sendStatus = "SENT";
+    this.failureReason = null;
+  }
+
+  public void failed(String reason) {
+    this.sendStatus = "FAILED";
+    String text = reason == null || reason.isBlank() ? "Not sent" : reason;
+    this.failureReason = text.length() > 255 ? text.substring(0, 255) : text;
+  }
+
+  public String getChannel() {
+    return channel;
+  }
+
+  public String getDirection() {
+    return direction;
+  }
+
+  public String getSubject() {
+    return subject;
+  }
+
+  public String getBody() {
+    return body;
+  }
+
+  public Instant getOccurredAt() {
+    return occurredAt;
+  }
+
+  public String getSendStatus() {
+    return sendStatus;
+  }
+
+  public String getFailureReason() {
+    return failureReason;
+  }
+
+  public Long getActorUserId() {
+    return actorUserId;
   }
 
   public Long getDealershipId() {

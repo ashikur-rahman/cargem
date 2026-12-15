@@ -15,4 +15,12 @@ public interface EmailPort {
 
   /** Distinguishes a real transport from the logging stub, for health and startup diagnostics. */
   boolean isConfigured();
+
+  /**
+   * Sends a message written by a member of staff, from their own address (ADR-085). Unlike the
+   * system mails this throws when it cannot send, because the caller records the outcome: an {@link
+   * IllegalStateException} when no transport is configured, any other runtime exception for a
+   * delivery failure. The body is never logged.
+   */
+  void sendAs(String fromAddress, String fromName, String to, String subject, String body);
 }

@@ -16,7 +16,16 @@ export type CustomerMatch = "CREATED" | "MATCHED" | "NONE" | "AMBIGUOUS";
 
 export type LeadCard = Present<
   Schemas["LeadCard"],
-  "publicId" | "customerName" | "sourceCode" | "stageCode" | "stageLabel" | "daysInStage" | "ageing"
+  | "publicId"
+  | "customerName"
+  | "sourceCode"
+  | "stageCode"
+  | "stageLabel"
+  | "daysInStage"
+  | "ageing"
+  | "open"
+  | "hidden"
+  | "createdAt"
 >;
 
 export type BoardColumn = Omit<
@@ -56,6 +65,7 @@ export type LeadDetail = Omit<
     | "createdAt"
     | "stockVehicleLinked"
     | "doNotContact"
+    | "boardHidden"
   >,
   "sourceTouches" | "customerEnquiries" | "stageHistory" | "assignments" | "customerMatch" | "outcome"
 > & {
@@ -92,3 +102,22 @@ export interface LeadOptions {
 }
 
 export type CreateLeadBody = Schemas["CreateLeadBody"];
+
+export type MessageChannel = "NOTE" | "EMAIL" | "SMS" | "WHATSAPP";
+
+export type MessageItem = Omit<
+  Present<
+    Schemas["MessageItem"],
+    "id" | "channel" | "direction" | "body" | "sendStatus" | "occurredAt"
+  >,
+  "channel" | "sendStatus"
+> & {
+  channel: MessageChannel | "PHONE_NOTE";
+  sendStatus: "SENT" | "FAILED" | "LOGGED" | "QUEUED";
+};
+
+export interface NewMessageBody {
+  channel: MessageChannel;
+  subject?: string | undefined;
+  body: string;
+}

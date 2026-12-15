@@ -27,7 +27,8 @@ u AS (
   VALUES ('e2e.sales', NULL, '${HASH}', 'E2E', 'Sales', 'ACTIVE', '${E2E_USER.totpSecret}', now(), true, false)
   ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash, status = 'ACTIVE',
     totp_secret = EXCLUDED.totp_secret, totp_enrolled_at = now(), totp_last_step = NULL,
-    failed_attempts = 0, locked_until = NULL, must_change_password = false, deleted_at = NULL
+    failed_attempts = 0, locked_until = NULL, must_change_password = false, deleted_at = NULL,
+    email = NULL
   RETURNING id
 ),
 m AS (

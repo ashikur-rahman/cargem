@@ -97,6 +97,11 @@ public class IdentityPortAdapter implements IdentityPort {
 
   @Override
   @Transactional(readOnly = true)
+  public java.util.Optional<String> emailOf(long userId, long dealershipId) {
+    return memberships.emailOf(userId, dealershipId);
+  }
+
+  @Override
   public Map<Long, String> displayNames(Collection<Long> userIds, long dealershipId) {
     return memberships.displayNames(userIds, dealershipId);
   }

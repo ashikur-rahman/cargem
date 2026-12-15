@@ -166,6 +166,31 @@ public class AuthController {
     return ResponseEntity.noContent().build();
   }
 
+  /**
+   * EP-AUTH-015: set, change or remove one's own email. Not in any restricted allow-list, so only a
+   * full session reaches it. The session's principal is rebuilt so /auth/me shows the new address.
+   */
+  @PostMapping("/me/email")
+  public AuthDtos.MeResponse changeOwnEmail(
+      @Valid @RequestBody ChangeEmailRequest request, HttpServletRequest servletRequest) {
+    CargemPrincipal principal = requirePrincipal();
+    var user =
+        passwordService.changeOwnEmail(
+            principal.userId(), request.currentPassword(), request.email());
+    CargemPrincipal refreshed = authService.refreshed(user, principal);
+    SecurityContext context = SecurityContextHolder.createEmptyContext();
+    context.setAuthentication(
+        UsernamePasswordAuthenticationToken.authenticated(
+            refreshed, null, refreshed.getAuthorities()));
+    SecurityContextHolder.setContext(context);
+    HttpSession session = servletRequest.getSession(false);
+    if (session != null) {
+      session.setAttribute(
+          HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+    }
+    return me(servletRequest);
+  }
+
   @PostMapping("/change-password")
   public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
     CargemPrincipal principal = requirePrincipal();
@@ -304,6 +329,10 @@ public class AuthController {
 
   public record SetPasswordRequest(
       @NotBlank String token, @NotBlank @Size(max = 128) String newPassword) {}
+
+  public record ChangeEmailRequest(
+      @jakarta.validation.constraints.Email @Size(max = 254) String email,
+      @NotBlank String currentPassword) {}
 
   public record ChangePasswordRequest(
       @NotBlank String currentPassword, @NotBlank @Size(max = 128) String newPassword) {}

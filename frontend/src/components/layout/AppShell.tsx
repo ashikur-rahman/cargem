@@ -79,6 +79,9 @@ export default function AppShell() {
             <span className="topbar-name">
               {session.user.firstName} {session.user.lastName}
             </span>
+            <NavLink to="/account" className="button-ghost">
+              My profile
+            </NavLink>
             <button type="button" className="button-ghost" onClick={onLogout}>
               Log out
             </button>

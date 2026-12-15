@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.19 · **Last updated:** 2026-12-15
+> **Version:** 1.20 · **Last updated:** 2026-12-15
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -362,6 +362,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.20 | 2026-12-15 | **Stage 19a after the client's test (`ADR-099`).** A won lead stays visible on the board until a manager hides it; the salesperson works the lead through one Communication panel (comments, email from their own address, SMS/WhatsApp recorded until a provider exists). No stage added, renumbered or removed | Phase 5 corrections |
 | 1.19 | 2026-12-15 | **Stage 19a screens (M1 phase 5).** Captured leads are worked on a board by stage, moved, assigned to a named salesperson and marked lost with a reason; the customer page shows every enquiry. Moving to Won still creates no deal (conversion not built). No stage added, renumbered or removed | M1 phase 5 |
 | 1.18 | 2026-12-15 | **Stage 19a-i implemented in part (M1 phase 4).** Lead emails enter through a test mailbox (no Microsoft 365 connection yet), are recognised by sender, parsed per format, and go through the same capture as stage 19a with channel `EMAIL`; unrecognised, forwarded or unexpected messages stay in review and create no lead. No stage added, renumbered or removed | M1 phase 4 |
 | 1.17 | 2026-12-15 | **Stage 19a implemented in part (M1 phase 3, `MD-14`).** Staff and partner-API capture share one path: a lead may have no customer (no phone or email), an uncertain match links no customer, a repeat enquiry is attached to the open lead, every arrival is a source touch, stock is linked only on an exact match. No stage added, renumbered or removed. Email capture (19a-i) follows in phase 4 | M1 phase 3 |

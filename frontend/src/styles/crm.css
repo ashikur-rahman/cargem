@@ -115,6 +115,14 @@
   box-shadow: var(--shadow-sm);
 }
 
+.board-card.is-clickable {
+  cursor: pointer;
+}
+
+.board-card.is-clickable:hover {
+  border-color: var(--color-accent-hover);
+}
+
 .board-card[draggable="true"] {
   cursor: grab;
 }
@@ -206,3 +214,256 @@
     animation: none;
   }
 }
+
+/* ---------- Toolbar check box (lead filters) ---------- */
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.toolbar-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding-bottom: 9px;
+  font-size: var(--text-sm);
+}
+
+/* ---------- Lead page grid (after the phase 5 test) ---------- */
+
+.lead-grid {
+  display: grid;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.lead-grid > .card {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.lead-grid-halves {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lead-grid-4-8 {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+}
+
+@media (max-width: 960px) {
+  .lead-grid-halves,
+  .lead-grid-4-8 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ---------- History list ---------- */
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.history-list li {
+  padding-left: 12px;
+  border-left: 2px solid var(--color-border-strong);
+}
+
+.history-when {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.history-note {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* ---------- Communication ---------- */
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 480px;
+  padding: 0;
+  margin: 0 0 16px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.message {
+  padding: 10px 12px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+}
+
+/* Staff messages: white with an accent edge (muted text on the accent tint fails AA). */
+.message-outbound {
+  margin-left: 32px;
+  background: var(--color-surface);
+  border-left: 3px solid var(--color-accent-hover);
+}
+
+.message-inbound {
+  margin-right: 32px;
+}
+
+.message-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.message-subject {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.message-body {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.comment-box textarea,
+.dialog-body textarea,
+.dialog-body input {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.comment-box textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.comment-actions,
+.send-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.send-actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---------- Dialog ---------- */
+
+.dialog {
+  width: min(720px, calc(100vw - 32px));
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.dialog::backdrop {
+  background: rgb(16 24 20 / 40%);
+}
+
+.dialog-header,
+.dialog-footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+}
+
+.dialog-header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dialog-header h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.dialog-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-border);
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.dialog-body .field {
+  margin-bottom: 0;
+}
+
+.dialog-body textarea.editor {
+  min-height: 280px;
+  resize: vertical;
+}
+
+.readonly-value {
+  padding: 8px 10px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.field-label {
+  color: var(--color-text-muted);
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* The whole board card is the lead link: the title's ::after covers the card, and the move
+   control is lifted above it so it stays usable. */
+.board-card {
+  position: relative;
+}
+
+.board-card-title::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: var(--radius-tile);
+}
+
+.board-card-move {
+  position: relative;
+  z-index: 1;
+}
+
+/* My profile forms */
+.form-narrow {
+  max-width: 480px;
+}
+

@@ -515,6 +515,15 @@ and a **History** table of stage moves and assignments with names. `/crm/custome
 address, stage names instead of codes, and an open-enquiry count. Each page has loading, empty, error, 403 and
 404 states, and the CRM browser test in `frontend/e2e/` runs axe (WCAG 2 A/AA) on every one.
 
+**After the client's phase 5 test (2026-12-15, `ADR-099`).** `/crm/leads`: newest first; Source, Stage and
+Assigned to filters (with Unassigned) for `crm.assign_lead`, in the URL; Show hidden leads for `crm.configure`; Won
+and Hidden badges; a Received column. `/crm/leads/board`: won leads stay in Won; the whole card opens the lead.
+`/crm/leads/:publicId`: Actions only for `crm.assign_lead`; Enquiry; Sources on this lead | Other enquiries;
+History (4/12) | Communication (8/12) with the conversation, a comment box and Send SMS / Send email / Send
+WhatsApp, each in a dialog (From and To filled in; Subject and a large message box for email; a not-sent notice
+for SMS and WhatsApp); Hide from board / Show on board for `crm.configure`. New route **`/account` My profile**
+(every signed-in user; linked from the top bar): account details, own email, change password.
+
 **Configuration screens offer deactivate, never delete.** The control is labelled *Deactivate*, explains that
 records keep the item, and refuses with a named list when records would be orphaned (`CFG-R-5`, `CFG-R-20`).
 

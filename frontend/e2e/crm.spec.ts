@@ -28,7 +28,7 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-test("capture an enquiry, work it on the board and the lead page, then mark it lost", async ({
+test("capture an enquiry, work it on the board and lead page, email it, win it and hide it", async ({
   page,
 }) => {
   // One sign-in per run: the server refuses a code that was already used in its 30-second window.
@@ -42,6 +42,7 @@ test("capture an enquiry, work it on the board and the lead page, then mark it l
   await expectNoAxeViolations(page);
   await page.getByLabel("First name").fill("Avery");
   await page.getByLabel("Last name").fill(`E2E${run}`);
+  await page.getByLabel("Email").fill(`avery.${run}@example.com`);
   await page.getByLabel("Phone").fill(`07700 9${run}`);
   await page.getByLabel("Source code").fill("WEBSITE");
   await page.getByRole("button", { name: "Save enquiry" }).click();
@@ -77,20 +78,60 @@ test("capture an enquiry, work it on the board and the lead page, then mark it l
   await expect(page.getByRole("cell", { name: "Qualified — Communication Started" })).toBeVisible();
   await expectNoAxeViolations(page);
 
-  // Back on the lead page: the move is in the history; unassign it, then mark it lost.
+  // Back on the lead page: the move is in the history; comment on it.
   await page.goto(leadUrl);
-  await expect(page.getByRole("cell", { name: /Moved from New Lead to Qualified/ })).toBeVisible();
+  const history = page.getByRole("region", { name: "History" });
+  await expect(history.getByText(/Moved from New Lead to Qualified/)).toBeVisible();
+  await page.getByLabel("Comment").fill("Called, will visit on Saturday");
+  await page.getByRole("button", { name: "Add comment" }).click();
+  const talk = page.getByRole("region", { name: "Communication" });
+  await expect(talk.getByText("Called, will visit on Saturday")).toBeVisible();
+
+  // Email needs the salesperson's own address: the dialog says so and links to My profile.
+  await page.getByRole("button", { name: "Send email" }).click();
+  await expect(page.getByRole("dialog").getByText(/no email address on your account/)).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole("dialog").getByRole("link", { name: "Add it in My profile" }).click();
+  await expect(page.getByRole("heading", { name: "My profile", level: 1 })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByLabel("Email", { exact: true }).fill(`e2e.sales.${run}@example.test`);
+  await page.locator("#profile-email-password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Save email" }).click();
+  await expect(page.getByText("Email saved.")).toBeVisible();
+
+  // Now the email goes from that address (locally it lands in Mailpit, never outside).
+  await page.goto(leadUrl);
+  await page.getByRole("button", { name: "Send email" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(`<e2e.sales.${run}@example.test>`)).toBeVisible();
+  await dialog.getByLabel("Subject").fill("Your enquiry");
+  await dialog.getByLabel("Message").fill("Hello Avery, thank you for your enquiry.");
+  await dialog.getByRole("button", { name: "Send email" }).click();
+  await expect(talk.getByText("Your enquiry")).toBeVisible();
+  await expect(talk.getByText(/^(Sending|Sent|Not sent)/)).toBeVisible();
+
+  // Unassign it; the history says so.
   await page.getByLabel("Salesperson").selectOption("");
   await page.getByRole("button", { name: "Assign" }).click();
   await expect(page.getByText(/· unassigned/)).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Unassigned", exact: true })).toBeVisible();
+  await expect(history.getByRole("listitem").filter({ hasText: "Unassigned" })).toBeVisible();
 
-  const reason = page.getByLabel("Reason");
-  const firstReason = await reason.locator("option").nth(1).getAttribute("value");
-  await reason.selectOption(firstReason!);
-  await page.getByLabel("Note (optional)").fill("Bought elsewhere");
-  await page.getByRole("button", { name: "Mark lost" }).click();
-  await expect(page.getByText(/^Lost:/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Actions" })).toHaveCount(0);
+  // Won stays on the board until a manager hides it; hidden leads are found with the check box.
+  await page.getByLabel("Stage", { exact: true }).selectOption("WON");
+  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(page.locator(".header-actions").getByText("Won", { exact: true })).toBeVisible();
+  await page.goto("/crm/leads/board");
+  const wonColumn = page.getByRole("region", { name: "Won / Sold" });
+  await expect(wonColumn.getByRole("link", { name })).toBeVisible();
+  await wonColumn.getByRole("link", { name }).click();
+  await page.getByRole("button", { name: "Hide from board" }).click();
+  await expect(page.getByText("Hidden from board")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.goto("/crm/leads");
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+  await page.getByLabel("Show hidden leads").check();
+  await expect(page.getByRole("link", { name })).toBeVisible();
+  await page.getByLabel("Source").selectOption("WEBSITE");
+  await expect(page).toHaveURL(/source=WEBSITE/);
   await expectNoAxeViolations(page);
 });

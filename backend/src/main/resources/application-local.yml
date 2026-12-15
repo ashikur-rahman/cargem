@@ -3,6 +3,11 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:cargem}
   flyway:
     clean-disabled: true
+  # Local only: mail goes to Mailpit (http://localhost:8025), never out of the machine. Production
+  # SMTP is OD-009 and is configured by the deployment, not here.
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
 
 server:
   servlet:

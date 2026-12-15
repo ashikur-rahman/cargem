@@ -112,6 +112,13 @@ public class Lead {
   @Column(name = "notes")
   private String notes;
 
+  /** V22_9 (EP-LBC-008): set when a manager hides the lead from the board and list. */
+  @Column(name = "board_hidden_at")
+  private Instant boardHiddenAt;
+
+  @Column(name = "board_hidden_by")
+  private Long boardHiddenBy;
+
   /**
    * The VRM the enquiry named. The inventory module does not exist yet, so this is the matching key
    * for duplicate detection until lead_vehicles is wired; it is not a second inventory source.
@@ -235,6 +242,17 @@ public class Lead {
   public void setVehicleVrm(String value, Instant now) {
     this.vehicleVrm = value;
     this.updatedAt = now;
+  }
+
+  /** Hide from, or show again on, the board and list. History and the lead itself are untouched. */
+  public void setBoardHidden(boolean hidden, Long actorUserId, Instant now) {
+    this.boardHiddenAt = hidden ? now : null;
+    this.boardHiddenBy = hidden ? actorUserId : null;
+    this.updatedAt = now;
+  }
+
+  public boolean isBoardHidden() {
+    return boardHiddenAt != null;
   }
 
   public void setSandbox(boolean value) {

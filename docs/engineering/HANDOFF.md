@@ -2,11 +2,61 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-14 · branch `docs/rebaseline` · the script prints the exact commit.
+> **Last updated:** 2026-12-15 (evening) · branch `feat/m1-phase4` · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 0.0000 Position 2026-12-15 evening — M1 phases 1–5 built, plus the client's phase 5 corrections
+
+**Code.** Local, **unpushed** branches, each built on the last: `feat/m1-phase1` → `phase2` → `phase3` → `feat/m1-phase4`
+(which also carries phase 5 and the corrections). `main` = `500af29` on both remotes is still the planning set.
+Pushing and pull requests wait for the user's word. Last full run: backend **229/229** (`--rerun-tasks`), vitest 15/15,
+Playwright `e2e/crm.spec.ts` 1/1 with axe on every CRM screen. The older `admin.spec.ts`/`auth.spec.ts` still sign in
+without an authenticator code and are not run (known, to update).
+
+**Local stack.** `docker compose --env-file .env -f docker/compose.yml up --build -d` → app http://localhost:8089, API
+:8080, Mailpit http://localhost:8025 (all local outgoing mail lands there, `application-local.yml`). Database at
+**V22.9**. Accounts (local only, made by SQL, no `USER_CREATED` audit rows): `admin` (System Admin; the user's own
+password and authenticator), `e2e.sales` (Sales Manager, for the browser test; reset with
+`node frontend/e2e/support/seed-e2e-user.mjs`), Sales Executives `sales.jordan`, `sales.priya`, `sales.tom` (temporary
+passwords in git-ignored `.tools/sales-test-accounts.txt`).
+
+**What the client asked at 14:43 and what was done (`ADR-099`).** Won leads stay on the board (it was a bug: the
+board query showed open leads only); managers hide/show a lead (`EP-LBC-008`, `V22_9`); list filters and newest
+first; whole board card opens the lead; lead page re-laid out (Actions for assigners; Enquiry; Sources | Other
+enquiries; History | Communication); comment box, Send email (from the salesperson's own address, after commit, to
+Mailpit locally), Send SMS / WhatsApp (recorded, **not sent**: no provider, `OD-INT-2`); **My profile** `/account`
+for everyone with own email (`EP-AUTH-015`) and change password. Guide: `docs/demos/M1-PHASE-5-CORRECTIONS-GUIDE.md`.
+
+**Open with the user.** SMS/WhatsApp provider (`OD-INT-2`); whether a Sales Executive should mark lost from the lead
+page (the new layout gives Actions to assigners only); rich-text email (a new dependency); `CARWOW`/`CAZOO` lead
+sources; an AA Cars sample; the duplicate `INT-R-33…42` IDs; pushing the branches.
+
+#### Module map: what is built and how it connects
+
+Only the modules below have code. Everything else in `AGENTS` §5 (inventory, procurement, sales, finance, workshop,
+documents, ai, hr, dashboard, reporting) is **specified only**. Cross-module calls go through `api` packages
+(`ModuleBoundaryTest`).
+
+| Module | Owns (tables) | Endpoints | Screens | Calls |
+|---|---|---|---|---|
+| `platform` | `system_settings` (`dealerships` and `sites` are seed tables read by SQL from `identity`; no entity yet) | `EP-META`, settings | — | — (exposes `EmailPort`, `SettingsPort`, errors, tenancy) |
+| `identity` | `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `dealership_memberships`, tokens, `user_profiles` | `EP-AUTH-001…015`, users, roles | login, account set-up (QR), users, roles, **My profile** | `platform`, `audit`; exposes `IdentityPort` (current user, names, staff with a permission, `emailOf`) |
+| `audit` | `audit_logs` (append-only) | — | — | exposes `AuditPort`; every module writes through it |
+| `crm` | `leads`, `customers`, `lead_messages`, `lead_stage_history`, `lead_assignments`, `lead_source_touches`, `pipeline_stages`, `lead_sources`, `lost_reasons`, intake and API-client tables | `EP-LBC-001…010`, `EP-CUST`, partner intake `/api/v1/integration/**` | `/crm/leads` list + board, lead page, new enquiry, customer page | `identity` (`IdentityPort`), `platform` (`EmailPort` for lead email, after commit via `LeadEmailSender`), `audit`; exposes `LeadCapturePort` |
+| `integration` | `integration_connectors`, `integration_ingestion` | `EP-MAIL-001…004` | `/settings/integrations/email` (Email intake) | `crm` through `LeadCapturePort` (one capture path for staff, partner API and email) |
+
+**Flows that cross modules.** (1) Lead email → `integration` parses → `LeadCapturePort` → `crm` capture (match customer,
+attach or create lead, source touch). (2) Lead page email → `crm` stores `QUEUED` → after commit `EmailPort.sendAs` →
+`SENT`/`FAILED` on the message. (3) Every lead read and write is scoped by `crm.assign_lead` ("sees all") or "own
+leads", and by dealership (Hibernate `@TenantId`; native SQL filters `dealership_id`). (4) Names on leads come only
+from `IdentityPort.displayNames` inside the dealership.
+
+**Where each fact lives.** Endpoints: `API_SPECIFICATION` §2.7d (`EP-LBC`), §2.7e (`EP-MAIL`), auth table. Tables:
+`ERD` §6a.2, §6b.5. Screens: `UI_UX_SPECIFICATION` §11.1. Decisions: `ADR-096…099`. Journal:
+`docs/journal/2026-12-15-day-start.md` (every phase and correction, with test results).
 
 ### 0.000 Position 2026-12-15 11:20 — milestone M1 phases 1–4 built
 

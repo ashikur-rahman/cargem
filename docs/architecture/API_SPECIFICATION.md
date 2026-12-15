@@ -115,6 +115,7 @@
 | EP-AUTH-012 | `POST /auth/totp/confirm` | Confirm enrolment with a code | authenticated (permitted from a restricted session) | `{code}` | `204`; invalidates all sessions | 401 `INVALID_TOTP` |
 | EP-AUTH-013 | `POST /auth/users/{id}/temporary-password` | Issue a temporary credential | `users.manage` | `{reason?}` | `200` `{temporaryPassword, expiresAt}` — **returned once** | 404 |
 | EP-AUTH-014 | `POST /auth/users/{id}/totp-reset` | Reset a user's second factor | `users.manage` | `{reason?}` | `204` (idempotent) | 404 |
+| EP-AUTH-015 | `POST /auth/me/email` | **Added 2026-12-15.** Set, change or remove **one's own** email (the sender address of `ADR-085`, `CRM-R-102`). Requires the current password, because the address is also a sign-in identifier (`ADR-073`). Full session only (not in a restricted allow-list). Audited `USER_UPDATED` with field names only | authenticated | `{email (blank removes it), currentPassword}` | `200` `MeResponse` | 403 `INVALID_CURRENT_PASSWORD`, 409 `EMAIL_ALREADY_EXISTS`, 422 |
 
 **Restricted sessions.** While `restriction` is not null, every endpoint except the ones listed for that
 restriction returns `403 RESTRICTED_SESSION`:
@@ -581,6 +582,9 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-004 | `POST /leads/{publicId}/stage` | Move stage (= `EP-PIPE-002`) | `crm.move_lead` |
 | EP-LBC-005 | `POST /leads/{publicId}/lost` | Mark lost with a reason | `crm.move_lead` |
 | EP-LBC-006 | `POST /leads/{publicId}/assign` | Manual assignment | `crm.assign_lead` |
+| EP-LBC-008 | `POST /leads/{publicId}/board-visibility` | **Added 2026-12-15.** Hide a lead from, or show it again on, the board and list: `{hidden: boolean}`. Mainly for won leads, which now stay in the Won column until hidden. Audited `LEAD_BOARD_VISIBILITY_CHANGED` | `crm.configure` |
+| EP-LBC-009 | `GET /leads/{publicId}/messages` | **Added 2026-12-15.** The lead's conversation (`lead_messages`), oldest first (`CRM-R-105`): `channel`, `direction`, `subject`, `body`, `sendStatus`, `failureReason`, `occurredAt`, `actorName` | `crm.view_lead` (and the lead visible to the caller) |
+| EP-LBC-010 | `POST /leads/{publicId}/messages` | **Added 2026-12-15.** Add to the conversation: `{channel: NOTE\|EMAIL\|SMS\|WHATSAPP, subject?, body}`. `NOTE` is a comment, status `LOGGED`. `EMAIL` is sent from the caller's own address to the customer's (`ADR-085`): refused 422 when the caller has no email (`CRM-R-103`), the lead has no customer email, or the lead is do-not-contact (`CRM-R-110`); stored `QUEUED`, sent after commit, then `SENT` or `FAILED` with a reason. `SMS` and `WHATSAPP` have **no provider yet**: they are recorded `LOGGED` (not sent) and need a phone. Audited `LEAD_MESSAGE_SENT` with the channel only, never the text | `crm.manage_activity` (and the lead visible) |
 | EP-LBC-007 | `GET /lead-options` | **Added 2026-12-15 (M1 phase 5).** What the lead screens offer: `stages` and `lostReasons` (each `code`, `label`) and, **only for a caller with `crm.assign_lead`**, `assignees` (`id`, `name`): active members of the dealership whose role carries `crm.view_lead`. Absent otherwise | `crm.view_lead` |
 
 **`POST /leads` (M1).** Body: `firstName`, `lastName`, `email`, `phone`, `sourceCode`, and new
@@ -599,6 +603,11 @@ marked. Paths are under `/api/v1/crm`.
 6. The registration is linked to stock (`lead_vehicles`) **only** when exactly one vehicle of the dealership has that
    registration (`INT-R-48`).
 7. Every capture writes one `lead_source_touches` row. The lead's own `sourceCode` is its first source, never changed.
+
+**Board after the phase 5 test (2026-12-15).** `GET /board` returns open leads **and won leads that are not hidden**
+(a won lead stays in the Won column, as the client asked); lost leads still leave it (`CRM-R-107`). Hidden leads are
+left out; `?includeHidden=true` adds them for a caller with `crm.configure` and is ignored otherwise. Each card adds
+`open`, `hidden` and `createdAt`. Within a stage the **newest lead comes first**. `totalOpen` counts open leads only.
 
 **Names (M1 phase 5).** Board cards and the lead carry `assignedUserName`; assignment history items carry
 `fromUserName` and `toUserName`. A name is given only for a member of the lead's dealership, never across
@@ -960,7 +969,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 
 | Group | Endpoints |
 |---|---|
-| Auth | 10 |
+| Auth | 11 |
 | Users & roles & permissions | 14 |
 | Dashboard | 4 |
 | Vehicles & lifecycle | 11 |
@@ -972,16 +981,16 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **13** |
 | **Lead lifecycle & conversion** | **7** |
-| **Lead board and capture, as built (`EP-LBC`)** | **7** |
+| **Lead board and capture, as built (`EP-LBC`)** | **10** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **169** |
+| **Total** | **173** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

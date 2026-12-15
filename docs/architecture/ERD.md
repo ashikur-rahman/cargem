@@ -1053,6 +1053,10 @@ dealership), `customer_id` (FK, nullable until the customer is identified), `sou
 before `V22_5`); `ck_leads_customer_match`: a lead without a customer is `NONE` or `AMBIGUOUS`. The existing
 `vehicle_vrm` (`V18`) is the captured registration.
 
+`leads` additions (`V22_9`, 2026-12-15, `EP-LBC-008`): `board_hidden_at` (nullable) and `board_hidden_by` (FK → `users`
+ON DELETE SET NULL, `fk_leads_board_hidden_by`). Null means the lead shows on the board and list; set means a manager
+hid it. Additive; no existing row changes.
+
 `v_lead_source_summary` (`V22_7`, M1-8): read-only view, one row per dealership and lead source —
 `leads_first_source`, `leads_won`, `leads_lost`, `leads_open` (leads whose own source it is) and `touches`,
 `customers_touched` (from `lead_source_touches`). Sandbox leads excluded. `leads_won` stands for completed deals
