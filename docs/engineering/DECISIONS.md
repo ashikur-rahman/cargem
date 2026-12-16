@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-109 | Email intake review: labelled-field reading for known lead senders, Cazoo and Carwow as sources, Delete (`IGNORED`) and Add as lead for System Admin, Sales Manager and Sales Controller, 30 per page | Accepted 2026-12-16 (client, 14:36) | M2 |
 | ADR-108 | Sales performance and analytics: six read-only report sections with one counting definition each, outcomes credited to the owner at the time | Accepted 2026-12-16 (client brief, 10:19) | M2 |
 | ADR-107 | A lead source that goes quiet is flagged from its last automatic lead, with a per-source window | Accepted 2026-12-16 (M2 phase 4, agreed 09:04) | M2 |
 | ADR-106 | Follow-ups (CRM activities) on a lead with in-app reminders, and a "My day" page with one counting definition per number | Accepted 2026-12-16 (M2 phase 3, agreed 09:04) | M2 |
@@ -1712,6 +1713,42 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-109 — Email intake review: reading, sources, Delete and Add as lead
+
+**Status:** Accepted 2026-12-16 (client, 14:36). **Context:** the first live day of the mailbox reader (`ADR-102`)
+held 227 emails for review: 64 from known lead senders in layouts the sample-based parsers did not know (CarGurus as
+HTML only, Auto Trader "unreserved" and "… and sent you a message", ClickDealer reservations, callbacks, collection,
+delivery, credit checks and purchase enquiries, Cazoo part-exchange), the rest ordinary mail. Cazoo and Carwow leads
+were filed under `EMAIL` because neither source existed.
+
+**Decision.**
+1. **Reading.** For a known lead sender only, a labelled-field reader fills what the format parser left empty, and
+   reads a layout with no format of its own (`<SOURCE>_OTHER`): name, email, phone and registration found next to
+   their labels, the value on the same line or the next. A name, email or phone makes it a lead; none keeps it in
+   review. Portal and dealer addresses, and 03/08/09 numbers, are never taken as the customer's. An unknown sender
+   is never parsed. The sender still decides the source (`INT-R-33`).
+2. **Sources.** `CAZOO` and `CARWOW` become lead sources for every dealership (`V22_16`, weight 3), and the leads
+   already made from those emails move off `EMAIL`. Their earlier `lead_source_touches` rows keep `EMAIL`: that table
+   is append-only by trigger, a record of what happened at the time. ClickDealer stays `WEBSITE` (the dealer's own
+   website).
+3. **Delete** sets the documented `IGNORED` state ("confirmed non-sales", `M-INTEGRATION` §6): the row and its
+   original stay (one message is still one item, `INT-R-25`), hidden from the default list, audited
+   `EMAIL_ITEM_DISMISSED`. Nothing is erased. Only an item without a lead can be deleted.
+4. **Add as lead** creates a lead from an item without one, with values the reviewer confirms (pre-filled from the
+   reader) and a chosen source, through the same capture path as the reader (`EmailLeadCapture`, so matching and
+   the timeline message are the same). The item becomes `IMPORTED` with `parserSource` `MANUAL`.
+5. **Who.** The client named System Admin, Sales Manager and Sales Controller. They are exactly the holders of
+   `crm.assign_lead`, so the review endpoints accept `integrations.view`/`integrations.manage` **or**
+   `crm.assign_lead`. No grant and no capability changes. The mailbox card, Check now and manual upload stay
+   `integrations.*` only.
+6. **Paging.** 30 per page with a total, newest first.
+7. **The list shows sender and subject.** Until now the list held no customer data and the sender and subject were
+   only in the detail (`EP-MAIL-003`). A reviewer cannot work through 30 rows without them, and both endpoints have
+   the same access, so each row now carries them. The extracted values (name, phone, email) stay in the detail only.
+
+**Consequences.** Review is a worklist people can clear. The reader may take a wrong name from an unusual layout; the
+lead shows the whole email, and the customer can be edited (`ADR-104`).
 
 ### ADR-108 — Sales performance and analytics: counting definitions
 

@@ -20,7 +20,9 @@ customer editing and several phones and emails (`ADR-104`, `customers.edit_detai
 `EP-CRPT-001…005`, `/crm/reports`) **demonstrated by automated browser test**; guide `M2-SALES-PERFORMANCE-GUIDE.md`;
 open `OD-013` (manager scope), `OD-014` (teams). Source weights editable on the Lead sources table (`EP-LBC-019`,
 `ADR-053`); one shared drop-down style. Customer profile changes shown in the lead History and on the customer page
-(`EP-CUST-006`, read from the existing audit rows). Next: the client's further changes. Blocked, not today: viewings
+(`EP-CUST-006`, read from the existing audit rows). Email review (`ADR-109`): known lead senders read by labelled
+fields, Cazoo/Carwow sources (`V22_16`), Delete and Add as lead for managers and controllers, 30 per page. Next: the
+client's further changes. Blocked, not today: viewings
 (`Q-074`), reservations and deposits (`BD-001/003/004/008`), invoices (`OD-002`). Microsoft 365 waits on the client's
 Exchange permission. Journal: `docs/journal/2026-12-16-m2-start.md`.
 

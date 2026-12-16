@@ -15,7 +15,7 @@ class MockMailboxSwitchTest {
   @DisplayName("with the mock mailbox switched off, an upload is not found and nothing is stored")
   void mockMailboxIsOffByDefault() {
     EmailIngestionService service =
-        new EmailIngestionService(null, null, null, null, Clock.systemUTC(), false);
+        new EmailIngestionService(null, null, null, null, Clock.systemUTC(), false, null);
     assertThatThrownBy(
             () -> service.ingestMock(new EmailIntakeDtos.MockEmailRequest("x.eml", "eA==")))
         .isInstanceOf(DomainException.class)

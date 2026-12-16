@@ -197,7 +197,7 @@ unmeasurable exactly where it mattered.
 | `DUPLICATE` | Same external reference seen before | Open the original |
 | `NEEDS_REVIEW` | Customer or vehicle uncertain | Resolve |
 | `FAILED` | Parse or validation failure | Inspect payload, retry |
-| `IGNORED` | Confirmed non-sales | Close |
+| `IGNORED` | Confirmed non-sales. **Built 2026-12-16 (`ADR-109`)** as *Delete* on the email review list | Close |
 
 | ID | Rule |
 |---|---|

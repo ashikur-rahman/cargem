@@ -14,6 +14,14 @@ public interface IngestionItemRepository extends JpaRepository<IngestionItem, Lo
 
   List<IngestionItem> findByStateOrderByReceivedAtDescIdDesc(String state, Pageable page);
 
+  /** One page of one state, with the total (EP-MAIL-001, ADR-109). */
+  org.springframework.data.domain.Page<IngestionItem> findPageByStateOrderByReceivedAtDescIdDesc(
+      String state, Pageable page);
+
+  /** One page of everything but one state (the default list leaves out IGNORED). */
+  org.springframework.data.domain.Page<IngestionItem> findPageByStateNotOrderByReceivedAtDescIdDesc(
+      String state, Pageable page);
+
   boolean existsByExternalRef(String externalRef);
 
   java.util.Optional<IngestionItem> findFirstByExternalRefOrderByIdAsc(String externalRef);

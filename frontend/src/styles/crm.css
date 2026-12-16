@@ -1181,3 +1181,73 @@ button.legend-item:hover {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
+
+/* Email intake (ADR-109): narrow rows, long text cut to one line, the email opens inside its row. */
+.intake-table th,
+.intake-table td {
+  padding: 5px 10px;
+  vertical-align: middle;
+  font-size: var(--text-sm);
+}
+
+.intake-table .badge {
+  padding: 1px 8px;
+}
+
+.intake-table .button-ghost {
+  padding: 2px 8px;
+  min-height: 0;
+}
+
+.intake-from,
+.intake-subject,
+.intake-result {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intake-from {
+  width: 14%;
+}
+
+.intake-subject {
+  width: 34%;
+}
+
+.intake-result {
+  width: 22%;
+}
+
+.intake-table tr.is-open > td {
+  background: var(--color-accent-soft);
+}
+
+.intake-open-row > td {
+  padding: 12px 16px 16px;
+  background: var(--color-surface-muted);
+}
+
+.email-detail-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 20px;
+  margin: 0 0 10px;
+}
+
+.email-detail-facts dt {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.email-detail-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.email-detail .email-text {
+  max-height: 340px;
+  overflow: auto;
+  margin-top: 10px;
+}

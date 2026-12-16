@@ -1,26 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ChangeEvent, useState } from "react";
+import { Fragment, type ChangeEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { emailIntakeApi } from "@/features/integrations/api";
 import type { IngestionItem } from "@/features/integrations/types";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/feedback/States";
+import Pager from "@/components/ui/Pager";
+import EmailRowDetail from "@/features/integrations/components/EmailRowDetail";
+import { OUTCOME_TEXT, REASON_TEXT } from "@/features/integrations/labels";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 
-const REASON_TEXT: Record<string, string> = {
-  UNKNOWN_SENDER: "Sender is not a known lead source",
-  FORWARDED: "A forwarded copy whose original sender is not a known lead source",
-  FORMAT_MISMATCH: "Known sender, but not a lead format we recognise",
-  NOTHING_TO_IDENTIFY: "No name, phone, email or registration found",
-  UNREADABLE: "Not a readable email",
-  TOO_LARGE: "Too large to store (over 15 MB); it is still in the mailbox",
-};
-
-const OUTCOME_TEXT: Record<string, string> = {
-  CREATED: "New lead",
-  ATTACHED: "Added to an open lead",
-};
 
 /** Reads a file as base64 without the data-URL prefix. */
 function toBase64(file: File): Promise<string> {
@@ -30,121 +20,6 @@ function toBase64(file: File): Promise<string> {
     reader.onerror = () => reject(new Error("The file could not be read."));
     reader.readAsDataURL(file);
   });
-}
-
-/** One received email in full: who sent it, what was found, and the text (EP-MAIL-003). */
-function IngestionDetailPanel({ id, onClose }: { id: number; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const canManage = useCan(P.integrationsManage);
-  const detail = useQuery({
-    queryKey: ["integrations", "email", "item", id],
-    queryFn: () => emailIntakeApi.item(id),
-  });
-  const retry = useMutation({
-    mutationFn: () => emailIntakeApi.retry(id),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["integrations", "email"] });
-      void queryClient.invalidateQueries({ queryKey: ["crm"] });
-    },
-  });
-
-  const d = detail.data;
-  const x = d?.extracted;
-  const found = x
-    ? [
-        [x.firstName, x.lastName].filter(Boolean).join(" "),
-        x.email,
-        x.phone,
-        x.vehicleRegistration && `Reg ${x.vehicleRegistration}`,
-        x.reference && `Ref ${x.reference}`,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
-
-  return (
-    <section className="card" aria-labelledby="email-detail-title">
-      <div className="page-header">
-        <h2 id="email-detail-title">Received email</h2>
-        <button type="button" className="button-secondary" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      {detail.isLoading && <p role="status">Loading…</p>}
-      {detail.isError && (
-        <ErrorState message="Could not load this email." onRetry={() => void detail.refetch()} />
-      )}
-      {d && (
-        <>
-          <dl className="detail-list">
-            <div>
-              <dt>File</dt>
-              <dd>{d.fileName ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>From</dt>
-              <dd>{d.sender ?? "—"}</dd>
-            </div>
-            {d.forwarded && (
-              <>
-                <div>
-                  <dt>Forwarded from</dt>
-                  <dd>{d.originalSender ?? "Could not tell"}</dd>
-                </div>
-              </>
-            )}
-            <div>
-              <dt>Subject</dt>
-              <dd>{d.subject ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>Result</dt>
-              <dd>
-                {d.item.state === "IMPORTED"
-                  ? OUTCOME_TEXT[d.item.leadOutcome ?? "CREATED"]
-                  : (REASON_TEXT[d.item.reason ?? ""] ?? d.item.reason)}
-                {d.attempts > 1 && <span className="text-subtle"> (tried {d.attempts} times)</span>}
-              </dd>
-            </div>
-            <div>
-              <dt>Found</dt>
-              <dd>
-                {x ? (
-                  found || "Nothing"
-                ) : (
-                  <span className="text-subtle">Nothing: the message was not read as a lead</span>
-                )}
-              </dd>
-            </div>
-          </dl>
-          <div className="detail-actions">
-            {d.item.leadPublicId && (
-              <Link className="button-primary" to={`/crm/leads/${d.item.leadPublicId}`}>
-                Open lead
-              </Link>
-            )}
-            {canManage && d.item.state !== "IMPORTED" && (
-              <button
-                type="button"
-                className="button-secondary"
-                disabled={retry.isPending}
-                onClick={() => retry.mutate()}
-              >
-                {retry.isPending ? "Trying…" : "Try again"}
-              </button>
-            )}
-          </div>
-          {retry.isError && (
-            <p className="form-error" role="alert">
-              {retry.error instanceof Error ? retry.error.message : "Could not try again."}
-            </p>
-          )}
-          <h3>Message</h3>
-          <pre className="email-text">{d.text ?? "No readable text."}</pre>
-        </>
-      )}
-    </section>
-  );
 }
 
 /**
@@ -256,25 +131,51 @@ function MailboxPanel() {
   );
 }
 
+/** Sender's display: the reader's source when it knows one, else the address. */
+function senderText(item: IngestionItem): string {
+  return item.parserSource && item.parserSource !== "MANUAL" ? item.parserSource : (item.sender ?? "Unknown");
+}
+
+const STATE_BADGE: Record<string, [string, string]> = {
+  IMPORTED: ["badge-success", "Lead"],
+  NEEDS_REVIEW: ["badge-warning", "Review"],
+  FAILED: ["badge-danger", "Failed"],
+  IGNORED: ["badge-muted", "Deleted"],
+};
+
 /**
- * Received lead emails and their outcome (EP-MAIL-001). Where the deployment enables the mock
- * mailbox, a user with integrations.manage can feed .eml files through the real pipeline
- * (EP-MAIL-002). The list shows no sender, subject or body: those are customer data.
+ * Received lead emails and their outcome (EP-MAIL-001), 30 to a page, each opening inside its row
+ * (ADR-109). Reviewers (integrations.manage, or crm.assign_lead: System Admin, Sales Manager, Sales
+ * Controller) can add an email as a lead or delete it. The mailbox card and hand upload stay with
+ * integrations.view and integrations.manage.
  */
 export default function EmailIntakePage() {
   const queryClient = useQueryClient();
   const canManage = useCan(P.integrationsManage);
+  const canSeeMailbox = useCan(P.integrationsView);
+  const canReview = useCan(P.crmAssignLead);
+  const canAct = canManage || canReview;
   const [params, setParams] = useSearchParams();
   const state = params.get("state") ?? "";
+  const page = Math.max(0, Number(params.get("page") ?? "0") || 0);
   const [uploading, setUploading] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const [results, setResults] = useState<{ name: string; item?: IngestionItem; error?: string }[]>([]);
 
   const list = useQuery({
-    queryKey: ["integrations", "email", state],
-    queryFn: () => emailIntakeApi.items(state || undefined),
+    queryKey: ["integrations", "email", state, page],
+    queryFn: () => emailIntakeApi.items(state || undefined, page),
   });
 
+  function go(next: { state?: string; page?: number }) {
+    const q: Record<string, string> = {};
+    const st = next.state ?? state;
+    const pg = next.page ?? 0;
+    if (st) q.state = st;
+    if (pg > 0) q.page = String(pg);
+    setOpenId(null);
+    setParams(q);
+  }
   async function onFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
@@ -301,13 +202,13 @@ export default function EmailIntakePage() {
         <div>
           <h1>Email intake</h1>
           <p className="page-subtitle">
-            Lead emails received, and what became of each one. Open Details to see the message and
-            what was read from it.
+            Emails received in the sales mailbox and what became of each. Open a row to read it, then
+            add it as a lead or delete it.
           </p>
         </div>
       </header>
 
-      <MailboxPanel />
+      {canSeeMailbox && <MailboxPanel />}
 
       {canManage && list.data?.mockEnabled && (
         <section className="card">
@@ -341,20 +242,19 @@ export default function EmailIntakePage() {
         </section>
       )}
 
-      {openId !== null && <IngestionDetailPanel id={openId} onClose={() => setOpenId(null)} />}
-
       <div className="toolbar">
         <div className="toolbar-field">
           <label htmlFor="state">State</label>
           <select
             id="state"
             value={state}
-            onChange={(e) => setParams(e.target.value ? { state: e.target.value } : {})}
+            onChange={(e) => go({ state: e.target.value })}
           >
-            <option value="">All</option>
-            <option value="IMPORTED">Imported</option>
+            <option value="">All but deleted</option>
             <option value="NEEDS_REVIEW">Needs review</option>
+            <option value="IMPORTED">Became a lead</option>
             <option value="FAILED">Failed</option>
+            <option value="IGNORED">Deleted</option>
           </select>
         </div>
       </div>
@@ -371,54 +271,84 @@ export default function EmailIntakePage() {
         <EmptyState title="No emails received" description="Nothing has arrived yet in this view." />
       )}
       {list.data && list.data.items.length > 0 && (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Received</th>
-                <th scope="col">Sender</th>
-                <th scope="col">Format</th>
-                <th scope="col">State</th>
-                <th scope="col">Result</th>
-                <th scope="col">Lead source</th>
-                <th scope="col">
-                  <span className="sr-only">Details</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.items.map((item) => (
-                <tr key={item.id}>
-                  <td>{formatDate(item.receivedAt)}</td>
-                  <td>{item.parserSource ?? <span className="text-subtle">Unknown</span>}</td>
-                  <td>{item.formatKey ?? <span className="text-subtle">—</span>}</td>
-                  <td>
-                    <span
-                      className={`badge ${item.state === "IMPORTED" ? "badge-success" : item.state === "FAILED" ? "badge-warning" : "badge-info"}`}
-                    >
-                      {item.state === "IMPORTED" ? "Imported" : item.state === "FAILED" ? "Failed" : "Needs review"}
-                    </span>
-                  </td>
-                  <td>
-                    {item.leadPublicId ? (
-                      <Link className="row-link" to={`/crm/leads/${item.leadPublicId}`}>
-                        {OUTCOME_TEXT[item.leadOutcome ?? "CREATED"]}
-                      </Link>
-                    ) : (
-                      REASON_TEXT[item.reason ?? ""] ?? item.reason ?? "—"
-                    )}
-                  </td>
-                  <td>{item.leadSourceCode ?? "—"}</td>
-                  <td>
-                    <button type="button" className="button-ghost" onClick={() => setOpenId(item.id)}>
-                      Details
-                    </button>
-                  </td>
+        <>
+          <div className="table-wrap">
+            <table className="data-table intake-table">
+              <thead>
+                <tr>
+                  <th scope="col">Received</th>
+                  <th scope="col">From</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">
+                    <span className="sr-only">Open</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {list.data.items.map((item) => {
+                  const isOpen = openId === item.id;
+                  const [badge, label] = STATE_BADGE[item.state] ?? ["badge-muted", item.state];
+                  return (
+                    <Fragment key={item.id}>
+                      <tr className={isOpen ? "is-open" : undefined}>
+                        <td className="nowrap">{formatDate(item.receivedAt)}</td>
+                        <td className="intake-from" title={item.sender ?? undefined}>
+                          {senderText(item)}
+                        </td>
+                        <td className="intake-subject" title={item.subject ?? undefined}>
+                          {item.subject ?? <span className="text-subtle">No subject</span>}
+                        </td>
+                        <td>
+                          <span className={`badge ${badge}`}>{label}</span>
+                        </td>
+                        <td className="intake-result">
+                          {item.leadPublicId ? (
+                            <Link className="row-link" to={`/crm/leads/${item.leadPublicId}`}>
+                              {OUTCOME_TEXT[item.leadOutcome ?? "CREATED"]}
+                            </Link>
+                          ) : item.state === "IGNORED" ? (
+                            "Not a lead"
+                          ) : (
+                            (REASON_TEXT[item.reason ?? ""] ?? item.reason ?? "—")
+                          )}
+                        </td>
+                        <td>{item.leadSourceCode ?? "—"}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="button-ghost"
+                            aria-expanded={isOpen}
+                            aria-controls={`email-${item.id}`}
+                            onClick={() => setOpenId(isOpen ? null : item.id)}
+                          >
+                            {isOpen ? "Close" : "Details"}
+                          </button>
+                        </td>
+                      </tr>
+                      {isOpen && (
+                        <tr className="intake-open-row" id={`email-${item.id}`}>
+                          <td colSpan={7}>
+                            <EmailRowDetail id={item.id} canAct={canAct} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <Pager
+            page={list.data.page}
+            totalPages={Math.ceil(list.data.total / list.data.pageSize)}
+            total={list.data.total}
+            noun="emails"
+            onPage={(p) => go({ page: p })}
+          />
+        </>
       )}
     </main>
   );

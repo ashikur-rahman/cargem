@@ -43,13 +43,22 @@ class EmailIntakeSecurityTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("without integrations.view/manage the list and the upload are refused")
+  @DisplayName(
+      "without integrations.* or crm.assign_lead the list, review actions and upload are refused")
   void salesStaffAreRefused() throws Exception {
-    HttpSession sales = as("mail.sales" + RUN.incrementAndGet() + "@example.test", "SALES_MANAGER");
+    HttpSession sales =
+        as("mail.sales" + RUN.incrementAndGet() + "@example.test", "SALES_EXECUTIVE");
     assertThat(sales.getRaw(ITEMS).getStatusCode().value()).isEqualTo(403);
     assertThat(sales.post(MOCK, body("cargurus-web.eml")).getStatusCode().value()).isEqualTo(403);
     assertThat(sales.getRaw(ITEMS + "/1").getStatusCode().value()).isEqualTo(403);
     assertThat(sales.post(ITEMS + "/1/retry", Map.of()).getStatusCode().value()).isEqualTo(403);
+    assertThat(sales.post(ITEMS + "/1/dismiss", Map.of()).getStatusCode().value()).isEqualTo(403);
+    assertThat(
+            sales
+                .post(ITEMS + "/1/lead", Map.of("firstName", "A", "sourceCode", "WEBSITE"))
+                .getStatusCode()
+                .value())
+        .isEqualTo(403);
     assertThat(jdbc.queryForObject("SELECT count(*) FROM integration_ingestion", Integer.class))
         .isZero();
   }
@@ -91,6 +100,56 @@ class EmailIntakeSecurityTest extends IntegrationTestBase {
                     + " JOIN leads l ON l.id = i.lead_id AND l.dealership_id = i.dealership_id",
                 Integer.class))
         .isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("managers and controllers review (ADR-109) but cannot upload or read the mailbox")
+  void reviewersReviewButDoNotManageTheMailbox() throws Exception {
+    int run = RUN.incrementAndGet();
+    HttpSession cargemAdmin = as("mail.adm" + run + "@example.test", "SYSTEM_ADMIN");
+    cargemAdmin.post(MOCK, body("unknown-sender.eml"));
+    cargemAdmin.post(MOCK, body("forwarded-unknown.eml"));
+    long first =
+        mapper.readTree(cargemAdmin.getRaw(ITEMS).getBody()).get("items").get(0).get("id").asLong();
+    long second =
+        mapper.readTree(cargemAdmin.getRaw(ITEMS).getBody()).get("items").get(1).get("id").asLong();
+
+    for (String role : new String[] {"SALES_MANAGER", "SALES_CONTROLLER"}) {
+      HttpSession reviewer = as("mail." + role.toLowerCase() + run + "@example.test", role);
+      assertThat(reviewer.getRaw(ITEMS).getStatusCode().value()).as(role).isEqualTo(200);
+      assertThat(reviewer.getRaw(ITEMS + "/" + first).getStatusCode().value()).isEqualTo(200);
+      assertThat(reviewer.post(MOCK, body("cargurus-web.eml")).getStatusCode().value())
+          .isEqualTo(403);
+      assertThat(reviewer.getRaw("/api/v1/integrations/email/mailbox").getStatusCode().value())
+          .isEqualTo(403);
+    }
+    HttpSession manager = as("mail.mgr" + run + "@example.test", "SALES_MANAGER");
+    assertThat(manager.post(ITEMS + "/" + first + "/dismiss", Map.of()).getStatusCode().value())
+        .isEqualTo(200);
+    HttpSession controller = as("mail.ctl" + run + "@example.test", "SALES_CONTROLLER");
+    assertThat(
+            controller
+                .post(
+                    ITEMS + "/" + second + "/lead",
+                    Map.of("firstName", "Quinn", "sourceCode", "WEBSITE"))
+                .getStatusCode()
+                .value())
+        .isEqualTo(200);
+
+    // Another dealership cannot act on these items.
+    String otherName = "mail.far" + run;
+    users.createActiveIn(other.id(), otherName + "@example.test", "SALES_MANAGER");
+    HttpSession far = asAnonymous();
+    far.login(otherName + "@example.test", TestUserFactory.PASSWORD);
+    assertThat(far.post(ITEMS + "/" + first + "/dismiss", Map.of()).getStatusCode().value())
+        .isEqualTo(404);
+    assertThat(
+            far.post(
+                    ITEMS + "/" + second + "/lead",
+                    Map.of("firstName", "X", "sourceCode", "WEBSITE"))
+                .getStatusCode()
+                .value())
+        .isEqualTo(404);
   }
 
   private Map<String, String> body(String fixture) throws Exception {

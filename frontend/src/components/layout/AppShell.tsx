@@ -60,6 +60,12 @@ export default function AppShell() {
               Lead assignment
             </NavLink>
           )}
+          {/* Reviewing lead emails (ADR-109); System Admin also finds it under Administration. */}
+          {canAssignLeads && !canViewIntegrations && (
+            <NavLink to="/settings/integrations/email" className="nav-item">
+              Lead emails
+            </NavLink>
+          )}
 
           {(canViewUsers || canViewRoles || canViewSettings || canViewIntegrations) && (
             <p className="nav-section">Administration</p>

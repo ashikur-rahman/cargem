@@ -196,6 +196,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/email/items/{id}/lead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addLead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/email/items/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integration/leads": {
         parameters: {
             query?: never;
@@ -1245,6 +1277,8 @@ export interface components {
             /** Format: date-time */
             receivedAt?: string;
             replayed?: boolean;
+            sender?: string;
+            subject?: string;
         };
         LastCheck: {
             /** Format: int32 */
@@ -1273,6 +1307,14 @@ export interface components {
             lastError?: string;
             lastCheck?: components["schemas"]["LastCheck"];
             manualUploadEnabled?: boolean;
+        };
+        AddLeadRequest: {
+            firstName?: string;
+            lastName?: string;
+            email?: string;
+            phone?: string;
+            vehicleRegistration?: string;
+            sourceCode: string;
         };
         CustomerBody: {
             firstName?: string;
@@ -1700,6 +1742,12 @@ export interface components {
         IngestionList: {
             mockEnabled?: boolean;
             items?: components["schemas"]["IngestionItemView"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
         };
         Extracted: {
             firstName?: string;
@@ -2336,6 +2384,54 @@ export interface operations {
         };
     };
     retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IngestionItemView"];
+                };
+            };
+        };
+    };
+    addLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddLeadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IngestionItemView"];
+                };
+            };
+        };
+    };
+    dismiss: {
         parameters: {
             query?: never;
             header?: never;
@@ -3311,6 +3407,7 @@ export interface operations {
         parameters: {
             query?: {
                 state?: string;
+                page?: number;
             };
             header?: never;
             path?: never;

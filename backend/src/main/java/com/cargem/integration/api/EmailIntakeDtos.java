@@ -25,9 +25,22 @@ public final class EmailIntakeDtos {
       String leadOutcome,
       String customerMatch,
       Instant receivedAt,
-      boolean replayed) {}
+      boolean replayed,
+      String sender,
+      String subject) {}
 
-  public record IngestionList(boolean mockEnabled, List<IngestionItemView> items) {}
+  /** One page of the list (ADR-109): 30 items, newest first, and the total. */
+  public record IngestionList(
+      boolean mockEnabled, List<IngestionItemView> items, long total, int page, int pageSize) {}
+
+  /** EP-MAIL-008: the lead a reviewer makes from an email; at least a name, email or phone. */
+  public record AddLeadRequest(
+      @Size(max = 80) String firstName,
+      @Size(max = 80) String lastName,
+      @Size(max = 160) String email,
+      @Size(max = 40) String phone,
+      @Size(max = 12) String vehicleRegistration,
+      @NotBlank @Size(max = 32) String sourceCode) {}
 
   /**
    * One received email in full (EP-MAIL-003): what was received and what the parser found. Customer

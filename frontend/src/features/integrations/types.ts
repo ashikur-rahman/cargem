@@ -6,7 +6,7 @@ import type { components } from "@/generated/openapi";
 
 type Schemas = components["schemas"];
 
-export type IngestionState = "IMPORTED" | "NEEDS_REVIEW" | "FAILED";
+export type IngestionState = "IMPORTED" | "NEEDS_REVIEW" | "FAILED" | "IGNORED";
 
 export type IngestionItem = Omit<Schemas["IngestionItemView"], "id" | "state" | "receivedAt" | "replayed" | "leadOutcome" | "customerMatch"> & {
   id: number;
@@ -38,4 +38,10 @@ export type MailboxStatus = Omit<
 export interface IngestionList {
   mockEnabled: boolean;
   items: IngestionItem[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
+
+/** EP-MAIL-008 (ADR-109). */
+export type AddLeadBody = Schemas["AddLeadRequest"];

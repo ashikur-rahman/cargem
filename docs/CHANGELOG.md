@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Email review: better reading, Cazoo and Carwow sources, Delete, Add as lead (ADR-109)
+
+**Added:** `ADR-109`, `EP-MAIL-007/008` (count 195), `V22_16`, `EMAIL_ITEM_DISMISSED`, labelled-field reader, "Lead emails"
+menu item, `intake.spec.ts`. **Updated:** API_SPECIFICATION, UI_UX_SPECIFICATION, SECURITY_DESIGN, ERD, M-INTEGRATION,
+journal.
+
 ## 2026-12-16 — Customer changes in the history
 
 **Added:** `EP-CUST-006` (count 193), `AuditPort.recentFor`; customer changes in the lead History and a Changes card on the

@@ -1,0 +1,12 @@
+From: Autotrader <no-reply@autotrader.co.uk>
+To: Sales <sales@dealer.example>
+Subject: You have a new online lead via Autotrader
+Date: Wed, 16 Dec 2026 09:30:00 +0000
+Message-ID: <fx-autotrader-message-html@fixtures.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+<html><body><table><tr><td>Hi Dealer,</td></tr><tr><td>
+ Morgan F*****e has submitted an online lead and sent you a message for your Audi A1, registration FX20ATM.
+</td></tr><tr><td>Vehicle details</td></tr></table></body></html>

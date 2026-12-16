@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
-import { useCan } from "@/lib/permissions";
+import { useSession } from "@/lib/permissions";
 
 /**
  * Route-level permission guard.
@@ -14,10 +14,12 @@ export default function RequirePermission({
   permission,
   children,
 }: {
-  permission: string;
+  /** One permission, or several of which any one is enough. */
+  permission: string | string[];
   children: ReactNode;
 }) {
-  const allowed = useCan(permission);
+  const { permissions } = useSession();
+  const allowed = (Array.isArray(permission) ? permission : [permission]).some((p) => permissions.has(p));
   if (!allowed) {
     return <Navigate to="/403" replace />;
   }

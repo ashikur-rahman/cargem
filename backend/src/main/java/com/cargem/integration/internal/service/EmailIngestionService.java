@@ -20,7 +20,6 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -46,7 +45,7 @@ public class EmailIngestionService {
 
   static final String MOCK_CONNECTOR = "MAIL_MOCK";
   static final int MAX_BYTES = 2 * 1024 * 1024;
-  private static final int LIST_LIMIT = 100;
+  static final int PAGE_SIZE = 30;
 
   private final IntegrationConnectorRepository connectors;
   private final IngestionItemRepository items;
@@ -54,6 +53,7 @@ public class EmailIngestionService {
   private final ObjectMapper json;
   private final Clock clock;
   private final boolean mockEnabled;
+  private final com.cargem.audit.api.AuditPort audit;
 
   public EmailIngestionService(
       IntegrationConnectorRepository connectors,
@@ -61,7 +61,9 @@ public class EmailIngestionService {
       LeadCapturePort leads,
       ObjectMapper json,
       Clock clock,
-      @Value("${cargem.integration.mail-mock.enabled:false}") boolean mockEnabled) {
+      @Value("${cargem.integration.mail-mock.enabled:false}") boolean mockEnabled,
+      com.cargem.audit.api.AuditPort audit) {
+    this.audit = audit;
     this.connectors = connectors;
     this.items = items;
     this.leads = leads;
@@ -135,15 +137,100 @@ public class EmailIngestionService {
   }
 
   @Transactional(readOnly = true)
-  public EmailIntakeDtos.IngestionList list(String state) {
-    PageRequest page = PageRequest.of(0, LIST_LIMIT);
-    List<IngestionItem> found =
+  public EmailIntakeDtos.IngestionList list(String state, int page) {
+    PageRequest request = PageRequest.of(Math.max(0, page), PAGE_SIZE);
+    // Without a state the list is the worklist and history, never what was deleted (ADR-109).
+    org.springframework.data.domain.Page<IngestionItem> found =
         state == null || state.isBlank()
-            ? items.findAllByOrderByReceivedAtDescIdDesc(page)
-            : items.findByStateOrderByReceivedAtDescIdDesc(
-                state.trim().toUpperCase(Locale.ROOT), page);
+            ? items.findPageByStateNotOrderByReceivedAtDescIdDesc(
+                IngestionItem.State.IGNORED.name(), request)
+            : items.findPageByStateOrderByReceivedAtDescIdDesc(
+                state.trim().toUpperCase(Locale.ROOT), request);
     return new EmailIntakeDtos.IngestionList(
-        mockEnabled, found.stream().map(i -> view(i, false)).toList());
+        mockEnabled,
+        found.getContent().stream().map(this::listView).toList(),
+        found.getTotalElements(),
+        request.getPageNumber(),
+        PAGE_SIZE);
+  }
+
+  /** EP-MAIL-007: delete an email after review; it stays stored, out of the worklist (ADR-109). */
+  @Transactional
+  public EmailIntakeDtos.IngestionItemView dismiss(long id) {
+    IngestionItem item = find(id);
+    if (IngestionItem.State.IMPORTED.name().equals(item.getState())) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "This email has already become a lead");
+    }
+    item.dismiss();
+    // The item id only: never a sender, subject or address (AGENTS §6.5).
+    audit.record(
+        com.cargem.audit.api.AuditAction.EMAIL_ITEM_DISMISSED,
+        "EMAIL_INGESTION",
+        item.getId(),
+        null,
+        "deleted after review",
+        Map.of());
+    return listView(item);
+  }
+
+  /** EP-MAIL-008: a reviewer makes a lead from an email the reader could not (ADR-109). */
+  @Transactional
+  public EmailIntakeDtos.IngestionItemView addLead(long id, EmailIntakeDtos.AddLeadRequest body) {
+    IngestionItem item = find(id);
+    if (IngestionItem.State.IMPORTED.name().equals(item.getState())) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "This email has already become a lead");
+    }
+    String first = blankToNull(body.firstName());
+    String email = blankToNull(body.email());
+    String phone = blankToNull(body.phone());
+    if (first == null && blankToNull(body.lastName()) == null && email == null && phone == null) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "Give at least a name, an email address or a phone number");
+    }
+    String source = body.sourceCode().trim().toUpperCase(Locale.ROOT);
+    MailMessage mail = null;
+    try {
+      mail = MimeReader.read(stored(item).raw());
+    } catch (MimeReader.UnreadableMessage ex) {
+      // a lead with the reviewer's values and no message text
+    }
+    Instant now = clock.instant();
+    LeadCapturePort.Captured captured =
+        leads.captureEmail(
+            new LeadCapturePort.EmailEnquiry(
+                first,
+                blankToNull(body.lastName()),
+                email,
+                phone,
+                blankToNull(body.vehicleRegistration()),
+                source,
+                mail == null ? null : mail.subject(),
+                mail == null ? null : LeadEmailParsers.messageText(mail.text()),
+                item.getId(),
+                mail == null || mail.sentAt() == null ? now : mail.sentAt()));
+    if (!source.equals(captured.leadSourceCode())) {
+      // The capture fell back to another source: refuse, and the transaction undoes the lead.
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown lead source");
+    }
+    item.imported(
+        "MANUAL",
+        null,
+        captured.leadId(),
+        UUID.fromString(captured.leadPublicId()),
+        captured.outcome(),
+        captured.leadSourceCode(),
+        captured.customerMatch());
+    log.info(
+        "Email ingestion item {}: added as lead {} by a reviewer",
+        item.getId(),
+        captured.leadPublicId());
+    return listView(item);
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value.trim();
   }
 
   /** EP-MAIL-003: one item in full, re-read from the stored original. */
@@ -160,7 +247,8 @@ public class EmailIngestionService {
     boolean forwarded = mail != null && LeadEmailParsers.looksForwarded(mail);
     MailMessage original = forwarded ? LeadEmailParsers.unwrapForward(mail) : null;
     EmailIntakeDtos.Extracted extracted = null;
-    if (mail != null && LeadEmailParsers.parse(mail) instanceof LeadEmailParsers.Parsed(var e)) {
+    LeadEmailParsers.ParsedEnquiry e = mail == null ? null : LeadEmailParsers.suggest(mail);
+    if (e != null) {
       extracted =
           new EmailIntakeDtos.Extracted(
               e.firstName(), e.lastName(), e.email(), e.phone(), e.vrm(), e.businessRef());
@@ -342,6 +430,34 @@ public class EmailIngestionService {
     }
   }
 
+  /** A list row: the item and, from the stored original's header copy, sender and subject. */
+  private EmailIntakeDtos.IngestionItemView listView(IngestionItem i) {
+    EmailIntakeDtos.IngestionItemView base = view(i, false);
+    String sender = null;
+    String subject = null;
+    try {
+      var node = json.readTree(i.getRawPayload());
+      sender = node.hasNonNull("from") ? node.get("from").asText() : null;
+      subject = node.hasNonNull("subject") ? node.get("subject").asText() : null;
+    } catch (JsonProcessingException ex) {
+      // shown without them
+    }
+    return new EmailIntakeDtos.IngestionItemView(
+        base.id(),
+        base.state(),
+        base.reason(),
+        base.parserSource(),
+        base.formatKey(),
+        base.leadSourceCode(),
+        base.leadPublicId(),
+        base.leadOutcome(),
+        base.customerMatch(),
+        base.receivedAt(),
+        false,
+        sender,
+        subject);
+  }
+
   private static EmailIntakeDtos.IngestionItemView view(IngestionItem i, boolean replayed) {
     return new EmailIntakeDtos.IngestionItemView(
         i.getId(),
@@ -354,7 +470,9 @@ public class EmailIngestionService {
         i.getLeadOutcome(),
         i.getCustomerMatch(),
         i.getReceivedAt(),
-        replayed);
+        replayed,
+        null,
+        null);
   }
 
   private static String sha256(byte[] raw) {

@@ -4,7 +4,8 @@ import { useSearchParams } from "react-router-dom";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { BarChart, Donut } from "@/features/crm/components/reports/Charts";
 import { MonthlyTable } from "@/features/crm/components/reports/MonthlyTable";
-import { DrillDialog, LeadTable, Pager } from "@/features/crm/components/reports/ReportLeads";
+import { DrillDialog, LeadTable } from "@/features/crm/components/reports/ReportLeads";
+import Pager from "@/components/ui/Pager";
 import { type PrintInfo, ReportSection } from "@/features/crm/components/reports/ReportSection";
 import { printReport, STAGE_COLOURS } from "@/features/crm/print";
 import {

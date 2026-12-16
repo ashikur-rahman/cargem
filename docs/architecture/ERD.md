@@ -891,7 +891,7 @@ Added 2026-12-05 from the CRM walkthrough. `customers` already exists (§6.1) an
 |---|---|---|---|
 | `id` | BIGSERIAL | no | PK |
 | `dealership_id` | BIGINT | no | FK → `dealerships` ON DELETE RESTRICT |
-| `code` | VARCHAR(40) | no | `AUTOTRADER`, `CARGURU`, `EBAY`, `WEBSITE`, `EMAIL`, `WHATSAPP`, `PHONE`, `WALK_IN`, `OTHER` |
+| `code` | VARCHAR(40) | no | `AUTOTRADER`, `CARGURU`, `EBAY`, `WEBSITE`, `EMAIL`, `WHATSAPP`, `PHONE`, `WALK_IN`, `OTHER`; `CAZOO`, `CARWOW` added `V22_16` (2026-12-16), which also moved the leads made from those emails off `EMAIL` |
 | `name` | VARCHAR(80) | no | Display name |
 | `weight` | SMALLINT | no | 1–5; conversion weight used by routing (ADR-053) |
 | `adapter` | VARCHAR(40) | yes | Integration adapter key; null for manual sources |

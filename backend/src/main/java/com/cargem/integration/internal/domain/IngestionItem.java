@@ -22,7 +22,9 @@ public class IngestionItem {
   public enum State {
     IMPORTED,
     NEEDS_REVIEW,
-    FAILED
+    FAILED,
+    /** Confirmed non-sales: deleted from the review list after a person read it (ADR-109). */
+    IGNORED
   }
 
   @TenantId
@@ -102,6 +104,11 @@ public class IngestionItem {
     this.failureDetail = reason;
     this.parserSource = parserSource;
     this.formatKey = formatKey;
+  }
+
+  /** Delete after review (EP-MAIL-007): kept, but out of the worklist. */
+  public void dismiss() {
+    this.state = State.IGNORED.name();
   }
 
   public void fail(String reason) {

@@ -146,6 +146,74 @@ class LeadEmailParsersTest {
   }
 
   @Test
+  @DisplayName("CarGurus HTML lead (live 2026-12-16): each value on the line after its label")
+  void cargurusHtml() throws Exception {
+    ParsedEnquiry e = parsed("cargurus-web-html.eml");
+    assertThat(e.leadSourceCode()).isEqualTo("CARGURUS");
+    assertThat(e.firstName()).isEqualTo("Jamie");
+    assertThat(e.lastName()).isEqualTo("Fixture");
+    assertThat(e.email()).isEqualTo("jamie.fixture@example.com");
+    assertThat(e.phone()).isEqualTo("07700900202");
+    assertThat(e.vrm()).isEqualTo("FX22HTM");
+  }
+
+  @Test
+  @DisplayName("Auto Trader lead with a message: first name and registration")
+  void autotraderMessage() throws Exception {
+    ParsedEnquiry e = parsed("autotrader-message-html.eml");
+    assertThat(e.leadSourceCode()).isEqualTo("AUTOTRADER");
+    assertThat(e.firstName()).isEqualTo("Morgan");
+    assertThat(e.lastName()).isNull();
+    assertThat(e.vrm()).isEqualTo("FX20ATM");
+  }
+
+  @Test
+  @DisplayName("ClickDealer reservation (no format of its own): labelled fields, website source")
+  void clickdealerReservation() throws Exception {
+    ParsedEnquiry e = parsed("clickdealer-reservation.eml");
+    assertThat(e.formatKey()).isEqualTo("CLICKDEALER_OTHER");
+    assertThat(e.leadSourceCode()).isEqualTo("WEBSITE");
+    assertThat(e.firstName()).isEqualTo("Robin");
+    assertThat(e.lastName()).isEqualTo("Fixture");
+    assertThat(e.email()).isEqualTo("robin.fixture@example.com");
+    assertThat(e.phone()).isEqualTo("447700900303");
+    assertThat(e.vrm()).isEqualTo("FX19CDR");
+  }
+
+  @Test
+  @DisplayName(
+      "ClickDealer credit check: labels without colons; the 0345 number is not the customer")
+  void clickdealerCreditCheck() throws Exception {
+    ParsedEnquiry e = parsed("clickdealer-credit-check.eml");
+    assertThat(e.firstName()).isEqualTo("Casey");
+    assertThat(e.lastName()).isEqualTo("Fixture");
+    assertThat(e.email()).isEqualTo("casey.fixture@example.com");
+    assertThat(e.phone()).isEqualTo("447700900404");
+  }
+
+  @Test
+  @DisplayName("ClickDealer purchase enquiry: values between === markers")
+  void clickdealerPurchase() throws Exception {
+    ParsedEnquiry e = parsed("clickdealer-purchase.eml");
+    assertThat(e.firstName()).isEqualTo("Drew");
+    assertThat(e.email()).isEqualTo("drew.fixture@example.com");
+    assertThat(e.phone()).isEqualTo("07700900606");
+    assertThat(e.vrm()).isEqualTo("FX17PCE");
+  }
+
+  @Test
+  @DisplayName("Cazoo part-exchange: name and registration from the subject, contact from the text")
+  void cazooPartEx() throws Exception {
+    ParsedEnquiry e = parsed("cazoo-part-ex.eml");
+    assertThat(e.leadSourceCode()).isEqualTo("CAZOO");
+    assertThat(e.formatKey()).isEqualTo("CAZOO_PART_EX");
+    assertThat(e.firstName()).isEqualTo("Sam");
+    assertThat(e.vrm()).isEqualTo("FX70CPX");
+    assertThat(e.phone()).isEqualTo("07700900505");
+    assertThat(e.email()).isEqualTo("sam.fixture@example.com");
+  }
+
+  @Test
   @DisplayName("HTML to text keeps mailto and tel targets and drops web links")
   void htmlToTextKeepsContactLinks() {
     assertThat(

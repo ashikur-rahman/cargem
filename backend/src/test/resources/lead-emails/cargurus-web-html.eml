@@ -1,0 +1,17 @@
+From: CarGurus <dealer-leads@messages.cargurus.com>
+To: Sales <sales@dealer.example>
+Subject: Lead submission from CarGurus
+Date: Wed, 16 Dec 2026 09:30:00 +0000
+Message-ID: <fx-cargurus-web-html@fixtures.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+<html><body><table><tr><td>You have a new customer lead for your 2022 Toyota Yaris</td></tr>
+<tr><td><b>Name:</b></td></tr><tr><td>Jamie Fixture</td></tr>
+<tr><td><b>Email:</b></td></tr><tr><td><a href="mailto:jamie.fixture@example.com">jamie.fixture@example.com</a></td></tr>
+<tr><td><b>Phone number:</b></td></tr><tr><td>07700 900202</td></tr>
+<tr><td><b>Postcode:</b></td></tr><tr><td>AB1 2CD</td></tr>
+<tr><td><b>Reg:</b></td></tr><tr><td>FX22HTM</td></tr>
+<tr><td>Seller details</td></tr><tr><td><b>Name:</b></td></tr><tr><td>Example Motors Ltd</td></tr>
+<tr><td>To talk to your account manager please call 020 7946 0000</td></tr></table></body></html>

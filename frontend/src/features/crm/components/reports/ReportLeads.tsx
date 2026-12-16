@@ -1,3 +1,4 @@
+import Pager from "@/components/ui/Pager";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -100,32 +101,6 @@ export function LeadTable({ leads, mode }: { leads: ReportLead[]; mode: "slow" |
 }
 
 /** Previous and next, with where you are. */
-export function Pager({
-  page,
-  totalPages,
-  total,
-  onPage,
-}: {
-  page: number;
-  totalPages: number;
-  total: number;
-  onPage: (page: number) => void;
-}) {
-  if (totalPages <= 1) return null;
-  return (
-    <nav className="pager no-print" aria-label="Pages">
-      <button type="button" className="button-secondary" disabled={page === 0} onClick={() => onPage(page - 1)}>
-        Previous
-      </button>
-      <span className="text-muted">
-        Page {page + 1} of {totalPages} · {total} leads
-      </span>
-      <button type="button" className="button-secondary" disabled={page + 1 >= totalPages} onClick={() => onPage(page + 1)}>
-        Next
-      </button>
-    </nav>
-  );
-}
 
 /** The drill-down (MET-R-2, MET-R-17): the same definition as the figure, a page at a time. */
 export function DrillDialog({ drill, onClose }: { drill: Drill | null; onClose: () => void }) {

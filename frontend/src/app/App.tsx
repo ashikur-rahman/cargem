@@ -162,7 +162,7 @@ export default function App() {
           <Route
             path="/settings/integrations/email"
             element={
-              <RequirePermission permission="integrations.view">
+              <RequirePermission permission={["integrations.view", "crm.assign_lead"]}>
                 <EmailIntakePage />
               </RequirePermission>
             }

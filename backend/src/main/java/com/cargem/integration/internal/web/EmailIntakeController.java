@@ -44,20 +44,55 @@ public class EmailIntakeController {
     return mailbox.checkNow();
   }
 
+  /**
+   * Reviewers (ADR-109): the client named System Admin, Sales Manager and Sales Controller, the
+   * holders of crm.assign_lead; integrations.* keeps its own access. No grant changes.
+   */
+  private static final String REVIEW_READ =
+      "hasAuthority('"
+          + Permissions.INTEGRATIONS_VIEW
+          + "') or hasAuthority('"
+          + Permissions.CRM_ASSIGN_LEAD
+          + "')";
+
+  private static final String REVIEW_ACT =
+      "hasAuthority('"
+          + Permissions.INTEGRATIONS_MANAGE
+          + "') or hasAuthority('"
+          + Permissions.CRM_ASSIGN_LEAD
+          + "')";
+
+  /** EP-MAIL-001: one page of 30, newest first (ADR-109). */
   @GetMapping("/items")
-  @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_VIEW + "')")
-  public EmailIntakeDtos.IngestionList items(@RequestParam(required = false) String state) {
-    return ingestion.list(state);
+  @PreAuthorize(REVIEW_READ)
+  public EmailIntakeDtos.IngestionList items(
+      @RequestParam(required = false) String state, @RequestParam(defaultValue = "0") int page) {
+    return ingestion.list(state, page);
+  }
+
+  /** EP-MAIL-007: delete after review. */
+  @PostMapping("/items/{id}/dismiss")
+  @PreAuthorize(REVIEW_ACT)
+  public EmailIntakeDtos.IngestionItemView dismiss(@PathVariable long id) {
+    return ingestion.dismiss(id);
+  }
+
+  /** EP-MAIL-008: add as lead. */
+  @PostMapping("/items/{id}/lead")
+  @PreAuthorize(REVIEW_ACT)
+  public EmailIntakeDtos.IngestionItemView addLead(
+      @PathVariable long id, @Valid @RequestBody EmailIntakeDtos.AddLeadRequest body) {
+    return ingestion.addLead(id, body);
   }
 
   @GetMapping("/items/{id}")
-  @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_VIEW + "')")
+  @PreAuthorize(REVIEW_READ)
   public EmailIntakeDtos.IngestionDetail item(@PathVariable long id) {
     return ingestion.detail(id);
   }
 
   @PostMapping("/items/{id}/retry")
-  @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_MANAGE + "')")
+  @PreAuthorize(REVIEW_ACT)
   public EmailIntakeDtos.IngestionItemView retry(@PathVariable long id) {
     return ingestion.retry(id);
   }

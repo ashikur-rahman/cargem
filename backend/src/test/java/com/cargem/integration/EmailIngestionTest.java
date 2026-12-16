@@ -68,11 +68,11 @@ class EmailIngestionTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("a Carwow email: lead source EMAIL until a CARWOW source exists; text on the lead")
+  @DisplayName("a Carwow email: lead source CARWOW (V22_16, ADR-109); text on the lead")
   void carwowLeadKeepsItsMessage() throws Exception {
     JsonNode item = upload("carwow-web.eml", fixture("carwow-web.eml"));
     assertThat(item.get("parserSource").asText()).isEqualTo("CARWOW");
-    assertThat(item.get("leadSourceCode").asText()).isEqualTo("EMAIL");
+    assertThat(item.get("leadSourceCode").asText()).isEqualTo("CARWOW");
     assertThat(item.get("leadOutcome").asText()).isEqualTo("CREATED");
     assertThat(item.get("customerMatch").asText()).isEqualTo("CREATED");
 
@@ -139,18 +139,20 @@ class EmailIngestionTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("the stored original is the whole message; the list shows no customer data")
+  @DisplayName("the stored original is the whole message; the list shows sender and subject only")
   void originalKeptButNotListed() throws Exception {
     upload("cazoo-enquiry.eml", fixture("cazoo-enquiry.eml"));
     String payload =
         jdbc.queryForObject("SELECT raw_payload::text FROM integration_ingestion", String.class);
     assertThat(payload).contains("mimeBase64").contains("fx-cazoo-1@fixtures.example");
 
+    // ADR-109: a row carries sender and subject for review; the extracted contact stays in the
+    // detail.
     String list = admin.getRaw(ITEMS).getBody();
     assertThat(list)
-        .doesNotContain("morgan")
+        .contains("Enquiry -")
         .doesNotContain("07700900105")
-        .doesNotContain("Enquiry -");
+        .doesNotContain("@example.com");
   }
 
   @Test
@@ -239,6 +241,101 @@ class EmailIngestionTest extends IntegrationTestBase {
     JsonNode item = upload("noise.eml", "\u0000\u0001 not a message");
     assertThat(item.get("state").asText()).isIn("FAILED", "NEEDS_REVIEW");
     assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isZero();
+  }
+
+  @Test
+  @DisplayName("ADR-109: delete hides an item and is audited; a lead cannot be deleted")
+  void deleteAfterReview() throws Exception {
+    JsonNode unknown = upload("unknown-sender.eml", fixture("unknown-sender.eml"));
+    JsonNode lead = upload("cargurus-web.eml", fixture("cargurus-web.eml"));
+    long id = unknown.get("id").asLong();
+
+    var response = admin.post(ITEMS + "/" + id + "/dismiss", Map.of());
+    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    assertThat(mapper.readTree(response.getBody()).get("state").asText()).isEqualTo("IGNORED");
+    JsonNode list = mapper.readTree(admin.getRaw(ITEMS).getBody());
+    assertThat(list.get("total").asLong()).isEqualTo(1);
+    assertThat(
+            mapper.readTree(admin.getRaw(ITEMS + "?state=IGNORED").getBody()).get("total").asLong())
+        .isEqualTo(1);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM audit_logs WHERE action = 'EMAIL_ITEM_DISMISSED'"
+                    + " AND entity_id = ?",
+                Integer.class,
+                id))
+        .isEqualTo(1);
+    assertThat(
+            admin
+                .post(ITEMS + "/" + lead.get("id").asLong() + "/dismiss", Map.of())
+                .getStatusCode()
+                .value())
+        .isEqualTo(422);
+  }
+
+  @Test
+  @DisplayName("ADR-109: add as lead uses the reviewer's values and source, once")
+  void addAsLead() throws Exception {
+    long id = upload("unknown-sender.eml", fixture("unknown-sender.eml")).get("id").asLong();
+
+    assertThat(
+            admin
+                .post(ITEMS + "/" + id + "/lead", Map.of("sourceCode", "WEBSITE"))
+                .getStatusCode()
+                .value())
+        .isEqualTo(422);
+    assertThat(
+            admin
+                .post(
+                    ITEMS + "/" + id + "/lead", Map.of("firstName", "Quinn", "sourceCode", "NOPE"))
+                .getStatusCode()
+                .value())
+        .isEqualTo(422);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isZero();
+
+    var response =
+        admin.post(
+            ITEMS + "/" + id + "/lead",
+            Map.of(
+                "firstName", "Quinn",
+                "lastName", "Fixture",
+                "phone", "07700 900707",
+                "vehicleRegistration", "FX21ADD",
+                "sourceCode", "CAZOO"));
+    assertThat(response.getStatusCode().value()).as(response.getBody()).isEqualTo(200);
+    JsonNode item = mapper.readTree(response.getBody());
+    assertThat(item.get("state").asText()).isEqualTo("IMPORTED");
+    assertThat(item.get("parserSource").asText()).isEqualTo("MANUAL");
+    assertThat(item.get("leadSourceCode").asText()).isEqualTo("CAZOO");
+    JsonNode lead =
+        mapper.readTree(
+            admin.getRaw("/api/v1/crm/leads/" + item.get("leadPublicId").asText()).getBody());
+    assertThat(lead.get("sourceCode").asText()).isEqualTo("CAZOO");
+    assertThat(lead.get("vehicleRegistration").asText()).isEqualTo("FX21ADD");
+    assertThat(
+            admin
+                .post(
+                    ITEMS + "/" + id + "/lead", Map.of("firstName", "Quinn", "sourceCode", "CAZOO"))
+                .getStatusCode()
+                .value())
+        .isEqualTo(422);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("ADR-109: the list pages by 30 with a total")
+  void listPagesByThirty() throws Exception {
+    String base = fixture("unknown-sender.eml");
+    for (int n = 0; n < 31; n++) {
+      upload("u" + n + ".eml", base.replace("Message-ID: <", "Message-ID: <p" + n + "-"));
+    }
+    JsonNode first = mapper.readTree(admin.getRaw(ITEMS).getBody());
+    assertThat(first.get("items")).hasSize(30);
+    assertThat(first.get("total").asLong()).isEqualTo(31);
+    assertThat(first.get("pageSize").asInt()).isEqualTo(30);
+    JsonNode second = mapper.readTree(admin.getRaw(ITEMS + "?page=1").getBody());
+    assertThat(second.get("items")).hasSize(1);
+    assertThat(second.get("page").asInt()).isEqualTo(1);
   }
 
   private JsonNode upload(String name, String content) throws Exception {

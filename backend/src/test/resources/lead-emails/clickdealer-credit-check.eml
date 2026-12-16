@@ -1,0 +1,15 @@
+From: Click Dealer <noreply@clickdealer.co.uk>
+To: Sales <sales@dealer.example>
+Subject: A customer has completed a credit check!
+Date: Wed, 16 Dec 2026 09:30:00 +0000
+Message-ID: <fx-clickdealer-credit-check@fixtures.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+             A customer has completed a credit check!
+             Customer
+       Name Casey Fixture   Email casey.fixture@example.com   Telephone
+447700900404     Eligibility Score 711 / 1000 (Good)   Acceptance Highly
+Likely   Illustrative APR 13.9%           
+     0345 000 0000 <tel:0345 000 0000>

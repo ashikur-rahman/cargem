@@ -12,9 +12,12 @@ import java.util.regex.Pattern;
  * Per-source parsers for the marketplace lead emails (LEAD_EMAIL_FORMATS_2026-12-15, INT-R-33/34).
  *
  * <p>The source is decided by the sender address alone, never by the body. Each sender has one or
- * more formats, recognised by subject; a message whose subject or layout does not match is sent to
- * review, never force-parsed. Extraction is best-effort: what is confidently found is returned, the
- * rest is left null (INT-R-23).
+ * more formats, recognised by subject. Since 2026-12-16 (live mail, client 14:36) a known sender's
+ * message is also read by a labelled-field reader when its format parser finds nothing or no format
+ * matches: a name, email or phone found next to its label ("Name:", "Email", "Telephone =", a value
+ * on the next line…) makes it a lead; a message with none of them still goes to review. An unknown
+ * sender always goes to review. Extraction is best-effort: what is confidently found is returned,
+ * the rest is left null (INT-R-23).
  */
 public final class LeadEmailParsers {
 
@@ -97,7 +100,8 @@ public final class LeadEmailParsers {
     for (Format format : source.formats()) {
       Matcher m = format.subject().matcher(subject);
       if (m.find()) {
-        ParsedEnquiry enquiry = format.parse().apply(new Ctx(mail, m, source, format));
+        Ctx ctx = new Ctx(mail, m, source, format);
+        ParsedEnquiry enquiry = merge(format.parse().apply(ctx), labelled(ctx));
         if (enquiry == null) {
           return new Review(FORMAT_MISMATCH, source.code(), format.key());
         }
@@ -107,7 +111,47 @@ public final class LeadEmailParsers {
         return new Parsed(enquiry);
       }
     }
-    return new Review(FORMAT_MISMATCH, source.code(), null);
+    // A layout this sender has not been seen to use (a reservation, a callback request…): read
+    // the labelled fields; with nothing to identify the customer it stays in review.
+    Format other = new Format(source.code() + "_OTHER", null, null);
+    ParsedEnquiry enquiry = labelled(new Ctx(mail, null, source, other));
+    if (enquiry == null || !enquiry.identifies()) {
+      return new Review(FORMAT_MISMATCH, source.code(), null);
+    }
+    return new Parsed(enquiry);
+  }
+
+  /**
+   * What a reviewer is offered to start Add as lead from (ADR-109): the parsed enquiry, or for any
+   * other message whatever the labelled-field reader finds. Null when nothing is found. Never used
+   * to make a lead by itself.
+   */
+  public static ParsedEnquiry suggest(MailMessage mail) {
+    if (parse(mail) instanceof Parsed(var e)) {
+      return e;
+    }
+    Source none = new Source("UNKNOWN", null, List.of());
+    return labelled(new Ctx(mail, null, none, new Format("SUGGESTED", null, null)));
+  }
+
+  /** The format parser's values, with any it left empty filled from the labelled-field reader. */
+  private static ParsedEnquiry merge(ParsedEnquiry first, ParsedEnquiry second) {
+    if (first == null || second == null) {
+      return first != null ? first : second;
+    }
+    // The format parser's name is kept whole: never a first name from one and a surname from other.
+    boolean name = first.firstName() != null;
+    return new ParsedEnquiry(
+        first.parserSource(),
+        first.formatKey(),
+        first.leadSourceCode(),
+        name ? first.firstName() : second.firstName(),
+        name ? first.lastName() : second.lastName(),
+        first.email() != null ? first.email() : second.email(),
+        first.phone() != null ? first.phone() : second.phone(),
+        first.vrm() != null ? first.vrm() : second.vrm(),
+        first.message(),
+        first.businessRef() != null ? first.businessRef() : second.businessRef());
   }
 
   // --- the sources ---------------------------------------------------------------------------
@@ -121,6 +165,10 @@ public final class LeadEmailParsers {
                 new Format(
                     "AUTOTRADER_ONLINE",
                     Pattern.compile("(?i)new online lead via Autotrader"),
+                    LeadEmailParsers::autotrader),
+                new Format(
+                    "AUTOTRADER_MESSAGE",
+                    Pattern.compile("(?i)new message from an existing lead"),
                     LeadEmailParsers::autotrader)));
     Source cargurus =
         new Source(
@@ -156,6 +204,11 @@ public final class LeadEmailParsers {
                 new Format(
                     "CAZOO_ENQUIRY",
                     Pattern.compile("^Enquiry - (.+?) ([A-Z0-9]{2,8}) - (.+)$"),
+                    LeadEmailParsers::cazoo),
+                // Seen live 2026-12-16: "Part-Ex - Mitsubishi Outlander YK70XJG - Bob".
+                new Format(
+                    "CAZOO_PART_EX",
+                    Pattern.compile("^Part-Ex - (.+?) ([A-Z0-9]{2,8}) - (.+)$"),
                     LeadEmailParsers::cazoo)));
     Source ebay =
         new Source(
@@ -194,10 +247,14 @@ public final class LeadEmailParsers {
         "enquiries@clickdealer.co.uk", clickWebsite);
   }
 
+  // "has submitted an online lead", live also "an unreserved online lead" and "… online lead and
+  // sent you a message"; on a follow-up "has sent you a message in relation to their online lead".
   private static final Pattern AUTOTRADER_SENTENCE =
       Pattern.compile(
-          "(?m)^\\s*(\\S+)(?: (\\S+))? has submitted an online lead for your (.+?),"
-              + " registration ([A-Z0-9]{2,8})\\.");
+          "(?m)^\\s*(\\S+)(?: (\\S+))?\\s+has\\s+(?:submitted\\s+an?\\s+(?:\\w+\\s+)?online\\s+lead"
+              + "(?:\\s+and\\s+sent\\s+you\\s+a\\s+message)?"
+              + "|sent\\s+you\\s+a\\s+message\\s+in\\s+relation\\s+to\\s+their\\s+online\\s+lead)"
+              + "\\s+for\\s+your\\s+(.+?),\\s+registration\\s+([A-Z0-9]{2,8})\\.");
 
   /** No phone or email in this format; the surname is masked (LEAD_EMAIL_FORMATS §3.1). */
   private static ParsedEnquiry autotrader(Ctx c) {
@@ -263,7 +320,7 @@ public final class LeadEmailParsers {
     return c.enquiry(null, null, null, phone, null, null);
   }
 
-  private static final Pattern TEL = Pattern.compile("<tel:([^>]+)>");
+  private static final Pattern TEL = Pattern.compile("[<(]\\s*tel:([^>)]+?)\\s*[>)]");
   private static final Pattern MAILTO = Pattern.compile("<mailto:([^>?]+)");
 
   /** Phone and email appear only inside tel:/mailto: links; the first name is in the subject. */
@@ -328,6 +385,145 @@ public final class LeadEmailParsers {
     }
     String[] parts = splitName(name);
     return c.enquiry(parts[0], parts[1], email, phone, vrm, label(text, "Vehicle id", "="));
+  }
+
+  // --- the labelled-field reader (2026-12-16) ---------------------------------------------------
+
+  private static final String NAME_LABELS = "Your Name|Customer Name|Full Name|Name";
+  private static final String FIRST_LABELS = "First Name|Forename";
+  private static final String LAST_LABELS = "Last Name|Surname";
+  private static final String EMAIL_LABELS = "Email Address|E-mail Address|E-mail|Email";
+  private static final String PHONE_LABELS =
+      "Telephone Number|Phone Number|Mobile Number|Contact Number|Telephone|Phone|Mobile|Tel";
+  private static final String VRM_LABELS = "Vehicle Registration|Registration|Reg|VRM";
+
+  /** Every label a value can run into; the value stops at the next one. */
+  private static final String ANY_LABEL =
+      String.join(
+          "|",
+          NAME_LABELS,
+          FIRST_LABELS,
+          LAST_LABELS,
+          EMAIL_LABELS,
+          PHONE_LABELS,
+          VRM_LABELS,
+          "Postcode|Address|Customer comments|Comments|Question|Message|Notes|Reservation Amount",
+          "Reservation Date|Preferred[^:=]{0,30}|Eligibility Score|Acceptance|Illustrative APR",
+          "Reg\\. date|Vehicle id|Location id|Make / Model|Make|Model|Edition|Title|Mileage",
+          "Listing price|Stock number|Vehicle|Web price|Subject|Next Step|Seller[^:=]{0,20}",
+          "Location|Customer|Approximate Valuation|Variant description|Gearbox|Body colour");
+
+  private static final Pattern NEXT_LABEL =
+      Pattern.compile("(?i)\\s+(?:" + ANY_LABEL + ")\\s*[:=]");
+
+  /** Business numbers (03, 08, 09) are a dealer's or a portal's, never a customer's. */
+  private static final Pattern BUSINESS_PHONE = Pattern.compile("^(?:\\+?44|0)[389]");
+
+  private static final Pattern NAME_VALUE =
+      Pattern.compile("^[\\p{L}][\\p{L}'’.\\-]*(?: [\\p{L}][\\p{L}'’.\\-]*){0,3}$");
+
+  private static final Pattern ANY_EMAIL =
+      Pattern.compile("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}");
+
+  /** Addresses of the portals and of the dealer itself, never the customer's. */
+  private static final Pattern OWN_DOMAIN =
+      Pattern.compile(
+          "(?i)@(?:[\\w.-]+\\.)?(?:cargurus|autotrader|carwow|cazoo|ebay\\w*|clickdealer"
+              + "|myclickdealer|cargem|hiltop\\w*)\\.");
+
+  /**
+   * Name, email, phone and registration found next to their labels anywhere in the text, the value
+   * on the same line or the next ("Name:", "Email", "Telephone =", "Your Name: === … ==="), then
+   * mailto:/tel: links for a missing email or phone. Null when none of them is found.
+   */
+  static ParsedEnquiry labelled(Ctx c) {
+    String flat =
+        c.text()
+            .replace("===", " ")
+            .replaceAll("<https?://[^>]*>", " ")
+            .replace("\n", " ")
+            .replace('\u00a0', ' ');
+    String name = find(flat, NAME_LABELS, LeadEmailParsers::nameValue);
+    String first = find(flat, FIRST_LABELS, LeadEmailParsers::nameValue);
+    String last = find(flat, LAST_LABELS, LeadEmailParsers::nameValue);
+    String email = find(flat, EMAIL_LABELS, LeadEmailParsers::customerEmail);
+    String phone = find(flat, PHONE_LABELS, LeadEmailParsers::customerPhone);
+    String vrm = find(flat, VRM_LABELS, LeadEmailParsers::vrmValue);
+    if (email == null) {
+      Matcher m = MAILTO.matcher(c.text());
+      while (email == null && m.find()) {
+        email = customerEmail(m.group(1));
+      }
+    }
+    if (email == null) {
+      Matcher m = ANY_EMAIL.matcher(flat);
+      while (email == null && m.find()) {
+        email = customerEmail(m.group());
+      }
+    }
+    if (phone == null) {
+      Matcher m = TEL.matcher(c.text());
+      while (phone == null && m.find()) {
+        phone = customerPhone(m.group(1).replace("%20", " "));
+      }
+    }
+    // The sender's own address is never the customer's (an unknown sender's signature, say).
+    if (email != null && email.equalsIgnoreCase(c.mail().fromAddress())) {
+      email = null;
+    }
+    if (first == null && name != null) {
+      String[] parts = splitName(name);
+      first = parts[0];
+      last = parts[1];
+    }
+    if (first == null && email == null && phone == null) {
+      return null;
+    }
+    return c.enquiry(first, last, email, phone, vrm, null);
+  }
+
+  /** The first value after one of {@code labels} that {@code accept} keeps (null to skip it). */
+  private static String find(String flat, String labels, Function<String, String> accept) {
+    Matcher m =
+        Pattern.compile("(?i)(?<![\\p{L}.])(?:" + labels + ")(?![\\p{L}])\\s*[:=]?\\s*")
+            .matcher(flat);
+    while (m.find()) {
+      String rest = flat.substring(m.end());
+      Matcher stop = NEXT_LABEL.matcher(rest);
+      int end = stop.find() ? stop.start() : rest.length();
+      int gap = rest.indexOf("   ");
+      if (gap >= 0 && gap < end) {
+        end = gap;
+      }
+      String value = accept.apply(rest.substring(0, Math.min(end, 200)).trim());
+      if (value != null) {
+        return value;
+      }
+    }
+    return null;
+  }
+
+  private static String nameValue(String value) {
+    String v = value.replaceAll("\\s+", " ").trim();
+    return v.length() <= 60 && NAME_VALUE.matcher(v).matches() && !v.contains("*") ? v : null;
+  }
+
+  private static String customerEmail(String value) {
+    Matcher m = ANY_EMAIL.matcher(value);
+    String v = m.find() ? cleanEmail(m.group()) : null;
+    return v != null && !OWN_DOMAIN.matcher(v).find() ? v : null;
+  }
+
+  private static String customerPhone(String value) {
+    String v = value.length() > 24 ? null : cleanPhone(value);
+    return v != null && !BUSINESS_PHONE.matcher(v).find() ? v : null;
+  }
+
+  private static String vrmValue(String value) {
+    String v = value.split("\\s{2,}|\\s(?=[a-z])")[0].replace(" ", "");
+    return v.matches("[A-Za-z0-9]{2,8}") && v.matches(".*\\d.*") && v.matches(".*[A-Za-z].*")
+        ? v.toUpperCase(Locale.ROOT)
+        : null;
   }
 
   // --- helpers ---------------------------------------------------------------------------------
