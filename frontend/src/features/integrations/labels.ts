@@ -2,6 +2,7 @@
 export const REASON_TEXT: Record<string, string> = {
   UNKNOWN_SENDER: "Sender is not a known lead source",
   FORWARDED: "A forwarded copy whose original sender is not a known lead source",
+  EXISTING_CUSTOMER: "Duplicate: this phone or email is already a customer's",
   FORMAT_MISMATCH: "Known sender, but no name, phone or email found",
   NOTHING_TO_IDENTIFY: "No name, phone, email or registration found",
   UNREADABLE: "Not a readable email",

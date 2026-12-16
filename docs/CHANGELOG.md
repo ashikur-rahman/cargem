@@ -3,6 +3,11 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Existing customers no longer make duplicate email leads (ADR-111)
+
+**Changed:** automatic email intake holds an enquiry from an existing customer for review (Duplicate) instead of making
+a new lead; `LEAD-R-11` and `INT-R-28` amended for email. **Added:** `existingCustomers` on the email detail.
+
 ## 2026-12-16 — Sales teams, team chart and staff leave (ADR-110)
 
 **Added:** `ADR-110`, `EP-TEAM-001…005`, `EP-LEAVE-001…006` (count 206), `V22_17`, `V22_18`, six audit actions, Teams and

@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-111 | Automatic email intake: an enquiry whose phone or email is already on a customer makes no new lead; it waits for review (Duplicate), where it is added as a lead or deleted. Amends `LEAD-R-11`/`INT-R-28` for automatic email intake only | Accepted 2026-12-16 (client, 16:36) | M2 |
 | ADR-110 | Sales teams and staff leave: managers create teams of sales executives (one team each), a team bar chart in Sales performance, and leave (a day or a range) that stops automatic assignment; interim until HR | Accepted 2026-12-16 (client, 16:12) | M2 |
 | ADR-109 | Email intake review: labelled-field reading for known lead senders, Cazoo and Carwow as sources, Delete (`IGNORED`) and Add as lead for System Admin, Sales Manager and Sales Controller, 30 per page | Accepted 2026-12-16 (client, 14:36) | M2 |
 | ADR-108 | Sales performance and analytics: six read-only report sections with one counting definition each, outcomes credited to the owner at the time | Accepted 2026-12-16 (client brief, 10:19) | M2 |
@@ -1715,7 +1716,29 @@ in the product.
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
 
-### ADR-110 — Sales teams and staff leave (interim, until HR)
+### ADR-111 — Automatic email intake holds existing customers for review
+
+**Status:** Accepted 2026-12-16 (client, 16:36). **Context:** CarGurus sends one "Phone Lead" email per call. A caller who
+rang four times became four open leads for one customer: `LEAD-R-11` and `INT-R-28` say a match reuses the customer
+and **creates a new lead**, and the only exception was a repeat of an open lead for the same registration (attached),
+which phone leads never have. The client asked that a number already on a customer profile create no new lead, and
+that System Admin, Sales Manager and Sales Controller decide from the list.
+
+**Decision.**
+1. **Automatic email intake only** (the mailbox reader, manual upload, Try again). When the parsed email or phone
+   matches an existing customer (main or extra contact, `LEAD-R-10`), or matches more than one, no lead is created.
+   The item stays `NEEDS_REVIEW` with reason `EXISTING_CUSTOMER`, shown as **Duplicate**. Nothing is written to the
+   lead, customer or touches.
+2. **Still attached:** a repeat of that customer's open lead for the same registration is attached to it as before
+   (the email lands on the lead's timeline). That is not a new lead.
+3. **Review:** the detail lists the customers the email or phone belongs to, linked. **Add as lead** still creates a
+   lead (a genuine new enquiry), **Delete** sets `IGNORED` (`ADR-109`).
+4. **Not changed:** staff capture (`EP-LBC-003`) and the partner API keep `LEAD-R-11`; the `DUPLICATE` state keeps its
+   meaning (the same external reference twice).
+5. **Leads already made** before this change are not touched.
+
+**Consequences.** One person no longer floods the board. A returning customer's genuine new enquiry waits for a person
+instead of becoming a lead at once; the review list is where it is found.
 
 **Status:** Accepted 2026-12-16 (client, 16:12). **Context:** the `teams` and `team_members` tables (V16) were empty and
 had no screen (`OD-014`); the Sales performance filters already offered a team. Automatic assignment (`ADR-103`) had

@@ -54,7 +54,9 @@ public class LeadCaptureService {
 
   public enum Outcome {
     CREATED,
-    ATTACHED
+    ATTACHED,
+    /** Automatic email only (ADR-111): an existing customer, so no lead; a person decides. */
+    HELD
   }
 
   public record Result(Lead lead, Outcome outcome, CustomerMatch match) {}
@@ -90,6 +92,17 @@ public class LeadCaptureService {
    */
   @Transactional(propagation = Propagation.MANDATORY)
   public Result capture(Enquiry in) {
+    return capture(in, false);
+  }
+
+  /**
+   * As {@link #capture(Enquiry)}; with {@code holdKnownCustomer}, an enquiry whose email or phone
+   * is already on a customer creates no lead (ADR-111) unless it repeats that customer's open lead
+   * for the same vehicle, which it is attached to as before. The result is then {@code HELD}, with
+   * no lead, and nothing is written.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Result capture(Enquiry in, boolean holdKnownCustomer) {
     String email = in.email();
     String phone = toE164(in.phone());
     String vrm = in.vrm();
@@ -106,16 +119,7 @@ public class LeadCaptureService {
     if (email == null && phone == null) {
       match = CustomerMatch.NONE;
     } else {
-      Set<Long> ids = new LinkedHashSet<>();
-      // Main and extra contacts alike (FR-CRM-057, ADR-104).
-      if (email != null) {
-        ids.addAll(customers.findIdsByEmail(email));
-        ids.addAll(contacts.findCustomerIds("EMAIL", List.of(email.toLowerCase(Locale.ROOT))));
-      }
-      if (phone != null) {
-        ids.addAll(customers.findIdsByPhones(phoneVariants(phone)));
-        ids.addAll(contacts.findCustomerIds("PHONE", phoneVariants(phone)));
-      }
+      Set<Long> ids = matchIds(email, phone);
       if (ids.isEmpty()) {
         customer = customers.save(new Customer(first, last, email, phone));
         match = CustomerMatch.CREATED;
@@ -134,6 +138,9 @@ public class LeadCaptureService {
       if (!open.isEmpty()) {
         return new Result(open.get(0), Outcome.ATTACHED, match);
       }
+    }
+    if (holdKnownCustomer && (match == CustomerMatch.MATCHED || match == CustomerMatch.AMBIGUOUS)) {
+      return new Result(null, Outcome.HELD, match);
     }
 
     PipelineStage stage =
@@ -157,6 +164,23 @@ public class LeadCaptureService {
           .ifPresent(vehicle -> stock.link(in.dealershipId(), lead.getId(), vehicle));
     }
     return new Result(lead, Outcome.CREATED, match);
+  }
+
+  /**
+   * Customers holding this normalised email or E.164 phone, as a main or an extra contact
+   * (FR-CRM-057, ADR-104). The dealership filter applies through the tenant scope.
+   */
+  public Set<Long> matchIds(String email, String phone) {
+    Set<Long> ids = new LinkedHashSet<>();
+    if (email != null) {
+      ids.addAll(customers.findIdsByEmail(email));
+      ids.addAll(contacts.findCustomerIds("EMAIL", List.of(email.toLowerCase(Locale.ROOT))));
+    }
+    if (phone != null) {
+      ids.addAll(customers.findIdsByPhones(phoneVariants(phone)));
+      ids.addAll(contacts.findCustomerIds("PHONE", phoneVariants(phone)));
+    }
+    return ids;
   }
 
   /** Records one arrival from a source. Append-only (INT-R-47). */

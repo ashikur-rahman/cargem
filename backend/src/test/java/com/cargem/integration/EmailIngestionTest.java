@@ -38,7 +38,9 @@ class EmailIngestionTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("each known format becomes a lead; review cases create none")
+  @DisplayName(
+      "each known format becomes a lead; review cases create none; a second email from the same"
+          + " person waits for review (ADR-111)")
   void everyFixtureLandsInTheRightState() throws Exception {
     Map<String, String> expected =
         Map.ofEntries(
@@ -52,18 +54,21 @@ class EmailIngestionTest extends IntegrationTestBase {
             Map.entry("clickdealer-engage.eml", "IMPORTED"),
             Map.entry("clickdealer-website.eml", "IMPORTED"),
             Map.entry("unknown-sender.eml", "NEEDS_REVIEW"),
-            Map.entry("forwarded-cargurus.eml", "IMPORTED"),
             Map.entry("forwarded-unknown.eml", "NEEDS_REVIEW"),
             Map.entry("cargurus-unexpected-layout.eml", "NEEDS_REVIEW"));
     for (var entry : expected.entrySet()) {
       JsonNode item = upload(entry.getKey(), fixture(entry.getKey()));
       assertThat(item.get("state").asText()).as(entry.getKey()).isEqualTo(entry.getValue());
     }
-    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(10);
+    // A forwarded copy of the CarGurus enquiry is the same customer: held, not a second lead.
+    JsonNode forwarded = upload("forwarded-cargurus.eml", fixture("forwarded-cargurus.eml"));
+    assertThat(forwarded.get("state").asText()).isEqualTo("NEEDS_REVIEW");
+    assertThat(forwarded.get("reason").asText()).isEqualTo("EXISTING_CUSTOMER");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(9);
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM lead_source_touches WHERE channel = 'EMAIL'", Integer.class))
-        .isEqualTo(10);
+        .isEqualTo(9);
     assertThat(mapper.readTree(admin.getRaw(ITEMS).getBody()).get("items")).hasSize(13);
   }
 
@@ -134,8 +139,44 @@ class EmailIngestionTest extends IntegrationTestBase {
             .replace("fx-carwow-call-1@", "fx-carwow-call-2@");
     JsonNode second = upload("carwow-call-2.eml", samePerson);
 
-    assertThat(second.get("customerMatch").asText()).isEqualTo("MATCHED");
+    // The same person, so no second lead (ADR-111); the reviewer sees whose number it is.
+    assertThat(second.get("state").asText()).isEqualTo("NEEDS_REVIEW");
+    assertThat(second.get("reason").asText()).isEqualTo("EXISTING_CUSTOMER");
     assertThat(jdbc.queryForObject("SELECT count(*) FROM customers", Integer.class)).isEqualTo(1);
+    JsonNode detail =
+        mapper.readTree(admin.getRaw(ITEMS + "/" + second.get("id").asLong()).getBody());
+    assertThat(detail.get("existingCustomers")).hasSize(1);
+  }
+
+  @Test
+  @DisplayName(
+      "an email from an existing customer makes no new lead; it waits for review, and Add as lead"
+          + " still can (ADR-111)")
+  void existingCustomerIsHeldForReview() throws Exception {
+    JsonNode first = upload("carwow-call.eml", fixture("carwow-call.eml"));
+    assertThat(first.get("leadOutcome").asText()).isEqualTo("CREATED");
+    for (int i = 2; i <= 4; i++) {
+      JsonNode again =
+          upload(
+              "carwow-call-" + i + ".eml",
+              fixture("carwow-call.eml").replace("fx-carwow-call-1@", "fx-carwow-call-" + i + "@"));
+      assertThat(again.get("state").asText()).isEqualTo("NEEDS_REVIEW");
+      assertThat(again.get("reason").asText()).isEqualTo("EXISTING_CUSTOMER");
+    }
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(1);
+
+    long held =
+        jdbc.queryForObject(
+            "SELECT max(id) FROM integration_ingestion WHERE failure_detail = 'EXISTING_CUSTOMER'",
+            Long.class);
+    var added =
+        admin.post(
+            ITEMS + "/" + held + "/lead",
+            Map.of("firstName", "Again", "phone", "+447700900104", "sourceCode", "CARWOW"));
+    assertThat(added.getStatusCode().value()).as(added.getBody()).isEqualTo(200);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(2);
+    assertThat(admin.post(ITEMS + "/" + (held - 1) + "/dismiss", Map.of()).getStatusCode().value())
+        .isEqualTo(200);
   }
 
   @Test

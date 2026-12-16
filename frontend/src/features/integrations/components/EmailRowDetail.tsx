@@ -68,6 +68,21 @@ export default function EmailRowDetail({ id, canAct }: { id: number; canAct: boo
             {d.attempts > 1 && <span className="text-subtle"> (tried {d.attempts} times)</span>}
           </dd>
         </div>
+        {d.existingCustomers && d.existingCustomers.length > 0 && (
+          <div>
+            <dt>Already a customer</dt>
+            <dd>
+              {d.existingCustomers.map((c, i) => (
+                <span key={c.publicId}>
+                  {i > 0 && ", "}
+                  <Link className="row-link" to={`/crm/customers/${c.publicId}`}>
+                    {c.name || "Unnamed customer"}
+                  </Link>
+                </span>
+              ))}
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Found</dt>
           <dd>{found || <span className="text-subtle">No name, phone or email found</span>}</dd>

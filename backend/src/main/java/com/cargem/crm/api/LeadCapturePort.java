@@ -20,16 +20,27 @@ public interface LeadCapturePort {
       String subject,
       String message,
       long ingestionId,
-      Instant receivedAt) {}
+      Instant receivedAt,
+      boolean holdKnownCustomer) {}
 
   /** The lead the enquiry landed on, and how. */
   record Captured(
-      long leadId,
+      Long leadId,
       String leadPublicId,
       String outcome,
       String customerMatch,
       String leadSourceCode) {}
 
-  /** Creates a lead, or attaches the enquiry to the open lead it repeats. */
+  /**
+   * Creates a lead, or attaches the enquiry to the open lead it repeats. With {@code
+   * holdKnownCustomer} (automatic intake, ADR-111) an existing customer's enquiry is {@code HELD}:
+   * no lead, {@code leadId} and {@code leadPublicId} null.
+   */
   Captured captureEmail(EmailEnquiry enquiry);
+
+  /** A customer an email's address or phone already belongs to (ADR-111). */
+  record KnownCustomer(String publicId, String name) {}
+
+  /** The customers holding this email or phone, main or extra contact; at most a few. */
+  java.util.List<KnownCustomer> customersMatching(String email, String phone);
 }

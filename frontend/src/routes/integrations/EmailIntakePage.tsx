@@ -290,7 +290,10 @@ export default function EmailIntakePage() {
               <tbody>
                 {list.data.items.map((item) => {
                   const isOpen = openId === item.id;
-                  const [badge, label] = STATE_BADGE[item.state] ?? ["badge-muted", item.state];
+                  const [badge, label] =
+                    item.reason === "EXISTING_CUSTOMER" && item.state === "NEEDS_REVIEW"
+                      ? ["badge-danger", "Duplicate"]
+                      : (STATE_BADGE[item.state] ?? ["badge-muted", item.state]);
                   return (
                     <Fragment key={item.id}>
                       <tr className={isOpen ? "is-open" : undefined}>

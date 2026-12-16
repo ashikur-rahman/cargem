@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -209,7 +210,8 @@ public class EmailIngestionService {
                 mail == null ? null : mail.subject(),
                 mail == null ? null : LeadEmailParsers.messageText(mail.text()),
                 item.getId(),
-                mail == null || mail.sentAt() == null ? now : mail.sentAt()));
+                mail == null || mail.sentAt() == null ? now : mail.sentAt(),
+                false));
     if (!source.equals(captured.leadSourceCode())) {
       // The capture fell back to another source: refuse, and the transaction undoes the lead.
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown lead source");
@@ -263,7 +265,21 @@ public class EmailIngestionService {
         original == null ? null : original.fromAddress(),
         extracted,
         mail == null ? null : LeadEmailParsers.messageText(mail.text()),
-        item.getAttempts());
+        item.getAttempts(),
+        known(item, e));
+  }
+
+  /**
+   * For an email without a lead: the customers its address or phone already belong to (ADR-111).
+   */
+  private List<EmailIntakeDtos.KnownCustomer> known(
+      IngestionItem item, LeadEmailParsers.ParsedEnquiry e) {
+    if (e == null || IngestionItem.State.IMPORTED.name().equals(item.getState())) {
+      return List.of();
+    }
+    return leads.customersMatching(e.email(), e.phone()).stream()
+        .map(k -> new EmailIntakeDtos.KnownCustomer(k.publicId(), k.name()))
+        .toList();
   }
 
   /**
@@ -359,7 +375,16 @@ public class EmailIngestionService {
                 mail.subject(),
                 e.message(),
                 item.getId(),
-                mail.sentAt() == null ? now : mail.sentAt()));
+                mail.sentAt() == null ? now : mail.sentAt(),
+                true));
+    if ("HELD".equals(captured.outcome())) {
+      // ADR-111: the email or phone is already a customer's, so no new lead: a reviewer adds it as
+      // a lead or deletes it.
+      item.review("EXISTING_CUSTOMER", e.parserSource(), e.formatKey());
+      connector.attempted(true, now);
+      log.info("Email ingestion item {}: held, existing customer", item.getId());
+      return view(item, replay);
+    }
     item.imported(
         e.parserSource(),
         e.formatKey(),

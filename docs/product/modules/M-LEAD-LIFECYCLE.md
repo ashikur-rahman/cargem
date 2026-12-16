@@ -42,7 +42,7 @@ one enquiry as two.
 |---|---|
 | LEAD-R-9 | Every lead belongs to **exactly one** customer. A customer may have many leads (`CRM-R-16`). |
 | LEAD-R-10 | Matching uses **normalised email and phone**, then customer ID; name alone never matches (`ADR-056`). |
-| LEAD-R-11 | A match **reuses** the customer and creates a **new lead** — it never blocks a legitimate new enquiry. |
+| LEAD-R-11 | A match **reuses** the customer and creates a **new lead** — it never blocks a legitimate new enquiry. **Amended 2026-12-16 (`ADR-111`):** for automatic email intake a match creates no lead; the email waits for review (Duplicate), where a person adds it as a lead or deletes it. |
 | LEAD-R-12 | An **ambiguous** match does not merge people and does not guess: the lead goes to a review queue for an authorised decision, which is recorded. |
 | LEAD-R-13 | Missing customer information filled in on a later lead **updates the profile** where the field is empty, and never overwrites a value a human set. |
 | LEAD-R-14 | All previous enquiry and communication history is preserved when a customer is reused. |

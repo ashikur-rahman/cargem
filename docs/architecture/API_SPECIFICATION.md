@@ -703,6 +703,7 @@ mailbox will use (`INT-R-42`).
 | EP-MAIL-006 | `POST /mailbox/check` | **Added 2026-12-15 (`ADR-102`).** Read the mailbox now instead of waiting for the next scheduled check; returns the `EP-MAIL-005` body. `404` unless this dealership's mailbox is connected. Audited `EMAIL_MAILBOX_CHECKED` with counts only | `integrations.manage` |
 | EP-MAIL-004 | `POST /items/{id}/retry` | Run an item without a lead through the pipeline again from the stored original (`M-INTEGRATION` §6 `INT-R-35`); `422` if it already became a lead | `integrations.manage` or `crm.assign_lead` (2026-12-16) |
 | EP-MAIL-007 | `POST /items/{id}/dismiss` | **Added 2026-12-16 (`ADR-109`).** Delete after review: the item becomes `IGNORED` and leaves the default list; the row and the original are kept. `422` for an item that became a lead. Audited `EMAIL_ITEM_DISMISSED` | `integrations.manage` or `crm.assign_lead` |
+| EP-MAIL-003a | (part of `EP-MAIL-003`) | **Added 2026-12-16 (`ADR-111`):** for an item without a lead, `existingCustomers` lists `{publicId, name}` of the customers its email or phone belongs to (at most 5) | as EP-MAIL-003 |
 | EP-MAIL-008 | `POST /items/{id}/lead` | **Added 2026-12-16 (`ADR-109`).** Add as lead: `{firstName, lastName, email, phone, vehicleRegistration, sourceCode}`, at least a name, email or phone; through the email capture path, the email's text on the lead's timeline. Returns the item, now `IMPORTED` with `parserSource` `MANUAL` and the lead's id. `422` if it is already a lead or the source is unknown | `integrations.manage` or `crm.assign_lead` |
 
 **`POST /mock`.** Body: `{"fileName": "...", "contentBase64": "..."}`, the raw message at most 2 MB. Refused with
@@ -715,7 +716,7 @@ message the dealership already holds through the **other** connector (read from 
 by hand) returns that item with `replayed: true`, so one message is one lead whichever way it arrived.
 
 **Item.** `id`, `state` (`IMPORTED`, `NEEDS_REVIEW`, `FAILED`), `reason` (for review or failure: `UNKNOWN_SENDER`,
-`FORWARDED`, `FORMAT_MISMATCH`, `NOTHING_TO_IDENTIFY`, `UNREADABLE`, `TOO_LARGE` (a mailbox message over 15 MB, recorded but not stored, `ADR-102`)), `parserSource` (for example `CARWOW`),
+`FORWARDED`, `FORMAT_MISMATCH`, `EXISTING_CUSTOMER` (the email or phone is already a customer's, so no lead was made; `ADR-111`), `NOTHING_TO_IDENTIFY`, `UNREADABLE`, `TOO_LARGE` (a mailbox message over 15 MB, recorded but not stored, `ADR-102`)), `parserSource` (for example `CARWOW`),
 `formatKey` (for example `CARWOW_WEB`), `leadSourceCode` (the lead source used), `leadPublicId`, `leadOutcome`
 (`CREATED` or `ATTACHED`), `customerMatch`, `receivedAt`, `replayed`. The list response is
 `{"mockEnabled": bool, "items": [...]}`. No item carries the sender's address, the subject or the body: those are

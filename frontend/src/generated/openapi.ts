@@ -1947,6 +1947,11 @@ export interface components {
             text?: string;
             /** Format: int32 */
             attempts?: number;
+            existingCustomers?: components["schemas"]["KnownCustomer"][];
+        };
+        KnownCustomer: {
+            publicId?: string;
+            name?: string;
         };
         LeadStatusResponse: {
             externalRef?: string;

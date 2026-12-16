@@ -56,7 +56,11 @@ public final class EmailIntakeDtos {
       String originalSender,
       Extracted extracted,
       String text,
-      int attempts) {}
+      int attempts,
+      List<KnownCustomer> existingCustomers) {}
+
+  /** A customer the email's address or phone already belongs to (ADR-111). */
+  public record KnownCustomer(String publicId, String name) {}
 
   /**
    * The Microsoft 365 mailbox reader (EP-MAIL-005, ADR-102). Names the environment variables that

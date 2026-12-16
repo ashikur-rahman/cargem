@@ -39,6 +39,7 @@ public class EmailLeadCapture implements LeadCapturePort {
   private final IdentityPort identity;
   private final AuditPort audit;
   private final Clock clock;
+  private final com.cargem.crm.internal.repo.CustomerRepository customers;
 
   public EmailLeadCapture(
       LeadCaptureService capture,
@@ -47,7 +48,9 @@ public class EmailLeadCapture implements LeadCapturePort {
       LeadStageHistoryRepository history,
       IdentityPort identity,
       AuditPort audit,
-      Clock clock) {
+      Clock clock,
+      com.cargem.crm.internal.repo.CustomerRepository customers) {
+    this.customers = customers;
     this.capture = capture;
     this.sources = sources;
     this.messages = messages;
@@ -84,7 +87,11 @@ public class EmailLeadCapture implements LeadCapturePort {
                 dealership,
                 identity.siteForNewRecords(dealership, null),
                 false,
-                now));
+                now),
+            in.holdKnownCustomer());
+    if (result.outcome() == LeadCaptureService.Outcome.HELD) {
+      return new Captured(null, null, "HELD", result.match().name(), source.getCode());
+    }
     Lead lead = result.lead();
     boolean created = result.outcome() == LeadCaptureService.Outcome.CREATED;
 
@@ -114,6 +121,21 @@ public class EmailLeadCapture implements LeadCapturePort {
         result.outcome().name(),
         result.match().name(),
         source.getCode());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public java.util.List<KnownCustomer> customersMatching(String email, String phone) {
+    String e = safeEmail(email);
+    String p = safePhone(phone);
+    if (e == null && p == null) {
+      return java.util.List.of();
+    }
+    java.util.Set<Long> ids = capture.matchIds(e, p == null ? null : LeadCaptureService.toE164(p));
+    return customers.findAllById(ids).stream()
+        .limit(5)
+        .map(c -> new KnownCustomer(c.getPublicId().toString(), c.displayName()))
+        .toList();
   }
 
   /** The parser's source when the dealership has it active, otherwise EMAIL (EP-MAIL rules). */

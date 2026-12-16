@@ -178,7 +178,7 @@ normalise → validate → match customer → match vehicle(s) → create lead �
 |---|---|
 | INT-R-26 | **One ingestion service** for API, email and web form. No source gets its own path into CRM. |
 | INT-R-27 | Ingestion is **idempotent** on `(tenant, source, external_ref)` — a duplicate delivery of the same enquiry yields one lead (`CRM-R-9`). |
-| INT-R-28 | A duplicate import and a **legitimate repeat enquiry** are distinguished: the former is the same external reference; the latter is the same customer with a new reference, and it creates a new lead. |
+| INT-R-28 | A duplicate import and a **legitimate repeat enquiry** are distinguished: the former is the same external reference; the latter is the same customer with a new reference, and it creates a new lead. **Amended 2026-12-16 (`ADR-111`):** for email, a repeat from an existing customer waits for review (`EXISTING_CUSTOMER`) instead. |
 | INT-R-29 | The raw payload is stored before parsing, so a mapping fix can be replayed without re-asking the provider (`CRM-R-11`). |
 | INT-R-30 | Source, channel, external reference, received time and import time are all recorded, and the **original source survives every later contact**. |
 | INT-R-31 | A later phone call or SMS by a salesperson **never overwrites** the acquisition source. |
