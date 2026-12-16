@@ -30,10 +30,36 @@ public class CrmController {
 
   private final LeadService leads;
   private final LeadConversationService conversation;
+  private final com.cargem.crm.internal.service.LeadRoutingService routing;
 
-  public CrmController(LeadService leads, LeadConversationService conversation) {
+  public CrmController(
+      LeadService leads,
+      LeadConversationService conversation,
+      com.cargem.crm.internal.service.LeadRoutingService routing) {
     this.leads = leads;
     this.conversation = conversation;
+    this.routing = routing;
+  }
+
+  /** EP-LBC-011: automatic assignment, its waiting leads and the salespeople it can choose. */
+  @GetMapping("/assignment")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_ASSIGN_LEAD + "')")
+  public CrmDtos.AssignmentStatus assignment() {
+    return routing.status();
+  }
+
+  /** EP-LBC-012: switch automatic assignment on or off, or change the open-lead limit. */
+  @org.springframework.web.bind.annotation.PutMapping("/assignment")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_CONFIGURE + "')")
+  public CrmDtos.AssignmentStatus updateAssignment(@RequestBody CrmDtos.AssignmentUpdate request) {
+    return routing.update(request);
+  }
+
+  /** EP-LBC-013: assign waiting leads now. */
+  @PostMapping("/assignment/run")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_ASSIGN_LEAD + "')")
+  public CrmDtos.AssignmentStatus runAssignment() {
+    return routing.runNow();
   }
 
   @GetMapping("/board")

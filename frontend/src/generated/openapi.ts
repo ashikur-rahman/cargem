@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["assignment"];
+        put: operations["updateAssignment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -254,6 +270,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/assignment/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runAssignment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -827,6 +859,38 @@ export interface components {
             userCount?: number;
             permissions?: string[];
         };
+        AssignmentUpdate: {
+            mode?: string;
+            /** Format: int32 */
+            maxOpenLeads?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        AssignmentStaff: {
+            /** Format: int64 */
+            userId?: number;
+            name?: string;
+            /** Format: int32 */
+            openLeads?: number;
+            full?: boolean;
+        };
+        AssignmentStatus: {
+            mode?: string;
+            /** Format: int32 */
+            maxOpenLeads?: number;
+            /** Format: int64 */
+            version?: number;
+            /** Format: int32 */
+            checkEveryMinutes?: number;
+            lastRunAt?: string;
+            /** Format: int32 */
+            lastRunAssigned?: number;
+            /** Format: int32 */
+            waiting?: number;
+            waitingReason?: string;
+            staff?: components["schemas"]["AssignmentStaff"][];
+            canConfigure?: boolean;
+        };
         CreateUserRequest: {
             username: string;
             email?: string;
@@ -1393,6 +1457,50 @@ export interface operations {
             };
         };
     };
+    assignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentStatus"];
+                };
+            };
+        };
+    };
+    updateAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentStatus"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -1801,6 +1909,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
+    runAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentStatus"];
                 };
             };
         };

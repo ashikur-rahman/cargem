@@ -1071,6 +1071,13 @@ confirmed match (exactly one live vehicle of the dealership with that registrati
 confirmed. The design above is unchanged; the gap is recorded, not closed.
 
 
+**`crm_assignment_settings`** (`V22_11`, 2026-12-16, `ADR-103`): one row per dealership — `dealership_id` (PK, FK
+`dealerships` `ON DELETE CASCADE`), `mode` (`MANUAL`|`AUTO`, default `MANUAL`, `ck_crm_assignment_settings_mode`),
+`max_open_leads` (default 15, 1–200, `ck_crm_assignment_settings_max`), `last_run_at`, `last_run_assigned`,
+`updated_by` (FK `users` `ON DELETE SET NULL`), `updated_at`, `version`. A dealership without a row is `MANUAL`, 15.
+**`lead_routing_turns`** (`V22_11`): the round-robin turn order — `dealership_id`, `weight` (1–5), `user_id` (FK `users`
+`ON DELETE CASCADE`), `last_assigned_at`; PK `(dealership_id, weight, user_id)`. Least recent goes next.
+
 `lead_assignments`: append-only — `id`, `dealership_id`, `lead_id`, `from_user_id`, `to_user_id`,
 `assignment_type`, `reason`, `actor_id`, `assigned_at` (`ASSIGN-R-3/5`).
 

@@ -60,6 +60,12 @@ Sales representative   works the lead
 | CRM-R-6 | A representative sees only leads assigned to them. |
 | CRM-R-7 | Routing rules are configuration: a new source, a new team, or a new weight is data. |
 
+**As built 2026-12-16 (`ADR-103`, `EP-LBC-011…013`).** `CRM-R-2/3` are implemented as the client answered `Q-077` and
+`Q-081`: weight orders the leads (highest first), equal weights share a round-robin, only salespeople (`crm.move_lead`
+without `crm.assign_lead`) below the open-lead limit (15) receive leads, every 10 minutes while a manager has switched
+it on (**Lead assignment** page). The Sales Manager → Controller → representative chain (`CRM-R-5`) is not automated:
+automatic leads go straight to representatives; teams are not modelled yet.
+
 **Judgement — this is the most commercially important rule in the module.** A single global round-robin
 treats a 50%-conversion AutoTrader lead the same as a 10% eBay lead, which wastes the expensive channel and
 over-rewards the cheap one. Weighting by source is the difference between spending marketing budget and

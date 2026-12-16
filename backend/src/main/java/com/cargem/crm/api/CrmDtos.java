@@ -187,6 +187,25 @@ public final class CrmDtos {
    * What the lead screens offer (EP-LBC-007): the stages of the lead board, the active lost
    * reasons, and, only for a user who may assign, the colleagues who can hold a lead.
    */
+  /** EP-LBC-011 (ADR-103): automatic assignment for the caller's dealership. */
+  public record AssignmentStatus(
+      String mode,
+      int maxOpenLeads,
+      long version,
+      int checkEveryMinutes,
+      String lastRunAt,
+      Integer lastRunAssigned,
+      int waiting,
+      String waitingReason,
+      List<AssignmentStaff> staff,
+      boolean canConfigure) {}
+
+  /** A salesperson automatic assignment may choose, with their open leads. */
+  public record AssignmentStaff(long userId, String name, int openLeads, boolean full) {}
+
+  /** EP-LBC-012. */
+  public record AssignmentUpdate(String mode, Integer maxOpenLeads, Long version) {}
+
   public record LeadOptions(
       List<Option> stages,
       List<Option> lostReasons,

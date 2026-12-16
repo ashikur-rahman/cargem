@@ -143,4 +143,12 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await page.getByLabel("Source").selectOption("WEBSITE");
   await expect(page).toHaveURL(/source=WEBSITE/);
   await expectNoAxeViolations(page);
+
+  // Automatic assignment (ADR-103): the page a Sales Manager uses to switch it on or off.
+  await page.getByRole("link", { name: "Lead assignment" }).click();
+  await expect(page.getByRole("heading", { name: "Lead assignment" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Salespeople who can receive leads" })).toBeVisible();
+  await expect(page.getByLabel("Open-lead limit")).toHaveValue(/\d+/);
+  await expect(page.getByRole("button", { name: /Switch (on|off)/ })).toBeVisible();
+  await expectNoAxeViolations(page);
 });

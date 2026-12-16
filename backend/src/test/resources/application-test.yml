@@ -9,6 +9,10 @@ springdoc:
     enabled: false
 
 cargem:
+  # Automatic lead assignment (ADR-103): tests run the dispatcher themselves.
+  crm:
+    routing:
+      initial-delay: PT1H
   integration:
     mail-mock:
       enabled: true

@@ -400,7 +400,7 @@ No signed URLs in MVP; a signed URL would bypass the audit point. If a future CD
 | Procurement | `SUPPLIER_CREATED`, `SUPPLIER_UPDATED`, `PURCHASE_CREATED`, `PURCHASE_LINE_ADDED`, `PURCHASE_APPROVED`, `COST_ADDED`, `COST_UPDATED` |
 | Data | `DOCUMENT_UPLOADED`, `DOCUMENT_DOWNLOADED`, `DOCUMENT_DELETED`, `MEDIA_UPLOADED`, `REPORT_EXPORTED`, `AUDIT_QUERIED` |
 | Security | `ACCESS_DENIED`, `RATE_LIMIT_TRIGGERED`, `SETTING_CHANGED` |
-| CRM | `LEAD_CREATED`, `LEAD_MESSAGE_SENT` (channel and status only, never the text or address), `LEAD_BOARD_VISIBILITY_CHANGED` (added 2026-12-15) |
+| CRM | `LEAD_CREATED`, `LEAD_MESSAGE_SENT` (channel and status only, never the text or address), `LEAD_BOARD_VISIBILITY_CHANGED` (added 2026-12-15), `LEAD_AUTO_ASSIGNED` (the dispatcher gave a lead to a salesperson: lead id, weight, to; no actor for a scheduled run, otherwise the person who started it; added 2026-12-16, `ADR-103`); changing the assignment mode or limit is `SETTING_CHANGED` |
 | Integration | `EMAIL_MAILBOX_CHECKED` (a member pressed Check now; counts only, never a sender, subject or address; added 2026-12-15, `ADR-102`). Scheduled checks are not audited per run: they are recorded on the connector (`last_attempted_at`, `last_successful_at`, `last_error`) and logged as counts |
 | Platform | `PLATFORM_PERMISSION_ASSIGNED` (no dealership, `TQ-10`; the first two by the one-time start-up bootstrap, `TQ-20`) |
 

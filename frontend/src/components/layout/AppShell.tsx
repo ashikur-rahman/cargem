@@ -16,6 +16,7 @@ export default function AppShell() {
   const canViewRoles = useCan(P.rolesView);
   const canViewSettings = useCan(P.settingsView);
   const canViewLeads = useCan(P.crmViewLead);
+  const canAssignLeads = useCan(P.crmAssignLead);
   const canViewIntegrations = useCan(P.integrationsView);
 
   function onLogout() {
@@ -40,6 +41,11 @@ export default function AppShell() {
           {canViewLeads && (
             <NavLink to="/crm/leads" className="nav-item">
               Leads
+            </NavLink>
+          )}
+          {canAssignLeads && (
+            <NavLink to="/crm/assignment" className="nav-item">
+              Lead assignment
             </NavLink>
           )}
 

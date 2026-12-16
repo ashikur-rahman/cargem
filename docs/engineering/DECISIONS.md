@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-103 | Automatic lead assignment: weighted round-robin every 10 minutes, per dealership, eligibility by capability | Accepted 2026-12-16 (rules `Q-077`, `Q-081`, `MD-06`) | M2 |
 | ADR-102 | Read lead emails from the Microsoft 365 mailbox through Graph every 10 minutes, into the same ingestion path as manual uploads, which stay available | Accepted 2026-12-15 (client, 15:46) | M1 |
 | ADR-101 | The Controller role is renamed Sales Controller, code `SALES_CONTROLLER`; grants and holders unchanged | Accepted 2026-12-15 (client, 15:34) | M1 |
 | ADR-100 | Formatted lead email without a new dependency: a small markup stored as the body, a toolbar editor, server-built escaped HTML | Accepted 2026-12-15 (client, 15:20) | M1 |
@@ -1706,6 +1707,49 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-103 — Automatic lead assignment (weighted round-robin)
+
+**Status.** Accepted 2026-12-16. The business rules were approved by the client: `MD-06` (manual and automatic modes,
+switchable), `Q-077` (2026-12-14 16:33) and `Q-081` (16:41, and the 2026-12-15 09:12 placeholder). This ADR records
+how they are built, and three implementation choices that refine `MD-06` without changing a rule.
+
+**Decision.**
+
+1. **When.** A dispatcher runs every 10 minutes (`cargem.crm.routing.interval`, default `PT10M`) for every dealership
+   whose mode is `AUTO`, and on demand (*Assign now*). `MANUAL` (the default) never assigns anything automatically;
+   manual assignment works in both modes (`FR-CRM-074`).
+2. **Which leads.** Open leads (not won, not lost) with **no** assignee, including hidden ones, ordered by their source's
+   **weight, highest first**, then oldest first. Weight changes the order, never the frequency (`Q-077`). A lead
+   captured by a member of staff is already assigned to them and is not touched.
+3. **Who.** An active member of the dealership, active account, whose roles grant `crm.move_lead` (works leads) and
+   **not** `crm.assign_lead` (distributes leads): today exactly **Sales Executive**. This is the "sales role only" of
+   `Q-081`(a), decided by capability, never by a role name (`AGENTS` §6.1), so a new sales role needs no code. The rota
+   and holiday checks are the placeholder "eligible" (true for everyone) until HR exists (`Q-081`, 2026-12-15). A
+   salesperson at or above **`maxOpenLeads`** open leads (default **15**) is not eligible (`Q-081`(a)).
+4. **Round-robin by weight.** Leads of exactly the same weight (`Q-081`(b)) share one turn order: the eligible
+   salesperson who was **least recently given a lead of that weight** goes next (ties by user id). Someone skipped
+   because they were full keeps their place, so they are next once they have room (`AC-US-CRM-045-01`).
+5. **When nobody is eligible**, assignment stops and the remaining leads wait unassigned (`Q-077`). The assignment page
+   shows how many wait and why. *Notifying the manager* (`AC-US-CRM-045-02`) waits for the notification module.
+6. **Per dealership, not global** (refines `MD-06`, which named `system_settings`): `system_settings` has no dealership,
+   so a global `AUTO` would switch routing on for every tenant. The mode, `maxOpenLeads` and the last run live in
+   `crm_assignment_settings`; turn order in `lead_routing_turns` (migration `V22_11`, additive).
+7. **Who switches it.** `crm.configure` (Sales Manager, System Admin) changes the mode and limit, audited
+   `SETTING_CHANGED`; `crm.assign_lead` (also Sales Controller) sees the page and may press *Assign now*. `MD-06` says
+   "administrator", `Q-077` says "until a manager stops": both hold `crm.configure`.
+8. **Records.** Each automatic assignment writes `lead_assignments` type `ROUND_ROBIN` (allowed since V16) with the
+   reason "Automatic, weight N", no actor on the assignment, and an audit row `LEAD_AUTO_ASSIGNED` in the same transaction (actor: none for a scheduled run, the person who switched it on or pressed *Assign now* otherwise). A run holds a
+   per-dealership advisory lock, so the scheduler and *Assign now* never assign the same lead twice.
+
+**Alternatives.** A cursor "after the last person served" (simpler, but a skipped person loses their turn); weight as
+frequency (rejected by the client, `Q-077`); eligibility by a list of role codes in a setting (works, but is a role-name
+decision in data; the capability pair already expresses it).
+
+**Consequences.** Managers and controllers never receive automatic leads; to include someone, give them a role with
+`crm.move_lead` and without `crm.assign_lead`. Open: notify the manager when leads wait (notification module);
+per-person availability (HR rota and holidays); a manual lead with no source is weighted by its source as captured
+(`OD-CRM-2`).
 
 ### ADR-102 — Automatic reading of the Microsoft 365 lead mailbox
 

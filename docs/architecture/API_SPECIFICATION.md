@@ -585,6 +585,9 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-008 | `POST /leads/{publicId}/board-visibility` | **Added 2026-12-15.** Hide a lead from, or show it again on, the board and list: `{hidden: boolean}`. Mainly for won leads, which now stay in the Won column until hidden. Audited `LEAD_BOARD_VISIBILITY_CHANGED` | `crm.configure` |
 | EP-LBC-009 | `GET /leads/{publicId}/messages` | **Added 2026-12-15.** The lead's conversation (`lead_messages`), oldest first (`CRM-R-105`): `channel`, `direction`, `subject`, `body`, `sendStatus`, `failureReason`, `occurredAt`, `actorName` | `crm.view_lead` (and the lead visible to the caller) |
 | EP-LBC-010 | `POST /leads/{publicId}/messages` | **Added 2026-12-15.** Add to the conversation: `{channel: NOTE\|EMAIL\|SMS\|WHATSAPP, subject?, body}`. `NOTE` is a comment, status `LOGGED`. `EMAIL` is sent from the caller's own address to the customer's (`ADR-085`): refused 422 when the caller has no email (`CRM-R-103`), the lead has no customer email, or the lead is do-not-contact (`CRM-R-110`); stored `QUEUED`, sent after commit, then `SENT` or `FAILED` with a reason. An `EMAIL` body is the formatting markup of `ADR-100` (bold, italic, underline, lists, `http(s)` links; never HTML), sent as plain-text and HTML alternatives. `SMS` and `WHATSAPP` have **no provider yet**: they are recorded `LOGGED` (not sent) and need a phone. Audited `LEAD_MESSAGE_SENT` with the channel only, never the text | `crm.manage_activity` (and the lead visible) |
+| EP-LBC-011 | `GET /assignment` | **Added 2026-12-16 (`ADR-103`).** Automatic assignment for the caller's dealership: `mode` (`MANUAL`\|`AUTO`), `maxOpenLeads`, `version`, `checkEveryMinutes`, `lastRunAt`, `lastRunAssigned`, `waiting` (open unassigned leads), `waitingReason` (when leads wait in `AUTO`: `NOBODY_ELIGIBLE` or `ALL_FULL`), `staff` (each eligible salesperson: `userId`, `name`, `openLeads`, `full`), `canConfigure` | `crm.assign_lead` |
+| EP-LBC-012 | `PUT /assignment` | **Added 2026-12-16.** Change `{mode, maxOpenLeads (1–200), version}`; `412 VERSION_CONFLICT` on a stale version, `422` outside 1–200; audited `SETTING_CHANGED`. Switching to `AUTO` assigns waiting leads at once. Returns the `EP-LBC-011` body | `crm.configure` |
+| EP-LBC-013 | `POST /assignment/run` | **Added 2026-12-16.** Assign waiting leads now; `422` unless the mode is `AUTO`. Returns the `EP-LBC-011` body | `crm.assign_lead` |
 | EP-LBC-007 | `GET /lead-options` | **Added 2026-12-15 (M1 phase 5).** What the lead screens offer: `stages` and `lostReasons` (each `code`, `label`) and, **only for a caller with `crm.assign_lead`**, `assignees` (`id`, `name`): active members of the dealership whose role carries `crm.view_lead`. Absent otherwise | `crm.view_lead` |
 
 **`POST /leads` (M1).** Body: `firstName`, `lastName`, `email`, `phone`, `sourceCode`, and new
@@ -985,16 +988,16 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **15** |
 | **Lead lifecycle & conversion** | **7** |
-| **Lead board and capture, as built (`EP-LBC`)** | **10** |
+| **Lead board and capture, as built (`EP-LBC`)** | **13** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 14 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **175** |
+| **Total** | **178** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

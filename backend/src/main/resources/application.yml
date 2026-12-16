@@ -94,6 +94,11 @@ springdoc:
     enabled: ${OPENAPI_ENABLED:false}
 
 cargem:
+  # Automatic lead assignment (ADR-103). The switch is per dealership, on the assignment page.
+  crm:
+    routing:
+      interval: ${CRM_ROUTING_INTERVAL:PT10M}
+      initial-delay: ${CRM_ROUTING_INITIAL_DELAY:PT2M}
   security:
     session:
       idle-minutes: ${SESSION_IDLE_MINUTES:30}

@@ -8,6 +8,15 @@
 
 ## 0. Where to start, right now
 
+### 0.00000 Position 2026-12-16: M1 closed, M2 under way (branch `feat/m1-phase4`, pushed as `CRM` up to 2026-12-15)
+
+M1 demo gate passed (`scripts/verify-m1.mjs` 13/13, `docs/demos/M1-DEMO.md`). **M2, "CRM automatic assignment and
+daily work"** (agreed with the client 09:04): phase 2 automatic assignment **built and tested** (`ADR-103`, `V22_11`,
+`EP-LBC-011…013`, backend 251/251, guide `M2-PHASE-2-GUIDE.md`); local DB at **V22.11**, mode left Manual. Next: phase
+3 follow-ups and "My day" (`US-CRM-044`), phase 4 source silence warning (`US-CRM-046`). Blocked, not today: viewings
+(`Q-074`), reservations and deposits (`BD-001/003/004/008`), invoices (`OD-002`). Microsoft 365 waits on the client's
+Exchange permission. Journal: `docs/journal/2026-12-16-m2-start.md`.
+
 ### 0.0000 Position 2026-12-15 evening — M1 phases 1–5 built, plus the client's phase 5 corrections
 
 **Code.** Local, **unpushed** branches, each built on the last: `feat/m1-phase1` → `phase2` → `phase3` → `feat/m1-phase4`

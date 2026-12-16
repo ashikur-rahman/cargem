@@ -192,7 +192,8 @@
   margin-top: 12px;
 }
 
-.save-bar .button-primary {
+.save-bar .button-primary,
+.detail-actions .button-primary {
   width: auto;
 }
 

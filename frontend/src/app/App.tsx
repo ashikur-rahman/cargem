@@ -19,6 +19,7 @@ import LeadPage from "@/routes/crm/LeadPage";
 import LeadBoardPage from "@/routes/crm/LeadBoardPage";
 import ProfilePage from "@/routes/account/ProfilePage";
 import CustomerPage from "@/routes/crm/CustomerPage";
+import AssignmentPage from "@/routes/crm/AssignmentPage";
 import EmailIntakePage from "@/routes/integrations/EmailIntakePage";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
@@ -101,6 +102,14 @@ export default function App() {
             element={
               <RequirePermission permission="crm.move_lead">
                 <LeadBoardPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/crm/assignment"
+            element={
+              <RequirePermission permission="crm.assign_lead">
+                <AssignmentPage />
               </RequirePermission>
             }
           />

@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Automatic lead assignment (M2 phase 2)
+
+**Added:** `ADR-103`; migration `V22_11` (`crm_assignment_settings`, `lead_routing_turns`); `EP-LBC-011…013` (count 178); audit `LEAD_AUTO_ASSIGNED`; `LeadRoutingService` (weighted round-robin every 10 minutes); *Lead assignment* page; `LeadRoutingTest` (6); guide `M2-PHASE-2-GUIDE.md`. Backend 251/251.
+
 ## 2026-12-16 — Milestone M1 demo gate
 
 **Added:** `docs/demos/M1-DEMO.md`, `scripts/verify-m1.mjs` (13/13 passed). M1 is Demonstrated except live Microsoft 365 reading.

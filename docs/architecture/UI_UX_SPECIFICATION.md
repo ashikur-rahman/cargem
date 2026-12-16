@@ -484,6 +484,7 @@ A hidden element must never be the only protection: the corresponding API call i
 | `/documents/outstanding` | Mandatory documents still unsent or unsigned | `documents.read_templates` |
 | `/crm/activities` | Activity list, overdue first | `crm.manage_activity` |
 | `/crm/leads/board` | Lead pipeline board | `crm.move_lead` |
+| `/crm/assignment` | **Added 2026-12-16 (`ADR-103`).** Lead assignment: automatic on/off and the open-lead limit (`crm.configure`), leads waiting and why, *Assign now*, the salespeople who can receive leads with their open leads. Menu item *Lead assignment* | `crm.assign_lead` |
 | `/sales/pipeline` | Deal pipeline board | `sales.move_deal` |
 | `/crm/config/stages` | Stage settings: name, probability, rotting days, order | `crm.configure` |
 | `/crm/config/fields` | Custom field builder for leads and deals | `crm.configure` |
