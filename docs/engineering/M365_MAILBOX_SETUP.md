@@ -102,6 +102,32 @@ fake Microsoft server on localhost; no test talks to Microsoft).
 | … asked us to slow down (429) | Microsoft throttling; the next check continues |
 | The server is missing M365_… | One of the four required variables is empty in `.env` |
 
+## 6a. Debugging where it stops (added 2026-12-16)
+
+Two tools for engineers; neither prints a secret, token, sender, subject or message content.
+
+**Outside the application:** `node scripts/m365-check.mjs` (or `… path/to/.env`) runs each step on its own and
+stops at the first failure: 1. the four `.env` values have the right shape; 2. Microsoft sign-in (HTTP status,
+`AADSTS` code, and the application roles in the token); 3. listing the folder (HTTP status and Graph error code,
+e.g. `ErrorAccessDenied`) and a count of messages from the last 24 hours. It needs only Node, not the stack.
+
+**Inside the application:** set `M365_LOG_LEVEL=DEBUG` in `.env` and recreate the backend
+(`docker compose --env-file .env -f docker/compose.yml up -d --force-recreate backend`), then follow the reader:
+
+```bash
+docker logs -f cargem-backend 2>&1 | grep -i "mailbox\|graph"
+```
+
+Each check logs `Graph: signed in; application roles…`, `Graph: listing folder…`, `Graph: page of N message(s)` or
+`Graph: HTTP 403 (ErrorAccessDenied)`, then the summary line `Mailbox reader: N listed, N added…; stopped: …`. The
+first check runs a minute after start; *Check now* on the card runs one at once. Set it back to `INFO` afterwards.
+The card and the summary line also carry the Graph error code, e.g. `(403, ErrorAccessDenied)`.
+
+**Reading the result.** Roles of only `["User.Read.All"]` plus `403 ErrorAccessDenied` (as on 2026-12-16 11:57) means
+sign-in is right and the mail permission is not in force: finish §3 and run `Test-ServicePrincipalAuthorization`, or
+wait up to an hour after it. A grant made with Exchange RBAC for Applications never appears in the token roles; only
+the 403 turning into 200 proves it.
+
 ## 7. Future work (not built)
 
 - Ignore rules for known non-lead senders, so newsletters do not fill *Needs review* (`INT-R-22`).

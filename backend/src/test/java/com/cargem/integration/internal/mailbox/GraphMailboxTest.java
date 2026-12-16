@@ -103,7 +103,7 @@ class GraphMailboxTest {
     fake.listStatus = 403;
     assertThatThrownBy(() -> graph.receivedSince(Instant.EPOCH, 10))
         .isInstanceOf(MailboxSource.MailboxException.class)
-        .hasMessageContaining("403")
+        .hasMessageContaining("403, ErrorAccessDenied")
         .hasMessageNotContaining(FakeGraph.SECRET);
   }
 

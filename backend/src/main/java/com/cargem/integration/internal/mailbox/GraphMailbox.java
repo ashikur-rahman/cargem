@@ -17,6 +17,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -29,6 +31,13 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class GraphMailbox implements MailboxSource {
+
+  /**
+   * Step-by-step trace for engineers, off unless M365_LOG_LEVEL=DEBUG. Logs steps, HTTP statuses,
+   * Microsoft error codes, granted role names and counts: never a token, secret, sender, subject or
+   * message content (INT-R-39).
+   */
+  private static final Logger log = LoggerFactory.getLogger(GraphMailbox.class);
 
   private static final Duration TIMEOUT = Duration.ofSeconds(30);
   private static final int PAGE = 50;
@@ -73,9 +82,11 @@ public class GraphMailbox implements MailboxSource {
             + enc("receivedDateTime asc")
             + "&$top="
             + Math.min(PAGE, max);
+    log.debug("Graph: listing folder '{}' received since {}", settings.folder(), since);
     List<Summary> out = new ArrayList<>();
     while (url != null && out.size() < max) {
       JsonNode page = getJson(url);
+      log.debug("Graph: page of {} message(s)", page.path("value").size());
       for (JsonNode m : page.path("value")) {
         if (out.size() >= max) {
           break;
@@ -146,20 +157,46 @@ public class GraphMailbox implements MailboxSource {
     if (status == 200) {
       return response;
     }
-    close(response);
+    String graphCode = errorCode(response);
+    log.debug("Graph: HTTP {} ({})", status, graphCode);
     if (status == 401 && retryOnExpiredToken) {
       token = null;
       return send(request, false);
     }
     throw new MailboxException(
         switch (status) {
-          case 401 -> "Microsoft 365 refused the app's sign-in (401)";
+          case 401 -> "Microsoft 365 refused the app's sign-in (401, " + graphCode + ")";
           case 403 ->
-              "The app may not read " + settings.mailbox() + " (403): check its Mail.Read grant";
-          case 404 -> "Microsoft 365 has no mailbox or folder by that name (404)";
+              "The app may not read "
+                  + settings.mailbox()
+                  + " (403, "
+                  + graphCode
+                  + "): check its Mail.Read grant";
+          case 404 ->
+              "Microsoft 365 has no mailbox or folder by that name (404, " + graphCode + ")";
           case 429 -> "Microsoft 365 asked us to slow down (429); the next check will continue";
-          default -> "Microsoft 365 answered " + status;
+          default -> "Microsoft 365 answered " + status + " (" + graphCode + ")";
         });
+  }
+
+  /** Graph's error code (e.g. ErrorAccessDenied) from a refused reply; the body is then closed. */
+  private String errorCode(HttpResponse<InputStream> response) {
+    try (InputStream body = response.body()) {
+      return json.readTree(body.readNBytes(16_384)).path("error").path("code").asText("no code");
+    } catch (IOException | RuntimeException ex) {
+      return "no code";
+    }
+  }
+
+  /** The application roles Entra put in the token (names only), for the debug trace. */
+  private String rolesOf(String accessToken) {
+    try {
+      String[] parts = accessToken.split("\\.");
+      JsonNode claims = json.readTree(java.util.Base64.getUrlDecoder().decode(parts[1]));
+      return claims.path("roles").isMissingNode() ? "none" : claims.path("roles").toString();
+    } catch (RuntimeException | IOException ex) {
+      return "unreadable";
+    }
   }
 
   /** A client-credentials token, reused until a minute before it expires. */
@@ -209,6 +246,9 @@ public class GraphMailbox implements MailboxSource {
                 + signInAdvice(aadsts));
       }
       token = node.get("access_token").asText();
+      if (log.isDebugEnabled()) {
+        log.debug("Graph: signed in; application roles in the token: {}", rolesOf(token));
+      }
       long seconds = node.path("expires_in").asLong(3600);
       tokenExpires = clock.instant().plusSeconds(Math.max(60, seconds - 60));
       return token;
@@ -227,14 +267,6 @@ public class GraphMailbox implements MailboxSource {
       case 7000222 -> "M365_CLIENT_SECRET has expired: create a new one in Entra";
       default -> "check M365_TENANT_ID, M365_CLIENT_ID and M365_CLIENT_SECRET";
     };
-  }
-
-  private static void close(HttpResponse<InputStream> response) {
-    try {
-      response.body().close();
-    } catch (IOException ignored) {
-      // nothing to do: the status code already says what went wrong
-    }
   }
 
   private static String enc(String value) {
