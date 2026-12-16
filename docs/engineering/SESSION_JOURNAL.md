@@ -76,6 +76,7 @@ entry is the durable record.
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §V22 | **V22 + V22_1 implemented and tested** (approved 15:08, `ADR-096`): dealership required everywhere, composite keys, roles per dealership, membership admission, `@TenantId` scoping, four yard areas; `D-015…D-017` found, `D-016` fixed; ERD duplication repaired; unit 73, integration 41, security 46 | see entry |
 | 2026-12-14 | [baseline-verification](./../journal/2026-12-14-baseline-verification.md) §16:00 | **`D-015` fixed** (refused sign-ins recorded, lockout works), **`V22_2`** retires the four placeholder yard areas, **platform bootstrap** for `gulam`/`ashikur` built; readiness report written; unit 73, integration 41, security 51 | see entry |
 | 2026-12-15 | [day-start](./../journal/2026-12-15-day-start.md) | Local DB backed up (was empty); eligibility placeholder recorded; integration credentials requested; merged to main; M1 phases 1–4 built (CI, invite, role protection, CRM lead model, lead emails) | see entry |
+| 2026-12-16 | [m2-start](./../journal/2026-12-16-m2-start.md) | M1 demo gate closed (verify script 13/13); M2 started: weighted round-robin assignment, follow-ups and My day, source silence warning |
 
 ## Conventions
 

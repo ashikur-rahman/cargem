@@ -3,6 +3,10 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Milestone M1 demo gate
+
+**Added:** `docs/demos/M1-DEMO.md`, `scripts/verify-m1.mjs` (13/13 passed). M1 is Demonstrated except live Microsoft 365 reading.
+
 ## 2026-12-15 — Microsoft 365 lead mailbox read automatically (client, 15:46)
 
 **Added:** `ADR-102`; `EP-MAIL-005/006` (count 175); audit `EMAIL_MAILBOX_CHECKED`; `integration/internal/mailbox` (`GraphMailbox`, `MailboxReader`, `MailboxStatusService`, `M365Settings`, `MailboxSource`); `platform.api.tenancy.CurrentDealership`; *Microsoft 365 mailbox* card with Check now; `docs/engineering/M365_MAILBOX_SETUP.md`; `M365_*` settings in `application.yml`, compose and `.env.example`; tests `GraphMailboxTest` (5), `MailboxReaderTest` (5). **Changed:** one message is one lead across both connectors; the upload card is *Upload emails by hand*. **Fixed:** `OD-INT-2` was reused for the SMS question; it is `OD-INT-7`. **Updated:** `M-INTEGRATION` §4a/§8, `ERD` §6b.5, `SECURITY_DESIGN` §7.2, `UI_UX`, docs index, handoff, journal.
