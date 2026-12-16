@@ -66,6 +66,22 @@ public class AuditService implements AuditPort {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public List<Entry> recentFor(AuditAction action, String entityType, long entityId) {
+    Long dealership =
+        identity.currentUser().map(IdentityPort.CurrentUser::dealershipId).orElse(null);
+    if (dealership == null) {
+      return List.of();
+    }
+    return repository
+        .findTop50ByDealershipIdAndEntityTypeAndEntityIdAndActionOrderByOccurredAtDesc(
+            dealership, entityType, entityId, action)
+        .stream()
+        .map(a -> new Entry(a.getOccurredAt(), a.getActorUserId(), a.getReason(), a.getChanges()))
+        .toList();
+  }
+
+  @Override
   @Transactional(propagation = Propagation.REQUIRED)
   public void record(
       AuditAction action,

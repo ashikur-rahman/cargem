@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { crmApi } from "@/features/crm/api";
+import { type CustomerChange, crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
 import FollowUps from "@/features/crm/components/FollowUps";
@@ -42,6 +42,12 @@ export default function LeadPage() {
   const customer = useQuery({
     queryKey: ["crm", "customer", customerId],
     queryFn: () => crmApi.customer(customerId!),
+    enabled: !!customerId && canSeeCustomer,
+  });
+  // Changes to the customer's profile join the lead's history (EP-CUST-006).
+  const changes = useQuery({
+    queryKey: ["crm", "customer", customerId, "changes"],
+    queryFn: () => crmApi.customerChanges(customerId!),
     enabled: !!customerId && canSeeCustomer,
   });
   const visibility = useMutation({
@@ -213,7 +219,7 @@ export default function LeadPage() {
         <section className="card" aria-labelledby="history-title">
           <h2 id="history-title">History</h2>
           <ol className="history-list">
-            {historyOf(l, stageLabel).map((row, i) => (
+            {historyOf(l, stageLabel, changes.data ?? []).map((row, i) => (
               <li key={`${row.at}-${i}`}>
                 <span className="history-when">{formatDate(row.at)}</span>
                 {row.what}
@@ -228,8 +234,13 @@ export default function LeadPage() {
   );
 }
 
-function historyOf(l: LeadDetail, stageLabel: (code?: string) => string) {
+function historyOf(l: LeadDetail, stageLabel: (code?: string) => string, changes: CustomerChange[]) {
   return [
+    ...changes.map((c) => ({
+      at: c.at,
+      what: `Customer details: ${c.what.charAt(0).toLowerCase()}${c.what.slice(1)}`,
+      note: `by ${c.by}`,
+    })),
     ...l.stageHistory.map((h) => ({
       at: h.enteredAt,
       what: h.fromStageCode

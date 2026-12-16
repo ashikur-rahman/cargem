@@ -256,4 +256,51 @@ class CustomerEditTest extends IntegrationTestBase {
                 .value())
         .isEqualTo(404);
   }
+
+  @Test
+  @DisplayName(
+      "every change to the profile is listed with who, when and which fields, never the values")
+  void changeHistory() throws Exception {
+    String id = phoneOnlyCustomer("07795 991588");
+    JsonNode before = customer(manager, id);
+    manager.patch(CUSTOMERS + "/" + id, details(before, "Sam", "Lane", "sam.lane@example.test"));
+    manager.post(
+        CUSTOMERS + "/" + id + "/contacts", Map.of("kind", "PHONE", "value", "07700 900123"));
+
+    var response = manager.getRaw(CUSTOMERS + "/" + id + "/changes");
+    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    JsonNode changes = mapper.readTree(response.getBody());
+    assertThat(changes).hasSize(2);
+    assertThat(changes.get(0).get("what").asText()).isEqualTo("Added a phone number");
+    assertThat(changes.get(1).get("what").asText())
+        .startsWith("Changed first name, last name, email")
+        .contains("address");
+    assertThat(changes.get(1).get("by").asText()).isNotBlank().isNotEqualTo("System");
+    assertThat(response.getBody())
+        .doesNotContain("Sam")
+        .doesNotContain("07700")
+        .doesNotContain("Lane");
+
+    // A salesperson may read it; a role without customers.view may not.
+    assertThat(
+            as("edit.exec" + run + "@example.test", "SALES_EXECUTIVE")
+                .getRaw(CUSTOMERS + "/" + id + "/changes")
+                .getStatusCode()
+                .value())
+        .isEqualTo(200);
+    assertThat(
+            as("edit.stock" + run + "@example.test", "STOCK_CONTROLLER")
+                .getRaw(CUSTOMERS + "/" + id + "/changes")
+                .getStatusCode()
+                .value())
+        .isEqualTo(403);
+
+    // Another dealership cannot see that the customer exists.
+    var other = dealerships.create();
+    users.createActiveIn(other.id(), "edit.far" + run + "@example.test", "SALES_MANAGER");
+    HttpSession far = new HttpSession(rest, mapper);
+    far.login("edit.far" + run + "@example.test", TestUserFactory.PASSWORD);
+    assertThat(far.getRaw(CUSTOMERS + "/" + id + "/changes").getStatusCode().value())
+        .isEqualTo(404);
+  }
 }

@@ -565,6 +565,7 @@ Errors: `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 IMAGE_LIMIT_EXCE
 | EP-CUST-003 | `PATCH /api/v1/crm/customers/{publicId}` | **Added 2026-12-16 (`ADR-104`).** Replace the editable details: `title`, `firstName`, `middleName`, `lastName`, `companyName`, `email`, `mobile`, `telephone`, `addressLine1`, `addressLine2`, `city`, `county`, `postcode`, `country`, and `version`. A field sent empty is cleared. `412` on a stale version, `409 DUPLICATE_CUSTOMER` if the email or a phone belongs to another customer, `422` if invalid. Audited `CUSTOMER_UPDATED` (field names only). Returns the `EP-CUST-002` body | `customers.edit_details` |
 | EP-CUST-004 | `POST /api/v1/crm/customers/{publicId}/contacts` | **Added 2026-12-16.** Add an extra phone or email: `{kind: PHONE\|EMAIL, value, label: MOBILE\|HOME\|WORK\|OTHER}`. `409 DUPLICATE_CUSTOMER` if another customer holds it or this customer already does. Returns the profile | `customers.edit_details` |
 | EP-CUST-005 | `DELETE /api/v1/crm/customers/{publicId}/contacts/{contactId}` | **Added 2026-12-16.** Remove an extra phone or email. Returns the profile | `customers.edit_details` |
+| EP-CUST-006 | `GET /api/v1/crm/customers/{publicId}/changes` | **Added 2026-12-16 (client 11:03).** The profile's change history, newest first, at most 50: when, who, and what in a few words ("Changed first name, email", "Added a phone number"). Read from the audit rows `CUSTOMER_UPDATED` already written in the same transaction as the change, through the `ix_audit_entity` index; no values are stored or returned. Shown in the lead's History and on the customer page | `customers.view` |
 
 `POST` accepts `customerType` (`INDIVIDUAL` default, `TRADE`), `title`, `firstName`, `middleName`, `lastName`,
 `dateOfBirth`, `placeOfBirth`, `gender`, `drivingLicenceNumber`, `licenceStartDate`, `licenceExpiryDate`,
@@ -1022,15 +1023,15 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Lead lifecycle & conversion** | **7** |
 | **Lead board and capture, as built (`EP-LBC`)** | **19** |
 | Suppliers & purchases & costs | 18 |
-| Customers, reservations, sales | 17 |
+| Customers, reservations, sales | 18 |
 | Reports | 3 |
 | **CRM sales reports (`EP-CRPT`)** | **5** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **192** |
+| **Total** | **193** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

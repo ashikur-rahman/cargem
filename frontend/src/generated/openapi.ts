@@ -996,6 +996,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/customers/{publicId}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/board": {
         parameters: {
             query?: never;
@@ -1894,6 +1910,12 @@ export interface components {
             code?: string;
             label?: string;
         };
+        ChangeItem: {
+            /** Format: date-time */
+            at?: string;
+            by?: string;
+            what?: string;
+        };
         BoardColumn: {
             code?: string;
             label?: string;
@@ -1941,8 +1963,8 @@ export interface components {
         };
         CsrfToken: {
             headerName?: string;
-            parameterName?: string;
             token?: string;
+            parameterName?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -3606,6 +3628,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LeadOptions"];
+                };
+            };
+        };
+    };
+    changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChangeItem"][];
                 };
             };
         };

@@ -28,4 +28,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
       Pageable pageable);
 
   List<AuditLog> findTop50ByVehicleIdOrderByOccurredAtDesc(Long vehicleId);
+
+  /** One record's history in its dealership, newest first (served by ix_audit_entity). */
+  List<AuditLog> findTop50ByDealershipIdAndEntityTypeAndEntityIdAndActionOrderByOccurredAtDesc(
+      Long dealershipId, String entityType, Long entityId, com.cargem.audit.api.AuditAction action);
 }

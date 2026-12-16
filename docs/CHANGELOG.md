@@ -3,6 +3,11 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Customer changes in the history
+
+**Added:** `EP-CUST-006` (count 193), `AuditPort.recentFor`; customer changes in the lead History and a Changes card on the
+customer page. **Updated:** API_SPECIFICATION, UI_UX_SPECIFICATION, journal.
+
 ## 2026-12-16 — Editable source weight; shared drop-down style
 
 **Added:** `EP-LBC-019` (source weight, `ADR-053`; count 192); Weight column on the Lead sources table. **Updated:**

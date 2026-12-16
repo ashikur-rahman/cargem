@@ -1,4 +1,7 @@
 import { api } from "@/lib/api-client";
+
+/** EP-CUST-006: one change to a customer's profile. */
+export type CustomerChange = { at: string; by: string; what: string };
 import type {
   CreateLeadBody,
   CustomerDetail,
@@ -33,6 +36,8 @@ export const crmApi = {
   setLeadView: (leadView: LeadView) =>
     api.put<CrmPreferences>("/crm/preferences", { leadView }),
   customer: (publicId: string) => api.get<CustomerDetail>(`/crm/customers/${publicId}`),
+  /** EP-CUST-006: who changed the profile, when and what (no values). */
+  customerChanges: (publicId: string) => api.get<CustomerChange[]>(`/crm/customers/${publicId}/changes`),
   updateCustomer: (publicId: string, body: UpdateCustomerBody) =>
     api.patch<CustomerDetail>(`/crm/customers/${publicId}`, body),
   addContact: (publicId: string, kind: string, value: string, label: string) =>

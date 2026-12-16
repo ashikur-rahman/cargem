@@ -76,6 +76,9 @@ public final class CustomerDtos {
   /** An extra phone or email (EP-CUST-004, ADR-104). */
   public record ContactItem(long id, String kind, String value, String label) {}
 
+  /** EP-CUST-006: one change to the profile, in a few words. Never the old or new values. */
+  public record ChangeItem(java.time.Instant at, String by, String what) {}
+
   /** EP-CUST-003: the editable details; a field sent empty is cleared. */
   public record UpdateCustomerRequest(
       @Size(max = 20) String title,

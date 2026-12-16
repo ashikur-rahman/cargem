@@ -24,6 +24,10 @@ export default function CustomerPage() {
     queryFn: () => crmApi.customer(publicId),
   });
   const options = useQuery({ queryKey: ["crm", "options"], queryFn: () => crmApi.options() });
+  const changes = useQuery({
+    queryKey: ["crm", "customer", publicId, "changes"],
+    queryFn: () => crmApi.customerChanges(publicId),
+  });
   const stageLabel = (code: string) =>
     options.data?.stages.find((s) => s.code === code)?.label ?? code;
 
@@ -91,6 +95,27 @@ export default function CustomerPage() {
       </section>
 
       <CustomerContacts customer={c} canEdit={canEdit} />
+
+      <section className="card" aria-labelledby="changes-title">
+        <h2 id="changes-title">Changes</h2>
+        {changes.isError ? (
+          <p className="form-error" role="alert">
+            Could not load the changes.
+          </p>
+        ) : !changes.data || changes.data.length === 0 ? (
+          <p className="text-muted">No changes since this customer was created.</p>
+        ) : (
+          <ol className="history-list">
+            {changes.data.map((ch, i) => (
+              <li key={`${ch.at}-${i}`}>
+                <span className="history-when">{formatDate(ch.at)}</span>
+                {ch.what}
+                <span className="history-note">by {ch.by}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
 
       {c.enquiries && (
         <section className="card">

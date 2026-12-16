@@ -98,12 +98,19 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(
     page.getByRole("list", { name: "Other phones and emails" }).getByText(`+44207${run}0`),
   ).toBeVisible();
+  // Both changes are listed on the customer: who and what, never the values (EP-CUST-006).
+  const changesCard = page.getByRole("region", { name: "Changes" });
+  await expect(changesCard.getByText("Added a phone number")).toBeVisible();
+  await expect(changesCard.getByText("Changed address")).toBeVisible();
+  await expect(changesCard.getByText("by E2E Sales").first()).toBeVisible();
+  await expectNoAxeViolations(page);
   await expectNoAxeViolations(page);
 
   // Back on the lead page: the move is in the history; comment on it.
   await page.goto(leadUrl);
   const history = page.getByRole("region", { name: "History" });
   await expect(history.getByText(/Moved from New Lead to Qualified/)).toBeVisible();
+  await expect(history.getByText("Customer details: changed address")).toBeVisible();
   await page.getByLabel("Comment").fill("Called, will visit on Saturday");
   await page.getByRole("button", { name: "Add comment" }).click();
   const talk = page.getByRole("region", { name: "Communication" });

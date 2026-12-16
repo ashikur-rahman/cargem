@@ -115,6 +115,18 @@ public class AuditLog {
     this.dealershipId = dealershipId;
   }
 
+  public Long getActorUserId() {
+    return actorUserId;
+  }
+
+  public Map<String, Object> getChanges() {
+    return changes;
+  }
+
+  public String getReason() {
+    return reason;
+  }
+
   public Long getDealershipId() {
     return dealershipId;
   }

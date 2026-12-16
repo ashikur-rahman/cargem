@@ -277,6 +277,81 @@ public class CustomerProfileService {
     return detail(customer);
   }
 
+  /** EP-CUST-006: who changed the profile, when and what, from the audit rows (no values). */
+  @Transactional(readOnly = true)
+  public java.util.List<CustomerDtos.ChangeItem> changes(String publicId) {
+    Customer customer = require(publicId);
+    var rows =
+        audit.recentFor(
+            com.cargem.audit.api.AuditAction.CUSTOMER_UPDATED, "CUSTOMER", customer.getId());
+    java.util.Set<Long> actors = new java.util.HashSet<>();
+    rows.forEach(
+        r -> {
+          if (r.actorUserId() != null) {
+            actors.add(r.actorUserId());
+          }
+        });
+    long dealership =
+        identity
+            .currentUser()
+            .map(IdentityPort.CurrentUser::dealershipId)
+            .orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
+    java.util.Map<Long, String> names =
+        actors.isEmpty() ? java.util.Map.of() : identity.displayNames(actors, dealership);
+    return rows.stream()
+        .map(
+            r ->
+                new CustomerDtos.ChangeItem(
+                    r.occurredAt(),
+                    r.actorUserId() == null
+                        ? "System"
+                        : names.getOrDefault(r.actorUserId(), "A former user"),
+                    describe(r.changes())))
+        .toList();
+  }
+
+  private static final java.util.Map<String, String> FIELD_WORDS =
+      java.util.Map.ofEntries(
+          java.util.Map.entry("firstName", "first name"),
+          java.util.Map.entry("middleName", "middle name"),
+          java.util.Map.entry("lastName", "last name"),
+          java.util.Map.entry("dateOfBirth", "date of birth"),
+          java.util.Map.entry("addressLine1", "address"),
+          java.util.Map.entry("addressLine2", "address"),
+          java.util.Map.entry("city", "address"),
+          java.util.Map.entry("county", "address"),
+          java.util.Map.entry("postcode", "address"),
+          java.util.Map.entry("country", "address"),
+          java.util.Map.entry("companyName", "company name"),
+          java.util.Map.entry("telephone", "landline"));
+
+  /** "Changed first name, email" or "Added a phone number": field names only. */
+  static String describe(java.util.Map<String, Object> changes) {
+    if (changes == null) {
+      return "Changed details";
+    }
+    Object contact = changes.get("contact");
+    if (contact != null) {
+      String kind =
+          "EMAIL".equals(String.valueOf(changes.get("kind"))) ? "an email" : "a phone number";
+      return ("added".equals(String.valueOf(contact)) ? "Added " : "Removed ") + kind;
+    }
+    Object fields = changes.get("fields");
+    if (fields == null) {
+      return "Changed details";
+    }
+    java.util.LinkedHashSet<String> words = new java.util.LinkedHashSet<>();
+    for (String f : String.valueOf(fields).split(",")) {
+      String key = f.trim();
+      if (!key.isEmpty()) {
+        words.add(
+            FIELD_WORDS.getOrDefault(
+                key, key.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT)));
+      }
+    }
+    return words.isEmpty() ? "Changed details" : "Changed " + String.join(", ", words);
+  }
+
   private Customer require(String publicId) {
     java.util.UUID id;
     try {

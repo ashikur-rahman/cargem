@@ -57,6 +57,13 @@ public class CustomerController {
     return customers.addContact(publicId, body);
   }
 
+  /** EP-CUST-006: who changed the profile, when and what. */
+  @GetMapping("/{publicId}/changes")
+  @PreAuthorize("hasAuthority('customers.view')")
+  public java.util.List<CustomerDtos.ChangeItem> changes(@PathVariable String publicId) {
+    return customers.changes(publicId);
+  }
+
   /** EP-CUST-005: remove an extra phone or email. */
   @org.springframework.web.bind.annotation.DeleteMapping("/{publicId}/contacts/{contactId}")
   @PreAuthorize("hasAuthority('customers.edit_details')")

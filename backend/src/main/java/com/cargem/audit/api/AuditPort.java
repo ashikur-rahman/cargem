@@ -51,6 +51,16 @@ public interface AuditPort {
       Long entityId,
       String reason);
 
+  /** One audit row as another module may show it: who, when, and the redacted detail. */
+  record Entry(
+      java.time.Instant occurredAt, Long actorUserId, String reason, Map<String, Object> changes) {}
+
+  /**
+   * The latest 50 events of one kind about one record in the current user's dealership, newest
+   * first. Rows hold no personal values (AGENTS §6.5), so they are safe to show as a history.
+   */
+  java.util.List<Entry> recentFor(AuditAction action, String entityType, long entityId);
+
   /** Convenience for a denied attempt, which must always be recorded. */
   default void recordDenied(AuditAction action, String entityType, Long entityId, String reason) {
     record(action, entityType, entityId, null, reason, Map.of());
