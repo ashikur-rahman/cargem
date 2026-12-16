@@ -110,6 +110,9 @@ html[data-palette="ocean"][data-theme="light"] {
   --up-fg: #4b761e;
   --down-bg: #fce1e1;
   --down-fg: #b83b3b;
+  /* Chart fills for good and bad outcomes: soft tints of the status colours (ADR-108). */
+  --chart-good: color-mix(in srgb, var(--color-success) 30%, var(--color-success-soft));
+  --chart-bad: color-mix(in srgb, var(--color-danger) 30%, var(--color-danger-soft));
   --warn-bg: #fff0cc;
   --warn-fg: #956200;
   --dot: #f04438;
@@ -162,6 +165,9 @@ html[data-palette="ocean"][data-theme="dark"] {
   --up-fg: #9bdb6a;
   --down-bg: #3a1d1d;
   --down-fg: #ff8a8a;
+  /* Chart fills for good and bad outcomes: soft tints of the status colours (ADR-108). */
+  --chart-good: color-mix(in srgb, var(--color-success) 30%, var(--color-success-soft));
+  --chart-bad: color-mix(in srgb, var(--color-danger) 30%, var(--color-danger-soft));
   --warn-bg: #3a2e12;
   --warn-fg: #f2c14e;
   --dot: #ff5a4f;

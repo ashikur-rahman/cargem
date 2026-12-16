@@ -360,8 +360,8 @@ function OutcomeSection({
       ) : (
         <Donut
           slices={[
-            { key: "SOLD", label: "Sold", value: out.sold, percent: out.soldPercent, colour: "var(--color-success)" },
-            { key: "LOST", label: "Lost", value: out.lost, percent: out.lostPercent, colour: "var(--color-danger)" },
+            { key: "SOLD", label: "Sold", value: out.sold, percent: out.soldPercent, colour: "var(--chart-good)" },
+            { key: "LOST", label: "Lost", value: out.lost, percent: out.lostPercent, colour: "var(--chart-bad)" },
           ]}
           total={out.total}
           centreLabel="completed"
