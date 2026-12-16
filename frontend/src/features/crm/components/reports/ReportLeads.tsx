@@ -29,7 +29,9 @@ export function LeadTable({ leads, mode }: { leads: ReportLead[]; mode: "slow" |
                 <th scope="col">Lead age</th>
               </>
             ) : (
-              <th scope="col">Outcome</th>
+              <th scope="col" className="report-outcome">
+                Outcome
+              </th>
             )}
           </tr>
         </thead>
@@ -73,8 +75,20 @@ export function LeadTable({ leads, mode }: { leads: ReportLead[]; mode: "slow" |
                   <td className="nowrap">{elapsedText(l.createdAt)}</td>
                 </>
               ) : (
-                <td className="nowrap">
-                  {l.wonAt ? `Sold ${formatDate(l.wonAt)}` : l.lostAt ? `Lost ${formatDate(l.lostAt)}` : "Open"}
+                <td className="report-outcome">
+                  {l.wonAt ? (
+                    <>
+                      <span className="badge badge-success outcome-pill">Sold</span>
+                      <span className="outcome-when">{formatDate(l.wonAt)}</span>
+                    </>
+                  ) : l.lostAt ? (
+                    <>
+                      <span className="badge badge-danger outcome-pill">Lost</span>
+                      <span className="outcome-when">{formatDate(l.lostAt)}</span>
+                    </>
+                  ) : (
+                    <span className="badge badge-warning outcome-pill">Open</span>
+                  )}
                 </td>
               )}
             </tr>

@@ -1161,3 +1161,23 @@ button.legend-item:hover {
 .view-default select {
   padding-right: 30px;
 }
+
+/* Outcome in the report lead lists: the board tile's pill, centred, date beneath (client 11:18). */
+.report-outcome,
+.data-table th.report-outcome {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.outcome-pill {
+  min-width: 56px;
+  padding: 3px 12px;
+  text-align: center;
+}
+
+.outcome-when {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
