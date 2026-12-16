@@ -44,6 +44,7 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await page.getByLabel("Last name").fill(`E2E${run}`);
   await page.getByLabel("Email").fill(`avery.${run}@example.com`);
   await page.getByLabel("Phone").fill(`07700 9${run}`);
+  await page.getByLabel("Vehicle registration").fill("TY14MAZ");
   await page.getByLabel("Source code").fill("WEBSITE");
   await page.getByRole("button", { name: "Save enquiry" }).click();
 
@@ -51,6 +52,10 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByText("New lead created.")).toBeVisible();
   await expect(page.getByText("assigned to E2E Sales")).toBeVisible();
+  // Highlights under the name: the registration as a plate and the source as a tag.
+  const tags = page.getByLabel("Registrations and sources");
+  await expect(tags.getByText("TY14 MAZ")).toBeVisible();
+  await expect(tags.getByText("WEBSITE")).toBeVisible();
   await expectNoAxeViolations(page);
   const leadUrl = page.url().replace(/\?.*$/, "");
 
@@ -76,6 +81,23 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByText("1 open enquiry")).toBeVisible();
   await expect(page.getByRole("cell", { name: "Qualified — Communication Started" })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  // A Sales Manager fills in the address and adds a second phone (ADR-104).
+  await page.getByRole("button", { name: "Edit details" }).click();
+  const editDialog = page.getByRole("dialog", { name: "Edit customer details" });
+  await editDialog.getByLabel("Address line 1").fill("1 High Street");
+  await editDialog.getByLabel("Postcode").fill("RM13 8AA");
+  await expectNoAxeViolations(page);
+  await editDialog.getByRole("button", { name: "Save details" }).click();
+  await expect(editDialog).toBeHidden();
+  await expect(page.getByText("1 High Street, RM13 8AA")).toBeVisible();
+  await page.getByLabel("Label").selectOption("WORK");
+  await page.getByLabel("Phone number").fill(`020 7${run}0`);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(
+    page.getByRole("list", { name: "Other phones and emails" }).getByText(`+44207${run}0`),
+  ).toBeVisible();
   await expectNoAxeViolations(page);
 
   // Back on the lead page: the move is in the history; comment on it.
@@ -143,6 +165,15 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await page.getByLabel("Source").selectOption("WEBSITE");
   await expect(page).toHaveURL(/source=WEBSITE/);
   await expectNoAxeViolations(page);
+
+  // Default Leads view (ADR-105): choose the board, Leads then opens as the board; put it back.
+  await page.goto("/crm/leads");
+  await page.getByLabel("Opens as").selectOption("BOARD");
+  await expect(page.getByLabel("Opens as")).toHaveValue("BOARD");
+  await page.getByRole("link", { name: "Leads", exact: true }).click();
+  await expect(page).toHaveURL(/\/crm\/leads\/board$/);
+  await page.getByLabel("Opens as").selectOption("LIST");
+  await expect(page.getByLabel("Opens as")).toHaveValue("LIST");
 
   // Automatic assignment (ADR-103): the page a Sales Manager uses to switch it on or off.
   await page.getByRole("link", { name: "Lead assignment" }).click();

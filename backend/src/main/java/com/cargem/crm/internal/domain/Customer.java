@@ -345,8 +345,30 @@ public class Customer {
     this.country = trimmed == null ? "GB" : trimmed;
   }
 
+  /**
+   * The main mobile; the legacy {@code phone} column follows it so older matching keeps working.
+   */
   public void setMobile(String value) {
     this.mobile = trim(value);
+    this.phone = this.mobile;
+  }
+
+  /** EP-CUST-003 (ADR-104): names may be filled in after an enquiry arrived without them. */
+  public void setNames(String first, String last) {
+    this.firstName = trim(first);
+    this.lastName = trim(last);
+  }
+
+  public void setEmail(String value) {
+    this.email = value == null || value.isBlank() ? null : value.trim().toLowerCase();
+  }
+
+  public void touch(Instant now) {
+    this.updatedAt = now;
+  }
+
+  public long getVersion() {
+    return version;
   }
 
   public void setTelephone(String value) {

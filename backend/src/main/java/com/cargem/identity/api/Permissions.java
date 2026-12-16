@@ -36,6 +36,7 @@ public final class Permissions {
   // sales
   public static final String CUSTOMERS_VIEW = "customers.view";
   public static final String CUSTOMERS_MANAGE = "customers.manage";
+  public static final String CUSTOMERS_EDIT_DETAILS = "customers.edit_details";
 
   // reporting
   public static final String REPORTS_VIEW = "reports.view";

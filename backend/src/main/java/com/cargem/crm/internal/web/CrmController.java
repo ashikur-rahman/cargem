@@ -31,14 +31,31 @@ public class CrmController {
   private final LeadService leads;
   private final LeadConversationService conversation;
   private final com.cargem.crm.internal.service.LeadRoutingService routing;
+  private final com.cargem.crm.internal.service.CrmPreferenceService preferences;
 
   public CrmController(
       LeadService leads,
       LeadConversationService conversation,
-      com.cargem.crm.internal.service.LeadRoutingService routing) {
+      com.cargem.crm.internal.service.LeadRoutingService routing,
+      com.cargem.crm.internal.service.CrmPreferenceService preferences) {
+    this.preferences = preferences;
     this.leads = leads;
     this.conversation = conversation;
     this.routing = routing;
+  }
+
+  /** EP-LBC-014 (ADR-105): the caller's own default Leads view. */
+  @GetMapping("/preferences")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
+  public CrmDtos.Preferences preferences() {
+    return preferences.mine();
+  }
+
+  /** EP-LBC-015: set the caller's own default Leads view. */
+  @org.springframework.web.bind.annotation.PutMapping("/preferences")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
+  public CrmDtos.Preferences setPreferences(@RequestBody CrmDtos.Preferences body) {
+    return preferences.update(body);
   }
 
   /** EP-LBC-011: automatic assignment, its waiting leads and the salespeople it can choose. */

@@ -205,7 +205,7 @@ users ──< user_roles >── roles ──< role_permissions >── permissi
 - Roles are seeded and may be edited (except `SYSTEM_ADMIN`); new roles can be created by `SYSTEM_ADMIN` without code changes.
 - A user must always hold at least one role.
 
-### 4.2 Permission catalog (canonical, 44 codes)
+### 4.2 Permission catalog (canonical, 45 codes)
 
 | # | Code | Module | Grants |
 |---|---|---|---|
@@ -253,6 +253,7 @@ users ──< user_roles >── roles ──< role_permissions >── permissi
 | 42 | `integrations.view` | integrations | Read connector status and integration logs |
 | 43 | `crm.view_lead` | crm | Read leads within the actor's authorised scope |
 | 44 | `crm.assign_lead` | crm | Assign and reassign leads, including bulk assignment |
+| 45 | `customers.edit_details` | sales | Fill in or correct an existing customer's name, address, email and phones, and add or remove extra phones and emails (added 2026-12-16, `ADR-104`; creating a customer stays `customers.manage`) |
 
 **Added 2026-12-06** (`ADR-065`/`066`/`064`): documents, pipeline, activities and queue reordering. The
 catalogue grows by explicit decision, and `ADR-042` still governs how these are **granted** — the catalog is
@@ -266,19 +267,19 @@ Each role lists its **complete** permission set. A code not listed is not grante
 
 | Role | Count | Granted permission codes |
 |---|---|---|
-| `SYSTEM_ADMIN` | 44 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `roles.manage`, `audit.view`, `dashboard.view`, `settings.view`, `settings.manage`, `documents.read_templates`, `documents.manage_templates`, `documents.generate`, `documents.acknowledge`, `crm.move_lead`, `sales.move_deal`, `crm.manage_activity`, `sales.reorder_queue`, `crm.configure`, `integrations.manage`, `integrations.view`, `crm.view_lead`, `crm.assign_lead` |
+| `SYSTEM_ADMIN` | 45 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `roles.manage`, `audit.view`, `dashboard.view`, `settings.view`, `settings.manage`, `documents.read_templates`, `documents.manage_templates`, `documents.generate`, `documents.acknowledge`, `crm.move_lead`, `sales.move_deal`, `crm.manage_activity`, `sales.reorder_queue`, `crm.configure`, `integrations.manage`, `integrations.view`, `crm.view_lead`, `crm.assign_lead`, `customers.edit_details` |
 | `DIRECTOR` | 29 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `audit.view`, `dashboard.view`, `settings.view` |
 | `INVENTORY_MANAGER` | 26 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `reports.view`, `reports.export`, `users.view`, `audit.view`, `dashboard.view`, `settings.view` |
 | `STOCK_CONTROLLER` | 14 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.publish`, `inventory.view_cost`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `purchases.view`, `purchases.manage`, `suppliers.view`, `suppliers.manage`, `reports.view`, `dashboard.view` |
-| `SALES_MANAGER` | 24 | `inventory.view`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.view_cost`, `inventory.view_profit`, `inventory.manage_documents`, `inventory.reserve`, `inventory.sell`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `dashboard.view`, `documents.generate`, `documents.read_templates`, `documents.acknowledge`, `sales.move_deal`, `crm.move_lead`, `crm.manage_activity`, `sales.reorder_queue`, `crm.configure`, `crm.view_lead`, `crm.assign_lead` |
+| `SALES_MANAGER` | 25 | `inventory.view`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.view_cost`, `inventory.view_profit`, `inventory.manage_documents`, `inventory.reserve`, `inventory.sell`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `dashboard.view`, `documents.generate`, `documents.read_templates`, `documents.acknowledge`, `sales.move_deal`, `crm.move_lead`, `crm.manage_activity`, `sales.reorder_queue`, `crm.configure`, `crm.view_lead`, `crm.assign_lead`, `customers.edit_details` |
 | `SALES_EXECUTIVE` | 11 | `inventory.view`, `inventory.reserve`, `inventory.sell`, `customers.view`, `customers.manage`, `dashboard.view`, `documents.generate`, `documents.read_templates`, `crm.move_lead`, `crm.manage_activity`, `crm.view_lead` |
 | `FINANCE_OFFICER` | 13 | `inventory.view`, `inventory.view_cost`, `inventory.view_profit`, `purchases.view`, `purchases.approve`, `customers.view`, `reports.view`, `reports.export`, `audit.view`, `dashboard.view`, `documents.generate`, `documents.read_templates`, `documents.acknowledge` |
 | `HR_MANAGER` | 3 | `dashboard.view`, `users.view`, `settings.view` |
 | `EMPLOYEE` | 2 | `dashboard.view`, `inventory.view` |
-| `SALES_CONTROLLER` | 10 | `crm.view_lead`, `crm.move_lead`, `crm.assign_lead`, `crm.manage_activity`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `dashboard.view` |
-| `RECEPTIONIST` | 3 | `customers.view`, `customers.manage`, `dashboard.view` |
+| `SALES_CONTROLLER` | 11 | `crm.view_lead`, `crm.move_lead`, `crm.assign_lead`, `crm.manage_activity`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `dashboard.view`, `customers.edit_details` |
+| `RECEPTIONIST` | 4 | `customers.view`, `customers.manage`, `dashboard.view`, `customers.edit_details` |
 
-Verify the sums against the catalog: `SYSTEM_ADMIN` holds all 44; `DIRECTOR` is all 31 pre-2026-12-06 codes except `roles.manage` and `settings.manage`, so 29 — it deliberately does not take the CRM, documents or integration codes.
+Verify the sums against the catalog: `SYSTEM_ADMIN` holds all 45 (`customers.edit_details` added 2026-12-16 to System Admin, Sales Manager, Sales Controller and Receptionist, `ADR-104`); `DIRECTOR` is all 31 pre-2026-12-06 codes except `roles.manage` and `settings.manage`, so 29 — it deliberately does not take the CRM, documents or integration codes.
 
 Deliberate asymmetries, each one a security decision:
 
@@ -400,7 +401,7 @@ No signed URLs in MVP; a signed URL would bypass the audit point. If a future CD
 | Procurement | `SUPPLIER_CREATED`, `SUPPLIER_UPDATED`, `PURCHASE_CREATED`, `PURCHASE_LINE_ADDED`, `PURCHASE_APPROVED`, `COST_ADDED`, `COST_UPDATED` |
 | Data | `DOCUMENT_UPLOADED`, `DOCUMENT_DOWNLOADED`, `DOCUMENT_DELETED`, `MEDIA_UPLOADED`, `REPORT_EXPORTED`, `AUDIT_QUERIED` |
 | Security | `ACCESS_DENIED`, `RATE_LIMIT_TRIGGERED`, `SETTING_CHANGED` |
-| CRM | `LEAD_CREATED`, `LEAD_MESSAGE_SENT` (channel and status only, never the text or address), `LEAD_BOARD_VISIBILITY_CHANGED` (added 2026-12-15), `LEAD_AUTO_ASSIGNED` (the dispatcher gave a lead to a salesperson: lead id, weight, to; no actor for a scheduled run, otherwise the person who started it; added 2026-12-16, `ADR-103`); changing the assignment mode or limit is `SETTING_CHANGED` |
+| CRM | `LEAD_CREATED`, `LEAD_MESSAGE_SENT` (channel and status only, never the text or address), `LEAD_BOARD_VISIBILITY_CHANGED` (added 2026-12-15), `CUSTOMER_UPDATED` (details edited: the names of the changed fields only; or an extra phone or email added or removed: its kind only; added 2026-12-16, `ADR-104`), `LEAD_AUTO_ASSIGNED` (the dispatcher gave a lead to a salesperson: lead id, weight, to; no actor for a scheduled run, otherwise the person who started it; added 2026-12-16, `ADR-103`); changing the assignment mode or limit is `SETTING_CHANGED` |
 | Integration | `EMAIL_MAILBOX_CHECKED` (a member pressed Check now; counts only, never a sender, subject or address; added 2026-12-15, `ADR-102`). Scheduled checks are not audited per run: they are recorded on the connector (`last_attempted_at`, `last_successful_at`, `last_error`) and logged as counts |
 | Platform | `PLATFORM_PERMISSION_ASSIGNED` (no dealership, `TQ-10`; the first two by the one-time start-up bootstrap, `TQ-20`) |
 

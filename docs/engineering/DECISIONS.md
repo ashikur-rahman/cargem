@@ -113,6 +113,8 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-105 | Each person chooses whether Leads opens as the list or the board; salespeople default to the board | Accepted 2026-12-16 (client, 09:25) | M2 |
+| ADR-104 | Customer details editable by managers, controllers, reception and admin (`customers.edit_details`); several phones and emails per customer in `customer_contacts` | Accepted 2026-12-16 (client, 09:25) | M2 |
 | ADR-103 | Automatic lead assignment: weighted round-robin every 10 minutes, per dealership, eligibility by capability | Accepted 2026-12-16 (rules `Q-077`, `Q-081`, `MD-06`) | M2 |
 | ADR-102 | Read lead emails from the Microsoft 365 mailbox through Graph every 10 minutes, into the same ingestion path as manual uploads, which stay available | Accepted 2026-12-15 (client, 15:46) | M1 |
 | ADR-101 | The Controller role is renamed Sales Controller, code `SALES_CONTROLLER`; grants and holders unchanged | Accepted 2026-12-15 (client, 15:34) | M1 |
@@ -1707,6 +1709,46 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-105 — Default Leads view, per person
+
+**Status.** Accepted 2026-12-16. The client asked that a **Sales Executive** opens Leads as the **board**, and that
+every user can choose how Leads opens.
+
+**Decision.** A per-person preference in `crm_user_preferences` (`V22_14`), read and set by the person themself
+(`EP-LBC-014/015`, gated by `crm.view_lead`). With no choice made, the default is decided by **capability, not role
+name** (AGENTS §6.1): `BOARD` for someone who may move leads but not assign them (today: Sales Executive), `LIST` for
+everyone else. `BOARD` cannot be chosen without `crm.move_lead`. The choice is made beside the List/Board switch, so it
+is where people already look. The List/Board switch still works as before; only the *opening* view changes. Filters in
+the address still open the list, so shared links behave as before.
+
+### ADR-104 — Editing customer details, and several phones and emails per customer
+
+**Status.** Accepted 2026-12-16. The client asked (09:25) that a **Sales Manager, Sales Controller, Receptionist or
+System Admin** can fill in what an enquiry left out (name, email, address) and that a customer can hold **several phone
+numbers and email addresses**. The second is already a requirement (`FR-CRM-057`, `ENG-R-9`); the first is the client's
+approval, under AGENTS §11.2, for the new capability below and its grants.
+
+**Decision.**
+
+1. **New capability `customers.edit_details`**, granted to `SYSTEM_ADMIN`, `SALES_MANAGER`, `SALES_CONTROLLER` and
+   `RECEPTIONIST` (migration `V22_13`). `customers.manage` keeps creating customers (a Sales Executive still captures
+   enquiries and creates walk-ins), but correcting an existing profile needs the new code. Director is not included
+   because the client did not name it; adding it is one grant.
+2. **`PATCH /customers/{publicId}`** (`EP-CUST-003`) replaces the editable details: title, first, middle and last name,
+   company name, email, mobile, telephone, address lines, city, county, postcode, country; optimistic `version`.
+3. **`customer_contacts`** (`V22_12`): any number of extra phones and emails per customer, each with a label (`MOBILE`,
+   `HOME`, `WORK`, `OTHER`). The profile's own email, mobile and telephone stay as they are and remain the main ones.
+   Added and removed with `EP-CUST-004/005`.
+4. **Matching uses them** (`FR-CRM-057`): an incoming lead's phone or email is also compared with every extra contact,
+   so a customer who writes from a second address is recognised.
+5. **No silent duplicates.** An email or phone already held by **another** live customer is refused (`409
+   DUPLICATE_CUSTOMER`), on the profile and as an extra contact; merging two customers is a separate, later feature.
+6. **Audit** `CUSTOMER_UPDATED` with the **names** of the changed fields, or `{"contact": "added"|"removed", "kind"}`;
+   never a value (AGENTS §6.5).
+
+**Consequences.** A Sales Executive now sees customer details read-only. The lead page shows the customer's address and
+links to edit; the lead's own "as received" values never change, so what the source sent stays visible.
 
 ### ADR-103 — Automatic lead assignment (weighted round-robin)
 

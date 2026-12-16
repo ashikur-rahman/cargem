@@ -67,9 +67,38 @@ public final class CustomerDtos {
       String email,
       String sourceCode,
       List<String> vrms,
+      long version,
+      List<ContactItem> contacts,
       // Customer 360 (EP-CUST-002, MD-14). Absent, not null, without crm.view_lead.
       @JsonInclude(JsonInclude.Include.NON_NULL) List<CrmDtos.EnquiryItem> enquiries,
       @JsonInclude(JsonInclude.Include.NON_NULL) List<SourceSummaryItem> sources) {}
+
+  /** An extra phone or email (EP-CUST-004, ADR-104). */
+  public record ContactItem(long id, String kind, String value, String label) {}
+
+  /** EP-CUST-003: the editable details; a field sent empty is cleared. */
+  public record UpdateCustomerRequest(
+      @Size(max = 20) String title,
+      @Size(max = 80) String firstName,
+      @Size(max = 80) String middleName,
+      @Size(max = 80) String lastName,
+      @Size(max = 160) String companyName,
+      @Size(max = 254) String email,
+      @Size(max = 40) String mobile,
+      @Size(max = 40) String telephone,
+      @Size(max = 160) String addressLine1,
+      @Size(max = 160) String addressLine2,
+      @Size(max = 80) String city,
+      @Size(max = 80) String county,
+      @Size(max = 16) String postcode,
+      @Size(max = 2) String country,
+      Long version) {}
+
+  /** EP-CUST-004. */
+  public record AddContactRequest(
+      @jakarta.validation.constraints.NotBlank String kind,
+      @jakarta.validation.constraints.NotBlank @Size(max = 254) String value,
+      String label) {}
 
   /** A source that has touched the customer through any of their leads (INT-R-47). */
   public record SourceSummaryItem(

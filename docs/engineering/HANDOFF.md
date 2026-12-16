@@ -12,7 +12,10 @@
 
 M1 demo gate passed (`scripts/verify-m1.mjs` 13/13, `docs/demos/M1-DEMO.md`). **M2, "CRM automatic assignment and
 daily work"** (agreed with the client 09:04): phase 2 automatic assignment **built and tested** (`ADR-103`, `V22_11`,
-`EP-LBC-011…013`, backend 251/251, guide `M2-PHASE-2-GUIDE.md`); local DB at **V22.11**, mode left Manual. Next: phase
+`EP-LBC-011…013`, guide `M2-PHASE-2-GUIDE.md`). Client changes of 09:25 **demonstrated by automated browser test**:
+customer editing and several phones and emails (`ADR-104`, `customers.edit_details`), per-person default Leads view
+(`ADR-105`), registration and source highlights; guide `M2-CLIENT-CHANGES-GUIDE.md`; backend 261/261. Local DB at
+**V22.14**. Next: phase
 3 follow-ups and "My day" (`US-CRM-044`), phase 4 source silence warning (`US-CRM-046`). Blocked, not today: viewings
 (`Q-074`), reservations and deposits (`BD-001/003/004/008`), invoices (`OD-002`). Microsoft 365 waits on the client's
 Exchange permission. Journal: `docs/journal/2026-12-16-m2-start.md`.

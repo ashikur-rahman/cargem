@@ -123,12 +123,28 @@ class PermissionMatrixTest extends IntegrationTestBase {
             "crm.manage_activity",
             "customers.view",
             "customers.manage",
+            "customers.edit_details",
             "reports.view",
             "reports.export",
             "users.view",
             "dashboard.view");
     assertThat(grantsOf("RECEPTIONIST"))
-        .containsExactlyInAnyOrder("customers.view", "customers.manage", "dashboard.view");
+        .containsExactlyInAnyOrder(
+            "customers.view", "customers.manage", "customers.edit_details", "dashboard.view");
+  }
+
+  @Test
+  @DisplayName(
+      "customers.edit_details is held by exactly System Admin, Sales Manager, Sales Controller and Receptionist (ADR-104)")
+  void editDetailsHolders() {
+    assertThat(
+            jdbc.queryForList(
+                "SELECT r.code FROM roles r JOIN role_permissions rp ON rp.role_id = r.id"
+                    + " JOIN permissions p ON p.id = rp.permission_id"
+                    + " WHERE p.code = 'customers.edit_details'",
+                String.class))
+        .containsExactlyInAnyOrder(
+            "SYSTEM_ADMIN", "SALES_MANAGER", "SALES_CONTROLLER", "RECEPTIONIST");
   }
 
   @Test

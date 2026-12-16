@@ -7,6 +7,9 @@ import type {
   LeadOptions,
   MessageItem,
   NewMessageBody,
+  UpdateCustomerBody,
+  CrmPreferences,
+  LeadView,
 } from "./types";
 
 export const crmApi = {
@@ -26,5 +29,14 @@ export const crmApi = {
     api.post<LeadDetail>(`/crm/leads/${publicId}/lost`, { reasonCode, note }),
   assign: (publicId: string, userId: number | null, reason?: string) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/assign`, { userId, reason }),
+  preferences: () => api.get<CrmPreferences>("/crm/preferences"),
+  setLeadView: (leadView: LeadView) =>
+    api.put<CrmPreferences>("/crm/preferences", { leadView }),
   customer: (publicId: string) => api.get<CustomerDetail>(`/crm/customers/${publicId}`),
+  updateCustomer: (publicId: string, body: UpdateCustomerBody) =>
+    api.patch<CustomerDetail>(`/crm/customers/${publicId}`, body),
+  addContact: (publicId: string, kind: string, value: string, label: string) =>
+    api.post<CustomerDetail>(`/crm/customers/${publicId}/contacts`, { kind, value, label }),
+  removeContact: (publicId: string, contactId: number) =>
+    api.del<CustomerDetail>(`/crm/customers/${publicId}/contacts/${contactId}`),
 };

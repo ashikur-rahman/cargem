@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
+import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
+import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
 import LeadActions from "@/features/crm/components/LeadActions";
 import LeadConversation from "@/features/crm/components/LeadConversation";
-import type { CustomerMatch, LeadDetail } from "@/features/crm/types";
+import type { CustomerDetail, CustomerMatch, LeadDetail } from "@/features/crm/types";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
@@ -32,6 +35,13 @@ export default function LeadPage() {
   const canHide = useCan(P.crmConfigure);
   const lead = useQuery({ queryKey: ["crm", "lead", publicId], queryFn: () => crmApi.lead(publicId) });
   const options = useQuery({ queryKey: ["crm", "options"], queryFn: () => crmApi.options() });
+  const canSeeCustomer = useCan(P.customersView);
+  const customerId = lead.data?.customerPublicId;
+  const customer = useQuery({
+    queryKey: ["crm", "customer", customerId],
+    queryFn: () => crmApi.customer(customerId!),
+    enabled: !!customerId && canSeeCustomer,
+  });
   const visibility = useMutation({
     mutationFn: (hidden: boolean) => crmApi.setBoardVisibility(publicId, hidden),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
@@ -52,6 +62,13 @@ export default function LeadPage() {
     options.data?.lostReasons.find((r) => r.code === code)?.label ?? code;
   const isOpen = !l.wonAt && !l.lostAt;
   const others = l.customerEnquiries.filter((e) => e.publicId !== l.publicId);
+  const plates = [
+    ...(l.vehicleRegistration ? [l.vehicleRegistration] : []),
+    ...(customer.data?.vrms ?? []),
+  ].filter((v, i, all) => all.findIndex((x) => x.replace(/\s/g, "") === v.replace(/\s/g, "")) === i);
+  const sources = [l.sourceCode, ...l.sourceTouches.map((t) => t.sourceCode)].filter(
+    (s, i, all): s is string => !!s && all.indexOf(s) === i,
+  );
 
   return (
     <main className="page page-wide">
@@ -61,8 +78,18 @@ export default function LeadPage() {
       <header className="page-header">
         <div>
           <h1>{l.customerName}</h1>
+          {(plates.length > 0 || sources.length > 0) && (
+            <div className="lead-tags" aria-label="Registrations and sources">
+              {plates.map((v, i) => (
+                <RegPlate key={v} vrm={v} primary={i === 0 && !!l.vehicleRegistration} />
+              ))}
+              {sources.map((s) => (
+                <SourceTag key={s} code={s} />
+              ))}
+            </div>
+          )}
           <p className="page-subtitle">
-            {l.stageLabel} · first source {l.sourceCode} ·{" "}
+            {l.stageLabel} ·{" "}
             {l.assignedUserName ? `assigned to ${l.assignedUserName}` : "unassigned"}
           </p>
         </div>
@@ -111,7 +138,7 @@ export default function LeadPage() {
         />
       )}
 
-      <EnquiryCard lead={l} />
+      <EnquiryCard lead={l} customer={customer.data} />
 
       <div className="lead-grid lead-grid-halves">
         <section className="card" aria-labelledby="sources-title">
@@ -128,7 +155,9 @@ export default function LeadPage() {
               <tbody>
                 {l.sourceTouches.map((t, i) => (
                   <tr key={`${t.touchedAt}-${i}`}>
-                    <td>{t.sourceCode}</td>
+                    <td>
+                      <SourceTag code={t.sourceCode} />
+                    </td>
                     <td>{t.channel}</td>
                     <td>{formatDate(t.touchedAt)}</td>
                   </tr>
@@ -214,10 +243,27 @@ function historyOf(l: LeadDetail, stageLabel: (code?: string) => string) {
   ].sort((x, y) => y.at.localeCompare(x.at));
 }
 
-function EnquiryCard({ lead: l }: { lead: LeadDetail }) {
+function EnquiryCard({ lead: l, customer }: { lead: LeadDetail; customer?: CustomerDetail | undefined }) {
+  const canEdit = useCan(P.customersEditDetails);
+  const [editing, setEditing] = useState(false);
+  const address = customer
+    ? [customer.addressLine1, customer.addressLine2, customer.city, customer.county, customer.postcode]
+        .filter(Boolean)
+        .join(", ")
+    : "";
   return (
     <section className="card" aria-labelledby="enquiry-title">
-      <h2 id="enquiry-title">Enquiry</h2>
+      <div className="card-heading">
+        <h2 id="enquiry-title">Enquiry</h2>
+        {canEdit && customer && (
+          <button type="button" className="button-secondary" onClick={() => setEditing(true)}>
+            Edit customer details
+          </button>
+        )}
+      </div>
+      {canEdit && customer && editing && (
+        <EditCustomerDialog customer={customer} open={editing} onClose={() => setEditing(false)} />
+      )}
       <dl className="detail-list">
         <div>
           <dt>Name as received</dt>
@@ -255,6 +301,20 @@ function EnquiryCard({ lead: l }: { lead: LeadDetail }) {
           <dt>Phone</dt>
           <dd>{l.customerPhone ?? <span className="text-subtle">None</span>}</dd>
         </div>
+        {customer && (
+          <>
+            <div>
+              <dt>Address</dt>
+              <dd>{address || <span className="text-subtle">None</span>}</dd>
+            </div>
+            {customer.contacts.length > 0 && (
+              <div>
+                <dt>Other phones and emails</dt>
+                <dd>{customer.contacts.map((c) => c.value).join(", ")}</dd>
+              </div>
+            )}
+          </>
+        )}
         <div>
           <dt>Created</dt>
           <dd>{formatDate(l.createdAt)}</dd>

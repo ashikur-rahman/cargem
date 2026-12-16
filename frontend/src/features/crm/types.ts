@@ -82,11 +82,22 @@ export type SourceSummaryItem = Present<
   "sourceCode" | "touches" | "firstTouchedAt" | "lastTouchedAt"
 >;
 
+export type ContactItem = Omit<Present<Schemas["ContactItem"], "id" | "value">, "kind" | "label"> & {
+  kind: "PHONE" | "EMAIL";
+  label: "MOBILE" | "HOME" | "WORK" | "OTHER";
+};
+
+export type UpdateCustomerBody = Schemas["UpdateCustomerRequest"];
+
+export type LeadView = "LIST" | "BOARD";
+export type CrmPreferences = { leadView: LeadView; chosen: boolean };
+
 export type CustomerDetail = Omit<
-  Present<Schemas["CustomerDetail"], "publicId">,
-  "vrms" | "enquiries" | "sources"
+  Present<Schemas["CustomerDetail"], "publicId" | "version">,
+  "vrms" | "enquiries" | "sources" | "contacts"
 > & {
   vrms: string[];
+  contacts: ContactItem[];
   enquiries?: EnquiryItem[];
   sources?: SourceSummaryItem[];
 };

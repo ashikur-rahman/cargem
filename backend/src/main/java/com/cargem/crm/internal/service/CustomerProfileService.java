@@ -1,9 +1,13 @@
 package com.cargem.crm.internal.service;
 
+import com.cargem.audit.api.AuditAction;
+import com.cargem.audit.api.AuditPort;
 import com.cargem.crm.api.CustomerDtos;
 import com.cargem.crm.internal.domain.Customer;
+import com.cargem.crm.internal.domain.CustomerContact;
 import com.cargem.crm.internal.domain.CustomerVehicleInterest;
 import com.cargem.crm.internal.domain.LeadSource;
+import com.cargem.crm.internal.repo.CustomerContactRepository;
 import com.cargem.crm.internal.repo.CustomerRepository;
 import com.cargem.crm.internal.repo.CustomerVehicleInterestRepository;
 import com.cargem.crm.internal.repo.LeadSourceRepository;
@@ -39,6 +43,8 @@ public class CustomerProfileService {
   private final LeadService leads;
   private final LeadSourceTouchRepository touches;
   private final IdentityPort identity;
+  private final CustomerContactRepository contacts;
+  private final AuditPort audit;
 
   public CustomerProfileService(
       CustomerRepository customers,
@@ -47,7 +53,11 @@ public class CustomerProfileService {
       Clock clock,
       LeadService leads,
       LeadSourceTouchRepository touches,
-      IdentityPort identity) {
+      IdentityPort identity,
+      CustomerContactRepository contacts,
+      AuditPort audit) {
+    this.contacts = contacts;
+    this.audit = audit;
     this.customers = customers;
     this.interests = interests;
     this.sources = sources;
@@ -147,6 +157,187 @@ public class CustomerProfileService {
     return detail(customer);
   }
 
+  /** EP-CUST-003 (ADR-104): fill in or correct an existing customer's details. */
+  @Transactional
+  public CustomerDtos.CustomerDetail update(
+      String publicId, CustomerDtos.UpdateCustomerRequest request) {
+    Customer customer = require(publicId);
+    if (request.version() == null || request.version() != customer.getVersion()) {
+      throw new DomainException(ErrorCode.VERSION_CONFLICT);
+    }
+    String email = normaliseEmail(request.email());
+    String mobile = ukPhone(request.mobile(), "mobile");
+    String telephone = ukPhone(request.telephone(), "telephone");
+    if (email != null) {
+      requireNotHeldByAnother(customer, CustomerContact.Kind.EMAIL, email);
+    }
+    for (String phone : java.util.Arrays.asList(mobile, telephone)) {
+      if (phone != null) {
+        requireNotHeldByAnother(customer, CustomerContact.Kind.PHONE, phone);
+      }
+    }
+
+    java.util.List<String> changed = new java.util.ArrayList<>();
+    track(changed, "title", customer.getTitle(), request.title());
+    track(changed, "firstName", customer.getFirstName(), request.firstName());
+    track(changed, "middleName", customer.getMiddleName(), request.middleName());
+    track(changed, "lastName", customer.getLastName(), request.lastName());
+    track(changed, "companyName", customer.getCompanyName(), request.companyName());
+    track(changed, "email", customer.getEmail(), email);
+    track(changed, "mobile", customer.getMobile(), mobile);
+    track(changed, "telephone", customer.getTelephone(), telephone);
+    track(changed, "addressLine1", customer.getAddressLine1(), request.addressLine1());
+    track(changed, "addressLine2", customer.getAddressLine2(), request.addressLine2());
+    track(changed, "city", customer.getCity(), request.city());
+    track(changed, "county", customer.getCounty(), request.county());
+    track(changed, "postcode", customer.getPostcode(), request.postcode());
+    String country = normaliseCountry(request.country());
+    track(changed, "country", customer.getCountry(), country);
+
+    customer.setTitle(request.title());
+    customer.setNames(request.firstName(), request.lastName());
+    customer.setMiddleName(request.middleName());
+    customer.setCompanyName(request.companyName());
+    customer.setEmail(email);
+    customer.setMobile(mobile);
+    customer.setTelephone(telephone);
+    customer.setAddressLine1(request.addressLine1());
+    customer.setAddressLine2(request.addressLine2());
+    customer.setCity(request.city());
+    customer.setCounty(request.county());
+    customer.setPostcode(request.postcode());
+    customer.setCountry(country);
+    customer.touch(Instant.now(clock));
+    customers.saveAndFlush(customer);
+    if (!changed.isEmpty()) {
+      // Field names only: never a name, address, email or number (AGENTS §6.5).
+      audit.record(
+          AuditAction.CUSTOMER_UPDATED,
+          "CUSTOMER",
+          customer.getId(),
+          null,
+          "details edited",
+          java.util.Map.of("fields", String.join(",", changed)));
+    }
+    return detail(customer);
+  }
+
+  /** EP-CUST-004: an extra phone or email. */
+  @Transactional
+  public CustomerDtos.CustomerDetail addContact(
+      String publicId, CustomerDtos.AddContactRequest request) {
+    Customer customer = require(publicId);
+    CustomerContact.Kind kind = parse(CustomerContact.Kind.class, request.kind(), "kind");
+    CustomerContact.Label label =
+        request.label() == null || request.label().isBlank()
+            ? CustomerContact.Label.OTHER
+            : parse(CustomerContact.Label.class, request.label(), "label");
+    String value =
+        kind == CustomerContact.Kind.EMAIL
+            ? normaliseEmail(request.value())
+            : ukPhone(request.value(), "phone");
+    if (value == null) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "A value is required");
+    }
+    if (ownersOf(kind, value).contains(customer.getId())) {
+      throw new DomainException(
+          ErrorCode.DUPLICATE_CUSTOMER,
+          "This customer already has that " + kind.name().toLowerCase(Locale.ROOT));
+    }
+    requireNotHeldByAnother(customer, kind, value);
+    long actor = identity.currentUser().orElseThrow().id();
+    contacts.save(
+        new CustomerContact(customer.getId(), kind, value, label, actor, Instant.now(clock)));
+    audit.record(
+        AuditAction.CUSTOMER_UPDATED,
+        "CUSTOMER",
+        customer.getId(),
+        null,
+        "contact added",
+        java.util.Map.of("contact", "added", "kind", kind.name()));
+    return detail(customer);
+  }
+
+  /** EP-CUST-005. */
+  @Transactional
+  public CustomerDtos.CustomerDetail removeContact(String publicId, long contactId) {
+    Customer customer = require(publicId);
+    CustomerContact contact =
+        contacts
+            .findByIdAndCustomerId(contactId, customer.getId())
+            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Contact not found"));
+    contacts.delete(contact);
+    audit.record(
+        AuditAction.CUSTOMER_UPDATED,
+        "CUSTOMER",
+        customer.getId(),
+        null,
+        "contact removed",
+        java.util.Map.of("contact", "removed", "kind", contact.getKind()));
+    return detail(customer);
+  }
+
+  private Customer require(String publicId) {
+    java.util.UUID id;
+    try {
+      id = java.util.UUID.fromString(publicId);
+    } catch (IllegalArgumentException ex) {
+      throw new DomainException(ErrorCode.NOT_FOUND, "Customer not found");
+    }
+    return customers
+        .findByPublicIdAndDeletedAtIsNull(id)
+        .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Customer not found"));
+  }
+
+  /** Every live customer of the dealership holding this email or number, main or extra. */
+  private java.util.Set<Long> ownersOf(CustomerContact.Kind kind, String value) {
+    java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+    if (kind == CustomerContact.Kind.EMAIL) {
+      ids.addAll(customers.findIdsByEmail(value));
+      ids.addAll(contacts.findCustomerIds(kind.name(), List.of(value)));
+    } else {
+      List<String> forms =
+          value.startsWith("+") ? LeadCaptureService.phoneVariants(value) : List.of(value);
+      ids.addAll(customers.findIdsByPhones(forms));
+      ids.addAll(contacts.findCustomerIds(kind.name(), forms));
+    }
+    return ids;
+  }
+
+  private void requireNotHeldByAnother(Customer customer, CustomerContact.Kind kind, String value) {
+    java.util.Set<Long> owners = ownersOf(kind, value);
+    owners.remove(customer.getId());
+    if (!owners.isEmpty()) {
+      throw new DomainException(
+          ErrorCode.DUPLICATE_CUSTOMER,
+          "Another customer already has this "
+              + (kind == CustomerContact.Kind.EMAIL ? "email" : "number"));
+    }
+  }
+
+  /** Digits as typed, then UK numbers to E.164 like intake does (INT-R-45). */
+  private static String ukPhone(String value, String field) {
+    String digits = normalisePhone(value, field);
+    return digits == null ? null : LeadCaptureService.toE164(digits);
+  }
+
+  private static void track(
+      java.util.List<String> changed, String field, String before, String after) {
+    String a = before == null || before.isBlank() ? null : before.trim();
+    String b = after == null || after.isBlank() ? null : after.trim();
+    if (!java.util.Objects.equals(a, b)) {
+      changed.add(field);
+    }
+  }
+
+  private static <E extends Enum<E>> E parse(Class<E> type, String value, String field) {
+    try {
+      return Enum.valueOf(type, value.trim().toUpperCase(Locale.ROOT));
+    } catch (RuntimeException ex) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, field + " is not recognised");
+    }
+  }
+
   private CustomerDtos.CustomerDetail detail(Customer customer) {
     boolean seesLeads = canSeeLeads();
     List<String> vrms =
@@ -181,6 +372,13 @@ public class CustomerProfileService {
         customer.getEmail(),
         customer.getAcquisitionSource() == null ? null : customer.getAcquisitionSource().getCode(),
         vrms,
+        customer.getVersion(),
+        contacts.findByCustomerIdOrderByIdAsc(customer.getId()).stream()
+            .map(
+                c ->
+                    new CustomerDtos.ContactItem(
+                        c.getId(), c.getKind(), c.getValue(), c.getLabel()))
+            .toList(),
         seesLeads ? leads.enquiriesOf(customer.getId()) : null,
         seesLeads ? sourceSummary(customer.getId()) : null);
   }

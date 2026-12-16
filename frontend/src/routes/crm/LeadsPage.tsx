@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
+import { useLeadPreferences } from "@/features/crm/preferences";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
@@ -24,6 +25,13 @@ export default function LeadsPage() {
   const stage = params.get("stage") ?? "";
   const assignee = params.get("assignee") ?? "";
   const includeHidden = canHide && params.get("hidden") === "1";
+  const location = useLocation();
+  const canBoard = useCan(P.crmMoveLead);
+  const prefs = useLeadPreferences();
+  // Opening Leads (menu, back link) goes to the person's default view (ADR-105). Choosing List on
+  // the switch, or a link with filters, stays on the list.
+  const chosen = (location.state as { chosen?: boolean } | null)?.chosen === true;
+  const toBoard = canBoard && !chosen && params.size === 0 && prefs.data?.leadView === "BOARD";
 
   const board = useQuery({
     queryKey: ["crm", "board", includeHidden],
@@ -51,6 +59,8 @@ export default function LeadsPage() {
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]));
   const filtered = Boolean(source || stage || assignee);
+
+  if (toBoard) return <Navigate to="/crm/leads/board" replace />;
 
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params);

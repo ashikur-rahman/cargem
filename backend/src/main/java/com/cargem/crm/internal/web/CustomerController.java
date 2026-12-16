@@ -40,4 +40,28 @@ public class CustomerController {
   public CustomerDtos.CustomerDetail detail(@PathVariable String publicId) {
     return customers.byPublicId(publicId);
   }
+
+  /** EP-CUST-003 (ADR-104): fill in or correct the details. */
+  @org.springframework.web.bind.annotation.PatchMapping("/{publicId}")
+  @PreAuthorize("hasAuthority('customers.edit_details')")
+  public CustomerDtos.CustomerDetail update(
+      @PathVariable String publicId, @Valid @RequestBody CustomerDtos.UpdateCustomerRequest body) {
+    return customers.update(publicId, body);
+  }
+
+  /** EP-CUST-004: add an extra phone or email. */
+  @PostMapping("/{publicId}/contacts")
+  @PreAuthorize("hasAuthority('customers.edit_details')")
+  public CustomerDtos.CustomerDetail addContact(
+      @PathVariable String publicId, @Valid @RequestBody CustomerDtos.AddContactRequest body) {
+    return customers.addContact(publicId, body);
+  }
+
+  /** EP-CUST-005: remove an extra phone or email. */
+  @org.springframework.web.bind.annotation.DeleteMapping("/{publicId}/contacts/{contactId}")
+  @PreAuthorize("hasAuthority('customers.edit_details')")
+  public CustomerDtos.CustomerDetail removeContact(
+      @PathVariable String publicId, @PathVariable long contactId) {
+    return customers.removeContact(publicId, contactId);
+  }
 }

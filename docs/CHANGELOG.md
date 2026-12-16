@@ -3,6 +3,13 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Customer editing, several phones and emails, default Leads view (client, 09:25)
+
+**Added:** `ADR-104`, `ADR-105`; migrations `V22_12`–`V22_14`; permission `customers.edit_details` (catalogue 45) for
+System Admin, Sales Manager, Sales Controller, Receptionist; `EP-CUST-003…005`, `EP-LBC-014/015` (count 183); audit
+`CUSTOMER_UPDATED`; `docs/demos/M2-CLIENT-CHANGES-GUIDE.md`. **Updated:** API_SPECIFICATION, ERD, SECURITY_DESIGN,
+UI_UX_SPECIFICATION, journal `2026-12-16-m2-start`.
+
 ## 2026-12-16 — Automatic lead assignment (M2 phase 2)
 
 **Added:** `ADR-103`; migration `V22_11` (`crm_assignment_settings`, `lead_routing_turns`); `EP-LBC-011…013` (count 178); audit `LEAD_AUTO_ASSIGNED`; `LeadRoutingService` (weighted round-robin every 10 minutes); *Lead assignment* page; `LeadRoutingTest` (6); guide `M2-PHASE-2-GUIDE.md`. Backend 251/251.

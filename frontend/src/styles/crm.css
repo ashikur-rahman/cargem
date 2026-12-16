@@ -570,3 +570,23 @@
   max-width: 480px;
 }
 
+
+/* Default Leads view beside the switch (ADR-105). */
+.view-switch-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.view-default {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.view-default select {
+  width: auto;
+}

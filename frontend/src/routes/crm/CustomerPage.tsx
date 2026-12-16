@@ -1,5 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import CustomerContacts from "@/features/crm/components/CustomerContacts";
+import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
+import { useCan, P } from "@/lib/permissions";
 import { crmApi } from "@/features/crm/api";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
@@ -13,6 +17,8 @@ import NotFoundPage from "@/routes/errors/NotFoundPage";
  */
 export default function CustomerPage() {
   const { publicId = "" } = useParams();
+  const canEdit = useCan(P.customersEditDetails);
+  const [editing, setEditing] = useState(false);
   const customer = useQuery({
     queryKey: ["crm", "customer", publicId],
     queryFn: () => crmApi.customer(publicId),
@@ -31,8 +37,8 @@ export default function CustomerPage() {
   }
 
   const c = customer.data;
-  const name = [c.firstName, c.lastName].filter(Boolean).join(" ") || "Customer";
-  const address = [c.addressLine1, c.addressLine2, c.city, c.postcode].filter(Boolean).join(", ");
+  const name = [c.firstName, c.lastName].filter(Boolean).join(" ") || c.companyName || c.mobile || "Customer";
+  const address = [c.addressLine1, c.addressLine2, c.city, c.county, c.postcode].filter(Boolean).join(", ");
   const openCount = c.enquiries?.filter((e) => e.open).length ?? 0;
 
   return (
@@ -48,7 +54,15 @@ export default function CustomerPage() {
             {c.enquiries && ` · ${openCount} open ${openCount === 1 ? "enquiry" : "enquiries"}`}
           </p>
         </div>
+        {canEdit && (
+          <button type="button" className="button-secondary" onClick={() => setEditing(true)}>
+            Edit details
+          </button>
+        )}
       </header>
+      {canEdit && editing && (
+        <EditCustomerDialog customer={c} open={editing} onClose={() => setEditing(false)} />
+      )}
 
       <section className="card">
         <h2>Contact</h2>
@@ -75,6 +89,8 @@ export default function CustomerPage() {
           </div>
         </dl>
       </section>
+
+      <CustomerContacts customer={c} canEdit={canEdit} />
 
       {c.enquiries && (
         <section className="card">

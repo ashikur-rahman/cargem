@@ -214,4 +214,9 @@ public final class CrmDtos {
           List<Assignee> assignees) {}
 
   private CrmDtos() {}
+
+  /**
+   * EP-LBC-014/015 (ADR-105): the caller's own default Leads view; chosen is false for a default.
+   */
+  public record Preferences(String leadView, boolean chosen) {}
 }

@@ -554,6 +554,9 @@ Errors: `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 IMAGE_LIMIT_EXCE
 |---|---|---|---|
 | EP-CUST-001 | `POST /api/v1/crm/customers` | Create a customer profile with identity, licence, company, address and contact data; optional `sourceCode` and `vrm` | `customers.manage` |
 | EP-CUST-002 | `GET /api/v1/crm/customers/{publicId}` | Read a profile and its interested VRMs | `customers.view` |
+| EP-CUST-003 | `PATCH /api/v1/crm/customers/{publicId}` | **Added 2026-12-16 (`ADR-104`).** Replace the editable details: `title`, `firstName`, `middleName`, `lastName`, `companyName`, `email`, `mobile`, `telephone`, `addressLine1`, `addressLine2`, `city`, `county`, `postcode`, `country`, and `version`. A field sent empty is cleared. `412` on a stale version, `409 DUPLICATE_CUSTOMER` if the email or a phone belongs to another customer, `422` if invalid. Audited `CUSTOMER_UPDATED` (field names only). Returns the `EP-CUST-002` body | `customers.edit_details` |
+| EP-CUST-004 | `POST /api/v1/crm/customers/{publicId}/contacts` | **Added 2026-12-16.** Add an extra phone or email: `{kind: PHONE\|EMAIL, value, label: MOBILE\|HOME\|WORK\|OTHER}`. `409 DUPLICATE_CUSTOMER` if another customer holds it or this customer already does. Returns the profile | `customers.edit_details` |
+| EP-CUST-005 | `DELETE /api/v1/crm/customers/{publicId}/contacts/{contactId}` | **Added 2026-12-16.** Remove an extra phone or email. Returns the profile | `customers.edit_details` |
 
 `POST` accepts `customerType` (`INDIVIDUAL` default, `TRADE`), `title`, `firstName`, `middleName`, `lastName`,
 `dateOfBirth`, `placeOfBirth`, `gender`, `drivingLicenceNumber`, `licenceStartDate`, `licenceExpiryDate`,
@@ -588,6 +591,8 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-011 | `GET /assignment` | **Added 2026-12-16 (`ADR-103`).** Automatic assignment for the caller's dealership: `mode` (`MANUAL`\|`AUTO`), `maxOpenLeads`, `version`, `checkEveryMinutes`, `lastRunAt`, `lastRunAssigned`, `waiting` (open unassigned leads), `waitingReason` (when leads wait in `AUTO`: `NOBODY_ELIGIBLE` or `ALL_FULL`), `staff` (each eligible salesperson: `userId`, `name`, `openLeads`, `full`), `canConfigure` | `crm.assign_lead` |
 | EP-LBC-012 | `PUT /assignment` | **Added 2026-12-16.** Change `{mode, maxOpenLeads (1–200), version}`; `412 VERSION_CONFLICT` on a stale version, `422` outside 1–200; audited `SETTING_CHANGED`. Switching to `AUTO` assigns waiting leads at once. Returns the `EP-LBC-011` body | `crm.configure` |
 | EP-LBC-013 | `POST /assignment/run` | **Added 2026-12-16.** Assign waiting leads now; `422` unless the mode is `AUTO`. Returns the `EP-LBC-011` body | `crm.assign_lead` |
+| EP-LBC-014 | `GET /preferences` | **Added 2026-12-16 (`ADR-105`).** The caller's own CRM preferences: `{leadView: LIST\|BOARD, chosen}`. When the caller has not chosen, `leadView` is `BOARD` for a salesperson (`crm.move_lead` without `crm.assign_lead`) and `LIST` for everyone else, and `chosen` is false | `crm.view_lead` |
+| EP-LBC-015 | `PUT /preferences` | **Added 2026-12-16.** Set the caller's own default Leads view. `BOARD` needs `crm.move_lead` (the board does), else `422`. Not audited: a display preference, not a business change | `crm.view_lead` |
 | EP-LBC-007 | `GET /lead-options` | **Added 2026-12-15 (M1 phase 5).** What the lead screens offer: `stages` and `lostReasons` (each `code`, `label`) and, **only for a caller with `crm.assign_lead`**, `assignees` (`id`, `name`): active members of the dealership whose role carries `crm.view_lead`. Absent otherwise | `crm.view_lead` |
 
 **`POST /leads` (M1).** Body: `firstName`, `lastName`, `email`, `phone`, `sourceCode`, and new
@@ -988,16 +993,16 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **15** |
 | **Lead lifecycle & conversion** | **7** |
-| **Lead board and capture, as built (`EP-LBC`)** | **13** |
+| **Lead board and capture, as built (`EP-LBC`)** | **15** |
 | Suppliers & purchases & costs | 18 |
-| Customers, reservations, sales | 14 |
+| Customers, reservations, sales | 17 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **178** |
+| **Total** | **183** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

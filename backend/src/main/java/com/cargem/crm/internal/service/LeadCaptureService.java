@@ -65,6 +65,7 @@ public class LeadCaptureService {
   private final PipelineStageRepository stages;
   private final LeadSourceTouchRepository touches;
   private final StockMatchRepository stock;
+  private final com.cargem.crm.internal.repo.CustomerContactRepository contacts;
 
   public LeadCaptureService(
       CustomerRepository customers,
@@ -72,7 +73,9 @@ public class LeadCaptureService {
       LeadRepository leads,
       PipelineStageRepository stages,
       LeadSourceTouchRepository touches,
-      StockMatchRepository stock) {
+      StockMatchRepository stock,
+      com.cargem.crm.internal.repo.CustomerContactRepository contacts) {
+    this.contacts = contacts;
     this.customers = customers;
     this.interests = interests;
     this.leads = leads;
@@ -104,11 +107,14 @@ public class LeadCaptureService {
       match = CustomerMatch.NONE;
     } else {
       Set<Long> ids = new LinkedHashSet<>();
+      // Main and extra contacts alike (FR-CRM-057, ADR-104).
       if (email != null) {
         ids.addAll(customers.findIdsByEmail(email));
+        ids.addAll(contacts.findCustomerIds("EMAIL", List.of(email.toLowerCase(Locale.ROOT))));
       }
       if (phone != null) {
         ids.addAll(customers.findIdsByPhones(phoneVariants(phone)));
+        ids.addAll(contacts.findCustomerIds("PHONE", phoneVariants(phone)));
       }
       if (ids.isEmpty()) {
         customer = customers.save(new Customer(first, last, email, phone));

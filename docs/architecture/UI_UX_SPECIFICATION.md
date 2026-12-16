@@ -484,6 +484,8 @@ A hidden element must never be the only protection: the corresponding API call i
 | `/documents/outstanding` | Mandatory documents still unsent or unsigned | `documents.read_templates` |
 | `/crm/activities` | Activity list, overdue first | `crm.manage_activity` |
 | `/crm/leads/board` | Lead pipeline board | `crm.move_lead` |
+| `/crm/leads` default view (2026-12-16, `ADR-105`) | Leads opens as the person's chosen view; with no choice, the board for a salesperson and the list for everyone else. An **Opens as** choice sits beside the List/Board switch | `crm.view_lead` |
+| `/crm/customers/:publicId` (2026-12-16, `ADR-104`) | **Edit details** (name, email, phones, address) and **Other phones and emails** (add with a label, remove) for `customers.edit_details`; read-only for everyone else. The lead page's Enquiry card shows the customer's address and an *Edit customer* link | `customers.view` |
 | `/crm/assignment` | **Added 2026-12-16 (`ADR-103`).** Lead assignment: automatic on/off and the open-lead limit (`crm.configure`), leads waiting and why, *Assign now*, the salespeople who can receive leads with their open leads. Menu item *Lead assignment* | `crm.assign_lead` |
 | `/sales/pipeline` | Deal pipeline board | `sales.move_deal` |
 | `/crm/config/stages` | Stage settings: name, probability, rotting days, order | `crm.configure` |

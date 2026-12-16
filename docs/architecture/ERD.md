@@ -1075,6 +1075,16 @@ confirmed. The design above is unchanged; the gap is recorded, not closed.
 `dealerships` `ON DELETE CASCADE`), `mode` (`MANUAL`|`AUTO`, default `MANUAL`, `ck_crm_assignment_settings_mode`),
 `max_open_leads` (default 15, 1–200, `ck_crm_assignment_settings_max`), `last_run_at`, `last_run_assigned`,
 `updated_by` (FK `users` `ON DELETE SET NULL`), `updated_at`, `version`. A dealership without a row is `MANUAL`, 15.
+**`crm_user_preferences`** (`V22_14`, 2026-12-16, `ADR-105`): `dealership_id`, `user_id` (FK `users` `ON DELETE
+CASCADE`), `lead_view` (`LIST`|`BOARD`, `ck_crm_user_preferences_lead_view`), `updated_at`; PK `(dealership_id, user_id)`.
+
+**`customer_contacts`** (`V22_12`, 2026-12-16, `ADR-104`, `FR-CRM-057`): extra phones and emails — `id`,
+`dealership_id`, `customer_id` (FK `(customer_id, dealership_id)` → `customers` `ON DELETE CASCADE`), `kind`
+(`PHONE`|`EMAIL`, `ck_customer_contacts_kind`), `value` (email lower-case; phone as typed digits, E.164 for UK),
+`label` (`MOBILE`|`HOME`|`WORK`|`OTHER`, `ck_customer_contacts_label`), `created_by` (FK `users` `ON DELETE SET NULL`),
+`created_at`; `uq_customer_contacts_value (customer_id, kind, value)`, `ix_customer_contacts_lookup (dealership_id, kind,
+value)` for matching.
+
 **`lead_routing_turns`** (`V22_11`): the round-robin turn order — `dealership_id`, `weight` (1–5), `user_id` (FK `users`
 `ON DELETE CASCADE`), `last_assigned_at`; PK `(dealership_id, weight, user_id)`. Least recent goes next.
 

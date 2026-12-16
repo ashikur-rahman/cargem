@@ -53,6 +53,7 @@ export const P = {
   suppliersManage: "suppliers.manage",
   customersView: "customers.view",
   customersManage: "customers.manage",
+  customersEditDetails: "customers.edit_details",
   crmViewLead: "crm.view_lead",
   crmMoveLead: "crm.move_lead",
   crmAssignLead: "crm.assign_lead",

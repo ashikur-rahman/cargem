@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preferences"];
+        put: operations["setPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/assignment": {
         parameters: {
             query?: never;
@@ -270,6 +286,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/customers/{publicId}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addContact"];
         delete?: never;
         options?: never;
         head?: never;
@@ -516,6 +548,22 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/api/v1/crm/customers/{publicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["update_1"];
+        trace?: never;
+    };
     "/api/v1/settings": {
         parameters: {
             query?: never;
@@ -555,7 +603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_1"];
+        get: operations["detail_2"];
         put?: never;
         post?: never;
         delete: operations["delete"];
@@ -715,7 +763,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_2"];
+        get: operations["detail_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -732,22 +780,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["leadOptions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/crm/customers/{publicId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["detail_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -799,6 +831,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/customers/{publicId}/contacts/{contactId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeContact"];
         options?: never;
         head?: never;
         patch?: never;
@@ -858,6 +906,10 @@ export interface components {
             /** Format: int32 */
             userCount?: number;
             permissions?: string[];
+        };
+        Preferences: {
+            leadView?: string;
+            chosen?: boolean;
         };
         AssignmentUpdate: {
             mode?: string;
@@ -1148,6 +1200,13 @@ export interface components {
             sourceCode?: string;
             vrm?: string;
         };
+        ContactItem: {
+            /** Format: int64 */
+            id?: number;
+            kind?: string;
+            value?: string;
+            label?: string;
+        };
         CustomerDetail: {
             publicId?: string;
             customerType?: string;
@@ -1179,6 +1238,9 @@ export interface components {
             email?: string;
             sourceCode?: string;
             vrms?: string[];
+            /** Format: int64 */
+            version?: number;
+            contacts?: components["schemas"]["ContactItem"][];
             enquiries?: components["schemas"]["EnquiryItem"][];
             sources?: components["schemas"]["SourceSummaryItem"][];
         };
@@ -1190,6 +1252,11 @@ export interface components {
             firstTouchedAt?: string;
             /** Format: date-time */
             lastTouchedAt?: string;
+        };
+        AddContactRequest: {
+            kind: string;
+            value: string;
+            label?: string;
         };
         RecoveryReasonRequest: {
             reason?: string;
@@ -1264,6 +1331,24 @@ export interface components {
             phone?: string;
             /** Format: int64 */
             version: number;
+        };
+        UpdateCustomerRequest: {
+            title?: string;
+            firstName?: string;
+            middleName?: string;
+            lastName?: string;
+            companyName?: string;
+            email?: string;
+            mobile?: string;
+            telephone?: string;
+            addressLine1?: string;
+            addressLine2?: string;
+            city?: string;
+            county?: string;
+            postcode?: string;
+            country?: string;
+            /** Format: int64 */
+            version?: number;
         };
         PageResponseUserSummary: {
             data?: components["schemas"]["UserSummary"][];
@@ -1389,8 +1474,8 @@ export interface components {
         };
         CsrfToken: {
             headerName?: string;
-            token?: string;
             parameterName?: string;
+            token?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -1453,6 +1538,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoleDetail"];
+                };
+            };
+        };
+    };
+    preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Preferences"];
+                };
+            };
+        };
+    };
+    setPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferences"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Preferences"];
                 };
             };
         };
@@ -1913,6 +2042,32 @@ export interface operations {
             };
         };
     };
+    addContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddContactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
     runAssignment: {
         parameters: {
             query?: never;
@@ -2267,6 +2422,54 @@ export interface operations {
             };
         };
     };
+    detail_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
     list_2: {
         parameters: {
             query?: {
@@ -2309,7 +2512,7 @@ export interface operations {
             };
         };
     };
-    detail_1: {
+    detail_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2543,7 +2746,7 @@ export interface operations {
             };
         };
     };
-    detail_2: {
+    detail_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2581,28 +2784,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LeadOptions"];
-                };
-            };
-        };
-    };
-    detail_3: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                publicId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CustomerDetail"];
                 };
             };
         };
@@ -2667,6 +2848,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CsrfResponse"];
+                };
+            };
+        };
+    };
+    removeContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+                contactId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
                 };
             };
         };

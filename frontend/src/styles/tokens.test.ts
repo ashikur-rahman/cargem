@@ -106,6 +106,7 @@ describe.each(["light", "dark"] as const)("Ocean Teal palette (%s)", (theme) => 
       ["color-danger", "color-danger-soft"],
       ["color-warning", "color-warning-soft"],
       ["color-success", "color-success-soft"],
+      ["color-info", "color-info-soft"],
     ] as const) {
       expect(contrast(resolve(vars, fg), resolve(vars, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
