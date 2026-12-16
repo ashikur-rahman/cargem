@@ -299,7 +299,17 @@ public final class CrmDtos {
       long leadsLast7Days,
       Integer quietAfterHours,
       Integer effectiveHours,
-      String status) {}
+      String status,
+      int weight) {}
+
+  /**
+   * EP-LBC-019 (ADR-053): a source's weight band for automatic assignment, 1 lowest to 5 highest.
+   */
+  public record SourceWeightRequest(
+      @jakarta.validation.constraints.NotNull
+          @jakarta.validation.constraints.Min(1)
+          @jakarta.validation.constraints.Max(5)
+          Integer weight) {}
 
   /** EP-LBC-018: null returns to the default, 0 stops watching. */
   public record SourceWindowRequest(

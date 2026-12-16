@@ -223,4 +223,13 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(
     page.getByRole("region", { name: "Lead sources" }).getByLabel("Warn after, eBay"),
   ).toHaveValue("");
+
+  // Source weight (ADR-053): a manager changes it in the same table, and it is kept.
+  const weight = page.getByRole("region", { name: "Lead sources" }).getByLabel("Weight, eBay");
+  const original = await weight.inputValue();
+  await weight.selectOption("4");
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Lead sources" }).getByLabel("Weight, eBay")).toHaveValue("4");
+  await page.getByRole("region", { name: "Lead sources" }).getByLabel("Weight, eBay").selectOption(original);
+  await expect(page.getByRole("region", { name: "Lead sources" }).getByLabel("Weight, eBay")).toHaveValue(original);
 });

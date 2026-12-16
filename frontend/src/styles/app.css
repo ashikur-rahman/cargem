@@ -120,6 +120,44 @@ code {
   color: var(--color-text-muted);
 }
 
+/* Every drop-down shares one look (client 2026-12-16): the theme border, radius and surface, with a
+   drawn chevron in place of the browser arrow. Places that size a select still set their own padding;
+   the rule at the end of crm.css keeps room for the chevron. */
+select {
+  min-height: 34px;
+  padding: 6px 30px 6px 10px;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 55%,
+    calc(100% - 10px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  appearance: none;
+  cursor: pointer;
+}
+
+select:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+select:focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 1px;
+}
+
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .field input {
   width: 100%;
   padding: 9px 12px;

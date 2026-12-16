@@ -46,14 +46,14 @@ public class SourceHealthService {
     long dealership = dealershipId();
     Instant now = clock.instant();
     return jdbc.query(
-        "SELECT s.code, s.label, s.quiet_after_hours,"
+        "SELECT s.code, s.label, s.quiet_after_hours, s.weight,"
             + " max(t.touched_at) FILTER (WHERE t.channel IN ('EMAIL', 'API')) AS last_auto,"
             + " count(DISTINCT t.lead_id) FILTER (WHERE t.touched_at >= ?) AS last7"
             + " FROM lead_sources s"
             + " LEFT JOIN lead_source_touches t"
             + "   ON t.source_id = s.id AND t.dealership_id = s.dealership_id"
             + " WHERE s.dealership_id = ? AND s.is_active"
-            + " GROUP BY s.id, s.code, s.label, s.quiet_after_hours"
+            + " GROUP BY s.id, s.code, s.label, s.quiet_after_hours, s.weight"
             + " ORDER BY s.code",
         (rs, i) -> {
           Timestamp last = rs.getTimestamp("last_auto");
@@ -77,7 +77,8 @@ public class SourceHealthService {
               rs.getLong("last7"),
               set,
               effective,
-              status);
+              status,
+              rs.getInt("weight"));
         },
         Timestamp.from(now.minus(Duration.ofDays(7))),
         dealership);
@@ -106,6 +107,35 @@ public class SourceHealthService {
     changes.put(
         "quietAfterHours",
         (before == null ? "default" : before) + " -> " + (hours == null ? "default" : hours));
+    audit.record(AuditAction.SETTING_CHANGED, "LEAD_SOURCE", id, null, null, changes);
+    return list();
+  }
+
+  /**
+   * EP-LBC-019 (ADR-053): a source's weight. Automatic assignment takes heavier sources first and
+   * rotates each weight separately (ADR-103), so this changes order and turns, never frequency.
+   */
+  @Transactional
+  public List<CrmDtos.SourceHealth> setWeight(String code, int weight) {
+    long dealership = dealershipId();
+    String normalised = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+    List<Map<String, Object>> rows =
+        jdbc.queryForList(
+            "SELECT id, weight FROM lead_sources WHERE dealership_id = ? AND code = ?",
+            dealership,
+            normalised);
+    if (rows.isEmpty()) {
+      throw new DomainException(ErrorCode.NOT_FOUND, "Lead source not found");
+    }
+    long id = ((Number) rows.get(0).get("id")).longValue();
+    Object before = rows.get(0).get("weight");
+    jdbc.update(
+        "UPDATE lead_sources SET weight = ? WHERE id = ? AND dealership_id = ?",
+        weight,
+        id,
+        dealership);
+    Map<String, Object> changes = new HashMap<>();
+    changes.put("weight", before + " -> " + weight);
     audit.record(AuditAction.SETTING_CHANGED, "LEAD_SOURCE", id, null, null, changes);
     return list();
   }

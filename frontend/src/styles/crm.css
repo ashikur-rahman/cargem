@@ -1151,3 +1151,13 @@ button.legend-item:hover {
     display: flex;
   }
 }
+
+/* Room for the shared drop-down chevron wherever a select sets its own padding (app.css). */
+.board-card-move select,
+.lead-action select,
+.dialog-body select,
+.field select,
+.toolbar-field select,
+.view-default select {
+  padding-right: 30px;
+}

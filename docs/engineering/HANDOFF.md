@@ -18,7 +18,8 @@ customer editing and several phones and emails (`ADR-104`, `customers.edit_detai
 **V22.15**. Phases 3 and 4 **demonstrated by automated browser test**: follow-ups with in-app reminders and My day
 (`ADR-106`), quiet lead-source warning (`ADR-107`); guide `M2-PHASE-3-4-GUIDE.md`. **Sales performance and analytics** (client brief 10:19, `ADR-108`,
 `EP-CRPT-001…005`, `/crm/reports`) **demonstrated by automated browser test**; guide `M2-SALES-PERFORMANCE-GUIDE.md`;
-open `OD-013` (manager scope), `OD-014` (teams). Next: the client's further changes. Blocked, not today: viewings
+open `OD-013` (manager scope), `OD-014` (teams). Source weights editable on the Lead sources table (`EP-LBC-019`,
+`ADR-053`); one shared drop-down style. Next: the client's further changes. Blocked, not today: viewings
 (`Q-074`), reservations and deposits (`BD-001/003/004/008`), invoices (`OD-002`). Microsoft 365 waits on the client's
 Exchange permission. Journal: `docs/journal/2026-12-16-m2-start.md`.
 

@@ -33,8 +33,11 @@
   min-width: 200px;
 }
 
-.toolbar-field input,
 .toolbar-field select {
+  width: 100%;
+}
+
+.toolbar-field input {
   width: 100%;
   padding: 8px 10px;
   font: inherit;

@@ -604,6 +604,7 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-016 | `GET /my-day` | **Added 2026-12-16 (`ADR-106`, `US-CRM-044`).** The caller's day: counts (open leads, new today, follow-ups overdue, due today), open leads per stage, overdue and today's follow-ups, and the next 7 days. Every count is defined once in `ADR-106` and labelled on screen (`FR-CRM-068`). Optional `userId` for someone with `crm.assign_lead`, to see a salesperson's day | `crm.view_lead` |
 | EP-LBC-017 | `GET /source-health` | **Added 2026-12-16 (`ADR-107`, `US-CRM-046` of the CRM module plan, `CRM-R-12`).** Each lead source: `lastAutomaticLeadAt` (latest lead that arrived by email or API, never one typed by staff), `leadsLast7Days`, `quietAfterHours` as set, `effectiveHours` and `status` `OK`\|`QUIET`\|`NOT_WATCHED`, derived on every read | `crm.assign_lead` |
 | EP-LBC-018 | `PUT /source-health/{code}` | **Added 2026-12-16.** `{quietAfterHours}`: `null` returns to the default, `0` stops watching, `1…720` hours. Audited `SETTING_CHANGED` (`LEAD_SOURCE`) | `crm.configure` |
+| EP-LBC-019 | `PUT /lead-sources/{code}/weight` | **Added 2026-12-16 (client 10:52, `ADR-053`).** `{weight}` `1…5`, the source's weight band for automatic assignment (`ADR-103`); the source-health list returns `weight` for each source. Takes effect at the next run. Audited `SETTING_CHANGED` (`LEAD_SOURCE`, before and after) | `crm.configure` |
 
 ### 2.7d CRM sales reports (`EP-CRPT`) — added 2026-12-16 (`ADR-108`, `FR-CRM-075`)
 
@@ -1019,17 +1020,17 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **15** |
 | **Lead lifecycle & conversion** | **7** |
-| **Lead board and capture, as built (`EP-LBC`)** | **18** |
+| **Lead board and capture, as built (`EP-LBC`)** | **19** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 17 |
 | Reports | 3 |
 | **CRM sales reports (`EP-CRPT`)** | **5** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **191** |
+| **Total** | **192** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

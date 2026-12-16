@@ -48,6 +48,14 @@ public class ActivityController {
     return sources.setWindow(code, body.quietAfterHours());
   }
 
+  /** EP-LBC-019 (ADR-053): a source's weight for automatic assignment. */
+  @org.springframework.web.bind.annotation.PutMapping("/lead-sources/{code}/weight")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_CONFIGURE + "')")
+  public List<CrmDtos.SourceHealth> setSourceWeight(
+      @PathVariable String code, @Valid @RequestBody CrmDtos.SourceWeightRequest body) {
+    return sources.setWeight(code, body.weight());
+  }
+
   /** EP-ACT-001. */
   @GetMapping("/activities")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")

@@ -20,11 +20,12 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** Quiet lead sources (ADR-107, EP-LBC-017/018). */
+/** Quiet lead sources (ADR-107, EP-LBC-017/018) and source weight (ADR-053, EP-LBC-019). */
 @Tag("integration")
 class SourceHealthTest extends IntegrationTestBase {
 
   private static final String HEALTH = "/api/v1/crm/source-health";
+  private static final String WEIGHT = "/api/v1/crm/lead-sources/%s/weight";
   private static final AtomicInteger RUN = new AtomicInteger();
 
   @Autowired private SecondDealership dealerships;
@@ -175,6 +176,68 @@ class SourceHealthTest extends IntegrationTestBase {
     assertThat(
             exec.put(HEALTH + "/AUTOTRADER", Map.of("quietAfterHours", 5)).getStatusCode().value())
         .isEqualTo(403);
+  }
+
+  @Test
+  @DisplayName(
+      "a manager sets a source weight from 1 to 5; it is audited, checked and kept per dealership")
+  void weight() throws Exception {
+    int before =
+        jdbc.queryForObject(
+            "SELECT weight FROM lead_sources WHERE code = 'EBAY' AND dealership_id ="
+                + " (SELECT id FROM dealerships WHERE code = 'CARGEM')",
+            Integer.class);
+    try {
+      var changed = manager.put(WEIGHT.formatted("ebay"), Map.of("weight", 4));
+      assertThat(changed.getStatusCode().value()).isEqualTo(200);
+      for (JsonNode s : mapper.readTree(changed.getBody())) {
+        if (s.get("code").asText().equals("EBAY")) {
+          assertThat(s.get("weight").asInt()).isEqualTo(4);
+        }
+      }
+      assertThat(
+              jdbc.queryForObject(
+                  "SELECT changes::text FROM audit_logs WHERE action = 'SETTING_CHANGED'"
+                      + " AND entity_type = 'LEAD_SOURCE' ORDER BY id DESC LIMIT 1",
+                  String.class))
+          .contains("weight")
+          .contains(before + " -> 4");
+
+      for (int bad : new int[] {0, 6}) {
+        assertThat(
+                manager
+                    .put(WEIGHT.formatted("EBAY"), Map.of("weight", bad))
+                    .getStatusCode()
+                    .value())
+            .isEqualTo(422);
+      }
+      assertThat(manager.put(WEIGHT.formatted("EBAY"), Map.of()).getStatusCode().value())
+          .isEqualTo(422);
+      assertThat(manager.put(WEIGHT.formatted("NOPE"), Map.of("weight", 3)).getStatusCode().value())
+          .isEqualTo(404);
+      HttpSession controller = as("src.wctrl" + run + "@example.test", "SALES_CONTROLLER");
+      assertThat(
+              controller.put(WEIGHT.formatted("EBAY"), Map.of("weight", 1)).getStatusCode().value())
+          .isEqualTo(403);
+
+      var other = dealerships.create();
+      users.createActiveIn(other.id(), "src.wtheirs" + run + "@example.test", "SALES_MANAGER");
+      HttpSession theirs = new HttpSession(rest, mapper);
+      theirs.login("src.wtheirs" + run + "@example.test", TestUserFactory.PASSWORD);
+      assertThat(theirs.put(WEIGHT.formatted("EBAY"), Map.of("weight", 1)).getStatusCode().value())
+          .isEqualTo(200);
+      assertThat(
+              jdbc.queryForObject(
+                  "SELECT weight FROM lead_sources WHERE code = 'EBAY' AND dealership_id ="
+                      + " (SELECT id FROM dealerships WHERE code = 'CARGEM')",
+                  Integer.class))
+          .isEqualTo(4);
+    } finally {
+      jdbc.update(
+          "UPDATE lead_sources SET weight = ? WHERE code = 'EBAY' AND dealership_id ="
+              + " (SELECT id FROM dealerships WHERE code = 'CARGEM')",
+          before);
+    }
   }
 
   @Test

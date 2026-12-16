@@ -37,6 +37,14 @@ export function QuietSourcesWarning() {
 
 const WINDOWS = [6, 12, 24, 48, 72, 168];
 
+const WEIGHTS = [
+  { value: 5, label: "5, highest" },
+  { value: 4, label: "4" },
+  { value: 3, label: "3, normal" },
+  { value: 2, label: "2" },
+  { value: 1, label: "1, lowest" },
+];
+
 const STATUS: Record<SourceHealth["status"], { text: string; badge: string }> = {
   OK: { text: "Receiving", badge: "badge-success" },
   QUIET: { text: "Quiet", badge: "badge-danger" },
@@ -52,6 +60,10 @@ export function SourceHealthTable() {
     mutationFn: ({ code, hours }: { code: string; hours: number | null }) => sourcesApi.setWindow(code, hours),
     onSuccess: (data) => queryClient.setQueryData(["crm", "source-health"], data),
   });
+  const saveWeight = useMutation({
+    mutationFn: ({ code, weight }: { code: string; weight: number }) => sourcesApi.setWeight(code, weight),
+    onSuccess: (data) => queryClient.setQueryData(["crm", "source-health"], data),
+  });
 
   return (
     <section className="card" aria-labelledby="sources-title">
@@ -59,6 +71,11 @@ export function SourceHealthTable() {
       <p className="text-muted">
         A source is quiet when it has sent no lead by email or API for longer than its window. Leads typed in by
         staff do not count, so a phoned-in enquiry cannot hide a broken advert feed.
+      </p>
+      <p className="text-muted">
+        <strong>Weight</strong> decides the order of automatic assignment: leads from heavier sources are given out
+        first, and each weight has its own turn order, so the high-value leads rotate across the sales executives
+        instead of all going to one person. A change applies from the next run.
       </p>
       {health.isLoading && <p className="text-muted">Loading…</p>}
       {health.isError && (
@@ -74,6 +91,7 @@ export function SourceHealthTable() {
                 <th scope="col">Source</th>
                 <th scope="col">Last automatic lead</th>
                 <th scope="col">Leads, last 7 days</th>
+                <th scope="col">Weight</th>
                 <th scope="col">Warn after</th>
                 <th scope="col">Status</th>
               </tr>
@@ -84,6 +102,24 @@ export function SourceHealthTable() {
                   <td>{s.label}</td>
                   <td>{s.lastAutomaticLeadAt ? formatDate(s.lastAutomaticLeadAt) : <span className="text-subtle">Never</span>}</td>
                   <td>{s.leadsLast7Days}</td>
+                  <td>
+                    {canConfigure ? (
+                      <select
+                        aria-label={`Weight, ${s.label}`}
+                        value={s.weight}
+                        disabled={saveWeight.isPending}
+                        onChange={(e) => saveWeight.mutate({ code: s.code, weight: Number(e.target.value) })}
+                      >
+                        {WEIGHTS.map((w) => (
+                          <option key={w.value} value={w.value}>
+                            {w.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      (WEIGHTS.find((w) => w.value === s.weight)?.label ?? s.weight)
+                    )}
+                  </td>
                   <td>
                     {canConfigure ? (
                       <select
@@ -116,6 +152,11 @@ export function SourceHealthTable() {
             </tbody>
           </table>
         </div>
+      )}
+      {saveWeight.isError && (
+        <p className="form-error" role="alert">
+          {saveWeight.error instanceof Error ? saveWeight.error.message : "Weight not saved."}
+        </p>
       )}
       {save.isError && (
         <p className="form-error" role="alert">

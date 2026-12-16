@@ -3,6 +3,11 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Editable source weight; shared drop-down style
+
+**Added:** `EP-LBC-019` (source weight, `ADR-053`; count 192); Weight column on the Lead sources table. **Updated:**
+API_SPECIFICATION, UI_UX_SPECIFICATION, journal; every drop-down uses the theme style; sold and lost chart tints.
+
 ## 2026-12-16 — Sales performance and analytics
 
 **Added:** `ADR-108`, `FR-CRM-075`, `US-CRM-051`, `TST-CRM-051`, `OD-013`, `OD-014`; `EP-CRPT-001…005` (count 191);

@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/lead-sources/{code}/weight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setSourceWeight"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/assignment": {
         parameters: {
             query?: never;
@@ -1131,10 +1147,16 @@ export interface components {
             /** Format: int32 */
             effectiveHours?: number;
             status?: string;
+            /** Format: int32 */
+            weight?: number;
         };
         Preferences: {
             leadView?: string;
             chosen?: boolean;
+        };
+        SourceWeightRequest: {
+            /** Format: int32 */
+            weight: number;
         };
         AssignmentUpdate: {
             mode?: string;
@@ -1919,8 +1941,8 @@ export interface components {
         };
         CsrfToken: {
             headerName?: string;
-            token?: string;
             parameterName?: string;
+            token?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -2053,6 +2075,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Preferences"];
+                };
+            };
+        };
+    };
+    setSourceWeight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceWeightRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceHealth"][];
                 };
             };
         };
