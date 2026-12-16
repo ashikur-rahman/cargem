@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
+import FollowUps from "@/features/crm/components/FollowUps";
 import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
 import LeadActions from "@/features/crm/components/LeadActions";
 import LeadConversation from "@/features/crm/components/LeadConversation";
@@ -36,6 +37,7 @@ export default function LeadPage() {
   const lead = useQuery({ queryKey: ["crm", "lead", publicId], queryFn: () => crmApi.lead(publicId) });
   const options = useQuery({ queryKey: ["crm", "options"], queryFn: () => crmApi.options() });
   const canSeeCustomer = useCan(P.customersView);
+  const canFollowUp = useCan(P.crmManageActivity);
   const customerId = lead.data?.customerPublicId;
   const customer = useQuery({
     queryKey: ["crm", "customer", customerId],
@@ -139,6 +141,8 @@ export default function LeadPage() {
       )}
 
       <EnquiryCard lead={l} customer={customer.data} />
+
+      {canFollowUp && <FollowUps leadPublicId={l.publicId} />}
 
       <div className="lead-grid lead-grid-halves">
         <section className="card" aria-labelledby="sources-title">

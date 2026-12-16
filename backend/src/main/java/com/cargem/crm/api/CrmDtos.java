@@ -219,4 +219,90 @@ public final class CrmDtos {
    * EP-LBC-014/015 (ADR-105): the caller's own default Leads view; chosen is false for a default.
    */
   public record Preferences(String leadView, boolean chosen) {}
+
+  // ---------- Follow-ups and My day (ADR-106) ----------
+
+  /** EP-ACT-001: one follow-up. overdue and remindAt are computed by the server. */
+  public record ActivityItem(
+      long id,
+      String leadPublicId,
+      String leadName,
+      String vehicleRegistration,
+      String typeCode,
+      String typeLabel,
+      String subject,
+      java.time.Instant dueAt,
+      int reminderMinutes,
+      java.time.Instant remindAt,
+      long responsibleUserId,
+      String responsibleName,
+      String status,
+      boolean overdue,
+      java.time.Instant completedAt,
+      String outcome,
+      String cancelReason,
+      long version) {}
+
+  /** EP-ACT-002. reminderMinutes and responsibleUserId are optional. */
+  public record ScheduleActivityRequest(
+      @jakarta.validation.constraints.NotBlank String leadPublicId,
+      @jakarta.validation.constraints.NotBlank String typeCode,
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200)
+          String subject,
+      @jakarta.validation.constraints.NotNull java.time.Instant dueAt,
+      @jakarta.validation.constraints.Min(0) @jakarta.validation.constraints.Max(10080)
+          Integer reminderMinutes,
+      Long responsibleUserId) {}
+
+  /** EP-ACT-003. */
+  public record UpdateActivityRequest(
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200)
+          String subject,
+      @jakarta.validation.constraints.NotNull java.time.Instant dueAt,
+      @jakarta.validation.constraints.NotNull
+          @jakarta.validation.constraints.Min(0)
+          @jakarta.validation.constraints.Max(10080)
+          Integer reminderMinutes,
+      @jakarta.validation.constraints.NotNull Long version) {}
+
+  /** EP-ACT-004. */
+  public record CompleteActivityRequest(
+      @jakarta.validation.constraints.Size(max = 255) String outcome) {}
+
+  /** EP-ACT-005: the reason is required (ACT-R-7). */
+  public record CancelActivityRequest(
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 255)
+          String reason) {}
+
+  /** The types, and who may be made responsible (empty for a salesperson). */
+  public record ActivityOptions(List<Option> types, List<Assignee> responsible) {}
+
+  public record StageCount(String code, String label, long count) {}
+
+  /** EP-LBC-016, definitions in ADR-106. */
+  public record MyDay(
+      long userId,
+      String userName,
+      long openLeads,
+      long newToday,
+      long overdue,
+      long dueToday,
+      List<StageCount> byStage,
+      List<ActivityItem> overdueAndToday,
+      List<ActivityItem> upcoming) {}
+
+  /** EP-LBC-017 (ADR-107): one source, its last automatic lead and whether it has gone quiet. */
+  public record SourceHealth(
+      String code,
+      String label,
+      java.time.Instant lastAutomaticLeadAt,
+      long leadsLast7Days,
+      Integer quietAfterHours,
+      Integer effectiveHours,
+      String status) {}
+
+  /** EP-LBC-018: null returns to the default, 0 stops watching. */
+  public record SourceWindowRequest(
+      @jakarta.validation.constraints.Min(0) @jakarta.validation.constraints.Max(720)
+          Integer quietAfterHours) {}
 }

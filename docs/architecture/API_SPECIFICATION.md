@@ -487,6 +487,14 @@ Upload multipart fields: `file` (binary), `kind` (`IMAGE`|`DOCUMENT`), `category
 | EP-ACT-003 | `PATCH /crm-activities/{id}` | Edit, or set the reminder lead time | `crm.manage_activity` |
 | EP-ACT-004 | `POST /crm-activities/{id}/complete` | Complete, with outcome | `crm.manage_activity` |
 | EP-ACT-005 | `POST /crm-activities/{id}/cancel` | Cancel, with a reason | `crm.manage_activity` |
+
+**As built 2026-12-16 (`ADR-106`).** `EP-ACT-001…005` are served under `/api/v1/crm/activities` (the CRM prefix every
+other CRM endpoint uses), each activity belongs to a lead (`leadPublicId`), and `EP-ACT-003` changes the subject, time
+and reminder. A salesperson sees and schedules only on leads assigned to them and only for themselves; someone with
+`crm.assign_lead` sees every activity and may make another salesperson responsible. Out-of-scope lead or activity:
+`404`. `EP-ACT-001` filters: `leadPublicId`, `status` (`OPEN`|`COMPLETED`|`CANCELLED`), `from`, `to`, and `userId`
+(assigners only). Each item carries `overdue` and `remindAt`, computed by the server. `GET /api/v1/crm/activities/options`
+(the types, and for an assigner who may be made responsible) is part of `EP-ACT-002`, as `EP-LBC-007` is for leads.
 | EP-PIPE-001 | `GET /pipeline-stages` | Stage configuration for both boards | `crm.move_lead` |
 | EP-PIPE-002 | `POST /leads/{publicId}/stage` | Move a lead to a stage | `crm.move_lead` |
 | EP-PIPE-003 | `POST /deals/{publicId}/stage` | Move a deal to a stage | `sales.move_deal` |
@@ -593,6 +601,9 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-013 | `POST /assignment/run` | **Added 2026-12-16.** Assign waiting leads now; `422` unless the mode is `AUTO`. Returns the `EP-LBC-011` body | `crm.assign_lead` |
 | EP-LBC-014 | `GET /preferences` | **Added 2026-12-16 (`ADR-105`).** The caller's own CRM preferences: `{leadView: LIST\|BOARD, chosen}`. When the caller has not chosen, `leadView` is `BOARD` for a salesperson (`crm.move_lead` without `crm.assign_lead`) and `LIST` for everyone else, and `chosen` is false | `crm.view_lead` |
 | EP-LBC-015 | `PUT /preferences` | **Added 2026-12-16.** Set the caller's own default Leads view. `BOARD` needs `crm.move_lead` (the board does), else `422`. Not audited: a display preference, not a business change | `crm.view_lead` |
+| EP-LBC-016 | `GET /my-day` | **Added 2026-12-16 (`ADR-106`, `US-CRM-044`).** The caller's day: counts (open leads, new today, follow-ups overdue, due today), open leads per stage, overdue and today's follow-ups, and the next 7 days. Every count is defined once in `ADR-106` and labelled on screen (`FR-CRM-068`). Optional `userId` for someone with `crm.assign_lead`, to see a salesperson's day | `crm.view_lead` |
+| EP-LBC-017 | `GET /source-health` | **Added 2026-12-16 (`ADR-107`, `US-CRM-046` of the CRM module plan, `CRM-R-12`).** Each lead source: `lastAutomaticLeadAt` (latest lead that arrived by email or API, never one typed by staff), `leadsLast7Days`, `quietAfterHours` as set, `effectiveHours` and `status` `OK`\|`QUIET`\|`NOT_WATCHED`, derived on every read | `crm.assign_lead` |
+| EP-LBC-018 | `PUT /source-health/{code}` | **Added 2026-12-16.** `{quietAfterHours}`: `null` returns to the default, `0` stops watching, `1…720` hours. Audited `SETTING_CHANGED` (`LEAD_SOURCE`) | `crm.configure` |
 | EP-LBC-007 | `GET /lead-options` | **Added 2026-12-15 (M1 phase 5).** What the lead screens offer: `stages` and `lostReasons` (each `code`, `label`) and, **only for a caller with `crm.assign_lead`**, `assignees` (`id`, `name`): active members of the dealership whose role carries `crm.view_lead`. Absent otherwise | `crm.view_lead` |
 
 **`POST /leads` (M1).** Body: `firstName`, `lastName`, `email`, `phone`, `sourceCode`, and new
@@ -993,16 +1004,16 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **15** |
 | **Lead lifecycle & conversion** | **7** |
-| **Lead board and capture, as built (`EP-LBC`)** | **15** |
+| **Lead board and capture, as built (`EP-LBC`)** | **18** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 17 |
 | Reports | 3 |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **183** |
+| **Total** | **186** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

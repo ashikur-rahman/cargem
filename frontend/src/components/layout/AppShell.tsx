@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useCan, useSession, P } from "@/lib/permissions";
 import { useLogoutMutation } from "@/features/auth/hooks";
+import ReminderBanner from "@/components/layout/ReminderBanner";
 
 /**
  * Application shell: sidebar, top bar and content slot (UI_UX_SPECIFICATION §3).
@@ -38,6 +39,11 @@ export default function AppShell() {
           <NavLink to="/dashboard" className="nav-item">
             Dashboard
           </NavLink>
+          {canViewLeads && (
+            <NavLink to="/crm/my-day" className="nav-item">
+              My day
+            </NavLink>
+          )}
           {canViewLeads && (
             <NavLink to="/crm/leads" className="nav-item">
               Leads
@@ -95,6 +101,7 @@ export default function AppShell() {
         </header>
 
         <div className="content">
+          <ReminderBanner />
           <Outlet />
         </div>
       </div>

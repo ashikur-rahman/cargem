@@ -1,0 +1,111 @@
+package com.cargem.crm.internal.web;
+
+import com.cargem.crm.api.CrmDtos;
+import com.cargem.crm.internal.service.ActivityService;
+import com.cargem.identity.api.Permissions;
+import jakarta.validation.Valid;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Follow-ups (EP-ACT-001…005), My day (EP-LBC-016, ADR-106) and quiet sources (ADR-107). */
+@RestController
+@RequestMapping("/api/v1/crm")
+public class ActivityController {
+
+  private final ActivityService activities;
+  private final com.cargem.crm.internal.service.SourceHealthService sources;
+
+  public ActivityController(
+      ActivityService activities, com.cargem.crm.internal.service.SourceHealthService sources) {
+    this.activities = activities;
+    this.sources = sources;
+  }
+
+  /** EP-LBC-017 (ADR-107): which lead sources have gone quiet. */
+  @GetMapping("/source-health")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_ASSIGN_LEAD + "')")
+  public List<CrmDtos.SourceHealth> sourceHealth() {
+    return sources.list();
+  }
+
+  /** EP-LBC-018: a source's quiet window. */
+  @org.springframework.web.bind.annotation.PutMapping("/source-health/{code}")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_CONFIGURE + "')")
+  public List<CrmDtos.SourceHealth> setSourceWindow(
+      @PathVariable String code, @Valid @RequestBody CrmDtos.SourceWindowRequest body) {
+    return sources.setWindow(code, body.quietAfterHours());
+  }
+
+  /** EP-ACT-001. */
+  @GetMapping("/activities")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  public List<CrmDtos.ActivityItem> list(
+      @RequestParam(required = false) String leadPublicId,
+      @RequestParam(required = false) String status,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+          Instant from,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+          Instant to,
+      @RequestParam(required = false) Long userId) {
+    return activities.list(leadPublicId, status, from, to, userId);
+  }
+
+  /** The activity types, and who may be made responsible; part of EP-ACT-002. */
+  @GetMapping("/activities/options")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  public CrmDtos.ActivityOptions options() {
+    return activities.options();
+  }
+
+  /** EP-ACT-002. */
+  @PostMapping("/activities")
+  @ResponseStatus(HttpStatus.CREATED)
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  public CrmDtos.ActivityItem schedule(@Valid @RequestBody CrmDtos.ScheduleActivityRequest body) {
+    return activities.schedule(body);
+  }
+
+  /** EP-ACT-003. */
+  @PatchMapping("/activities/{id}")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  public CrmDtos.ActivityItem update(
+      @PathVariable long id, @Valid @RequestBody CrmDtos.UpdateActivityRequest body) {
+    return activities.update(id, body);
+  }
+
+  /** EP-ACT-004. */
+  @PostMapping("/activities/{id}/complete")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  public CrmDtos.ActivityItem complete(
+      @PathVariable long id,
+      @Valid @RequestBody(required = false) CrmDtos.CompleteActivityRequest body) {
+    return activities.complete(id, body);
+  }
+
+  /** EP-ACT-005. */
+  @PostMapping("/activities/{id}/cancel")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  public CrmDtos.ActivityItem cancel(
+      @PathVariable long id, @Valid @RequestBody CrmDtos.CancelActivityRequest body) {
+    return activities.cancel(id, body);
+  }
+
+  /** EP-LBC-016. */
+  @GetMapping("/my-day")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
+  public CrmDtos.MyDay myDay(@RequestParam(required = false) Long userId) {
+    return activities.myDay(userId);
+  }
+}

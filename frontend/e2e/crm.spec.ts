@@ -166,6 +166,32 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(page).toHaveURL(/source=WEBSITE/);
   await expectNoAxeViolations(page);
 
+  // Follow-ups (ADR-106): schedule one already due on the lead; the reminder appears; My day lists it.
+  await page.goto(leadUrl);
+  const followUps = page.getByRole("region", { name: "Follow-ups" });
+  await followUps.getByLabel("Type").selectOption("CALL");
+  await followUps.getByLabel("What").fill(`Call back ${run}`);
+  const past = new Date(Date.now() - 5 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  await followUps
+    .getByLabel("When")
+    .fill(
+      `${past.getFullYear()}-${pad(past.getMonth() + 1)}-${pad(past.getDate())}T${pad(past.getHours())}:${pad(past.getMinutes())}`,
+    );
+  await followUps.getByRole("button", { name: "Schedule" }).click();
+  await expect(followUps.getByRole("list", { name: "Scheduled follow-ups" }).getByText(`Call back ${run}`)).toBeVisible();
+  await expect(followUps.getByText(/^Overdue/)).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole("link", { name: "My day" }).click();
+  await expect(page.getByRole("heading", { name: "My day", level: 1 })).toBeVisible();
+  await expect(page.getByRole("status").getByText(`Call back ${run}`)).toBeVisible();
+  const today = page.getByRole("region", { name: "Overdue and today" });
+  const row = today.getByRole("row").filter({ hasText: `Call back ${run}` });
+  await expect(row).toBeVisible();
+  await expectNoAxeViolations(page);
+  await row.getByRole("button", { name: "Done" }).click();
+  await expect(today.getByText(`Call back ${run}`)).toHaveCount(0);
+
   // Default Leads view (ADR-105): choose the board, Leads then opens as the board; put it back.
   await page.goto("/crm/leads");
   await page.getByLabel("Opens as").selectOption("BOARD");
@@ -182,4 +208,19 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(page.getByLabel("Open-lead limit")).toHaveValue(/\d+/);
   await expect(page.getByRole("button", { name: /Switch (on|off)/ })).toBeVisible();
   await expectNoAxeViolations(page);
+
+  // Quiet lead sources (ADR-107): a 6-hour window on eBay makes it quiet; Leads warns; back to default.
+  const sources = page.getByRole("region", { name: "Lead sources" });
+  await expect(sources).toBeVisible();
+  await sources.getByLabel("Warn after, eBay").selectOption("6");
+  const ebayRow = sources.getByRole("row").filter({ hasText: "eBay" });
+  await expect(ebayRow.getByText("Quiet")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole("link", { name: "Leads", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: /gone quiet/ })).toContainText("eBay");
+  await page.goto("/crm/assignment");
+  await page.getByRole("region", { name: "Lead sources" }).getByLabel("Warn after, eBay").selectOption("");
+  await expect(
+    page.getByRole("region", { name: "Lead sources" }).getByLabel("Warn after, eBay"),
+  ).toHaveValue("");
 });

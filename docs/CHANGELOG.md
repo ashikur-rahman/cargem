@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Follow-ups, My day, quiet lead sources (M2 phases 3 and 4)
+
+**Added:** `ADR-106`, `ADR-107`; migration `V22_15`; `EP-ACT-001…005` built, `EP-LBC-016…018` (count 186); audit
+`ACTIVITY_SCHEDULED/UPDATED/COMPLETED/CANCELLED`; `docs/demos/M2-PHASE-3-4-GUIDE.md`. **Updated:** API_SPECIFICATION,
+ERD, SECURITY_DESIGN, UI_UX_SPECIFICATION, HANDOFF, journal.
+
 ## 2026-12-16 — Customer editing, several phones and emails, default Leads view (client, 09:25)
 
 **Added:** `ADR-104`, `ADR-105`; migrations `V22_12`–`V22_14`; permission `customers.edit_details` (catalogue 45) for

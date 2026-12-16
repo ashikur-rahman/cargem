@@ -113,6 +113,8 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-107 | A lead source that goes quiet is flagged from its last automatic lead, with a per-source window | Accepted 2026-12-16 (M2 phase 4, agreed 09:04) | M2 |
+| ADR-106 | Follow-ups (CRM activities) on a lead with in-app reminders, and a "My day" page with one counting definition per number | Accepted 2026-12-16 (M2 phase 3, agreed 09:04) | M2 |
 | ADR-105 | Each person chooses whether Leads opens as the list or the board; salespeople default to the board | Accepted 2026-12-16 (client, 09:25) | M2 |
 | ADR-104 | Customer details editable by managers, controllers, reception and admin (`customers.edit_details`); several phones and emails per customer in `customer_contacts` | Accepted 2026-12-16 (client, 09:25) | M2 |
 | ADR-103 | Automatic lead assignment: weighted round-robin every 10 minutes, per dealership, eligibility by capability | Accepted 2026-12-16 (rules `Q-077`, `Q-081`, `MD-06`) | M2 |
@@ -1709,6 +1711,58 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-107 — Warning when a lead source goes quiet
+
+**Status.** Accepted 2026-12-16, M2 phase 4 as agreed at 09:04. Implements `CRM-R-12` and the CRM module plan's
+"see an advert that stops producing" story: *a warning derived from last success, not a manual flag*.
+
+**Decision.**
+
+1. **Last success** for a source is its latest lead that arrived **automatically** (email or API channel of
+   `lead_source_touches`). A lead typed in by staff never counts: otherwise one phoned-in AutoTrader enquiry would hide
+   a broken AutoTrader feed.
+2. **Window** per source, `lead_sources.quiet_after_hours` (`V22_15`). Unset means the default: **48 hours** for a
+   source that has ever produced an automatic lead, and **not watched** for one that never has (phone, walk-in). `0`
+   switches watching off. Set by `crm.configure` (`EP-LBC-018`).
+3. **Status** is derived on every read (`EP-LBC-017`): `QUIET` when now minus last success is longer than the window.
+   Nothing is stored, so the warning clears itself when a lead arrives.
+4. **Shown** to those who hold `crm.assign_lead` (Sales Manager, Sales Controller, System Admin): a warning at the top
+   of Leads and My day, and a **Lead sources** table on the Lead assignment page. No email: `OD-009` (SMTP) is open
+   and Microsoft 365 is not reading yet.
+
+**Not decided here.** Business-hours windows (a quiet Sunday) are not modelled; the window is plain hours.
+
+### ADR-106 — Follow-ups and "My day"
+
+**Status.** Accepted 2026-12-16, M2 phase 3 as agreed with the client at 09:04. Builds what was already specified:
+`ACT-R-1…8` (M-CRM-ACTIVITIES), `EP-ACT-001…005`, `crm_activities` (`V17`), `US-CRM-044`, `FR-CRM-068`. No new table and
+no new permission.
+
+**Decision — follow-ups.**
+
+1. A follow-up is a `crm_activities` row on a lead: type (`activity_types`: Call, Meeting, Email, Task), subject, date
+   and time, reminder minutes (defaulted from the type, `ACT-R-3`), responsible person.
+2. Scope follows lead visibility: a salesperson schedules only on their own leads and only for themselves; someone with
+   `crm.assign_lead` may schedule on any lead and make any active holder of `crm.manage_activity` responsible.
+3. Never deleted (`ACT-R-7`): **completed** with an optional outcome, or **cancelled** with a required reason.
+4. **Overdue** (`ACT-R-5`) = open and past its time, computed by the server. **Reminder** (`ACT-R-4`) is in-app: the
+   app checks every minute and shows a banner from `due − reminder` until it is done. No email, no external calendar
+   (`ACT-R-8`, `OD-ACT-3` stays open: overdue only shows red, it does not escalate).
+5. Audit `ACTIVITY_SCHEDULED`, `ACTIVITY_UPDATED`, `ACTIVITY_COMPLETED`, `ACTIVITY_CANCELLED`, with type and ids
+   only; subject, outcome and reason are recorded as `{"changed": true}` (AGENTS §6.5).
+
+**Decision — My day (`EP-LBC-016`), one definition per number (`FR-CRM-068`).** "Today" is the Europe/London day.
+
+| Number | Counts |
+|---|---|
+| Open leads | Leads **currently** assigned to the person, not won, not lost, not test leads |
+| New today | Assignments **to** the person made today (manual or automatic), whatever has happened since |
+| Overdue | The person's open follow-ups whose time has passed |
+| Due today | The person's open follow-ups due from now to the end of today |
+| By stage | Open leads, by the stage they are **currently in** (never "ever reached") |
+
+A manager's report built later must reuse these definitions.
 
 ### ADR-105 — Default Leads view, per person
 

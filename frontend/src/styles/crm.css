@@ -590,3 +590,154 @@
 .view-default select {
   width: auto;
 }
+
+/* ---------- Follow-ups and My day (ADR-106) ---------- */
+
+.followup-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 12px;
+  list-style: none;
+}
+
+.followup-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.followup-overdue {
+  border-color: var(--color-danger);
+}
+
+.followup-closed {
+  justify-content: flex-start;
+  color: var(--color-text-muted);
+}
+
+.followup-main,
+.followup-actions,
+.followup-close {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.followup-close input {
+  width: 220px;
+}
+
+.followup-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.followup-form .button-secondary {
+  margin-bottom: 2px;
+}
+
+.followup-subject {
+  flex: 1 1 220px;
+}
+
+.followup-history {
+  margin-top: 12px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  padding: 16px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.stat-card-alert {
+  border-color: var(--color-danger);
+}
+
+.stat-value {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.stat-label {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+.stat-help {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.stage-bars {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.stage-bar {
+  display: grid;
+  grid-template-columns: minmax(140px, 260px) 1fr 40px;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--text-sm);
+}
+
+.stage-bar-track {
+  height: 10px;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-chip);
+}
+
+.stage-bar-fill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: var(--radius-chip);
+}
+
+.reminder-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+}
+
+.reminder-banner a {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.reminder-banner .button-ghost {
+  color: var(--color-text);
+}

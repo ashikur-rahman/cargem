@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { SourceHealthTable } from "@/features/crm/components/QuietSources";
 import { useEffect, useState } from "react";
 import { assignmentApi, type AssignmentStatus } from "@/features/crm/assignment";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
@@ -181,6 +182,7 @@ export default function AssignmentPage() {
           </div>
         )}
       </section>
+      <SourceHealthTable />
     </main>
   );
 }

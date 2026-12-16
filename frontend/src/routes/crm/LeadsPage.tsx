@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
+import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
 import { useLeadPreferences } from "@/features/crm/preferences";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
@@ -89,6 +90,8 @@ export default function LeadsPage() {
           )}
         </div>
       </header>
+
+      <QuietSourcesWarning />
 
       {canFilter && board.data && (
         <div className="toolbar">

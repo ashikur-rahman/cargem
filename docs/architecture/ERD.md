@@ -1075,6 +1075,9 @@ confirmed. The design above is unchanged; the gap is recorded, not closed.
 `dealerships` `ON DELETE CASCADE`), `mode` (`MANUAL`|`AUTO`, default `MANUAL`, `ck_crm_assignment_settings_mode`),
 `max_open_leads` (default 15, 1–200, `ck_crm_assignment_settings_max`), `last_run_at`, `last_run_assigned`,
 `updated_by` (FK `users` `ON DELETE SET NULL`), `updated_at`, `version`. A dealership without a row is `MANUAL`, 15.
+**`lead_sources.quiet_after_hours`** (`V22_15`, 2026-12-16, `ADR-107`): `SMALLINT NULL`, `ck_lead_sources_quiet_after_hours`
+(0–720). Null = default (48 h if the source has ever produced an automatic lead), 0 = not watched.
+
 **`crm_user_preferences`** (`V22_14`, 2026-12-16, `ADR-105`): `dealership_id`, `user_id` (FK `users` `ON DELETE
 CASCADE`), `lead_view` (`LIST`|`BOARD`, `ck_crm_user_preferences_lead_view`), `updated_at`; PK `(dealership_id, user_id)`.
 

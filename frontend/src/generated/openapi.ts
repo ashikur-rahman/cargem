@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/source-health/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setSourceWindow"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/preferences": {
         parameters: {
             query?: never;
@@ -324,6 +340,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/activities/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/activities/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/users/{id}/totp-reset": {
         parameters: {
             query?: never;
@@ -564,6 +628,22 @@ export interface paths {
         patch: operations["update_1"];
         trace?: never;
     };
+    "/api/v1/crm/activities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["update_2"];
+        trace?: never;
+    };
     "/api/v1/settings": {
         parameters: {
             query?: never;
@@ -571,7 +651,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -740,6 +820,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/source-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sourceHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/ping": {
         parameters: {
             query?: never;
@@ -748,6 +844,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/my-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["myDay"];
         put?: never;
         post?: never;
         delete?: never;
@@ -796,6 +908,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/activities/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["options"];
         put?: never;
         post?: never;
         delete?: never;
@@ -906,6 +1034,23 @@ export interface components {
             /** Format: int32 */
             userCount?: number;
             permissions?: string[];
+        };
+        SourceWindowRequest: {
+            /** Format: int32 */
+            quietAfterHours?: number;
+        };
+        SourceHealth: {
+            code?: string;
+            label?: string;
+            /** Format: date-time */
+            lastAutomaticLeadAt?: string;
+            /** Format: int64 */
+            leadsLast7Days?: number;
+            /** Format: int32 */
+            quietAfterHours?: number;
+            /** Format: int32 */
+            effectiveHours?: number;
+            status?: string;
         };
         Preferences: {
             leadView?: string;
@@ -1258,6 +1403,50 @@ export interface components {
             value: string;
             label?: string;
         };
+        ScheduleActivityRequest: {
+            leadPublicId: string;
+            typeCode: string;
+            subject: string;
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: int32 */
+            reminderMinutes?: number;
+            /** Format: int64 */
+            responsibleUserId?: number;
+        };
+        ActivityItem: {
+            /** Format: int64 */
+            id?: number;
+            leadPublicId?: string;
+            leadName?: string;
+            vehicleRegistration?: string;
+            typeCode?: string;
+            typeLabel?: string;
+            subject?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            /** Format: int32 */
+            reminderMinutes?: number;
+            /** Format: date-time */
+            remindAt?: string;
+            /** Format: int64 */
+            responsibleUserId?: number;
+            responsibleName?: string;
+            status?: string;
+            overdue?: boolean;
+            /** Format: date-time */
+            completedAt?: string;
+            outcome?: string;
+            cancelReason?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        CompleteActivityRequest: {
+            outcome?: string;
+        };
+        CancelActivityRequest: {
+            reason: string;
+        };
         RecoveryReasonRequest: {
             reason?: string;
         };
@@ -1350,6 +1539,15 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        UpdateActivityRequest: {
+            subject: string;
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: int32 */
+            reminderMinutes: number;
+            /** Format: int64 */
+            version: number;
+        };
         PageResponseUserSummary: {
             data?: components["schemas"]["UserSummary"][];
             /** Format: int32 */
@@ -1417,6 +1615,28 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        MyDay: {
+            /** Format: int64 */
+            userId?: number;
+            userName?: string;
+            /** Format: int64 */
+            openLeads?: number;
+            /** Format: int64 */
+            newToday?: number;
+            /** Format: int64 */
+            overdue?: number;
+            /** Format: int64 */
+            dueToday?: number;
+            byStage?: components["schemas"]["StageCount"][];
+            overdueAndToday?: components["schemas"]["ActivityItem"][];
+            upcoming?: components["schemas"]["ActivityItem"][];
+        };
+        StageCount: {
+            code?: string;
+            label?: string;
+            /** Format: int64 */
+            count?: number;
+        };
         Assignee: {
             /** Format: int64 */
             id?: number;
@@ -1472,10 +1692,14 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        ActivityOptions: {
+            types?: components["schemas"]["Option"][];
+            responsible?: components["schemas"]["Assignee"][];
+        };
         CsrfToken: {
             headerName?: string;
-            parameterName?: string;
             token?: string;
+            parameterName?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -1538,6 +1762,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoleDetail"];
+                };
+            };
+        };
+    };
+    setSourceWindow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceWindowRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceHealth"][];
                 };
             };
         };
@@ -2088,6 +2338,108 @@ export interface operations {
             };
         };
     };
+    list_2: {
+        parameters: {
+            query?: {
+                leadPublicId?: string;
+                status?: string;
+                from?: string;
+                to?: string;
+                userId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityItem"][];
+                };
+            };
+        };
+    };
+    schedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityItem"];
+                };
+            };
+        };
+    };
+    complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CompleteActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityItem"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityItem"];
+                };
+            };
+        };
+    };
     resetTotp: {
         parameters: {
             query?: never;
@@ -2470,7 +2822,33 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityItem"];
+                };
+            };
+        };
+    };
+    list_3: {
         parameters: {
             query?: {
                 category?: string;
@@ -2726,6 +3104,26 @@ export interface operations {
             };
         };
     };
+    sourceHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceHealth"][];
+                };
+            };
+        };
+    };
     ping: {
         parameters: {
             query?: never;
@@ -2742,6 +3140,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    myDay: {
+        parameters: {
+            query?: {
+                userId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyDay"];
                 };
             };
         };
@@ -2806,6 +3226,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LeadBoard"];
+                };
+            };
+        };
+    };
+    options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityOptions"];
                 };
             };
         };
