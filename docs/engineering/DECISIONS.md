@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-108 | Sales performance and analytics: six read-only report sections with one counting definition each, outcomes credited to the owner at the time | Accepted 2026-12-16 (client brief, 10:19) | M2 |
 | ADR-107 | A lead source that goes quiet is flagged from its last automatic lead, with a per-source window | Accepted 2026-12-16 (M2 phase 4, agreed 09:04) | M2 |
 | ADR-106 | Follow-ups (CRM activities) on a lead with in-app reminders, and a "My day" page with one counting definition per number | Accepted 2026-12-16 (M2 phase 3, agreed 09:04) | M2 |
 | ADR-105 | Each person chooses whether Leads opens as the list or the board; salespeople default to the board | Accepted 2026-12-16 (client, 09:25) | M2 |
@@ -1712,6 +1713,41 @@ in the product.
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
 
+### ADR-108 — Sales performance and analytics: counting definitions
+
+**Status.** Accepted 2026-12-16. The client's brief (10:19) asked for a Sales Performance & Analytics dashboard for System
+Admin, Sales Manager and Sales Controller (`FR-CRM-075`, `US-CRM-051`). Read-only; no new table, permission or
+dependency. Follows `MET-R-1…17` (one definition, drillable, period shown, server computes) and `FR-CRM-068`.
+
+**Access.** `crm.assign_lead` **and** `reports.view`: exactly those three roles hold both. Scope is the whole
+dealership, as for the board today (`OD-013` asks whether managers should be limited to a team or site). Contact details
+in lists only with `customers.view`, absent otherwise (`MET-R-4`).
+
+**Common rules.** Dealership-scoped; test leads (`sandbox`) excluded everywhere. A **salesperson** is an active member who
+holds `crm.move_lead` and not `crm.assign_lead` (as `ADR-103`). Dates are **Europe/London** days; a period is
+`[from, to]` inclusive London dates, default the current month. Shared filters: salesperson, team (members of the team,
+`OD-014`), source. **Owner at time t** = the `to_user` of the latest `lead_assignments` row at or before t; for a lead
+with no assignment history, its current assignee.
+
+| Section | Definition | Period |
+|---|---|---|
+| 1. Leads per salesperson | **Open** leads (not won, not lost) **currently** assigned to each salesperson; every salesperson listed, zero included. Unassigned and held-by-a-non-salesperson counts shown beside it | Now |
+| 2. Leads by stage | Open leads by the stage they are **currently in** (`Q-075` answered for these graphs by the brief: currently in, never "ever reached"); percent of the total | Now |
+| 3. One salesperson's pipeline | Section 2 for one salesperson | Now |
+| 4. Slowest-moving | Open leads with **no salesperson action in the last rolling 24 hours**, longest without action first. An action is: a message sent or logged, or a comment, by a person (`lead_messages.actor_user_id`); a stage move by a person (`lead_stage_history.actor_user_id`); a follow-up completed (`crm_activities.completed_by`). Not actions: assignment (manual or automatic), incoming enquiries, reminders, anything with no person. A lead never acted on shows **Never contacted** and its time since creation; no date is invented | Rolling 24 h, now |
+| 5. Sold vs lost | **Sold** = `won_at` in the period; **Lost** = `lost_at` in the period. Open leads are neither. With a salesperson or team filter, credited to the owner at that moment | Selected |
+| 6. Monthly table | For month M: **Assigned** = leads with an assignment **to** the salesperson in M (each lead once per salesperson; the **total row counts each lead once**, so a reassigned lead is not double-counted); **Won** / **Lost** = outcomes in M credited to the owner at that moment; **Work in progress** = leads open at the **end of M** (or now, for the current month) whose owner at that moment is the salesperson. Assignment-month and outcome-month are deliberately separate: a lead assigned in May and sold in June is "assigned" in May and "won" in June | Month |
+
+**Drill-down.** One endpoint (`EP-CRPT-005`) lists the leads behind any figure, with the same definition and filters,
+paginated; its total equals the figure (`MET-R-17`).
+
+**Printing** is the browser's print of the chosen section (or the whole page) with a print header: title, filters,
+period and the generated time. No reporting library.
+
+**Performance.** Each section is one aggregate SQL query over indexed columns (`ix_leads_*`, `lead_assignments` by lead);
+drill-down is paginated. Live, not pre-aggregated (`MET-R-13`: current figures, small tables); revisit `MET-R-12` when
+the legacy 286k vehicles' leads are migrated.
+
 ### ADR-107 — Warning when a lead source goes quiet
 
 **Status.** Accepted 2026-12-16, M2 phase 4 as agreed at 09:04. Implements `CRM-R-12` and the CRM module plan's
@@ -2094,6 +2130,8 @@ These require business or owner approval. Each lists the default in force until 
 | OD-010 | Final permissions for `HR_MANAGER` and `EMPLOYEE` | Director | As seeded (read-only) | Post-MVP |
 | OD-011 | Auto Trader integration timing and account credentials | Director | Not integrated | Post-MVP |
 | OD-012 | Whether customer personal data may be stored at all in MVP, or only held in the finance system | Director / DPO | Store minimal customer records (ADR-017) | MS-R3 |
+| OD-013 | Should a Sales Manager or Sales Controller see only their own team or site in reports and on the board, instead of the whole dealership? | Client | Whole dealership, as today (`ADR-108`) | Before teams are used |
+| OD-014 | Teams: which teams exist and who is in each. The `teams` tables exist but are empty and have no screen | Client | Team filter offers only "All teams" until set up | Before team reporting |
 | OD-PRIV-1 | Confirm the per-set Records/Layouts/Scripts grants for the privilege sets. **Verified 2026-12-02:** the live system has ~23 distinct privilege sets and **80 named accounts**, not 28 sets; `[Full Access]`, `[Read-Only Access]` and `Administrator` confirmed | Director / Admin | Name-derived defaults for the observed sets, flagged provisional | MS-R1 |
 | OD-PRIV-2 | Whether any privilege set needs record-level scoping (e.g. Sales sees only own leads) | Director | Matrix-level only | Post-cutover |
 | OD-VAT-1 | Margin-scheme invoice presentation: VAT on top, or accounted on the margin | Finance / accountant | Both modes available; default VAT on top, `pending_approval` | MS-R3 |

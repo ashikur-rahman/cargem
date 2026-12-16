@@ -87,6 +87,7 @@ mistakes it for a bank reconciliation. `OD-MET-1` asks whether a real balance sh
 | Viewings held | Appointments where the customer attended |
 | Reservations opened / converted | By our reservation states |
 | Lead response time | Median time from lead received to first outbound contact |
+| **Sales performance** (2026-12-16) | Workload, stage counts, one salesperson's pipeline, slowest-moving leads, sold vs lost, monthly salesperson table: definitions in `ADR-108`, screen `/crm/reports` |
 
 `BRL-006` reappears here: counting leads as enquiries inflates the number every time one customer talks to
 three salespeople, which is exactly what the client wanted prevented.

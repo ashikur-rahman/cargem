@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Sales performance and analytics
+
+**Added:** `ADR-108`, `FR-CRM-075`, `US-CRM-051`, `TST-CRM-051`, `OD-013`, `OD-014`; `EP-CRPT-001…005` (count 191);
+`/crm/reports`; `docs/demos/M2-SALES-PERFORMANCE-GUIDE.md`. **Updated:** API_SPECIFICATION, UI_UX_SPECIFICATION,
+TRACEABILITY_MATRIX, CLARIFICATION_REGISTER (`Q-075`), M-METRICS, END_TO_END_FLOW 1.21, HANDOFF, journal.
+
 ## 2026-12-16 — Follow-ups, My day, quiet lead sources (M2 phases 3 and 4)
 
 **Added:** `ADR-106`, `ADR-107`; migration `V22_15`; `EP-ACT-001…005` built, `EP-LBC-016…018` (count 186); audit

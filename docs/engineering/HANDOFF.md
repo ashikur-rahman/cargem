@@ -16,7 +16,9 @@ daily work"** (agreed with the client 09:04): phase 2 automatic assignment **bui
 customer editing and several phones and emails (`ADR-104`, `customers.edit_details`), per-person default Leads view
 (`ADR-105`), registration and source highlights; guide `M2-CLIENT-CHANGES-GUIDE.md`; backend 261/261. Local DB at
 **V22.15**. Phases 3 and 4 **demonstrated by automated browser test**: follow-ups with in-app reminders and My day
-(`ADR-106`), quiet lead-source warning (`ADR-107`); guide `M2-PHASE-3-4-GUIDE.md`. Next: the client's further changes. Blocked, not today: viewings
+(`ADR-106`), quiet lead-source warning (`ADR-107`); guide `M2-PHASE-3-4-GUIDE.md`. **Sales performance and analytics** (client brief 10:19, `ADR-108`,
+`EP-CRPT-001…005`, `/crm/reports`) **demonstrated by automated browser test**; guide `M2-SALES-PERFORMANCE-GUIDE.md`;
+open `OD-013` (manager scope), `OD-014` (teams). Next: the client's further changes. Blocked, not today: viewings
 (`Q-074`), reservations and deposits (`BD-001/003/004/008`), invoices (`OD-002`). Microsoft 365 waits on the client's
 Exchange permission. Journal: `docs/journal/2026-12-16-m2-start.md`.
 

@@ -217,6 +217,7 @@
 | US-CRM-048 | Read a colleague's customer without taking their lead | Sales, Manager | FR-CRM-072 | 5 | Must | MS-R4 |
 | US-CRM-049 | Book and move a viewing as Reception | Receptionist | FR-CRM-073 | 5 | Must | MS-R3 |
 | US-CRM-050 | Switch lead assignment between manual and automatic | Admin, Manager | FR-CRM-074 | 5 | Must | MS-R4 |
+| US-CRM-051 | See sales performance and analytics | Admin, Manager, Controller | FR-CRM-075 | 13 | Must | M2 |
 | US-TEN-001 | Trust that one dealership cannot see another's data | Admin, Director | FR-TEN-001 | 13 | Must | MS-R1 |
 | US-TEN-002 | Grant a named person temporary access to another dealership | Admin | FR-TEN-002 | 8 | Must | MS-R1 |
 | US-UAM-001 | Give a Controller the approved cross-team authority | Admin | FR-UAM-001 | 8 | Must | MS-R1 |
@@ -4584,6 +4585,24 @@ Then the appointment is saved and the change is attributed and audited
 AC-US-CRM-049-02
 Given a receptionist tries to create or assign a lead
 Then the request is refused with 403
+```
+
+**US-CRM-051 — See sales performance and analytics** (13 pts, M2, client 2026-12-16)
+
+```gherkin
+AC-US-CRM-051-01
+Given leads, assignments, outcomes and salesperson actions in one dealership
+Then workload, stage counts, one salesperson's pipeline, sold and lost, and the monthly table follow ADR-108
+And every figure opens the list of the leads behind it, and the list's total equals the figure
+
+AC-US-CRM-051-02
+Given a lead reassigned from one salesperson to another
+Then each is counted once for "assigned" in the month, the total row counts the lead once,
+And a win or loss is credited only to whoever held the lead at that moment
+
+AC-US-CRM-051-03
+Given a Sales Executive, Receptionist or another dealership
+Then every report endpoint is refused or shows nothing of this dealership
 ```
 
 **US-CRM-050 — Switch lead assignment between manual and automatic** (5 pts, MS-R4)

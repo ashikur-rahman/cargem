@@ -836,6 +836,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/reports/slow-leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["slowLeads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/reports/pipeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pipeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/reports/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/reports/monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["monthly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/reports/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/ping": {
         parameters: {
             query?: never;
@@ -1614,6 +1694,147 @@ export interface components {
             receivedAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        ReportLead: {
+            publicId?: string;
+            customerName?: string;
+            phone?: string;
+            email?: string;
+            vehicleVrm?: string;
+            sourceLabel?: string;
+            stageLabel?: string;
+            /** Format: int64 */
+            assignedUserId?: number;
+            assignedUserName?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            wonAt?: string;
+            /** Format: date-time */
+            lostAt?: string;
+            /** Format: date-time */
+            lastActionAt?: string;
+            lastActionKind?: string;
+        };
+        ReportLeadPage: {
+            data?: components["schemas"]["ReportLead"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            /** Format: date-time */
+            generatedAt?: string;
+        };
+        PersonPipeline: {
+            /** Format: int64 */
+            userId?: number;
+            name?: string;
+            stages?: components["schemas"]["StageBreakdown"];
+            /** Format: date-time */
+            generatedAt?: string;
+        };
+        StageBreakdown: {
+            stages?: components["schemas"]["StageSlice"][];
+            /** Format: int64 */
+            total?: number;
+        };
+        StageSlice: {
+            code?: string;
+            label?: string;
+            /** Format: int64 */
+            count?: number;
+            percent?: string;
+        };
+        Choice: {
+            id?: string;
+            label?: string;
+        };
+        FilterOptions: {
+            salespeople?: components["schemas"]["Choice"][];
+            teams?: components["schemas"]["Choice"][];
+            sources?: components["schemas"]["Choice"][];
+        };
+        Outcomes: {
+            /** Format: int64 */
+            sold?: number;
+            /** Format: int64 */
+            lost?: number;
+            /** Format: int64 */
+            total?: number;
+            soldPercent?: string;
+            lostPercent?: string;
+        };
+        Overview: {
+            period?: components["schemas"]["Period"];
+            /** Format: date-time */
+            generatedAt?: string;
+            workload?: components["schemas"]["Workload"];
+            stages?: components["schemas"]["StageBreakdown"];
+            outcomes?: components["schemas"]["Outcomes"];
+            options?: components["schemas"]["FilterOptions"];
+        };
+        Period: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+        };
+        PersonCount: {
+            /** Format: int64 */
+            userId?: number;
+            name?: string;
+            /** Format: int64 */
+            count?: number;
+        };
+        Workload: {
+            people?: components["schemas"]["PersonCount"][];
+            /** Format: int64 */
+            salespeopleTotal?: number;
+            /** Format: int64 */
+            unassigned?: number;
+            /** Format: int64 */
+            otherStaff?: number;
+        };
+        Monthly: {
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            period?: components["schemas"]["Period"];
+            /** Format: date-time */
+            inProgressAt?: string;
+            rows?: components["schemas"]["MonthlyRow"][];
+            totals?: components["schemas"]["MonthlyTotals"];
+            /** Format: date-time */
+            generatedAt?: string;
+        };
+        MonthlyRow: {
+            /** Format: int64 */
+            userId?: number;
+            name?: string;
+            team?: string;
+            /** Format: int64 */
+            assigned?: number;
+            /** Format: int64 */
+            won?: number;
+            /** Format: int64 */
+            lost?: number;
+            /** Format: int64 */
+            inProgress?: number;
+        };
+        MonthlyTotals: {
+            /** Format: int64 */
+            assigned?: number;
+            /** Format: int64 */
+            won?: number;
+            /** Format: int64 */
+            lost?: number;
+            /** Format: int64 */
+            inProgress?: number;
         };
         MyDay: {
             /** Format: int64 */
@@ -3120,6 +3341,139 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SourceHealth"][];
+                };
+            };
+        };
+    };
+    slowLeads: {
+        parameters: {
+            query?: {
+                userId?: number;
+                teamId?: number;
+                source?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportLeadPage"];
+                };
+            };
+        };
+    };
+    pipeline: {
+        parameters: {
+            query: {
+                pipelineUserId: number;
+                source?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonPipeline"];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                userId?: number;
+                teamId?: number;
+                source?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    monthly: {
+        parameters: {
+            query: {
+                year: number;
+                month: number;
+                userId?: number;
+                teamId?: number;
+                source?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Monthly"];
+                };
+            };
+        };
+    };
+    leads: {
+        parameters: {
+            query: {
+                metric: string;
+                stage?: string;
+                year?: number;
+                month?: number;
+                from?: string;
+                to?: string;
+                userId?: number;
+                teamId?: number;
+                source?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportLeadPage"];
                 };
             };
         };

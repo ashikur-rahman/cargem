@@ -18,6 +18,7 @@ import NewLeadPage from "@/routes/crm/NewLeadPage";
 import LeadPage from "@/routes/crm/LeadPage";
 import LeadBoardPage from "@/routes/crm/LeadBoardPage";
 import MyDayPage from "@/routes/crm/MyDayPage";
+import SalesReportsPage from "@/routes/crm/SalesReportsPage";
 import ProfilePage from "@/routes/account/ProfilePage";
 import CustomerPage from "@/routes/crm/CustomerPage";
 import AssignmentPage from "@/routes/crm/AssignmentPage";
@@ -95,6 +96,16 @@ export default function App() {
             element={
               <RequirePermission permission="crm.view_lead">
                 <LeadsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/crm/reports"
+            element={
+              <RequirePermission permission="crm.assign_lead">
+                <RequirePermission permission="reports.view">
+                  <SalesReportsPage />
+                </RequirePermission>
               </RequirePermission>
             }
           />

@@ -362,6 +362,7 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-CRM-048 | A can read B's customer but cannot take or reassign B's lead; manager/controller reassign records previous/new owner, actor, reason | AC-US-CRM-048-01, AC-US-CRM-048-02 |
 | TST-CRM-049 | Reception books and moves a viewing with an audit trail; lead create/assign is refused | AC-US-CRM-049-01, AC-US-CRM-049-02 |
 | TST-CRM-050 | Assignment mode toggles; manual works; auto refuses without an algorithm; no cross-dealership or inactive assignment | AC-US-CRM-050-01, AC-US-CRM-050-02 |
+| TST-CRM-051 | `SalesReportTest`: aggregates equal the underlying rows and the drill-down totals; reassignment and outcome attribution; 24-hour inactivity; London month boundaries; filters; pagination; invalid filters; permissions; dealership isolation. `crm.spec.ts`: charts, filters, drill-down, print | AC-US-CRM-051-01, AC-US-CRM-051-02, AC-US-CRM-051-03 |
 | TST-TEN-001 | Every endpoint and background job is dealership-scoped; a context-free query is refused | AC-US-TEN-001-01, AC-US-TEN-001-02 |
 | TST-TEN-002 | Cross-dealership grant records reason/grantor/expiry and is audited; no grant means refusal | AC-US-TEN-002-01, AC-US-TEN-002-02 |
 | TST-UAM-001 | Controller grants match MD-02; cash, user creation and role changes are refused | AC-US-UAM-001-01 |

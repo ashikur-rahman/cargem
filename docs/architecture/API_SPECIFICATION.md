@@ -604,6 +604,21 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-016 | `GET /my-day` | **Added 2026-12-16 (`ADR-106`, `US-CRM-044`).** The caller's day: counts (open leads, new today, follow-ups overdue, due today), open leads per stage, overdue and today's follow-ups, and the next 7 days. Every count is defined once in `ADR-106` and labelled on screen (`FR-CRM-068`). Optional `userId` for someone with `crm.assign_lead`, to see a salesperson's day | `crm.view_lead` |
 | EP-LBC-017 | `GET /source-health` | **Added 2026-12-16 (`ADR-107`, `US-CRM-046` of the CRM module plan, `CRM-R-12`).** Each lead source: `lastAutomaticLeadAt` (latest lead that arrived by email or API, never one typed by staff), `leadsLast7Days`, `quietAfterHours` as set, `effectiveHours` and `status` `OK`\|`QUIET`\|`NOT_WATCHED`, derived on every read | `crm.assign_lead` |
 | EP-LBC-018 | `PUT /source-health/{code}` | **Added 2026-12-16.** `{quietAfterHours}`: `null` returns to the default, `0` stops watching, `1…720` hours. Audited `SETTING_CHANGED` (`LEAD_SOURCE`) | `crm.configure` |
+
+### 2.7d CRM sales reports (`EP-CRPT`) — added 2026-12-16 (`ADR-108`, `FR-CRM-075`)
+
+All under `/api/v1/crm/reports`, read-only, permission `crm.assign_lead` **and** `reports.view`. Shared query
+parameters: `from`, `to` (London dates, inclusive; default this month; `from` after `to` or a span over 366 days is
+`422`), `userId` (a salesperson), `teamId`, `source`. An unknown `userId`, `teamId` or `source` in the dealership is
+`422`.
+
+| ID | Method and path | Purpose | Permission |
+|---|---|---|---|
+| EP-CRPT-001 | `GET /reports/overview` | Sections 1, 2 and 5 from one snapshot, the period, `generatedAt`, and the salespeople, teams and sources for the filters | `crm.assign_lead` + `reports.view` |
+| EP-CRPT-002 | `GET /reports/pipeline?pipelineUserId` | Section 3: one salesperson's open leads by stage, with total | `crm.assign_lead` + `reports.view` |
+| EP-CRPT-003 | `GET /reports/slow-leads?page&size` | Section 4, longest without action first, paginated (`size` ≤ 100) | `crm.assign_lead` + `reports.view` |
+| EP-CRPT-004 | `GET /reports/monthly?year&month` | Section 6: one row per salesperson (assigned, won, lost, work in progress) and a total row | `crm.assign_lead` + `reports.view` |
+| EP-CRPT-005 | `GET /reports/leads?metric&stage&page&size` | The leads behind a figure. `metric`: `OPEN`, `STAGE`, `SOLD`, `LOST`, `ASSIGNED`, `WON`, `MONTH_LOST`, `WIP` (the last four need `year` and `month`); `UNASSIGNED` too. Total equals the figure (`MET-R-17`). Contact details only with `customers.view` | `crm.assign_lead` + `reports.view` |
 | EP-LBC-007 | `GET /lead-options` | **Added 2026-12-15 (M1 phase 5).** What the lead screens offer: `stages` and `lostReasons` (each `code`, `label`) and, **only for a caller with `crm.assign_lead`**, `assignees` (`id`, `name`): active members of the dealership whose role carries `crm.view_lead`. Absent otherwise | `crm.view_lead` |
 
 **`POST /leads` (M1).** Body: `firstName`, `lastName`, `email`, `phone`, `sourceCode`, and new
@@ -1008,12 +1023,13 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 17 |
 | Reports | 3 |
+| **CRM sales reports (`EP-CRPT`)** | **5** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **186** |
+| **Total** | **191** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

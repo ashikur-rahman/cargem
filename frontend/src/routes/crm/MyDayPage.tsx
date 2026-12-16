@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
+import { StatCard } from "@/features/crm/components/StatCard";
 
 /**
  * My day (US-CRM-044, EP-LBC-016, ADR-106). Every number says what it counts (FR-CRM-068). Someone
@@ -79,10 +80,10 @@ export default function MyDayPage() {
       <QuietSourcesWarning />
 
       <section className="stat-grid" aria-label="Today in numbers">
-        <Stat value={d.openLeads} label="Open leads" help="Assigned now, not won or lost" />
-        <Stat value={d.newToday} label="New today" help="Leads given to you today" />
-        <Stat value={d.overdue} label="Overdue" help="Follow-ups past their time" alert={d.overdue > 0} />
-        <Stat value={d.dueToday} label="Due today" help="Follow-ups from now to the end of today" />
+        <StatCard value={d.openLeads} label="Open leads" help="Assigned now, not won or lost" />
+        <StatCard value={d.newToday} label="New today" help="Leads given to you today" />
+        <StatCard value={d.overdue} label="Overdue" help="Follow-ups past their time" alert={d.overdue > 0} />
+        <StatCard value={d.dueToday} label="Due today" help="Follow-ups from now to the end of today" />
       </section>
 
       <section className="card" aria-labelledby="today-title">
@@ -112,16 +113,6 @@ export default function MyDayPage() {
         </section>
       </div>
     </main>
-  );
-}
-
-function Stat({ value, label, help, alert = false }: { value: number; label: string; help: string; alert?: boolean }) {
-  return (
-    <div className={alert ? "stat-card stat-card-alert" : "stat-card"}>
-      <span className="stat-value">{value}</span>
-      <span className="stat-label">{label}</span>
-      <span className="stat-help">{help}</span>
-    </div>
   );
 }
 
