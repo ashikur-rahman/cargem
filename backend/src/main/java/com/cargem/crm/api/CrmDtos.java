@@ -201,7 +201,9 @@ public final class CrmDtos {
       boolean canConfigure) {}
 
   /** A salesperson automatic assignment may choose, with their open leads. */
-  public record AssignmentStaff(long userId, String name, int openLeads, boolean full) {}
+  /** {@code onLeave}: on leave today, so automatic assignment skips them (ADR-110). */
+  public record AssignmentStaff(
+      long userId, String name, int openLeads, boolean full, boolean onLeave) {}
 
   /** EP-LBC-012. */
   public record AssignmentUpdate(String mode, Integer maxOpenLeads, Long version) {}

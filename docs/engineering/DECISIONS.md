@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-110 | Sales teams and staff leave: managers create teams of sales executives (one team each), a team bar chart in Sales performance, and leave (a day or a range) that stops automatic assignment; interim until HR | Accepted 2026-12-16 (client, 16:12) | M2 |
 | ADR-109 | Email intake review: labelled-field reading for known lead senders, Cazoo and Carwow as sources, Delete (`IGNORED`) and Add as lead for System Admin, Sales Manager and Sales Controller, 30 per page | Accepted 2026-12-16 (client, 14:36) | M2 |
 | ADR-108 | Sales performance and analytics: six read-only report sections with one counting definition each, outcomes credited to the owner at the time | Accepted 2026-12-16 (client brief, 10:19) | M2 |
 | ADR-107 | A lead source that goes quiet is flagged from its last automatic lead, with a per-source window | Accepted 2026-12-16 (M2 phase 4, agreed 09:04) | M2 |
@@ -1714,6 +1715,34 @@ in the product.
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
 
+### ADR-110 — Sales teams and staff leave (interim, until HR)
+
+**Status:** Accepted 2026-12-16 (client, 16:12). **Context:** the `teams` and `team_members` tables (V16) were empty and
+had no screen (`OD-014`); the Sales performance filters already offered a team. Automatic assignment (`ADR-103`) had
+no idea of absence, so a salesperson on holiday kept receiving leads. The HR module (absence, holidays) is in scope
+but not built.
+
+**Decision.**
+1. **Teams.** System Admin, Sales Manager and Sales Controller (the `crm.assign_lead` holders) create, rename and
+   switch off teams and put sales executives in them. A member is someone who works leads and does not distribute
+   them (the same rule as automatic assignment, by capability). **One team per person**: adding someone to a team
+   moves them out of the one they were in, so a won lead is credited to one team. `teams` gains `version` (`V22_17`).
+   This answers `OD-014`: teams are set up in the application, by those roles.
+2. **Team reports.** Sales performance keeps its team and salesperson filters and adds **Won leads by team** (a bar per
+   team, plus "No team"), from the same monthly figures, so team totals equal the sum of their members.
+3. **Leave.** A day or a date range (`staff_leave`, `V22_18`). Anyone signed in records and cancels their **own**
+   leave on My profile; the three roles record and cancel leave for **any** sales executive on a Staff leave page.
+   Overlapping leave for one person is refused. Cancelling keeps the row (`cancelled_at`); nothing is erased.
+4. **Leave and assignment.** On a day inside someone's leave (Europe/London), automatic assignment skips them; the
+   Lead assignment page shows them as on leave. Manual assignment is not blocked: a manager may still choose to.
+5. **Interim.** This lives in `crm` as sales availability, not as HR. When the HR module's absence records exist they
+   replace `staff_leave` by a recorded decision and a data move.
+6. **Audit.** `TEAM_CREATED`, `TEAM_CHANGED`, `TEAM_MEMBER_ADDED`, `TEAM_MEMBER_REMOVED`, `STAFF_LEAVE_ADDED`,
+   `STAFF_LEAVE_CANCELLED`: ids and dates only. No grant and no capability changes.
+
+**Consequences.** Reports can be read per team. A person on leave stops receiving automatic leads without anyone
+switching assignment off. Leave carries no reason, so it holds no health or personal detail.
+
 ### ADR-109 — Email intake review: reading, sources, Delete and Add as lead
 
 **Status:** Accepted 2026-12-16 (client, 14:36). **Context:** the first live day of the mailbox reader (`ADR-102`)
@@ -2168,7 +2197,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-011 | Auto Trader integration timing and account credentials | Director | Not integrated | Post-MVP |
 | OD-012 | Whether customer personal data may be stored at all in MVP, or only held in the finance system | Director / DPO | Store minimal customer records (ADR-017) | MS-R3 |
 | OD-013 | Should a Sales Manager or Sales Controller see only their own team or site in reports and on the board, instead of the whole dealership? | Client | Whole dealership, as today (`ADR-108`) | Before teams are used |
-| OD-014 | Teams: which teams exist and who is in each. The `teams` tables exist but are empty and have no screen | Client | Team filter offers only "All teams" until set up | Before team reporting |
+| OD-014 | Teams: which teams exist and who is in each. **Resolved 2026-12-16 by `ADR-110`:** managers set them up in the application | Client | — | Closed |
 | OD-PRIV-1 | Confirm the per-set Records/Layouts/Scripts grants for the privilege sets. **Verified 2026-12-02:** the live system has ~23 distinct privilege sets and **80 named accounts**, not 28 sets; `[Full Access]`, `[Read-Only Access]` and `Administrator` confirmed | Director / Admin | Name-derived defaults for the observed sets, flagged provisional | MS-R1 |
 | OD-PRIV-2 | Whether any privilege set needs record-level scoping (e.g. Sales sees only own leads) | Director | Matrix-level only | Post-cutover |
 | OD-VAT-1 | Margin-scheme invoice presentation: VAT on top, or accounted on the margin | Finance / accountant | Both modes available; default VAT on top, `pending_approval` | MS-R3 |

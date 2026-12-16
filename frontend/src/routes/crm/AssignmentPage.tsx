@@ -11,7 +11,8 @@ const KEY = ["crm", "assignment"];
 const WAITING_TEXT: Record<string, string> = {
   NOBODY_ELIGIBLE:
     "Nobody can receive leads: automatic assignment gives leads only to salespeople (a role that works leads but does not assign them).",
-  ALL_FULL: "Every salesperson has reached the open-lead limit. Raise the limit or close some leads.",
+  ALL_FULL: "Every salesperson has reached the open-lead limit or is on leave. Raise the limit or close some leads.",
+  ALL_ON_LEAVE: "Every salesperson is on leave today, so new leads wait until someone is back.",
 };
 
 /**
@@ -171,9 +172,13 @@ export default function AssignmentPage() {
                     <td>{p.name}</td>
                     <td>{p.openLeads}</td>
                     <td>
-                      <span className={`badge ${p.full ? "badge-warning" : "badge-success"}`}>
-                        {p.full ? "No, at the limit" : "Yes"}
-                      </span>
+                      {p.onLeave ? (
+                        <span className="badge badge-muted">No, on leave today</span>
+                      ) : (
+                        <span className={`badge ${p.full ? "badge-warning" : "badge-success"}`}>
+                          {p.full ? "No, at the limit" : "Yes"}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}

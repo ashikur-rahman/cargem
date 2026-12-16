@@ -607,6 +607,24 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-018 | `PUT /source-health/{code}` | **Added 2026-12-16.** `{quietAfterHours}`: `null` returns to the default, `0` stops watching, `1…720` hours. Audited `SETTING_CHANGED` (`LEAD_SOURCE`) | `crm.configure` |
 | EP-LBC-019 | `PUT /lead-sources/{code}/weight` | **Added 2026-12-16 (client 10:52, `ADR-053`).** `{weight}` `1…5`, the source's weight band for automatic assignment (`ADR-103`); the source-health list returns `weight` for each source. Takes effect at the next run. Audited `SETTING_CHANGED` (`LEAD_SOURCE`, before and after) | `crm.configure` |
 
+### 2.7e Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`) — added 2026-12-16 (`ADR-110`)
+
+Base `/api/v1/crm`. Every query names the caller's dealership; another dealership's team, member or leave is `404`.
+
+| ID | Method and path | Behaviour | Authorisation |
+|---|---|---|---|
+| EP-TEAM-001 | `GET /teams` | Teams (active first) with their members, and the sales executives who can be members, each with their current team | `crm.assign_lead` |
+| EP-TEAM-002 | `POST /teams` | `{name}`; the code is derived from the name. `422` if the name is taken | `crm.assign_lead` |
+| EP-TEAM-003 | `PATCH /teams/{id}` | `{name?, active?, version}`; optimistic lock (`412` `VERSION_CONFLICT` on a stale version) | `crm.assign_lead` |
+| EP-TEAM-004 | `PUT /teams/{id}/members/{userId}` | Puts the sales executive in the team, out of any other (one team each). `422` if the user is not a sales executive or the team is switched off | `crm.assign_lead` |
+| EP-TEAM-005 | `DELETE /teams/{id}/members/{userId}` | Takes them out of the team | `crm.assign_lead` |
+| EP-LEAVE-001 | `GET /leave` | Leave that is current or to come (and the last 30 days), every person, plus the sales executives to choose from | `crm.assign_lead` |
+| EP-LEAVE-002 | `POST /leave` | `{userId, startDate, endDate}` (ISO dates, end on or after start, at most 366 days). `422` if it overlaps their other leave or the user is not a sales executive | `crm.assign_lead` |
+| EP-LEAVE-003 | `DELETE /leave/{id}` | Cancels the leave (kept, `cancelled_at` set) | `crm.assign_lead` |
+| EP-LEAVE-004 | `GET /leave/mine` | The caller's own leave, current and to come | Signed in (own data only) |
+| EP-LEAVE-005 | `POST /leave/mine` | `{startDate, endDate}` for the caller; the same rules as EP-LEAVE-002 | Signed in (own data only) |
+| EP-LEAVE-006 | `DELETE /leave/mine/{id}` | Cancels the caller's own leave; another person's is `404` | Signed in (own data only) |
+
 ### 2.7d CRM sales reports (`EP-CRPT`) — added 2026-12-16 (`ADR-108`, `FR-CRM-075`)
 
 All under `/api/v1/crm/reports`, read-only, permission `crm.assign_lead` **and** `reports.view`. Shared query
@@ -1028,12 +1046,13 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Customers, reservations, sales | 18 |
 | Reports | 3 |
 | **CRM sales reports (`EP-CRPT`)** | **5** |
+| **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **195** |
+| **Total** | **206** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

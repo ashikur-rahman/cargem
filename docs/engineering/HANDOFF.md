@@ -21,8 +21,9 @@ customer editing and several phones and emails (`ADR-104`, `customers.edit_detai
 open `OD-013` (manager scope), `OD-014` (teams). Source weights editable on the Lead sources table (`EP-LBC-019`,
 `ADR-053`); one shared drop-down style. Customer profile changes shown in the lead History and on the customer page
 (`EP-CUST-006`, read from the existing audit rows). Email review (`ADR-109`): known lead senders read by labelled
-fields, Cazoo/Carwow sources (`V22_16`), Delete and Add as lead for managers and controllers, 30 per page. Next: the
-client's further changes. Blocked, not today: viewings
+fields, Cazoo/Carwow sources (`V22_16`), Delete and Add as lead for managers and controllers, 30 per page. Teams and
+staff leave (`ADR-110`): Teams and Staff leave pages, own leave on My profile, Won leads by team chart, automatic
+assignment skips people on leave. Next: the client's further changes. Blocked, not today: viewings
 (`Q-074`), reservations and deposits (`BD-001/003/004/008`), invoices (`OD-002`). Microsoft 365 waits on the client's
 Exchange permission. Journal: `docs/journal/2026-12-16-m2-start.md`.
 

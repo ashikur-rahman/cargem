@@ -5,6 +5,7 @@ import { changeOwnEmail, changeOwnPassword, logout } from "@/features/auth/api";
 import { sessionKey } from "@/features/auth/hooks";
 import { ApiError } from "@/lib/api-client";
 import { useSession } from "@/lib/permissions";
+import MyLeave from "@/features/crm/components/leave/MyLeave";
 
 /**
  * My profile (`/account`), for every signed-in user whatever their role: who they are, their email
@@ -48,6 +49,7 @@ export default function ProfilePage() {
         <p className="text-subtle">Your name and roles are changed by an administrator.</p>
       </section>
 
+      <MyLeave />
       <EmailForm current={user.email} />
       <PasswordForm />
     </main>

@@ -60,6 +60,16 @@ export default function AppShell() {
               Lead assignment
             </NavLink>
           )}
+          {canAssignLeads && (
+            <NavLink to="/crm/teams" className="nav-item">
+              Teams
+            </NavLink>
+          )}
+          {canAssignLeads && (
+            <NavLink to="/crm/leave" className="nav-item">
+              Staff leave
+            </NavLink>
+          )}
           {/* Reviewing lead emails (ADR-109); System Admin also finds it under Administration. */}
           {canAssignLeads && !canViewIntegrations && (
             <NavLink to="/settings/integrations/email" className="nav-item">

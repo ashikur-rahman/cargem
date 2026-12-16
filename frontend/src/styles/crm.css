@@ -1251,3 +1251,120 @@ button.legend-item:hover {
   overflow: auto;
   margin-top: 10px;
 }
+
+/* Teams and staff leave (ADR-110). */
+.card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inline-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.inline-form .field {
+  margin: 0;
+  min-width: 220px;
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.team-grid .card {
+  margin: 0;
+}
+
+.team-card.is-off {
+  opacity: 0.75;
+}
+
+.team-card-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.team-members {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.team-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.leave-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.leave-form .field {
+  margin: 0;
+}
+
+.leave-kind {
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.leave-kind legend {
+  font-size: var(--text-sm);
+  margin-bottom: 4px;
+}
+
+.leave-error {
+  flex-basis: 100%;
+}
+
+.team-wins {
+  margin-top: 18px;
+}
+
+.team-wins h3 {
+  font-size: var(--text-sm);
+  margin: 0 0 8px;
+}
+
+.inline-form > button,
+.leave-submit > button {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.inline-form .field {
+  flex: 0 1 320px;
+}
+
+.leave-kind label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: normal;
+}
+
+.leave-kind input[type="radio"] {
+  width: auto;
+  height: auto;
+  margin: 0;
+}

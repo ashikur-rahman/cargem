@@ -12,10 +12,8 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -70,6 +68,8 @@ public class LeadRoutingService {
   private final AuditPort audit;
   private final Clock clock;
   private final Duration interval;
+  private final SalesStaff staff;
+  private final LeaveService leave;
 
   public LeadRoutingService(
       JdbcTemplate jdbc,
@@ -77,7 +77,11 @@ public class LeadRoutingService {
       IdentityPort identity,
       AuditPort audit,
       Clock clock,
-      @Value("${cargem.crm.routing.interval:PT10M}") Duration interval) {
+      @Value("${cargem.crm.routing.interval:PT10M}") Duration interval,
+      SalesStaff staff,
+      LeaveService leave) {
+    this.staff = staff;
+    this.leave = leave;
     this.jdbc = jdbc;
     this.tx = tx;
     this.identity = identity;
@@ -215,7 +219,9 @@ public class LeadRoutingService {
     if (waiting.isEmpty()) {
       return 0;
     }
-    List<Long> eligible = eligible(dealership);
+    // Someone on leave today is skipped (ADR-110); they are not removed from the turn order.
+    Set<Long> away = leave.onLeave(dealership);
+    List<Long> eligible = eligible(dealership).stream().filter(id -> !away.contains(id)).toList();
     Map<Long, Integer> open = openCounts(dealership);
     Map<Integer, Map<Long, Instant>> turns = turns(dealership);
     Instant now = clock.instant();
@@ -303,18 +309,7 @@ public class LeadRoutingService {
 
   /** Works leads and does not distribute them: by capability, never by role name (ADR-103). */
   private List<Long> eligible(long dealership) {
-    Set<Long> distributors = new HashSet<>();
-    identity
-        .staffWithPermission(dealership, Permissions.CRM_ASSIGN_LEAD)
-        .forEach(s -> distributors.add(s.id()));
-    List<Long> out = new ArrayList<>();
-    for (IdentityPort.StaffMember s :
-        identity.staffWithPermission(dealership, Permissions.CRM_MOVE_LEAD)) {
-      if (!distributors.contains(s.id())) {
-        out.add(s.id());
-      }
-    }
-    return out;
+    return staff.executives(dealership).stream().map(IdentityPort.StaffMember::id).toList();
   }
 
   private Map<Long, Integer> openCounts(long dealership) {
@@ -370,6 +365,7 @@ public class LeadRoutingService {
     int waiting = waiting(dealership).size();
     Map<Long, Integer> open = openCounts(dealership);
     List<Long> eligible = eligible(dealership);
+    Set<Long> away = leave.onLeave(dealership);
     Map<Long, String> names = identity.displayNames(eligible, dealership);
     List<CrmDtos.AssignmentStaff> staff =
         eligible.stream()
@@ -377,7 +373,11 @@ public class LeadRoutingService {
                 id -> {
                   int n = open.getOrDefault(id, 0);
                   return new CrmDtos.AssignmentStaff(
-                      id, names.getOrDefault(id, "User " + id), n, n >= settings.maxOpenLeads());
+                      id,
+                      names.getOrDefault(id, "User " + id),
+                      n,
+                      n >= settings.maxOpenLeads(),
+                      away.contains(id));
                 })
             .sorted(Comparator.comparing(CrmDtos.AssignmentStaff::name))
             .toList();
@@ -386,7 +386,11 @@ public class LeadRoutingService {
       reason =
           staff.isEmpty()
               ? "NOBODY_ELIGIBLE"
-              : staff.stream().allMatch(CrmDtos.AssignmentStaff::full) ? "ALL_FULL" : null;
+              : staff.stream().allMatch(s -> s.full() || s.onLeave())
+                  ? (staff.stream().allMatch(CrmDtos.AssignmentStaff::onLeave)
+                      ? "ALL_ON_LEAVE"
+                      : "ALL_FULL")
+                  : null;
     }
     boolean canConfigure =
         identity

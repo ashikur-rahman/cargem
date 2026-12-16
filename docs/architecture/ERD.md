@@ -701,6 +701,10 @@ defaults, adds parent/child composite FKs and per-dealership unique indexes. `cu
 - **People are members.** `(user column, dealership_id)` → `dealership_memberships (user_id, dealership_id)`
   `ON DELETE RESTRICT` for role holders (`fk_user_roles_membership`), team places, lead holders, assignment
   targets, vehicle holders and activity owners.
+- **Teams and leave (`ADR-110`, 2026-12-16).** `teams` gains `version` (`V22_17`); a person is in at most one team
+  (enforced by the service). `staff_leave` (`V22_18`): `id`, `dealership_id`, `user_id` → the membership,
+  `start_date`, `end_date` (`ck_staff_leave_dates`: end ≥ start), `created_by`, `created_at`, `cancelled_at`,
+  `cancelled_by`; `ix_staff_leave_user_dates`. Interim until the HR module's absence records.
 - **Per-dealership uniqueness** replaces global: codes of lead sources, lost reasons, activity templates, teams and
   stock locations; `(dealership_id, board, code)` for stages; vehicle stock id, and registration and VIN as partial
   unique indexes.

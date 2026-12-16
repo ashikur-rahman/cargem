@@ -3,6 +3,11 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-16 — Sales teams, team chart and staff leave (ADR-110)
+
+**Added:** `ADR-110`, `EP-TEAM-001…005`, `EP-LEAVE-001…006` (count 206), `V22_17`, `V22_18`, six audit actions, Teams and
+Staff leave pages, On leave on My profile, Won leads by team chart, `teams-leave.spec.ts`. **Closed:** `OD-014`.
+
 ## 2026-12-16 — Email review: better reading, Cazoo and Carwow sources, Delete, Add as lead (ADR-109)
 
 **Added:** `ADR-109`, `EP-MAIL-007/008` (count 195), `V22_16`, `EMAIL_ITEM_DISMISSED`, labelled-field reader, "Lead emails"

@@ -411,6 +411,39 @@ function SlowSection({ filters, print }: { filters: ReportFilters; print: PrintI
   );
 }
 
+/**
+ * Won leads (cars sold) by team for the month (ADR-110), summed from the same rows as the table, so a
+ * team's bar equals its members' won column. People in no team are one "No team" bar.
+ */
+function TeamWins({ rows, label }: { rows: { team?: string; won: number }[]; label: string }) {
+  if (!rows.some((r) => r.team)) {
+    return (
+      <p className="report-note text-muted">
+        No sales executive is in a team yet, so there is no team chart. Set teams up under Teams.
+      </p>
+    );
+  }
+  const byTeam = new Map<string, number>();
+  for (const r of rows) {
+    const team = r.team || "No team";
+    byTeam.set(team, (byTeam.get(team) ?? 0) + r.won);
+  }
+  const bars = [...byTeam.entries()]
+    .sort((a, b) => (a[0] === "No team" ? 1 : b[0] === "No team" ? -1 : b[1] - a[1] || a[0].localeCompare(b[0])))
+    .map(([team, won], i) => ({
+      key: team,
+      label: team,
+      value: won,
+      colour: team === "No team" ? "var(--color-border-strong)" : (STAGE_COLOURS[i % STAGE_COLOURS.length] ?? "var(--c2)"),
+    }));
+  return (
+    <div className="team-wins">
+      <h3>Won leads by team: {label}</h3>
+      <BarChart rows={bars} axisLabel="Leads won (cars sold) in the month" unit="won" />
+    </div>
+  );
+}
+
 function MonthlySection({
   filters,
   scope,
@@ -501,6 +534,7 @@ function MonthlySection({
             {label}: {periodText(monthly.data.period)}, {asAt}.
           </p>
           <MonthlyTable data={monthly.data} filters={filters} onDrill={onDrill} />
+          <TeamWins rows={monthly.data.rows} label={label} />
         </>
       )}
     </ReportSection>
