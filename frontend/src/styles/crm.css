@@ -1448,3 +1448,45 @@ button.legend-item:hover {
   width: 100%;
   margin-top: 4px;
 }
+
+/* Microsoft 365 mailbox card: compact, with room to breathe (client 17 Dec). */
+.mailbox-card {
+  padding: 18px 24px;
+}
+
+.mailbox-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mailbox-card-header h2 {
+  margin: 0;
+}
+
+.mailbox-check {
+  margin-left: auto;
+  padding: 5px 12px;
+  min-height: 0;
+  font-size: var(--text-sm);
+}
+
+.mailbox-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 24px;
+  margin: 0;
+}
+
+.mailbox-facts dt {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mailbox-facts dd {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+}

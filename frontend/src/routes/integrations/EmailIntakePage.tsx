@@ -51,13 +51,23 @@ function MailboxPanel() {
   }
   const s = status.data;
   return (
-    <section className="card" aria-labelledby="mailbox-title">
-      <div className="page-header">
+    <section className="card mailbox-card" aria-labelledby="mailbox-title">
+      <div className="mailbox-card-header">
         <h2 id="mailbox-title">Microsoft 365 mailbox</h2>
         {s.connected && (
           <span className={`badge ${s.lastError ? "badge-warning" : "badge-success"}`}>
             {s.lastError ? "Last check failed" : "Connected"}
           </span>
+        )}
+        {s.connected && canManage && (
+          <button
+            type="button"
+            className="button-secondary mailbox-check"
+            disabled={check.isPending}
+            onClick={() => check.mutate()}
+          >
+            {check.isPending ? "Checking…" : "Check now"}
+          </button>
         )}
       </div>
       {!s.connected && (
@@ -71,7 +81,7 @@ function MailboxPanel() {
       )}
       {s.connected && (
         <>
-          <dl className="detail-list">
+          <dl className="mailbox-facts">
             <div>
               <dt>Mailbox</dt>
               <dd>
@@ -107,18 +117,6 @@ function MailboxPanel() {
             <p className="form-error" role="alert">
               {s.lastError}
             </p>
-          )}
-          {canManage && (
-            <div className="detail-actions">
-              <button
-                type="button"
-                className="button-secondary"
-                disabled={check.isPending}
-                onClick={() => check.mutate()}
-              >
-                {check.isPending ? "Checking…" : "Check now"}
-              </button>
-            </div>
           )}
           {check.isError && (
             <p className="form-error" role="alert">
