@@ -68,9 +68,12 @@ public class EmailIntakeController {
   public EmailIntakeDtos.IngestionList items(
       @RequestParam(required = false) String state,
       @RequestParam(defaultValue = "0") int page,
-      @RequestParam(required = false) String category) {
+      @RequestParam(required = false) String category,
+      @RequestParam(required = false) String received) {
     // ADR-113: FINANCE is the Finance emails tab; anything else is the main list.
-    return ingestion.list(state, page, "FINANCE".equalsIgnoreCase(category));
+    // received=today: only what arrived since midnight, London time.
+    return ingestion.list(
+        state, page, "FINANCE".equalsIgnoreCase(category), "today".equalsIgnoreCase(received));
   }
 
   /** EP-MAIL-007: delete after review. */

@@ -31,6 +31,15 @@ public interface IngestionItemRepository extends JpaRepository<IngestionItem, Lo
       findPageByStateNotAndFinanceOrderByReceivedAtDescIdDesc(
           String state, boolean finance, Pageable page);
 
+  /** EP-MAIL-001 by tab, from a moment on (the Received today choice). */
+  org.springframework.data.domain.Page<IngestionItem>
+      findPageByStateAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+          String state, boolean finance, java.time.Instant since, Pageable page);
+
+  org.springframework.data.domain.Page<IngestionItem>
+      findPageByStateNotAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+          String state, boolean finance, java.time.Instant since, Pageable page);
+
   boolean existsByExternalRef(String externalRef);
 
   java.util.Optional<IngestionItem> findFirstByExternalRefOrderByIdAsc(String externalRef);

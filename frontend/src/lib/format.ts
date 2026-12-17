@@ -20,3 +20,39 @@ export function formatDate(iso: string): string {
     timeZone: "Europe/London",
   }).format(new Date(iso));
 }
+
+/** The London calendar day of an instant, as yyyy-mm-dd (for date filters). */
+export function londonDay(iso: string | Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/London",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(typeof iso === "string" ? new Date(iso) : iso);
+}
+
+/** A received-date choice as a first and last London day, both inclusive; null is no limit. */
+export function receivedRange(
+  choice: string,
+  from: string,
+  to: string,
+  now: Date = new Date(),
+): [string | null, string | null] {
+  const today = londonDay(now);
+  const daysAgo = (n: number) =>
+    londonDay(new Date(now.getTime() - n * 86_400_000));
+  switch (choice) {
+    case "today":
+      return [today, today];
+    case "yesterday":
+      return [daysAgo(1), daysAgo(1)];
+    case "7d":
+      return [daysAgo(6), today];
+    case "month":
+      return [`${today.slice(0, 8)}01`, today];
+    case "range":
+      return [from || null, to || null];
+    default:
+      return [null, null];
+  }
+}

@@ -3,7 +3,11 @@ import { Fragment, type ChangeEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { emailIntakeApi } from "@/features/integrations/api";
 import type { IngestionItem } from "@/features/integrations/types";
-import { EmptyState, ErrorState, TableSkeleton } from "@/components/feedback/States";
+import {
+  EmptyState,
+  ErrorState,
+  TableSkeleton,
+} from "@/components/feedback/States";
 import Pager from "@/components/ui/Pager";
 import EmailRowDetail from "@/features/integrations/components/EmailRowDetail";
 import { OUTCOME_TEXT, REASON_TEXT } from "@/features/integrations/labels";
@@ -11,12 +15,12 @@ import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 
-
 /** Reads a file as base64 without the data-URL prefix. */
 function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
+    reader.onload = () =>
+      resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
     reader.onerror = () => reject(new Error("The file could not be read."));
     reader.readAsDataURL(file);
   });
@@ -36,9 +40,12 @@ function MailboxPanel() {
   });
   const check = useMutation({
     mutationFn: () => emailIntakeApi.checkMailbox(),
-    onSuccess: (s) => queryClient.setQueryData(["integrations", "email", "mailbox"], s),
+    onSuccess: (s) =>
+      queryClient.setQueryData(["integrations", "email", "mailbox"], s),
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["integrations", "email"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["integrations", "email"],
+      });
       void queryClient.invalidateQueries({ queryKey: ["crm"] });
     },
   });
@@ -46,7 +53,10 @@ function MailboxPanel() {
   if (status.isLoading) return <TableSkeleton rows={2} columns={3} />;
   if (status.isError || !status.data) {
     return (
-      <ErrorState message="Could not load the mailbox status." onRetry={() => void status.refetch()} />
+      <ErrorState
+        message="Could not load the mailbox status."
+        onRetry={() => void status.refetch()}
+      />
     );
   }
   const s = status.data;
@@ -55,7 +65,9 @@ function MailboxPanel() {
       <div className="mailbox-card-header">
         <h2 id="mailbox-title">Microsoft 365 mailbox</h2>
         {s.connected && (
-          <span className={`badge ${s.lastError ? "badge-warning" : "badge-success"}`}>
+          <span
+            className={`badge ${s.lastError ? "badge-warning" : "badge-success"}`}
+          >
             {s.lastError ? "Last check failed" : "Connected"}
           </span>
         )}
@@ -94,11 +106,17 @@ function MailboxPanel() {
             </div>
             <div>
               <dt>Last checked</dt>
-              <dd>{s.lastCheckedAt ? formatDate(s.lastCheckedAt) : "Not yet"}</dd>
+              <dd>
+                {s.lastCheckedAt ? formatDate(s.lastCheckedAt) : "Not yet"}
+              </dd>
             </div>
             <div>
               <dt>Next check</dt>
-              <dd>{s.nextCheckAt ? `about ${formatDate(s.nextCheckAt)}` : "Within a minute of start-up"}</dd>
+              <dd>
+                {s.nextCheckAt
+                  ? `about ${formatDate(s.nextCheckAt)}`
+                  : "Within a minute of start-up"}
+              </dd>
             </div>
             <div>
               <dt>Last check found</dt>
@@ -110,7 +128,11 @@ function MailboxPanel() {
             </div>
             <div>
               <dt>Last success</dt>
-              <dd>{s.lastSuccessfulAt ? formatDate(s.lastSuccessfulAt) : "Not yet"}</dd>
+              <dd>
+                {s.lastSuccessfulAt
+                  ? formatDate(s.lastSuccessfulAt)
+                  : "Not yet"}
+              </dd>
             </div>
           </dl>
           {s.lastError && (
@@ -120,7 +142,9 @@ function MailboxPanel() {
           )}
           {check.isError && (
             <p className="form-error" role="alert">
-              {check.error instanceof Error ? check.error.message : "The check did not run."}
+              {check.error instanceof Error
+                ? check.error.message
+                : "The check did not run."}
             </p>
           )}
         </>
@@ -131,7 +155,9 @@ function MailboxPanel() {
 
 /** Sender's display: the reader's source when it knows one, else the address. */
 function senderText(item: IngestionItem): string {
-  return item.parserSource && item.parserSource !== "MANUAL" ? item.parserSource : (item.sender ?? "Unknown");
+  return item.parserSource && item.parserSource !== "MANUAL"
+    ? item.parserSource
+    : (item.sender ?? "Unknown");
 }
 
 const STATE_BADGE: Record<string, [string, string]> = {
@@ -147,6 +173,9 @@ const STATE_BADGE: Record<string, [string, string]> = {
  * Controller) can add an email as a lead or delete it. The mailbox card and hand upload stay with
  * integrations.view and integrations.manage.
  */
+/** The State list's "Received today" choice (client 17 Dec). */
+const TODAY = "TODAY";
+
 export default function EmailIntakePage() {
   const queryClient = useQueryClient();
   const canManage = useCan(P.integrationsManage);
@@ -159,11 +188,20 @@ export default function EmailIntakePage() {
   const page = Math.max(0, Number(params.get("page") ?? "0") || 0);
   const [uploading, setUploading] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
-  const [results, setResults] = useState<{ name: string; item?: IngestionItem; error?: string }[]>([]);
+  const [results, setResults] = useState<
+    { name: string; item?: IngestionItem; error?: string }[]
+  >([]);
 
   const list = useQuery({
     queryKey: ["integrations", "email", state, page, finance],
-    queryFn: () => emailIntakeApi.items(state || undefined, page, finance),
+    // "Received today" sits in the State list but is a time filter, not a state.
+    queryFn: () =>
+      emailIntakeApi.items(
+        state && state !== TODAY ? state : undefined,
+        page,
+        finance,
+        state === TODAY,
+      ),
   });
 
   function go(next: { state?: string; page?: number; finance?: boolean }) {
@@ -184,10 +222,16 @@ export default function EmailIntakePage() {
     const done: { name: string; item?: IngestionItem; error?: string }[] = [];
     for (const file of files) {
       try {
-        const item = await emailIntakeApi.uploadMock(file.name, await toBase64(file));
+        const item = await emailIntakeApi.uploadMock(
+          file.name,
+          await toBase64(file),
+        );
         done.push({ name: file.name, item });
       } catch (err) {
-        done.push({ name: file.name, error: err instanceof Error ? err.message : "Upload failed" });
+        done.push({
+          name: file.name,
+          error: err instanceof Error ? err.message : "Upload failed",
+        });
       }
     }
     setResults(done);
@@ -202,8 +246,8 @@ export default function EmailIntakePage() {
         <div>
           <h1>Email intake</h1>
           <p className="page-subtitle">
-            Emails received in the sales mailbox and what became of each. Open a row to read it, then
-            add it as a lead or delete it.
+            Emails received in the sales mailbox and what became of each. Open a
+            row to read it, then add it as a lead or delete it.
           </p>
         </div>
       </header>
@@ -214,13 +258,21 @@ export default function EmailIntakePage() {
         <section className="card">
           <h2>Upload emails by hand</h2>
           <p className="text-muted">
-            Choose one or more .eml files. Each goes through exactly the same steps as an email read
-            from the mailbox, and an email already received either way is not made into a second
-            lead. This control can be switched off on the server (MAIL_MOCK_ENABLED=false).
+            Choose one or more .eml files. Each goes through exactly the same
+            steps as an email read from the mailbox, and an email already
+            received either way is not made into a second lead. This control can
+            be switched off on the server (MAIL_MOCK_ENABLED=false).
           </p>
           <div className="field">
             <label htmlFor="eml">Email files</label>
-            <input id="eml" type="file" accept=".eml,message/rfc822" multiple disabled={uploading} onChange={(e) => void onFiles(e)} />
+            <input
+              id="eml"
+              type="file"
+              accept=".eml,message/rfc822"
+              multiple
+              disabled={uploading}
+              onChange={(e) => void onFiles(e)}
+            />
           </div>
           {uploading && <p role="status">Processing…</p>}
           {results.length > 0 && (
@@ -261,7 +313,10 @@ export default function EmailIntakePage() {
         </button>
       </nav>
       {finance && (
-        <p className="text-muted">Emails from senders with "finance" in their address: payouts, proposals, agreements.</p>
+        <p className="text-muted">
+          Emails from senders with "finance" in their address: payouts,
+          proposals, agreements.
+        </p>
       )}
 
       <div className="toolbar">
@@ -273,6 +328,7 @@ export default function EmailIntakePage() {
             onChange={(e) => go({ state: e.target.value })}
           >
             <option value="">All but deleted</option>
+            <option value={TODAY}>Received today</option>
             <option value="NEEDS_REVIEW">Needs review</option>
             <option value="IMPORTED">Became a lead</option>
             <option value="FAILED">Failed</option>
@@ -285,12 +341,19 @@ export default function EmailIntakePage() {
       {list.isError && (
         <ErrorState
           message="Could not load received emails."
-          requestId={list.error instanceof ApiError ? list.error.problem.requestId : undefined}
+          requestId={
+            list.error instanceof ApiError
+              ? list.error.problem.requestId
+              : undefined
+          }
           onRetry={() => void list.refetch()}
         />
       )}
       {list.data && list.data.items.length === 0 && (
-        <EmptyState title="No emails received" description="Nothing has arrived yet in this view." />
+        <EmptyState
+          title="No emails received"
+          description="Nothing has arrived yet in this view."
+        />
       )}
       {list.data && list.data.items.length > 0 && (
         <>
@@ -313,31 +376,50 @@ export default function EmailIntakePage() {
                 {list.data.items.map((item) => {
                   const isOpen = openId === item.id;
                   const [badge, label] =
-                    item.reason === "EXISTING_CUSTOMER" && item.state === "NEEDS_REVIEW"
+                    item.reason === "EXISTING_CUSTOMER" &&
+                    item.state === "NEEDS_REVIEW"
                       ? ["badge-danger", "Duplicate"]
-                      : (STATE_BADGE[item.state] ?? ["badge-muted", item.state]);
+                      : (STATE_BADGE[item.state] ?? [
+                          "badge-muted",
+                          item.state,
+                        ]);
                   return (
                     <Fragment key={item.id}>
                       <tr className={isOpen ? "is-open" : undefined}>
-                        <td className="nowrap">{formatDate(item.receivedAt)}</td>
-                        <td className="intake-from" title={item.sender ?? undefined}>
+                        <td className="nowrap">
+                          {formatDate(item.receivedAt)}
+                        </td>
+                        <td
+                          className="intake-from"
+                          title={item.sender ?? undefined}
+                        >
                           {senderText(item)}
                         </td>
-                        <td className="intake-subject" title={item.subject ?? undefined}>
-                          {item.subject ?? <span className="text-subtle">No subject</span>}
+                        <td
+                          className="intake-subject"
+                          title={item.subject ?? undefined}
+                        >
+                          {item.subject ?? (
+                            <span className="text-subtle">No subject</span>
+                          )}
                         </td>
                         <td>
                           <span className={`badge ${badge}`}>{label}</span>
                         </td>
                         <td className="intake-result">
                           {item.leadPublicId ? (
-                            <Link className="row-link" to={`/crm/leads/${item.leadPublicId}`}>
+                            <Link
+                              className="row-link"
+                              to={`/crm/leads/${item.leadPublicId}`}
+                            >
                               {OUTCOME_TEXT[item.leadOutcome ?? "CREATED"]}
                             </Link>
                           ) : item.state === "IGNORED" ? (
                             "Not a lead"
                           ) : (
-                            (REASON_TEXT[item.reason ?? ""] ?? item.reason ?? "—")
+                            (REASON_TEXT[item.reason ?? ""] ??
+                            item.reason ??
+                            "—")
                           )}
                         </td>
                         <td>{item.leadSourceCode ?? "—"}</td>

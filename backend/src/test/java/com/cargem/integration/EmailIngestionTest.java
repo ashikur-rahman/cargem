@@ -146,6 +146,20 @@ class EmailIngestionTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("Received today leaves out what arrived before midnight, London time")
+  void receivedToday() throws Exception {
+    upload("unknown-sender.eml", fixture("unknown-sender.eml"));
+    jdbc.update("UPDATE integration_ingestion SET received_at = received_at - interval '2 days'");
+    upload(
+        "again.eml", fixture("unknown-sender.eml").replace("fx-unknown-1@", "fx-unknown-today@"));
+
+    assertThat(mapper.readTree(admin.getRaw(ITEMS).getBody()).get("total").asInt()).isEqualTo(2);
+    assertThat(
+            mapper.readTree(admin.getRaw(ITEMS + "?received=today").getBody()).get("total").asInt())
+        .isEqualTo(1);
+  }
+
+  @Test
   @DisplayName("a phone written three ways is one customer (INT-R-45)")
   void phoneFormsMatchOneCustomer() throws Exception {
     // ClickEngage gives 447700900106; a later email from another source gives 07700 900106.

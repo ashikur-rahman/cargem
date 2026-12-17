@@ -9,7 +9,8 @@ import type { LeadBoard } from "@/features/crm/types";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { stageIcon } from "@/features/crm/stageIcons";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
-import { formatDate } from "@/lib/format";
+import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
+import { formatDate, londonDay } from "@/lib/format";
 import { useCan, useSession, P } from "@/lib/permissions";
 
 /**
@@ -53,11 +54,7 @@ export default function DashboardPage() {
           {canViewLeads && (canAssign ? " · Team view" : " · Your leads")}
         </p>
       </div>
-      {canViewLeads && (
-        <Link to="/crm/leads/new" className="button-primary">
-          New enquiry
-        </Link>
-      )}
+      {canViewLeads && <NewEnquiryButton />}
     </header>
   );
 
@@ -67,7 +64,10 @@ export default function DashboardPage() {
         {header}
         <section className="card">
           <h2>Welcome</h2>
-          <p className="text-muted">Your role has no sales pipeline. Use the menu to reach the pages you can work on.</p>
+          <p className="text-muted">
+            Your role has no sales pipeline. Use the menu to reach the pages you
+            can work on.
+          </p>
         </section>
       </main>
     );
@@ -85,15 +85,25 @@ export default function DashboardPage() {
     return (
       <main className="page">
         {header}
-        <ErrorState message="Could not load the dashboard." onRetry={() => void board.refetch()} />
+        <ErrorState
+          message="Could not load the dashboard."
+          onRetry={() => void board.refetch()}
+        />
       </main>
     );
   }
 
   const b = board.data;
-  const open = b.columns.flatMap((c) => c.leads.filter((l) => l.open !== false));
+  const open = b.columns.flatMap((c) =>
+    c.leads.filter((l) => l.open !== false),
+  );
   const unassigned = open.filter((l) => l.assignedUserId == null).length;
   const breached = open.filter((l) => l.ageing === "BREACHED").length;
+  // Leads that came in today, London time (client 17 Dec); the card opens them in the list.
+  const today = londonDay(new Date());
+  const newToday = b.columns
+    .flatMap((c) => c.leads)
+    .filter((l) => londonDay(l.createdAt) === today).length;
   const d = day.data;
 
   return (
@@ -102,15 +112,69 @@ export default function DashboardPage() {
       <QuietSourcesWarning />
 
       <section className="kpi-grid" aria-label="Key figures">
-        <Kpi icon="workflow" value={b.totalOpen} label="Open leads" help={canAssign ? "Not won or lost, all salespeople" : "Assigned to you, not won or lost"} feature />
+        <Kpi
+          icon="workflow"
+          value={b.totalOpen}
+          label="Open leads"
+          help={
+            canAssign
+              ? "Not won or lost, all salespeople"
+              : "Assigned to you, not won or lost"
+          }
+          feature
+        />
+        <Kpi
+          icon="sprout"
+          value={newToday}
+          label="New leads today"
+          help={
+            canAssign
+              ? "Came in since midnight"
+              : "Yours, came in since midnight"
+          }
+          to="/crm/leads?received=today"
+        />
         {canAssign && (
-          <Kpi icon="user-plus" value={unassigned} label="Unassigned" help="Open leads nobody holds yet" warn={unassigned > 0} />
+          <Kpi
+            icon="user-plus"
+            value={unassigned}
+            label="Unassigned"
+            help="Open leads nobody holds yet"
+            warn={unassigned > 0}
+          />
         )}
-        <Kpi icon="calendar-x" value={breached} label="Over time in stage" help="Past the stage's day limit" warn={breached > 0} />
-        {d && <Kpi icon="alarm-clock" value={d.overdue} label="Overdue follow-ups" help="Your follow-ups past their time" warn={d.overdue > 0} />}
-        {d && <Kpi icon="calendar-check" value={d.dueToday} label="Due today" help="Your follow-ups from now to tonight" />}
+        <Kpi
+          icon="calendar-x"
+          value={breached}
+          label="Over time in stage"
+          help="Past the stage's day limit"
+          warn={breached > 0}
+        />
+        {d && (
+          <Kpi
+            icon="alarm-clock"
+            value={d.overdue}
+            label="Overdue follow-ups"
+            help="Your follow-ups past their time"
+            warn={d.overdue > 0}
+          />
+        )}
+        {d && (
+          <Kpi
+            icon="calendar-check"
+            value={d.dueToday}
+            label="Due today"
+            help="Your follow-ups from now to tonight"
+          />
+        )}
         {canAssign && (
-          <Kpi icon="clock" value={review.data?.length ?? 0} label="48-hour review" help="Held 48 h without a reservation" warn={(review.data?.length ?? 0) > 0} />
+          <Kpi
+            icon="clock"
+            value={review.data?.length ?? 0}
+            label="48-hour review"
+            help="Held 48 h without a reservation"
+            warn={(review.data?.length ?? 0) > 0}
+          />
         )}
       </section>
 
@@ -133,10 +197,19 @@ export default function DashboardPage() {
             <ul className="dash-list">
               {d.overdueAndToday.slice(0, 6).map((a) => (
                 <li key={a.id}>
-                  <span className={a.overdue ? "chip chip-down" : "chip chip-hl"}>{a.overdue ? "Overdue" : "Today"}</span>
+                  <span
+                    className={a.overdue ? "chip chip-down" : "chip chip-hl"}
+                  >
+                    {a.overdue ? "Overdue" : "Today"}
+                  </span>
                   <span className="dash-list-main">
-                    <Link to={`/crm/leads/${a.leadPublicId}`}>{a.leadName}</Link>
-                    <span className="text-muted"> · {a.typeLabel}: {a.subject}</span>
+                    <Link to={`/crm/leads/${a.leadPublicId}`}>
+                      {a.leadName}
+                    </Link>
+                    <span className="text-muted">
+                      {" "}
+                      · {a.typeLabel}: {a.subject}
+                    </span>
                   </span>
                   <span className="text-muted">{formatDate(a.dueAt)}</span>
                 </li>
@@ -148,7 +221,10 @@ export default function DashboardPage() {
         {canViewReports && canAssign && (
           <section className="card" aria-labelledby="reports-title">
             <h2 id="reports-title">Sales performance</h2>
-            <p className="text-muted">Conversion by source, salesperson and team, with date filters and print.</p>
+            <p className="text-muted">
+              Conversion by source, salesperson and team, with date filters and
+              print.
+            </p>
             <Link to="/crm/reports" className="button-secondary">
               Open reports
             </Link>
@@ -161,9 +237,17 @@ export default function DashboardPage() {
 
 function greet(now: Date): string {
   const hour = Number(
-    new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" }).format(now),
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "numeric",
+      hour12: false,
+      timeZone: "Europe/London",
+    }).format(now),
   );
-  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  return hour < 12
+    ? "Good morning"
+    : hour < 18
+      ? "Good afternoon"
+      : "Good evening";
 }
 
 function Kpi({
@@ -173,7 +257,9 @@ function Kpi({
   help,
   warn = false,
   feature = false,
+  to,
 }: {
+  to?: string;
   icon: IconName;
   value: number;
   label: string;
@@ -181,8 +267,8 @@ function Kpi({
   warn?: boolean;
   feature?: boolean;
 }) {
-  return (
-    <div className={`kpi-card${feature ? " kpi-feature" : ""}`}>
+  const body = (
+    <>
       <div className="kpi-top">
         <span className="kpi-label">{label}</span>
         <span className="kpi-icon">
@@ -191,7 +277,15 @@ function Kpi({
       </div>
       <span className="kpi-value">{value}</span>
       <span className={warn ? "chip chip-warn" : "kpi-help"}>{help}</span>
-    </div>
+    </>
+  );
+  const className = `kpi-card${feature ? " kpi-feature" : ""}`;
+  return to ? (
+    <Link to={to} state={{ chosen: true }} className={`${className} kpi-link`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }
 
@@ -214,7 +308,13 @@ function PipelineCard({ board }: { board: LeadBoard }) {
               {c.label}
             </span>
             <span className="stage-bar-track" aria-hidden="true">
-              <span className="stage-bar-fill" style={{ width: `${(c.count / largest) * 100}%`, display: "block" }} />
+              <span
+                className="stage-bar-fill"
+                style={{
+                  width: `${(c.count / largest) * 100}%`,
+                  display: "block",
+                }}
+              />
             </span>
             <strong>{c.count}</strong>
           </li>
@@ -250,7 +350,10 @@ function BySalesperson({ board }: { board: LeadBoard }) {
             <li key={who} className="stage-bar">
               <span>{who}</span>
               <span className="stage-bar-track" aria-hidden="true">
-                <span className="stage-bar-fill dash-fill-2" style={{ width: `${(n / largest) * 100}%`, display: "block" }} />
+                <span
+                  className="stage-bar-fill dash-fill-2"
+                  style={{ width: `${(n / largest) * 100}%`, display: "block" }}
+                />
               </span>
               <strong>{n}</strong>
             </li>
@@ -288,10 +391,14 @@ function NewestLeads({ board }: { board: LeadBoard }) {
                 <span className="text-muted">
                   {" "}
                   · {l.stageLabel}
-                  {l.assignedUserName ? ` · ${l.assignedUserName}` : " · Unassigned"}
+                  {l.assignedUserName
+                    ? ` · ${l.assignedUserName}`
+                    : " · Unassigned"}
                 </span>
               </span>
-              {l.createdAt && <span className="text-muted">{formatDate(l.createdAt)}</span>}
+              {l.createdAt && (
+                <span className="text-muted">{formatDate(l.createdAt)}</span>
+              )}
             </li>
           ))}
         </ul>

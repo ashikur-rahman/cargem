@@ -145,14 +145,29 @@ public class EmailIngestionService {
   /** EP-MAIL-001; {@code finance} picks the Finance emails tab or the main list (ADR-113). */
   @Transactional(readOnly = true)
   public EmailIntakeDtos.IngestionList list(String state, int page, boolean finance) {
+    return list(state, page, finance, false);
+  }
+
+  /** EP-MAIL-001; {@code today} keeps only what arrived since midnight, London time (17 Dec). */
+  @Transactional(readOnly = true)
+  public EmailIntakeDtos.IngestionList list(
+      String state, int page, boolean finance, boolean today) {
     PageRequest request = PageRequest.of(Math.max(0, page), PAGE_SIZE);
+    Instant since =
+        today
+            ? java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of("Europe/London")))
+                .atStartOfDay(java.time.ZoneId.of("Europe/London"))
+                .toInstant()
+            : Instant.EPOCH;
     // Without a state the list is the worklist and history, never what was deleted (ADR-109).
     org.springframework.data.domain.Page<IngestionItem> found =
         state == null || state.isBlank()
-            ? items.findPageByStateNotAndFinanceOrderByReceivedAtDescIdDesc(
-                IngestionItem.State.IGNORED.name(), finance, request)
-            : items.findPageByStateAndFinanceOrderByReceivedAtDescIdDesc(
-                state.trim().toUpperCase(Locale.ROOT), finance, request);
+            ? items
+                .findPageByStateNotAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+                    IngestionItem.State.IGNORED.name(), finance, since, request)
+            : items
+                .findPageByStateAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+                    state.trim().toUpperCase(Locale.ROOT), finance, since, request);
     return new EmailIntakeDtos.IngestionList(
         mockEnabled,
         found.getContent().stream().map(this::listView).toList(),

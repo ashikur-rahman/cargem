@@ -13,7 +13,7 @@ import {
   TableSkeleton,
 } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
-import { formatDate } from "@/lib/format";
+import { formatDate, londonDay, receivedRange } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 
 const UNASSIGNED = "none";
@@ -31,6 +31,11 @@ export default function LeadsPage() {
   const source = params.get("source") ?? "";
   const stage = params.get("stage") ?? "";
   const assignee = params.get("assignee") ?? "";
+  // Received date (client 17 Dec): a quick choice, or two dates for "range".
+  const received = params.get("received") ?? "";
+  const fromDay = params.get("from") ?? "";
+  const toDay = params.get("to") ?? "";
+  const [first, last] = receivedRange(received, fromDay, toDay);
   const includeHidden = canHide && params.get("hidden") === "1";
   const location = useLocation();
   const canBoard = useCan(P.crmMoveLead);
@@ -60,7 +65,9 @@ export default function LeadsPage() {
       (!assignee ||
         (assignee === UNASSIGNED
           ? l.assignedUserId == null
-          : String(l.assignedUserId) === assignee)),
+          : String(l.assignedUserId) === assignee)) &&
+      (!first || londonDay(l.createdAt) >= first) &&
+      (!last || londonDay(l.createdAt) <= last),
   );
   const sources = [...new Set(all.map((l) => l.sourceCode))].sort();
   const people = [
@@ -73,7 +80,7 @@ export default function LeadsPage() {
         ]),
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]));
-  const filtered = Boolean(source || stage || assignee);
+  const filtered = Boolean(source || stage || assignee || first || last);
 
   if (toBoard) return <Navigate to="/crm/leads/board" replace />;
 
@@ -107,65 +114,108 @@ export default function LeadsPage() {
 
       <QuietSourcesWarning />
 
-      {canFilter && board.data && (
+      {board.data && (
         <div className="toolbar">
           <div className="field toolbar-field">
-            <label htmlFor="lead-source">Source</label>
+            <label htmlFor="lead-received">Received</label>
             <select
-              id="lead-source"
-              value={source}
-              onChange={(e) => setFilter("source", e.target.value)}
+              id="lead-received"
+              value={received}
+              onChange={(e) => setFilter("received", e.target.value)}
             >
-              <option value="">All sources</option>
-              {sources.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
+              <option value="">Any time</option>
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="7d">Last 7 days</option>
+              <option value="month">This month</option>
+              <option value="range">Between dates…</option>
             </select>
           </div>
-          <div className="field toolbar-field">
-            <label htmlFor="lead-stage-filter">Stage</label>
-            <select
-              id="lead-stage-filter"
-              value={stage}
-              onChange={(e) => setFilter("stage", e.target.value)}
-            >
-              <option value="">All stages</option>
-              {board.data.columns.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field toolbar-field">
-            <label htmlFor="lead-assignee-filter">Assigned to</label>
-            <select
-              id="lead-assignee-filter"
-              value={assignee}
-              onChange={(e) => setFilter("assignee", e.target.value)}
-            >
-              <option value="">Everyone</option>
-              <option value={UNASSIGNED}>Unassigned</option>
-              {people.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
-          {canHide && (
-            <label className="toolbar-check">
-              <input
-                type="checkbox"
-                checked={includeHidden}
-                onChange={(e) =>
-                  setFilter("hidden", e.target.checked ? "1" : "")
-                }
-              />
-              Show hidden leads
-            </label>
+          {received === "range" && (
+            <>
+              <div className="field toolbar-field">
+                <label htmlFor="lead-from">From</label>
+                <input
+                  id="lead-from"
+                  type="date"
+                  value={fromDay}
+                  max={toDay || undefined}
+                  onChange={(e) => setFilter("from", e.target.value)}
+                />
+              </div>
+              <div className="field toolbar-field">
+                <label htmlFor="lead-to">To</label>
+                <input
+                  id="lead-to"
+                  type="date"
+                  value={toDay}
+                  min={fromDay || undefined}
+                  onChange={(e) => setFilter("to", e.target.value)}
+                />
+              </div>
+            </>
+          )}
+          {canFilter && (
+            <>
+              <div className="field toolbar-field">
+                <label htmlFor="lead-source">Source</label>
+                <select
+                  id="lead-source"
+                  value={source}
+                  onChange={(e) => setFilter("source", e.target.value)}
+                >
+                  <option value="">All sources</option>
+                  {sources.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field toolbar-field">
+                <label htmlFor="lead-stage-filter">Stage</label>
+                <select
+                  id="lead-stage-filter"
+                  value={stage}
+                  onChange={(e) => setFilter("stage", e.target.value)}
+                >
+                  <option value="">All stages</option>
+                  {board.data.columns.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field toolbar-field">
+                <label htmlFor="lead-assignee-filter">Assigned to</label>
+                <select
+                  id="lead-assignee-filter"
+                  value={assignee}
+                  onChange={(e) => setFilter("assignee", e.target.value)}
+                >
+                  <option value="">Everyone</option>
+                  <option value={UNASSIGNED}>Unassigned</option>
+                  {people.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {canHide && (
+                <label className="toolbar-check">
+                  <input
+                    type="checkbox"
+                    checked={includeHidden}
+                    onChange={(e) =>
+                      setFilter("hidden", e.target.checked ? "1" : "")
+                    }
+                  />
+                  Show hidden leads
+                </label>
+              )}
+            </>
           )}
           {filtered && (
             <button
@@ -173,7 +223,14 @@ export default function LeadsPage() {
               className="button-ghost"
               onClick={() => {
                 const next = new URLSearchParams(params);
-                ["source", "stage", "assignee"].forEach((k) => next.delete(k));
+                [
+                  "source",
+                  "stage",
+                  "assignee",
+                  "received",
+                  "from",
+                  "to",
+                ].forEach((k) => next.delete(k));
                 setParams(next, { replace: true });
               }}
             >
