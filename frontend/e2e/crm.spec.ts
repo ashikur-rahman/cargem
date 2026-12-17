@@ -51,7 +51,8 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   // The lead page: created, assigned to its creator, with its history.
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByText("New lead created.")).toBeVisible();
-  await expect(page.getByText("assigned to E2E Sales")).toBeVisible();
+  // The subtitle (lower-case "assigned"); the History says "Assigned to …, who took the enquiry" (ADR-116).
+  await expect(page.getByText(/assigned to E2E Sales/)).toBeVisible();
   // Highlights under the name: the registration as a plate and the source as a tag.
   const tags = page.getByLabel("Registrations and sources");
   await expect(tags.getByText("TY14 MAZ")).toBeVisible();
