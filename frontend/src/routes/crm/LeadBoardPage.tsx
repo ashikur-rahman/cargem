@@ -3,7 +3,9 @@ import { type DragEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
+import LeadCounts from "@/features/crm/components/LeadCounts";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
+import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
 import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import type { BoardColumn, LeadCard } from "@/features/crm/types";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
@@ -26,7 +28,10 @@ export default function LeadBoardPage() {
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [losing, setLosing] = useState<LeadCard | null>(null);
 
-  const board = useQuery({ queryKey: ["crm", "board"], queryFn: () => crmApi.board() });
+  const board = useQuery({
+    queryKey: ["crm", "board"],
+    queryFn: () => crmApi.board(),
+  });
   const move = useMutation({
     mutationFn: ({ lead, stage }: { lead: string; stage: string }) =>
       crmApi.moveStage(lead, stage),
@@ -42,7 +47,8 @@ export default function LeadBoardPage() {
     setDropTarget(null);
     setDragging(null);
     const from = columns.find((c) => c.leads.some((l) => l.publicId === lead));
-    if (lead && from && from.code !== column.code) move.mutate({ lead, stage: column.code });
+    if (lead && from && from.code !== column.code)
+      move.mutate({ lead, stage: column.code });
   }
 
   return (
@@ -50,23 +56,27 @@ export default function LeadBoardPage() {
       <header className="page-header">
         <div>
           <h1>Leads</h1>
-          <p className="page-subtitle">
-            {board.data ? `${board.data.totalOpen} open, by stage` : "Open enquiries by stage"}
-          </p>
+          {board.data ? (
+            <LeadCounts
+              totalOpen={board.data.totalOpen}
+              columns={board.data.columns}
+              suffix=", by stage"
+            />
+          ) : (
+            <p className="page-subtitle">Open enquiries by stage</p>
+          )}
         </div>
         <div className="page-actions">
           <LeadViewSwitch />
-          {canCreate && (
-            <Link to="/crm/leads/new" className="button-primary">
-              New enquiry
-            </Link>
-          )}
+          {canCreate && <NewEnquiryButton />}
         </div>
       </header>
 
       {move.isError && (
         <p className="form-error" role="alert">
-          {move.error instanceof Error ? move.error.message : "The lead could not be moved."}
+          {move.error instanceof Error
+            ? move.error.message
+            : "The lead could not be moved."}
         </p>
       )}
 
@@ -80,12 +90,19 @@ export default function LeadBoardPage() {
       {board.isError && (
         <ErrorState
           message="Could not load the board."
-          requestId={board.error instanceof ApiError ? board.error.problem.requestId : undefined}
+          requestId={
+            board.error instanceof ApiError
+              ? board.error.problem.requestId
+              : undefined
+          }
           onRetry={() => void board.refetch()}
         />
       )}
       {board.data && board.data.totalOpen === 0 && (
-        <EmptyState title="No open leads" description="Capture an enquiry to create the first lead." />
+        <EmptyState
+          title="No open leads"
+          description="Capture an enquiry to create the first lead."
+        />
       )}
       {board.data && board.data.totalOpen > 0 && (
         <div className="board">
@@ -99,7 +116,9 @@ export default function LeadBoardPage() {
                 e.preventDefault();
                 setDropTarget(column.code);
               }}
-              onDragLeave={() => setDropTarget((t) => (t === column.code ? null : t))}
+              onDragLeave={() =>
+                setDropTarget((t) => (t === column.code ? null : t))
+              }
               onDrop={(e) => onDrop(e, column)}
             >
               <header className="board-column-header">
@@ -107,12 +126,17 @@ export default function LeadBoardPage() {
                   <Icon name={stageIcon(column.code)} size={16} />
                 </span>
                 <h2 id={`col-${column.code}`}>{column.label}</h2>
-                <span className="board-count" aria-label={`${column.count} leads`}>
+                <span
+                  className="board-count"
+                  aria-label={`${column.count} leads`}
+                >
                   {column.count}
                 </span>
               </header>
               {column.maxDays != null && (
-                <p className="board-column-hint">Target: {column.maxDays} days</p>
+                <p className="board-column-hint">
+                  Target: {column.maxDays} days
+                </p>
               )}
               <ul className="board-cards">
                 {column.leads.map((lead) => (
@@ -121,8 +145,12 @@ export default function LeadBoardPage() {
                     lead={lead}
                     columns={columns}
                     canMove={canMove && lead.open}
-                    moving={move.isPending && move.variables?.lead === lead.publicId}
-                    onMove={(stage) => move.mutate({ lead: lead.publicId, stage })}
+                    moving={
+                      move.isPending && move.variables?.lead === lead.publicId
+                    }
+                    onMove={(stage) =>
+                      move.mutate({ lead: lead.publicId, stage })
+                    }
                     onLost={() => setLosing(lead)}
                     onDragStart={() => setDragging(lead.publicId)}
                     onDragEnd={() => {
@@ -131,13 +159,17 @@ export default function LeadBoardPage() {
                     }}
                   />
                 ))}
-                {column.leads.length === 0 && <li className="board-empty">No leads</li>}
+                {column.leads.length === 0 && (
+                  <li className="board-empty">No leads</li>
+                )}
               </ul>
             </section>
           ))}
         </div>
       )}
-      {losing && <MarkLostDialog lead={losing} onClose={() => setLosing(null)} />}
+      {losing && (
+        <MarkLostDialog lead={losing} onClose={() => setLosing(null)} />
+      )}
     </main>
   );
 }
@@ -175,7 +207,11 @@ function BoardCard({
     >
       {/* The title link stretches over the whole card (crm.css), so a click anywhere opens the
           lead and the keyboard reaches it as one link; the Move to list sits above it. */}
-      <Link className="board-card-title" to={`/crm/leads/${lead.publicId}`} draggable={false}>
+      <Link
+        className="board-card-title"
+        to={`/crm/leads/${lead.publicId}`}
+        draggable={false}
+      >
         {lead.customerName}
       </Link>
       <div className="board-card-meta">
@@ -187,7 +223,9 @@ function BoardCard({
         )}
       </div>
       <p className="board-card-owner">
-        {lead.assignedUserName ?? <span className="text-subtle">Unassigned</span>}
+        {lead.assignedUserName ?? (
+          <span className="text-subtle">Unassigned</span>
+        )}
       </p>
       {canMove && (
         <div className="board-card-move">
@@ -208,7 +246,12 @@ function BoardCard({
       )}
       {canMove && (
         <div className="board-card-lost-row">
-          <button type="button" className="button-ghost board-card-lost" disabled={moving} onClick={onLost}>
+          <button
+            type="button"
+            className="button-ghost board-card-lost"
+            disabled={moving}
+            onClick={onLost}
+          >
             Mark lost
           </button>
         </div>

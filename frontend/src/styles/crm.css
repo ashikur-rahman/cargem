@@ -1490,3 +1490,17 @@ button.legend-item:hover {
   margin: 2px 0 0;
   font-size: var(--text-sm);
 }
+
+/* New enquiry beside the List / Board switch: the same height as its neighbours. */
+.button-primary.page-action-button {
+  width: auto;
+  padding: 7px 14px;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.lead-count-link {
+  color: var(--color-accent-text);
+  font-weight: 600;
+}

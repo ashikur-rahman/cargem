@@ -2,10 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
+import LeadCounts from "@/features/crm/components/LeadCounts";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
+import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
 import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
 import { useLeadPreferences } from "@/features/crm/preferences";
-import { EmptyState, ErrorState, TableSkeleton } from "@/components/feedback/States";
+import {
+  EmptyState,
+  ErrorState,
+  TableSkeleton,
+} from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
@@ -31,8 +37,13 @@ export default function LeadsPage() {
   const prefs = useLeadPreferences();
   // Opening Leads (menu, back link) goes to the person's default view (ADR-105). Choosing List on
   // the switch, or a link with filters, stays on the list.
-  const chosen = (location.state as { chosen?: boolean } | null)?.chosen === true;
-  const toBoard = canBoard && !chosen && params.size === 0 && prefs.data?.leadView === "BOARD";
+  const chosen =
+    (location.state as { chosen?: boolean } | null)?.chosen === true;
+  const toBoard =
+    canBoard &&
+    !chosen &&
+    params.size === 0 &&
+    prefs.data?.leadView === "BOARD";
 
   const board = useQuery({
     queryKey: ["crm", "board", includeHidden],
@@ -56,7 +67,10 @@ export default function LeadsPage() {
     ...new Map(
       all
         .filter((l) => l.assignedUserId != null)
-        .map((l) => [String(l.assignedUserId), l.assignedUserName ?? `User ${l.assignedUserId}`]),
+        .map((l) => [
+          String(l.assignedUserId),
+          l.assignedUserName ?? `User ${l.assignedUserId}`,
+        ]),
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]));
   const filtered = Boolean(source || stage || assignee);
@@ -75,19 +89,19 @@ export default function LeadsPage() {
       <header className="page-header">
         <div>
           <h1>Leads</h1>
-          <p className="page-subtitle">
-            {board.data
-              ? `${board.data.totalOpen} open${filtered ? ` · ${leads.length} shown` : ""}`
-              : "Enquiries"}
-          </p>
+          {board.data ? (
+            <LeadCounts
+              totalOpen={board.data.totalOpen}
+              columns={board.data.columns}
+              extra={filtered ? `${leads.length} shown` : undefined}
+            />
+          ) : (
+            <p className="page-subtitle">Enquiries</p>
+          )}
         </div>
         <div className="page-actions">
           <LeadViewSwitch />
-          {canCreate && (
-            <Link to="/crm/leads/new" className="button-primary">
-              New enquiry
-            </Link>
-          )}
+          {canCreate && <NewEnquiryButton />}
         </div>
       </header>
 
@@ -97,7 +111,11 @@ export default function LeadsPage() {
         <div className="toolbar">
           <div className="field toolbar-field">
             <label htmlFor="lead-source">Source</label>
-            <select id="lead-source" value={source} onChange={(e) => setFilter("source", e.target.value)}>
+            <select
+              id="lead-source"
+              value={source}
+              onChange={(e) => setFilter("source", e.target.value)}
+            >
               <option value="">All sources</option>
               {sources.map((s) => (
                 <option key={s} value={s}>
@@ -142,7 +160,9 @@ export default function LeadsPage() {
               <input
                 type="checkbox"
                 checked={includeHidden}
-                onChange={(e) => setFilter("hidden", e.target.checked ? "1" : "")}
+                onChange={(e) =>
+                  setFilter("hidden", e.target.checked ? "1" : "")
+                }
               />
               Show hidden leads
             </label>
@@ -167,7 +187,11 @@ export default function LeadsPage() {
       {board.isError && (
         <ErrorState
           message="Could not load leads."
-          requestId={board.error instanceof ApiError ? board.error.problem.requestId : undefined}
+          requestId={
+            board.error instanceof ApiError
+              ? board.error.problem.requestId
+              : undefined
+          }
           onRetry={() => void board.refetch()}
         />
       )}
@@ -199,22 +223,40 @@ export default function LeadsPage() {
               {leads.map((lead) => (
                 <tr key={lead.publicId}>
                   <td>
-                    <Link className="row-link" to={`/crm/leads/${lead.publicId}`}>
+                    <Link
+                      className="row-link"
+                      to={`/crm/leads/${lead.publicId}`}
+                    >
                       {lead.customerName}
                     </Link>
-                    {lead.hidden && <span className="badge badge-muted badge-tiny">Hidden</span>}
+                    {lead.hidden && (
+                      <span className="badge badge-muted badge-tiny">
+                        Hidden
+                      </span>
+                    )}
                   </td>
-                  <td>{lead.customerPhone ?? <span className="text-subtle">None</span>}</td>
+                  <td>
+                    {lead.customerPhone ?? (
+                      <span className="text-subtle">None</span>
+                    )}
+                  </td>
                   <td>{lead.sourceCode}</td>
                   <td>{lead.stageLabel}</td>
                   <td>
                     {lead.open ? (
-                      <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
+                      <AgeingBadge
+                        ageing={lead.ageing}
+                        days={lead.daysInStage}
+                      />
                     ) : (
                       <span className="badge badge-success">Won</span>
                     )}
                   </td>
-                  <td>{lead.assignedUserName ?? <span className="text-subtle">Unassigned</span>}</td>
+                  <td>
+                    {lead.assignedUserName ?? (
+                      <span className="text-subtle">Unassigned</span>
+                    )}
+                  </td>
                   <td>{formatDate(lead.createdAt)}</td>
                 </tr>
               ))}
