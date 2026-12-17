@@ -121,8 +121,8 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-120 | Customer-facing document and upload links are single-purpose tokenised pages (256-bit token, hash stored, expiring, revocable, one document or one request), not a customer portal: no account, no session, no navigation | Accepted 2026-12-17 (client brief IDD-02, CUS-DOC-02) — specified, not built | M-CUSTOMER-DOCUMENTS |
 | ADR-121 | One template catalogue for documents and messages (email/WhatsApp text): fixed admin-edited body, typed system and staff fields, a logic-less in-house renderer that escapes every value, immutable versions, frozen snapshot and hash per send; no new dependency | Accepted 2026-12-17 (client brief: templates configurable from the back end) — extends `ADR-065` | M-CUSTOMER-DOCUMENTS |
 | ADR-122 | The IDD is consent to a credit check, never finance approval; a light finance-application tracker on the lead may not leave Not started without a valid acknowledged IDD; the finance module adopts the rows later | Accepted 2026-12-17 (client brief IDD-11) — statuses and validity open (`OD-CDOC-1`, `OD-CDOC-3`) | M-CUSTOMER-DOCUMENTS |
-| ADR-123 | Electronic signature: in-house simple electronic signature (typed name, drawn signature, consent, evidence) versus a third-party provider | **Proposed — awaiting the client's choice (`OD-CDOC-6`)**; recommendation in-house behind a provider interface | M-CUSTOMER-DOCUMENTS |
-| ADR-124 | Customer uploads use the `ADR-031` file store (local volume now, S3-compatible by environment later), magic-byte checks for JPEG/PNG/PDF without a new library, images re-encoded, every view audited; two new capabilities for viewing and verifying customer files | **Proposed** — storage follows `ADR-031`; the two capabilities await approval (`AGENTS.md` §11.2) | M-CUSTOMER-DOCUMENTS |
+| ADR-123 | Electronic signature: in-house simple electronic signature (typed name, drawn signature, consent, evidence) versus a third-party provider | Accepted 2026-12-17 13:20 (client): **in-house simple electronic signature** — typed name, drawn signature, consent tick, evidence; behind a provider interface | M-CUSTOMER-DOCUMENTS |
+| ADR-124 | Customer uploads use the `ADR-031` file store (local volume now, S3-compatible by environment later), magic-byte checks for JPEG/PNG/PDF without a new library, images re-encoded, every view audited; two new capabilities for viewing and verifying customer files | Accepted 2026-12-17 13:20 (client: "Uploaded ID access yes") — storage follows `ADR-031`; `documents.view_customer_files` and `documents.verify` with the proposed grants | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1731,8 +1731,8 @@ capture starts.
 
 ### ADR-124 — Customer uploads in the existing file store, with restricted and audited viewing
 
-**Status:** Proposed 2026-12-17. The storage part follows `ADR-031` and needs no new decision; the two capabilities
-are a security change and wait for approval (`AGENTS.md` §11.2).
+**Status:** Accepted 2026-12-17 13:20 — the client approved the two capabilities and their proposed grants ("Uploaded ID
+access yes"), the §11.2 approval for this security change. Storage follows `ADR-031`. `OD-CDOC-4` answered: yes.
 **Context:** the client wants driving licences and proof of address uploaded by customers, reviewed by staff and
 visible only to authorised employees (CUS-DOC-02, -06, -07, -11, -12). `stored_files` exists (`V11`), the
 `FileStorage` abstraction is designed (`ADR-031`) but not built, and the catalogue has no capability narrower than
@@ -1752,7 +1752,7 @@ map in one change. Until approved, Phase 4 (uploads) is not started; Phases 1–
 
 ### ADR-123 — Electronic signature approach
 
-**Status:** Proposed 2026-12-17 — **awaiting the client's choice** (`OD-CDOC-6`). Phase 3 signing waits for it.
+**Status:** Accepted 2026-12-17 13:20 — the client chose option (A): "use our own simple signing, where the customer types their name, draws a signature and ticks consent, at no cost". `OD-CDOC-6` closed.
 **Context:** DOC-02 asks for online signing of reservation receipts, deposit receipts, collection documents and the
 final invoice. `M-DOCUMENTS` `OD-DOC-2` already noted that no provider is named. A provider is a paid third-party
 commitment (`AGENTS.md` §11.2).

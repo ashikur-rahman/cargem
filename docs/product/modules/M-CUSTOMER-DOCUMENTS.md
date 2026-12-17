@@ -428,9 +428,9 @@ Each phase ends with a browser demonstration and a guide in `docs/demos/` (`AGEN
 | OD-CDOC-1 | How long is an acknowledged IDD valid for a finance application? | 90 days, configurable | Client |
 | OD-CDOC-2 | The legal wording of the IDD and its consent sentence | Seeded DRAFT, marked *replace before use* | Client (compliance) |
 | OD-CDOC-3 | Finance application statuses — is *Submitted* or *Referred* needed? | Five statuses of §5 | Client |
-| OD-CDOC-4 | May a Sales Executive open a customer's uploaded ID, or only managers? | Yes, for leads they can see | Client |
+| OD-CDOC-4 | May a Sales Executive open a customer's uploaded ID, or only managers? | **Answered 2026-12-17: yes, view only, for leads they can see** | Client |
 | OD-CDOC-5 | Retention period for identity documents and signed records | Keep; no automatic deletion | Client + accountant |
-| OD-CDOC-6 | In-house simple e-signature or a third-party provider (`ADR-123`) | Recommend in-house; Phase 3 waits | Client |
+| OD-CDOC-6 | In-house simple e-signature or a third-party provider (`ADR-123`) | **Answered 2026-12-17: in-house** | Client |
 | OD-CDOC-7 | Production file store: disk on the VPS (backed up) or S3-compatible object storage (`ADR-031`) | Local volume until hosting (`OD-009`) | Client |
 | OD-CDOC-8 | Should a customer receive the IDD again automatically when its wording changes? | No — only new sends use the new version | Client |
 
