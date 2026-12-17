@@ -114,6 +114,10 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
 | ADR-115 | Sales executives: the lead page's Actions card (Move stage, Mark lost) for anyone with `crm.move_lead`; `customers.manage` may fill in blank customer details and give a lead with no phone or email its customer (`EP-LBC-020`), but only `customers.edit_details` changes or clears a recorded detail. No grant changes | Accepted 2026-12-17 (client, 09:18) | M2 |
+| ADR-116 | Assignment history records the first assignment (`CREATED`), the actor's role codes and the lead's site on every hand-off (`V22_22`); the customer page lists every hand-off on all the customer's leads (`EP-CUST-007`). Existing rows keep NULL, not a guess | Accepted 2026-12-17 (management meeting §9.4) | M2 |
+| ADR-117 | A customer profile records its creation site and creator (`V22_23`); the profile shows where it began and every site whose enquiries it has. One profile per dealership across its sites stands (`MD-01`, `MD-05`) | Accepted 2026-12-17 (management meeting §9.7) | M2 |
+| ADR-118 | The 48-hour lead review (`MD-07` approved): a lead held 48 clock hours by its assignee without reaching Reserved / Deposit is listed for those with `crm.assign_lead` (`EP-LBC-021`), computed on read, never reassigned; a manager records a review (`EP-LBC-022`, `V22_24`, audited `LEAD_REVIEWED`) that lasts until the lead changes hands | Accepted 2026-12-17 (management meeting §9.3) | M2 |
+| ADR-119 | Sidebar with Lucide icons as inline SVG (no new dependency), collapsible to icons with the state kept in the browser, and a dashboard built only from existing CRM endpoints; figures that need unbuilt modules are left out | Accepted 2026-12-17 (management meeting §3–§4) | M2 |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1719,6 +1723,71 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-119 — Sidebar icons and collapse; a dashboard from real data
+
+**Status:** Accepted 2026-12-17 (management meeting brief §3–§4, reference screenshots supplied in the thread).
+**Context:** the sidebar was text only and the dashboard a placeholder showing roles and permissions. The design skill
+(`ADR-072`) calls for Lucide line icons; no icon package is installed and adding one needs a recorded decision (§2).
+**Decision.** (1) `components/ui/Icon.tsx` renders the needed Lucide icons as inline SVG, path data copied from
+`lucide-static` 1.94.0 (ISC licence, attributed in the file). No dependency is added. (2) The sidebar keeps every item,
+route, order and permission condition; it collapses to icons with tooltips and accessible names, remembers the choice
+in `localStorage` (`cargem.sidebar.collapsed`), and is icons-only below 768px. (3) The dashboard reads the board, My day
+and the 48-hour review only: open leads, unassigned, over time in stage, the caller's follow-ups, leads due for review,
+pipeline by stage, open leads by salesperson (assigners) and newest leads. A salesperson sees only their own, because the
+board is scoped by the API. Reservations, deposits, deal value, forecast and targets are **not shown**: the modules that
+hold them are not built (`BD-001…008`, `OD-002`), and the brief forbids invented figures. **Consequences:** the
+animated sliding indicator and mobile bottom tab bar in the skill are not built (anime.js would be a dependency; which
+items a tab bar drops is a product choice).
+
+### ADR-118 — The 48-hour lead review
+
+**Status:** Accepted 2026-12-17. The management meeting brief (§9.3) approves `MD-07` and answers most of `Q-079`:
+"After assignment, monitor the lead for 48 hours. If there is no qualifying reservation or deposit: flag the lead,
+notify relevant management users, allow management to review it. Do not automatically reassign the lead." The
+temporary-to-permanent assignment proposal was explicitly deferred.
+**Decision.**
+1. A lead is **due for review** when it is open, not a sandbox lead, has an assignee, has been with that assignee for
+   48 hours or more, has never been in Reserved / Deposit or a later stage (current stage or stage history), and has no
+   review since it was given to that assignee. "Given" is the latest `lead_assignments` row to the current assignee,
+   otherwise the lead's creation.
+2. **Clock hours**, not business hours: the brief gives 48 hours without qualification. If the client wants business
+   hours this is the single constant `LeadReviewService.REVIEW_AFTER` plus a calendar rule.
+3. **Who is notified:** everyone with `crm.assign_lead` in the dealership (Sales Manager, Sales Controller, System
+   Admin), in the application: a notice and a "48-hour review" list on My day and the dashboard (`EP-LBC-021`). No
+   email; the salesperson is not shown the flag.
+4. Due is **computed on read**: no timer, no stored flag, nothing reassigned (as `MD-07` required, "not a second timer").
+5. A manager records **Reviewed** (`EP-LBC-022`) into `lead_reviews` (`V22_24`, append-only), audited `LEAD_REVIEWED`
+   with the note recorded only as changed. The review covers the current assignment; reassigning is the existing
+   separate action (`EP-LBC-005`), after which a new 48 hours starts.
+**Open:** whether business hours should apply, and whether email should also go out (`Q-079` remainder).
+
+### ADR-117 — Customer profile origin
+
+**Status:** Accepted 2026-12-17 (management meeting brief §9.7: one universal profile per customer across sites,
+recording original creation site, creator, timestamp and subsequent branch interactions).
+**Context:** profiles were already one per dealership across its sites and isolated between dealerships (`MD-01`,
+`MD-05`, `V22`); creation time existed; creation site and creator did not.
+**Decision.** `customers.created_site_id` and `created_by_user_id` (`V22_23`, nullable, composite keys inside the
+dealership). Staff creation (`EP-CUST-001`, `EP-LBC-003`) records the creator's site (`siteForNewRecords`) and the
+creator; automatic capture records the lead's site and no creator. The profile (`EP-CUST-002` `origin`) shows creation
+time, site, creator, and the sites of the customer's enquiries ("subsequent branch interactions"), oldest first.
+Profiles created before V22_23 show "Not recorded"; nothing is backfilled or guessed (§11.2 forbids rewriting rows
+without approval).
+
+### ADR-116 — Assignment history completeness
+
+**Status:** Accepted 2026-12-17 (management meeting brief §9.4: previous and new salesperson, who acted, their role,
+date and time, branch and reason, including initial assignments; audit history and notifications are separate).
+**Context:** `lead_assignments` (`V16`) held from, to, actor, reason and time for manual and automatic assignment, but a
+lead captured by staff was assigned to its creator without a row, and no role or site was kept.
+**Decision.** (1) `V22_22` adds `actor_role` (the actor's role codes, sorted, comma separated; NULL for automatic
+routing) and `site_id` (the lead's site at the time), and the type `CREATED` for a lead's first assignment to its
+creator. (2) Every hand-off now writes both. (3) `EP-LBC-002` assignment items carry actor name, role and site;
+`EP-CUST-007` lists every hand-off on all the customer's leads, newest first, for anyone with `customers.view` and
+`crm.view_lead` (the customer is shared in the dealership, `MD-05`; reading confers no ownership). Older rows keep NULL
+role and site. Controllers keep assignment and reassignment authority (`MD-02`, reconfirmed by the client 2026-12-17
+10:48).
 
 ### ADR-115 — Sales executives mark lost on the lead page and fill in missing customer details
 

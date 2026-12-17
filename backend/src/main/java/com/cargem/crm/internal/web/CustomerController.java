@@ -60,6 +60,14 @@ public class CustomerController {
     return customers.addContact(publicId, body);
   }
 
+  /** EP-CUST-007: assignment history across the customer's leads (ADR-116, meeting §9.4). */
+  @GetMapping("/{publicId}/assignments")
+  @PreAuthorize("hasAuthority('customers.view') and hasAuthority('crm.view_lead')")
+  public java.util.List<com.cargem.crm.api.CrmDtos.CustomerAssignmentItem> assignments(
+      @PathVariable String publicId) {
+    return customers.assignments(publicId);
+  }
+
   /** EP-CUST-006: who changed the profile, when and what. */
   @GetMapping("/{publicId}/changes")
   @PreAuthorize("hasAuthority('customers.view')")

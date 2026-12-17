@@ -8,6 +8,7 @@ import { crmApi } from "@/features/crm/api";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
+import { CustomerAssignments, CustomerOrigin } from "@/features/crm/components/CustomerHistory";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 
@@ -103,6 +104,10 @@ export default function CustomerPage() {
       </section>
 
       <CustomerContacts customer={c} canEdit={canCorrect} canAdd={canEdit} />
+
+      <CustomerOrigin customer={c} />
+
+      {c.enquiries && <CustomerAssignments publicId={publicId} />}
 
       <section className="card" aria-labelledby="changes-title">
         <h2 id="changes-title">Changes</h2>

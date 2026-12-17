@@ -16,6 +16,7 @@ import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
+import { describeHandOff, handOffContext } from "@/features/crm/reviews";
 
 const MATCH_TEXT: Record<CustomerMatch, string> = {
   CREATED: "New customer created from this enquiry",
@@ -253,10 +254,9 @@ function historyOf(l: LeadDetail, stageLabel: (code?: string) => string, changes
     })),
     ...l.assignments.map((a) => ({
       at: a.assignedAt,
-      what: a.toUserName
-        ? `Assigned to ${a.toUserName}${a.fromUserName ? ` (was ${a.fromUserName})` : ""}`
-        : "Unassigned",
-      note: a.reason,
+      what: describeHandOff(a),
+      // ADR-116: who, in which role, at which site, and why.
+      note: handOffContext(a) || undefined,
     })),
   ].sort((x, y) => y.at.localeCompare(x.at));
 }

@@ -44,6 +44,9 @@ public interface IdentityPort {
    */
   long siteForNewRecords(long dealershipId, Long userId);
 
+  /** The dealership's sites by id, with their names, including inactive ones (for history). */
+  Map<Long, String> siteNames(long dealershipId);
+
   /**
    * "First Last" for each of the given users who is a member of the dealership (membership not
    * ended). Anyone else is left out, so a name never crosses dealerships.

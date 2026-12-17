@@ -71,7 +71,16 @@ public final class CustomerDtos {
       List<ContactItem> contacts,
       // Customer 360 (EP-CUST-002, MD-14). Absent, not null, without crm.view_lead.
       @JsonInclude(JsonInclude.Include.NON_NULL) List<CrmDtos.EnquiryItem> enquiries,
-      @JsonInclude(JsonInclude.Include.NON_NULL) List<SourceSummaryItem> sources) {}
+      @JsonInclude(JsonInclude.Include.NON_NULL) List<SourceSummaryItem> sources,
+      // ADR-117: where the one dealership-wide profile began and which sites have dealt with it.
+      Origin origin) {}
+
+  /**
+   * ADR-117 (meeting §9.7): creation site and creator are null for profiles made before V22_23 or
+   * captured automatically; {@code sites} are the sites of the customer's enquiries, oldest first.
+   */
+  public record Origin(
+      java.time.Instant createdAt, String createdSite, String createdBy, List<String> sites) {}
 
   /** An extra phone or email (EP-CUST-004, ADR-104). */
   public record ContactItem(long id, String kind, String value, String label) {}

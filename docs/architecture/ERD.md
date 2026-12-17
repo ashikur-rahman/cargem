@@ -1096,7 +1096,11 @@ value)` for matching.
 `ON DELETE CASCADE`), `last_assigned_at`; PK `(dealership_id, weight, user_id)`. Least recent goes next.
 
 `lead_assignments`: append-only — `id`, `dealership_id`, `lead_id`, `from_user_id`, `to_user_id`,
-`assignment_type`, `reason`, `actor_id`, `assigned_at` (`ASSIGN-R-3/5`).
+`assignment_type`, `reason`, `actor_id`, `assigned_at` (`ASSIGN-R-3/5`). **`V22_22` (`ADR-116`):** `actor_role` VARCHAR(120) (the actor's role codes, sorted, comma separated; NULL for automatic routing and rows before V22_22), `site_id` (FK `(site_id, dealership_id)` → `sites` `ON DELETE RESTRICT`, the lead's site at the time), and type `CREATED` (a lead's first assignment to the staff member who captured it) added to `ck_lead_assignments_type`.
+
+**`lead_reviews`** (`V22_24`, `ADR-118`): append-only 48-hour reviews — `id`, `dealership_id`, `lead_id` (FK `(lead_id, dealership_id)` → `leads` `ON DELETE CASCADE`), `assigned_to` (the assignee reviewed), `assigned_at` (when that assignee got the lead), `reviewed_by` (FK membership, `ON DELETE RESTRICT`), `reviewed_at`, `note` VARCHAR(500); `ix_lead_reviews_lead (lead_id, reviewed_at DESC)`. Whether a lead is due is computed on read, never stored.
+
+**`customers` origin** (`V22_23`, `ADR-117`): `created_site_id` (FK `(created_site_id, dealership_id)` → `sites`, `ON DELETE RESTRICT`) and `created_by_user_id` (FK membership, `ON DELETE RESTRICT`), both nullable and set once at creation; NULL on profiles made before V22_23 (not backfilled) and, for the creator, on automatic capture.
 
 `sale_vehicles`: `id`, `dealership_id`, `sale_id` (FK), `vehicle_id` (FK),
 `sale_price_snapshot`, `landed_cost_snapshot`, `created_at`. Unique `(sale_id, vehicle_id)`.

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { type ActivityItem, activitiesApi } from "@/features/crm/activities";
 import { crmApi } from "@/features/crm/api";
 import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
+import { ReviewDueCard, ReviewDueNotice } from "@/features/crm/components/LeadReview";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
@@ -78,6 +79,7 @@ export default function MyDayPage() {
       </header>
 
       <QuietSourcesWarning />
+      <ReviewDueNotice />
 
       <section className="stat-grid" aria-label="Today in numbers">
         <StatCard value={d.openLeads} label="Open leads" help="Assigned now, not won or lost" />
@@ -90,6 +92,8 @@ export default function MyDayPage() {
         <h2 id="today-title">Overdue and today</h2>
         <FollowUpTable items={d.overdueAndToday} empty="Nothing overdue or due today." onDone={canAct && mine ? (id) => done.mutate(id) : undefined} busy={done.isPending} />
       </section>
+
+      <ReviewDueCard />
 
       <div className="lead-grid lead-grid-halves">
         <section className="card" aria-labelledby="stages-title">

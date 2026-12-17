@@ -138,6 +138,13 @@ public class CustomerProfileService {
     customer.setCountry(normaliseCountry(request.country()));
     customer.setTelephone(telephone);
     customer.setAcquisitionSource(source);
+    long creator =
+        identity
+            .currentUser()
+            .map(IdentityPort.CurrentUser::id)
+            .orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
+    long dealership = dealershipId();
+    customer.recordOrigin(identity.siteForNewRecords(dealership, creator), creator);
     customers.save(customer);
 
     String vrm = normaliseVrm(request.vrm());
@@ -492,7 +499,44 @@ public class CustomerProfileService {
                         c.getId(), c.getKind(), c.getValue(), c.getLabel()))
             .toList(),
         seesLeads ? leads.enquiriesOf(customer.getId()) : null,
-        seesLeads ? sourceSummary(customer.getId()) : null);
+        seesLeads ? sourceSummary(customer.getId()) : null,
+        origin(customer));
+  }
+
+  /** ADR-117: creation site, creator and the sites the customer has dealt with. */
+  private CustomerDtos.Origin origin(Customer customer) {
+    long dealership = dealershipId();
+    java.util.Map<Long, String> siteNames = identity.siteNames(dealership);
+    String createdBy =
+        customer.getCreatedByUserId() == null
+            ? null
+            : identity
+                .displayNames(List.of(customer.getCreatedByUserId()), dealership)
+                .getOrDefault(customer.getCreatedByUserId(), "A former user");
+    java.util.LinkedHashSet<String> sites = new java.util.LinkedHashSet<>();
+    if (customer.getCreatedSiteId() != null) {
+      sites.add(siteNames.get(customer.getCreatedSiteId()));
+    }
+    leads.siteIdsOfCustomer(customer.getId()).forEach(id -> sites.add(siteNames.get(id)));
+    sites.remove(null);
+    return new CustomerDtos.Origin(
+        customer.getCreatedAt(),
+        customer.getCreatedSiteId() == null ? null : siteNames.get(customer.getCreatedSiteId()),
+        createdBy,
+        List.copyOf(sites));
+  }
+
+  private long dealershipId() {
+    return identity
+        .currentUser()
+        .map(IdentityPort.CurrentUser::dealershipId)
+        .orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
+  }
+
+  /** EP-CUST-007: every hand-off on the customer's leads (ADR-116). */
+  @Transactional(readOnly = true)
+  public List<com.cargem.crm.api.CrmDtos.CustomerAssignmentItem> assignments(String publicId) {
+    return leads.customerAssignments(require(publicId).getId());
   }
 
   private List<CustomerDtos.SourceSummaryItem> sourceSummary(long customerId) {

@@ -1,0 +1,188 @@
+/*
+ * Dashboard (meeting 2026-12-17 §4). Design skill §6 Dashboard and §7 Stat card: a KPI strip of
+ * white cards with a tinted feature card, icon squares, then 12-column style rows of cards.
+ * Tokens only (AGENTS §8c).
+ */
+
+.dashboard {
+  display: grid;
+  gap: 20px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.kpi-feature {
+  background: var(--tint);
+  border-color: transparent;
+}
+
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kpi-label {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.kpi-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.kpi-feature .kpi-icon {
+  background: var(--color-surface);
+}
+
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.kpi-help {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.chip-warn,
+.chip-down,
+.chip-hl {
+  align-self: flex-start;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--radius-chip);
+}
+
+.chip-warn {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.chip-down {
+  color: var(--down-fg);
+  background: var(--down-bg);
+}
+
+.chip-hl {
+  color: var(--color-on-accent);
+  background: var(--hl);
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.dash-grid > .card {
+  margin: 0;
+}
+
+.dash-fill-2 {
+  background: var(--c2);
+}
+
+.dash-list {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.dash-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dash-list li:last-child {
+  border-bottom: 0;
+}
+
+.dash-list-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.avatar-tile {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--c1);
+  border-radius: 9px;
+}
+
+@media (max-width: 768px) {
+  .dashboard,
+  .kpi-grid,
+  .dash-grid {
+    gap: 14px;
+  }
+
+  .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dash-list li {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card {
+    transition: none;
+  }
+
+  .kpi-card:hover {
+    transform: none;
+  }
+}
+
+/* Muted grey does not reach AA on the tint; the accent text colour does (tokens.test.ts pairs). */
+.kpi-feature .kpi-label,
+.kpi-feature .kpi-help {
+  color: var(--color-accent-text);
+}

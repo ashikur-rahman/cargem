@@ -137,8 +137,35 @@ public class Customer {
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt = Instant.now();
 
+  /**
+   * The site where the profile was first created; null for profiles made before V22_23 (ADR-117).
+   */
+  @Column(name = "created_site_id", updatable = false)
+  private Long createdSiteId;
+
+  /** The staff member who created it; null for automatic capture and older profiles (ADR-117). */
+  @Column(name = "created_by_user_id", updatable = false)
+  private Long createdByUserId;
+
   protected Customer() {
     // for JPA
+  }
+
+  /** Records where and by whom the profile was created. Set once, before the first save. */
+  public void recordOrigin(Long siteId, Long userId) {
+    if (this.id != null) {
+      throw new IllegalStateException("The origin of a saved customer is never changed");
+    }
+    this.createdSiteId = siteId;
+    this.createdByUserId = userId;
+  }
+
+  public Long getCreatedSiteId() {
+    return createdSiteId;
+  }
+
+  public Long getCreatedByUserId() {
+    return createdByUserId;
   }
 
   public Customer(String firstName, String lastName, String email, String phone) {

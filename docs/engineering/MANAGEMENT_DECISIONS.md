@@ -2,7 +2,7 @@
 
 > **Status:** authoritative register for the written management answers supplied on 2026-12-11.
 > **Owner:** Product / Programme.
-> **ID convention:** `MD-01…MD-14` (`MD-08`–`MD-10` added 2026-12-14, `MD-11`–`MD-14` 2026-12-15). The brief labelled these `BD-01…BD-07`; the repository already uses
+> **ID convention:** `MD-01…MD-15` (`MD-08`–`MD-10` added 2026-12-14, `MD-11`–`MD-14` 2026-12-15, `MD-15` 2026-12-17). The brief labelled these `BD-01…BD-07`; the repository already uses
 > `BD-001…BD-010` for reservation decisions, so the `MD-` prefix prevents two different `BD-01`/`BD-001`
 > meanings. Every row carries its brief reference.
 >
@@ -124,7 +124,7 @@
 | | |
 |---|---|
 | **Brief ref** | `BD-07` |
-| **Status** | **OPEN — not approved, not built** |
+| **Status** | **APPROVED 2026-12-17** (management meeting brief §9.3) and **built** as `ADR-118`. Until then: OPEN — not approved, not built |
 | **Management decision** | No written approval was supplied. The discussed rule: no reservation or deposit within 48 hours → management notified, no automatic reassignment. |
 | **Rationale** | The brief says not to implement it without approval. `FR-CRM-054` and `ADR-084` already provide configurable follow-up nudges and stage SLAs, which are the approved mechanisms. |
 | **Impacted modules** | `crm`, `notification` |
@@ -253,6 +253,18 @@
 
 ---
 
+## MD-15 — Management meeting 2026-12-17: invoicing by customer, vehicle-based site routing
+
+| | |
+|---|---|
+| **Brief ref** | Management meeting brief 2026-12-17 §9.6 and §9.8 |
+| **Status** | **RECORDED — not built.** Both depend on modules that do not exist yet |
+| **Management decision** | (§9.6) Invoices belong to the **customer profile**, not only to a vehicle record, preserving the customer → vehicle → deal → invoice → payment chain; **cash payment entry is limited to Sales Managers** (Controllers already may not enter cash, `MD-02`). (§9.8) The **vehicle's inventory site decides which site handles an enquiry** about it; when a vehicle is advertised or made live without a final destination, the user must choose its site. |
+| **Impacted modules** | `finance`, `sales` (invoices, payments); `inventory` (publication), `crm` (lead site at capture) |
+| **Dependencies** | Invoicing waits on `OD-002` (VAT/invoicing boundary) and the finance module; routing waits on the inventory module and publication (`OD-004`). Prepared: `leads.site_id` exists and is set at capture in one place (`LeadCaptureService`, `Enquiry.siteId`), and `vehicles.current_site_id` exists (`V21`), so routing is a change to how that one value is chosen once a lead links to stock. |
+| **Acceptance criteria** | To be written with the finance and inventory milestones. |
+| **Open questions** | Which site an enquiry goes to when the vehicle is in transit between sites; whether an existing lead moves site when its vehicle is transferred. |
+
 ## Conflict register
 
 | Conflict | Resolution |
@@ -261,7 +273,7 @@
 | Controller vs Sales Manager reassignment | **Resolved:** both may assign/reassign; roles remain distinct (`MD-02`, `MD-06`). |
 | `Q-072` performance-only cross-team visibility | **Superseded** by `MD-02`: customer records outside the team, inside the dealership. |
 | Sales Assistant Manager as a role | **Resolved:** `CONTROLLER` is canonical; no separate role (`MD-04`). |
-| 48-hour rule | **Open** (`Q-079`); not implemented. |
+| 48-hour rule | **Resolved 2026-12-17:** approved in the management meeting brief; flag and notify, never reassign (`MD-07`, `ADR-118`). Business hours and email notification remain open (`Q-079`). |
 | Cross-dealership support access | **Resolved:** explicit, time-boxed, audited grant by a designated **platform** administrator; never a default (`MD-01`, refined by `MD-08`). |
 | Cargem as dealership vs platform owner | **Resolved:** separate platform permissions for designated individuals; no dealership role implies them (`MD-08`). |
 | Missing permission codes | **Open engineering defect:** `crm.customer.manage`, `crm.view_lead_all`, `invoice.create` are referenced but absent; fix the requirements and seed together. |

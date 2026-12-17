@@ -71,7 +71,31 @@ public final class CrmDtos {
       Long actorUserId,
       Instant assignedAt,
       String fromUserName,
-      String toUserName) {}
+      String toUserName,
+      // ADR-116: who did it, in which role, at which site. Null where not recorded (before V22_22).
+      String actorName,
+      String actorRole,
+      String siteName) {}
+
+  /** EP-LBC-021: a lead held 48 hours without a reservation or deposit (ADR-118, MD-07). */
+  public record ReviewDueItem(
+      String publicId,
+      String name,
+      String vehicleRegistration,
+      String sourceCode,
+      String stageLabel,
+      long assignedUserId,
+      String assignedUserName,
+      String siteName,
+      Instant heldSince,
+      long hoursHeld) {}
+
+  /** EP-LBC-022: a manager's review of a due lead; the note is optional. */
+  public record ReviewLeadRequest(@jakarta.validation.constraints.Size(max = 500) String note) {}
+
+  /** EP-CUST-007: one hand-off on any of a customer's leads (ADR-116). */
+  public record CustomerAssignmentItem(
+      String leadPublicId, String vehicleRegistration, AssignmentItem assignment) {}
 
   /** One arrival from a source on this lead (INT-R-47). */
   public record SourceTouchItem(String sourceCode, String channel, Instant touchedAt) {}

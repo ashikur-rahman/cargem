@@ -257,14 +257,16 @@ public class LeadRoutingService {
           """
           INSERT INTO lead_assignments
               (dealership_id, lead_id, from_user_id, to_user_id, assignment_type, reason,
-               actor_user_id, assigned_at)
-          VALUES (?, ?, NULL, ?, 'ROUND_ROBIN', ?, NULL, ?)
+               actor_user_id, assigned_at, site_id)
+          SELECT ?, l.id, NULL, ?, 'ROUND_ROBIN', ?, NULL, ?, l.site_id
+          FROM leads l WHERE l.id = ? AND l.dealership_id = ?
           """,
           dealership,
-          lead.id(),
           next,
           "Automatic, weight " + lead.weight(),
-          Timestamp.from(now));
+          Timestamp.from(now),
+          lead.id(),
+          dealership);
       jdbc.update(
           """
           INSERT INTO lead_routing_turns (dealership_id, weight, user_id, last_assigned_at)

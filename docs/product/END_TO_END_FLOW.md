@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.23 · **Last updated:** 2026-12-17
+> **Version:** 1.24 · **Last updated:** 2026-12-17
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -290,6 +290,7 @@ labels staff use (`New In`, `Due In`, `On Stock`, `Reserve`, `Sold`, `Archived`)
 | Logistics (site movement, jobs) | [M-LOGISTICS](modules/M-LOGISTICS.md) | Walkthrough in progress |
 | **Booking, diary, part exchange** | [M-BOOKING](modules/M-BOOKING.md) | Walkthrough complete |
 | **CRM, leads and routing** | [M-CRM](modules/M-CRM.md) | Walkthrough complete — booking amended to two kinds |
+| **Assignment history, 48-hour review, customer origin** | [DECISIONS](../engineering/DECISIONS.md) `ADR-116…118`, [MANAGEMENT_DECISIONS](../engineering/MANAGEMENT_DECISIONS.md) `MD-07`, `MD-15` | **Built 2026-12-17**, tested (automated, incl. browser); invoicing by customer and vehicle-based routing recorded, not built |
 | **Lead acquisition — email first** | [M-LEAD-ACQUISITION](modules/M-LEAD-ACQUISITION.md), [M-INTEGRATION](modules/M-INTEGRATION.md) §4 | Specified 2026-12-10 — only Auto Trader has an API; six sources email `sales@cargem.co.uk` (`ADR-091`). Parsers **blocked on one real message per source** (`Q-065`) |
 | **Customer identity, timeline, follow-up, lost matching** | [M-CRM-ENGAGEMENT](modules/M-CRM-ENGAGEMENT.md) | Specified 2026-12-10 — not built |
 | **Workflow review — OCR, transport, WIP, reporting, AI** | [WORKFLOW_REVIEW_2026-12-10](../engineering/WORKFLOW_REVIEW_2026-12-10.md) | **Proposal — not approved.** WIP basis open (`Q-045`); no stage changed by it |
@@ -363,6 +364,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.24 | 2026-12-17 | **Stage 19a, management meeting (`ADR-116…119`).** Every hand-off of a lead, including its first, is recorded with who acted, their role and the site, and shown on the customer; a lead held 48 hours without reaching Reserved / Deposit is listed for managers to review and is never reassigned automatically; a customer profile records its creation site and creator. Invoicing by customer and vehicle-based site routing are recorded (`MD-15`), not built. No stage added, renumbered or removed | Management meeting requirements and dashboard |
 | 1.23 | 2026-12-17 | **Stage 19a (`ADR-115`).** A sales executive marks a lead lost from the lead page as well as the board, fills in customer details the enquiry did not give (not changing recorded ones) and gives a lead that came with no phone or email its customer. No stage added, renumbered or removed | Sales executive lead page |
 | 1.22 | 2026-12-17 | **Stage 26 added (`ADR-112`):** the lead board's Handover stage, deposit paid and customer collecting; the workshop washes the car and does the final inspection. Appended, nothing renumbered | Handover stage |
 | 1.21 | 2026-12-16 | **Reporting over stage 19a (`ADR-108`).** Managers see workload, stage counts, one salesperson's pipeline, the slowest-moving leads, sold versus lost and a monthly salesperson table, read-only over the same leads. No stage added, renumbered or removed | Sales performance |

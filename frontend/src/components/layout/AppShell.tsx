@@ -1,7 +1,53 @@
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useCan, useSession, P } from "@/lib/permissions";
 import { useLogoutMutation } from "@/features/auth/hooks";
 import ReminderBanner from "@/components/layout/ReminderBanner";
+import Icon, { type IconName } from "@/components/ui/Icon";
+
+/** localStorage key for the user's sidebar preference; survives navigation and reload. */
+const COLLAPSED_KEY = "cargem.sidebar.collapsed";
+/** Below this width the sidebar is always icons-only (mirrors the media query in app.css). */
+const NARROW_QUERY = "(max-width: 767px)";
+
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function subscribeNarrow(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const mql = window.matchMedia(NARROW_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+function isNarrow(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia(NARROW_QUERY).matches;
+}
+
+function SideLink({
+  to,
+  icon,
+  collapsed,
+  children,
+}: {
+  to: string;
+  icon: IconName;
+  collapsed: boolean;
+  children: string;
+}) {
+  return (
+    <NavLink to={to} className="nav-item" title={collapsed ? children : undefined}>
+      <Icon name={icon} />
+      {/* The label is always in the accessibility tree; collapsed, it is only visually hidden. */}
+      <span className="nav-label">{children}</span>
+    </NavLink>
+  );
+}
 
 /**
  * Application shell: sidebar, top bar and content slot (UI_UX_SPECIFICATION §3).
@@ -21,6 +67,18 @@ export default function AppShell() {
   const canViewReports = useCan(P.reportsView);
   const canViewIntegrations = useCan(P.integrationsView);
 
+  const [collapsedPref, setCollapsedPref] = useState(readCollapsed);
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
+  const collapsed = collapsedPref || narrow;
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COLLAPSED_KEY, String(collapsedPref));
+    } catch {
+      // Storage unavailable (private mode, quota): the preference simply does not persist.
+    }
+  }, [collapsedPref]);
+
   function onLogout() {
     logout.mutate(undefined, {
       onSuccess: () => navigate("/login", { replace: true }),
@@ -29,74 +87,55 @@ export default function AppShell() {
 
   const initials = `${session.user.firstName[0] ?? ""}${session.user.lastName[0] ?? ""}`;
 
+  const link = (to: string, icon: IconName, label: string): ReactNode => (
+    <SideLink to={to} icon={icon} collapsed={collapsed}>
+      {label}
+    </SideLink>
+  );
+
   return (
-    <div className="shell">
+    <div className={collapsedPref ? "shell is-collapsed" : "shell"}>
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
           <span className="brand-name">Cargem</span>
+          <button
+            type="button"
+            className="sidebar-toggle"
+            aria-expanded={!collapsedPref}
+            aria-controls="main-nav"
+            aria-label={collapsedPref ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsedPref ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={() => setCollapsedPref((c) => !c)}
+          >
+            <Icon name={collapsedPref ? "panel-left-open" : "panel-left-close"} />
+          </button>
         </div>
-        <nav aria-label="Main">
-          <NavLink to="/dashboard" className="nav-item">
-            Dashboard
-          </NavLink>
-          {canViewLeads && (
-            <NavLink to="/crm/my-day" className="nav-item">
-              My day
-            </NavLink>
-          )}
-          {canViewLeads && (
-            <NavLink to="/crm/leads" className="nav-item">
-              Leads
-            </NavLink>
-          )}
-          {canAssignLeads && canViewReports && (
-            <NavLink to="/crm/reports" className="nav-item">
-              Sales performance
-            </NavLink>
-          )}
-          {canAssignLeads && (
-            <NavLink to="/crm/assignment" className="nav-item">
-              Lead assignment
-            </NavLink>
-          )}
-          {canAssignLeads && (
-            <NavLink to="/crm/teams" className="nav-item">
-              Teams
-            </NavLink>
-          )}
-          {canAssignLeads && (
-            <NavLink to="/crm/leave" className="nav-item">
-              Staff leave
-            </NavLink>
-          )}
+        <nav id="main-nav" aria-label="Main">
+          {link("/dashboard", "layout-dashboard", "Dashboard")}
+          {canViewLeads && link("/crm/my-day", "sun", "My day")}
+          {canViewLeads && link("/crm/leads", "workflow", "Leads")}
+          {canAssignLeads &&
+            canViewReports &&
+            link("/crm/reports", "chart-no-axes-combined", "Sales performance")}
+          {canAssignLeads && link("/crm/assignment", "shuffle", "Lead assignment")}
+          {canAssignLeads && link("/crm/teams", "users-round", "Teams")}
+          {canAssignLeads && link("/crm/leave", "calendar-x", "Staff leave")}
           {/* Reviewing lead emails (ADR-109); System Admin also finds it under Administration. */}
-          {canAssignLeads && !canViewIntegrations && (
-            <NavLink to="/settings/integrations/email" className="nav-item">
-              Lead emails
-            </NavLink>
-          )}
+          {canAssignLeads &&
+            !canViewIntegrations &&
+            link("/settings/integrations/email", "mail", "Lead emails")}
 
           {(canViewUsers || canViewRoles || canViewSettings || canViewIntegrations) && (
-            <p className="nav-section">Administration</p>
+            <p className="nav-section">
+              <span className="nav-label">Administration</span>
+            </p>
           )}
 
           {/* Items are hidden without the permission; the route guard and the API both enforce it. */}
-          {canViewUsers && (
-            <NavLink to="/admin/users" className="nav-item">
-              Users
-            </NavLink>
-          )}
-          {canViewRoles && (
-            <NavLink to="/admin/roles" className="nav-item">
-              Roles
-            </NavLink>
-          )}
-          {canViewIntegrations && (
-            <NavLink to="/settings/integrations/email" className="nav-item">
-              Email intake
-            </NavLink>
-          )}
+          {canViewUsers && link("/admin/users", "users", "Users")}
+          {canViewRoles && link("/admin/roles", "shield", "Roles")}
+          {canViewIntegrations && link("/settings/integrations/email", "mail", "Email intake")}
         </nav>
         <div className="sidebar-footer">
           <span className="text-subtle">Inventory platform</span>
@@ -113,11 +152,13 @@ export default function AppShell() {
             <span className="topbar-name">
               {session.user.firstName} {session.user.lastName}
             </span>
-            <NavLink to="/account" className="button-ghost">
-              My profile
+            <NavLink to="/account" className="button-ghost topbar-action">
+              <Icon name="user" size={16} />
+              <span>My profile</span>
             </NavLink>
-            <button type="button" className="button-ghost" onClick={onLogout}>
-              Log out
+            <button type="button" className="button-ghost topbar-action" onClick={onLogout}>
+              <Icon name="log-out" size={16} />
+              <span>Log out</span>
             </button>
           </div>
         </header>

@@ -148,22 +148,11 @@ public class LeadService {
         a -> {
           people.add(a.getFromUserId());
           people.add(a.getToUserId());
+          people.add(a.getActorUserId());
         });
     Map<Long, String> names = namesOf(people);
     List<CrmDtos.AssignmentItem> assignmentItems =
-        assignmentRows.stream()
-            .map(
-                a ->
-                    new CrmDtos.AssignmentItem(
-                        a.getFromUserId(),
-                        a.getToUserId(),
-                        a.getAssignmentType(),
-                        a.getReason(),
-                        a.getActorUserId(),
-                        a.getAssignedAt(),
-                        names.get(a.getFromUserId()),
-                        names.get(a.getToUserId())))
-            .toList();
+        assignmentItems(assignmentRows, names, identity.siteNames(dealershipId()));
 
     Customer customer = lead.getCustomer();
     Map<Long, String> sourceCodes = new java.util.HashMap<>();
@@ -230,6 +219,47 @@ public class LeadService {
         .toList();
   }
 
+  /**
+   * EP-CUST-007: every hand-off on every lead of a customer, newest first (ADR-116, meeting §9.4).
+   * The customer is shared in the dealership (MD-05), so its history is too; ownership of each lead
+   * is unchanged by reading it.
+   */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.CustomerAssignmentItem> customerAssignments(long customerId) {
+    List<Lead> ofCustomer = leads.findByCustomer(customerId);
+    if (ofCustomer.isEmpty()) {
+      return List.of();
+    }
+    Map<Long, Lead> byId = new java.util.HashMap<>();
+    ofCustomer.forEach(l -> byId.put(l.getId(), l));
+    List<LeadAssignment> rows = assignments.findByLeadIdInOrderByAssignedAtDesc(byId.keySet());
+    List<Long> people = new java.util.ArrayList<>();
+    rows.forEach(
+        a -> {
+          people.add(a.getFromUserId());
+          people.add(a.getToUserId());
+          people.add(a.getActorUserId());
+        });
+    List<CrmDtos.AssignmentItem> items =
+        assignmentItems(rows, namesOf(people), identity.siteNames(dealershipId()));
+    List<CrmDtos.CustomerAssignmentItem> result = new java.util.ArrayList<>();
+    for (int i = 0; i < rows.size(); i++) {
+      Lead lead = byId.get(rows.get(i).getLeadId());
+      result.add(
+          new CrmDtos.CustomerAssignmentItem(
+              lead.getPublicId().toString(), lead.getVehicleVrm(), items.get(i)));
+    }
+    return result;
+  }
+
+  /** The sites of a customer's enquiries, oldest enquiry first (ADR-117). */
+  @Transactional(readOnly = true)
+  public List<Long> siteIdsOfCustomer(long customerId) {
+    List<Long> sites = new java.util.ArrayList<>();
+    leads.findByCustomer(customerId).forEach(l -> sites.add(0, l.getSiteId()));
+    return sites;
+  }
+
   private String sourceCode(Long sourceId) {
     return sources.findById(sourceId).map(LeadSource::getCode).orElse(null);
   }
@@ -266,11 +296,24 @@ public class LeadService {
                 dealership,
                 identity.siteForNewRecords(dealership, actor),
                 false,
-                now));
+                now,
+                actor));
     Lead lead = result.lead();
 
     if (result.outcome() == LeadCaptureService.Outcome.CREATED) {
       lead.assignTo(actor, now);
+      // ADR-116: the first assignment is history too, so the customer's record starts with it.
+      assignments.save(
+          new LeadAssignment(
+              lead.getId(),
+              null,
+              actor,
+              "CREATED",
+              "Captured by this staff member",
+              actor,
+              now,
+              rolesText(actor),
+              lead.getSiteId()));
       history.save(
           new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, actor, "created"));
       audit.record(AuditAction.LEAD_CREATED, "LEAD", lead.getId(), null, "lead created", null);
@@ -355,6 +398,7 @@ public class LeadService {
     Long previous = lead.getAssignedUserId();
     lead.assignTo(request.userId(), now);
     leads.save(lead);
+    long actor = actorId();
     assignments.save(
         new LeadAssignment(
             lead.getId(),
@@ -362,8 +406,10 @@ public class LeadService {
             request.userId(),
             previous == null ? "MANUAL" : "REASSIGN",
             request.reason(),
-            actorId(),
-            now));
+            actor,
+            now,
+            rolesText(actor),
+            lead.getSiteId()));
     audit.record(
         AuditAction.ROLE_ASSIGNED,
         "LEAD",
@@ -373,6 +419,33 @@ public class LeadService {
         Map.of("to", String.valueOf(request.userId())));
 
     return detail(lead.getPublicId().toString());
+  }
+
+  /** Assignment rows as the API shows them, with names, role and site (EP-LBC-002, ADR-116). */
+  static List<CrmDtos.AssignmentItem> assignmentItems(
+      List<LeadAssignment> rows, Map<Long, String> names, Map<Long, String> sites) {
+    return rows.stream()
+        .map(
+            a ->
+                new CrmDtos.AssignmentItem(
+                    a.getFromUserId(),
+                    a.getToUserId(),
+                    a.getAssignmentType(),
+                    a.getReason(),
+                    a.getActorUserId(),
+                    a.getAssignedAt(),
+                    names.get(a.getFromUserId()),
+                    names.get(a.getToUserId()),
+                    names.get(a.getActorUserId()),
+                    a.getActorRole(),
+                    a.getSiteId() == null ? null : sites.get(a.getSiteId())))
+        .toList();
+  }
+
+  /** The actor's role codes, sorted and comma separated, as recorded on a hand-off (ADR-116). */
+  String rolesText(long userId) {
+    String text = String.join(",", new java.util.TreeSet<>(identity.rolesOf(userId)));
+    return text.isEmpty() ? null : (text.length() > 120 ? text.substring(0, 120) : text);
   }
 
   /** EP-LBC-008: a manager hides a lead from the board and list, or shows it again. */

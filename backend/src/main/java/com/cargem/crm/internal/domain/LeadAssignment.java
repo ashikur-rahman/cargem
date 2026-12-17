@@ -44,6 +44,14 @@ public class LeadAssignment {
   @Column(name = "assigned_at", nullable = false)
   private Instant assignedAt;
 
+  /** The actor's role codes at the time, comma separated; null for automatic routing (ADR-116). */
+  @Column(name = "actor_role", length = 120)
+  private String actorRole;
+
+  /** The lead's site at the time of the hand-off (ADR-116). */
+  @Column(name = "site_id")
+  private Long siteId;
+
   protected LeadAssignment() {
     // for JPA
   }
@@ -63,6 +71,30 @@ public class LeadAssignment {
     this.reason = reason;
     this.actorUserId = actorUserId;
     this.assignedAt = assignedAt;
+  }
+
+  /** A hand-off with the actor's role and the lead's site recorded (ADR-116). */
+  public LeadAssignment(
+      Long leadId,
+      Long fromUserId,
+      Long toUserId,
+      String assignmentType,
+      String reason,
+      Long actorUserId,
+      Instant assignedAt,
+      String actorRole,
+      Long siteId) {
+    this(leadId, fromUserId, toUserId, assignmentType, reason, actorUserId, assignedAt);
+    this.actorRole = actorRole;
+    this.siteId = siteId;
+  }
+
+  public String getActorRole() {
+    return actorRole;
+  }
+
+  public Long getSiteId() {
+    return siteId;
   }
 
   public Long getId() {

@@ -567,6 +567,7 @@ Errors: `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 IMAGE_LIMIT_EXCE
 | EP-CUST-004 | `POST /api/v1/crm/customers/{publicId}/contacts` | **Added 2026-12-16.** Add an extra phone or email: `{kind: PHONE\|EMAIL, value, label: MOBILE\|HOME\|WORK\|OTHER}`. `409 DUPLICATE_CUSTOMER` if another customer holds it or this customer already does. Returns the profile | `customers.edit_details` or `customers.manage` (`ADR-115`) |
 | EP-CUST-005 | `DELETE /api/v1/crm/customers/{publicId}/contacts/{contactId}` | **Added 2026-12-16.** Remove an extra phone or email. Returns the profile | `customers.edit_details` |
 | EP-CUST-006 | `GET /api/v1/crm/customers/{publicId}/changes` | **Added 2026-12-16 (client 11:03).** The profile's change history, newest first, at most 50: when, who, and what in a few words ("Changed first name, email", "Added a phone number"). Read from the audit rows `CUSTOMER_UPDATED` already written in the same transaction as the change, through the `ix_audit_entity` index; no values are stored or returned. Shown in the lead's History and on the customer page | `customers.view` |
+| EP-CUST-007 | `GET /api/v1/crm/customers/{publicId}/assignments` | **Added 2026-12-17 (`ADR-116`).** Every hand-off on every lead of the customer, newest first: `leadPublicId`, `vehicleRegistration` and the `EP-LBC-002` assignment item (from, to, type `CREATED`/`MANUAL`/`REASSIGN`/`ROUND_ROBIN`, reason, actor name and role codes, site, time). Role and site are null on rows written before `V22_22`. `EP-CUST-002` also gained `origin` (creation time, site, creator, sites of the customer's enquiries; `ADR-117`) | `customers.view` and `crm.view_lead` |
 
 `POST` accepts `customerType` (`INDIVIDUAL` default, `TRADE`), `title`, `firstName`, `middleName`, `lastName`,
 `dateOfBirth`, `placeOfBirth`, `gender`, `drivingLicenceNumber`, `licenceStartDate`, `licenceExpiryDate`,
@@ -607,6 +608,8 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-017 | `GET /source-health` | **Added 2026-12-16 (`ADR-107`, `US-CRM-046` of the CRM module plan, `CRM-R-12`).** Each lead source: `lastAutomaticLeadAt` (latest lead that arrived by email or API, never one typed by staff), `leadsLast7Days`, `quietAfterHours` as set, `effectiveHours` and `status` `OK`\|`QUIET`\|`NOT_WATCHED`, derived on every read | `crm.assign_lead` |
 | EP-LBC-018 | `PUT /source-health/{code}` | **Added 2026-12-16.** `{quietAfterHours}`: `null` returns to the default, `0` stops watching, `1…720` hours. Audited `SETTING_CHANGED` (`LEAD_SOURCE`) | `crm.configure` |
 | EP-LBC-020 | `POST /leads/{publicId}/customer` | **Added 2026-12-17 (`ADR-115`).** Give an open lead that has no customer (the enquiry had no phone or email) its customer: the `EP-CUST-001` body. A phone or email on exactly one customer links that customer unchanged; on several, `422` (a manager links the right one, `LEAD-R-12`); otherwise a customer is created. `422` if the lead already has a customer or is closed; `404` for a lead the caller cannot see or in another dealership. Audited `CUSTOMER_UPDATED` (`LEAD`, `customerMatch` only). Returns the `EP-LBC-002` body | `customers.manage` |
+| EP-LBC-021 | `GET /api/v1/crm/lead-reviews` | **Added 2026-12-17 (`ADR-118`, `MD-07`).** Leads due for the 48-hour review in the caller's dealership, longest held first: open, assigned, held by that assignee 48 clock hours or more, never in Reserved / Deposit or later, not reviewed since given to that assignee. Each: `publicId`, `name`, `vehicleRegistration`, `sourceCode`, `stageLabel`, `assignedUserId`, `assignedUserName`, `siteName`, `heldSince`, `hoursHeld`. Computed on read; nothing is reassigned | `crm.assign_lead` |
+| EP-LBC-022 | `POST /api/v1/crm/leads/{publicId}/review` | **Added 2026-12-17 (`ADR-118`).** Record that a manager reviewed a due lead; optional `note` (≤ 500). Writes `lead_reviews` for the current assignment and audits `LEAD_REVIEWED` (note as `{"changed": true}`). `204`; `404` for a lead in another dealership; `422` for an unassigned lead | `crm.assign_lead` |
 | EP-LBC-019 | `PUT /lead-sources/{code}/weight` | **Added 2026-12-16 (client 10:52, `ADR-053`).** `{weight}` `1…5`, the source's weight band for automatic assignment (`ADR-103`); the source-health list returns `weight` for each source. Takes effect at the next run. Audited `SETTING_CHANGED` (`LEAD_SOURCE`, before and after) | `crm.configure` |
 
 ### 2.7e Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`) — added 2026-12-16 (`ADR-110`)
@@ -1050,19 +1053,19 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **17** |
 | **Lead lifecycle & conversion** | **7** |
-| **Lead board and capture, as built (`EP-LBC`)** | **20** |
+| **Lead board and capture, as built (`EP-LBC`)** | **22** |
 | Suppliers & purchases & costs | 18 |
-| Customers, reservations, sales | 18 |
+| Customers, reservations, sales | 19 |
 | Reports | 3 |
 | **CRM sales reports (`EP-CRPT`)** | **5** |
 | **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
 | **Address lookup (`EP-ADDR`)** | **1** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **208** |
+| **Total** | **211** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Then `EP-ADDR-001` (postcode lookup, `ADR-114`), **206 → 207**. Then `EP-LBC-020` (a customer for a lead without one, `ADR-115`), **207 → 208**. `EP-MAIL-001` gained `category=FINANCE|OTHER` (`ADR-113`). Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Then `EP-ADDR-001` (postcode lookup, `ADR-114`), **206 → 207**. Then `EP-LBC-020` (a customer for a lead without one, `ADR-115`), **207 → 208**. Then `EP-LBC-021/022` (48-hour review, `ADR-118`) and `EP-CUST-007` (customer assignment history, `ADR-116`), **208 → 211**. `EP-MAIL-001` gained `category=FINANCE|OTHER` (`ADR-113`). Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

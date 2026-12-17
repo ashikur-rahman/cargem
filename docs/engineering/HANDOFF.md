@@ -2,11 +2,22 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-17 (10:20) · branch `feat/m1-phase4`, pushed as `CRM` to both remotes · the script prints the exact commit.
+> **Last updated:** 2026-12-17 (11:20) · branch `feat/m1-phase4`, pushed as `CRM` to both remotes · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 0.00000000 Position 2026-12-17 11:20: management meeting requirements, sidebar, dashboard (`ADR-116…119`)
+
+**Demonstrated (automated browser test `e2e/meeting-review.spec.ts`):** the 48-hour review (`MD-07` approved, `ADR-118`,
+`EP-LBC-021/022`, `V22_24`): leads held 48 clock hours without reaching Reserved / Deposit are listed for `crm.assign_lead`
+holders on My day and the dashboard, never reassigned; complete assignment history with the first assignment, actor role
+and site (`ADR-116`, `V22_22`, `EP-CUST-007`); customer creation site and creator (`ADR-117`, `V22_23`); collapsible icon
+sidebar and a dashboard on real data (`ADR-119`). Backend 110/138/70, vitest 30/30. Local DB at **V22.24**. Controllers
+keep reassignment (client 10:48, `MD-02`). Recorded, not built: invoicing by customer and vehicle-based site routing
+(`MD-15`). **Next:** restyle the board, then an activities timeline, an inbox (WhatsApp clearly not connected,
+`OD-INT-7`) and reports, after the client's screenshots. Journal: `docs/journal/2026-12-17-meeting-requirements-dashboard.md`.
 
 ### 0.0000000 Position 2026-12-17: sales executives on the lead page (client 09:18, `ADR-115`)
 

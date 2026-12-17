@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface LeadAssignmentRepository extends JpaRepository<LeadAssignment, Long> {
 
   List<LeadAssignment> findByLeadIdOrderByAssignedAtDesc(Long leadId);
+
+  List<LeadAssignment> findByLeadIdInOrderByAssignedAtDesc(java.util.Collection<Long> leadIds);
 }

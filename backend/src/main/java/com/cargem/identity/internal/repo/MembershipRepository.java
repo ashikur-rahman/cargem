@@ -181,6 +181,18 @@ public class MembershipRepository {
         status);
   }
 
+  /** Every site of the dealership by id, with its display name (active or not, for history). */
+  public java.util.Map<Long, String> siteNames(long dealershipId) {
+    java.util.Map<Long, String> names = new java.util.HashMap<>();
+    jdbc.query(
+        "SELECT id, name FROM sites WHERE dealership_id = ?",
+        rs -> {
+          names.put(rs.getLong("id"), rs.getString("name"));
+        },
+        dealershipId);
+    return names;
+  }
+
   /**
    * The site a new record created by this user belongs to: the user's active primary site in the
    * dealership, otherwise the dealership's default site (design §3 rule 3). {@code userId} may be

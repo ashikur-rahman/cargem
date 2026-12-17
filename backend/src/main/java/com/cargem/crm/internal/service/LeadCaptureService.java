@@ -50,7 +50,25 @@ public class LeadCaptureService {
       long dealershipId,
       long siteId,
       boolean sandbox,
-      Instant now) {}
+      Instant now,
+      Long staffUserId) {
+
+    /** An enquiry captured without a staff member (partner API, email). */
+    public Enquiry(
+        String firstName,
+        String lastName,
+        String email,
+        String phone,
+        String vrm,
+        LeadSource source,
+        long dealershipId,
+        long siteId,
+        boolean sandbox,
+        Instant now) {
+      this(
+          firstName, lastName, email, phone, vrm, source, dealershipId, siteId, sandbox, now, null);
+    }
+  }
 
   public enum Outcome {
     CREATED,
@@ -121,7 +139,9 @@ public class LeadCaptureService {
     } else {
       Set<Long> ids = matchIds(email, phone);
       if (ids.isEmpty()) {
-        customer = customers.save(new Customer(first, last, email, phone));
+        Customer created = new Customer(first, last, email, phone);
+        created.recordOrigin(in.siteId(), in.staffUserId());
+        customer = customers.save(created);
         match = CustomerMatch.CREATED;
       } else if (ids.size() == 1) {
         customer = customers.getReferenceById(ids.iterator().next());

@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/leads/{publicId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/leads/{publicId}/messages": {
         parameters: {
             query?: never;
@@ -366,6 +382,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["markLost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/leads/{publicId}/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addCustomer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1092,6 +1124,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/lead-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["due"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/lead-options": {
         parameters: {
             query?: never;
@@ -1116,6 +1164,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/customers/{publicId}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["assignments"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1562,6 +1626,9 @@ export interface components {
             assignedAt?: string;
             fromUserName?: string;
             toUserName?: string;
+            actorName?: string;
+            actorRole?: string;
+            siteName?: string;
         };
         EnquiryItem: {
             publicId?: string;
@@ -1631,6 +1698,9 @@ export interface components {
         StageBody: {
             stageCode: string;
         };
+        ReviewLeadRequest: {
+            note?: string;
+        };
         NewMessageRequest: {
             channel: string;
             subject?: string;
@@ -1652,14 +1722,6 @@ export interface components {
         LostBody: {
             reasonCode: string;
             note?: string;
-        };
-        BoardVisibilityRequest: {
-            hidden?: boolean;
-        };
-        AssignBody: {
-            /** Format: int64 */
-            userId?: number;
-            reason?: string;
         };
         CreateCustomerRequest: {
             customerType?: string;
@@ -1691,6 +1753,14 @@ export interface components {
             email?: string;
             sourceCode?: string;
             vrm?: string;
+        };
+        BoardVisibilityRequest: {
+            hidden?: boolean;
+        };
+        AssignBody: {
+            /** Format: int64 */
+            userId?: number;
+            reason?: string;
         };
         ContactItem: {
             /** Format: int64 */
@@ -1735,6 +1805,14 @@ export interface components {
             contacts?: components["schemas"]["ContactItem"][];
             enquiries?: components["schemas"]["EnquiryItem"][];
             sources?: components["schemas"]["SourceSummaryItem"][];
+            origin?: components["schemas"]["Origin"];
+        };
+        Origin: {
+            /** Format: date-time */
+            createdAt?: string;
+            createdSite?: string;
+            createdBy?: string;
+            sites?: string[];
         };
         SourceSummaryItem: {
             sourceCode?: string;
@@ -2142,6 +2220,21 @@ export interface components {
             /** Format: int64 */
             count?: number;
         };
+        ReviewDueItem: {
+            publicId?: string;
+            name?: string;
+            vehicleRegistration?: string;
+            sourceCode?: string;
+            stageLabel?: string;
+            /** Format: int64 */
+            assignedUserId?: number;
+            assignedUserName?: string;
+            siteName?: string;
+            /** Format: date-time */
+            heldSince?: string;
+            /** Format: int64 */
+            hoursHeld?: number;
+        };
         Assignee: {
             /** Format: int64 */
             id?: number;
@@ -2161,6 +2254,11 @@ export interface components {
             at?: string;
             by?: string;
             what?: string;
+        };
+        CustomerAssignmentItem: {
+            leadPublicId?: string;
+            vehicleRegistration?: string;
+            assignment?: components["schemas"]["AssignmentItem"];
         };
         BoardColumn: {
             code?: string;
@@ -2913,6 +3011,30 @@ export interface operations {
             };
         };
     };
+    review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReviewLeadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     messages: {
         parameters: {
             query?: never;
@@ -2973,6 +3095,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LostBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadDetail"];
+                };
+            };
+        };
+    };
+    addCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomerRequest"];
             };
         };
         responses: {
@@ -4120,6 +4268,26 @@ export interface operations {
             };
         };
     };
+    due: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewDueItem"][];
+                };
+            };
+        };
+    };
     leadOptions: {
         parameters: {
             query?: never;
@@ -4158,6 +4326,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ChangeItem"][];
+                };
+            };
+        };
+    };
+    assignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerAssignmentItem"][];
                 };
             };
         };

@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-17 — Management meeting: 48-hour review, assignment history, customer origin, sidebar, dashboard (ADR-116…119)
+
+**Added:** `ADR-116…119`, `MD-15`, `EP-LBC-021/022`, `EP-CUST-007` (count 211), `V22_22…24`, audit `LEAD_REVIEWED`, the
+collapsible icon sidebar, the dashboard, `meeting-review.spec.ts`. **Amended:** `MD-07` approved, `Q-079` partly answered,
+ERD, SECURITY_DESIGN, UI_UX, END_TO_END_FLOW 1.24. Journal: `2026-12-17-meeting-requirements-dashboard.md`.
+
 ## 2026-12-17 — Sales executives: Mark lost on the lead page, fill in missing customer details (ADR-115)
 
 **Added:** `ADR-115`, `EP-LBC-020` (count 208). **Amended:** `EP-CUST-003/004` (`customers.manage` fills blanks only),
