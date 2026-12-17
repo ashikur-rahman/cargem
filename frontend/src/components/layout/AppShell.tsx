@@ -66,6 +66,10 @@ export default function AppShell() {
   const canAssignLeads = useCan(P.crmAssignLead);
   const canViewReports = useCan(P.reportsView);
   const canViewIntegrations = useCan(P.integrationsView);
+  // Document templates (ADR-121): for those who edit them, and managers who read them.
+  const canManageTemplates = useCan(P.documentsManageTemplates);
+  const canReadTemplates = useCan(P.documentsReadTemplates);
+  const canSeeTemplates = canManageTemplates || (canReadTemplates && canAssignLeads);
 
   const [collapsedPref, setCollapsedPref] = useState(readCollapsed);
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
@@ -126,7 +130,7 @@ export default function AppShell() {
             !canViewIntegrations &&
             link("/settings/integrations/email", "mail", "Lead emails")}
 
-          {(canViewUsers || canViewRoles || canViewSettings || canViewIntegrations) && (
+          {(canViewUsers || canViewRoles || canViewSettings || canViewIntegrations || canSeeTemplates) && (
             <p className="nav-section">
               <span className="nav-label">Administration</span>
             </p>
@@ -136,6 +140,7 @@ export default function AppShell() {
           {canViewUsers && link("/admin/users", "users", "Users")}
           {canViewRoles && link("/admin/roles", "shield", "Roles")}
           {canViewIntegrations && link("/settings/integrations/email", "mail", "Email intake")}
+          {canSeeTemplates && link("/settings/documents", "file-text", "Document templates")}
         </nav>
         <div className="sidebar-footer">
           <span className="text-subtle">Inventory platform</span>

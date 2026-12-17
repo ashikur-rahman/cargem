@@ -25,6 +25,8 @@ import LeavePage from "@/routes/crm/LeavePage";
 import CustomerPage from "@/routes/crm/CustomerPage";
 import AssignmentPage from "@/routes/crm/AssignmentPage";
 import EmailIntakePage from "@/routes/integrations/EmailIntakePage";
+import DocumentTemplatesPage from "@/routes/settings/DocumentTemplatesPage";
+import DocumentTemplatePage from "@/routes/settings/DocumentTemplatePage";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 
@@ -182,6 +184,24 @@ export default function App() {
             element={
               <RequirePermission permission={["integrations.view", "crm.assign_lead"]}>
                 <EmailIntakePage />
+              </RequirePermission>
+            }
+          />
+
+          {/* Document templates (ADR-121): read with documents.read_templates; editing is checked again by the API. */}
+          <Route
+            path="/settings/documents"
+            element={
+              <RequirePermission permission="documents.read_templates">
+                <DocumentTemplatesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/settings/documents/:templateId"
+            element={
+              <RequirePermission permission="documents.read_templates">
+                <DocumentTemplatePage />
               </RequirePermission>
             }
           />

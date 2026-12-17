@@ -1120,6 +1120,8 @@ Specified in [M-CUSTOMER-DOCUMENTS](../product/modules/M-CUSTOMER-DOCUMENTS.md);
 table carries `dealership_id` (`@TenantId`, `ADR-096`). It **extends §6b**: the `document_templates` /
 `document_template_versions` shape there gains the columns below rather than a second catalogue (`ADR-121`).
 
+**As built (`V22_25`, Phase 1):** `document_templates` and `document_template_versions` exist with the columns below plus `trigger_code` (one code instead of the §6b `trigger_rules`/conditions, which wait for the deal module) and `unavailable_reason`; there is **no** `current_version_id` — the current version is the highest `version_no`. Versions are immutable by trigger (`trg_dtv_no_update`, `trg_dtv_no_delete`). The starter catalogue is seeded by the application per dealership on first use.
+
 **`document_templates`** adds `kind` (`DOCUMENT`|`MESSAGE`), `delivery_template_id` (FK → `document_templates`
 ON DELETE RESTRICT, nullable — the message that carries a document's link). Unique `(dealership_id, code)`.
 Categories add `DISCLOSURE`, `RECEIPT`, `NOTIFICATION`, `REQUEST`.

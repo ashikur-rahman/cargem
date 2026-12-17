@@ -1,0 +1,257 @@
+/* Document templates and rendered customer documents (ADR-121). Tokens only (AGENTS §8c). */
+
+.tpl-desc {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+}
+
+.tpl-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .tpl-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tpl-preview {
+  position: sticky;
+  top: calc(var(--topbar-height) + 16px);
+}
+
+.tpl-editor .field + .field,
+.tpl-editor .field + .tpl-insert,
+.tpl-editor .tpl-insert + .field {
+  margin-top: 16px;
+}
+
+.tpl-editor textarea,
+.tpl-editor input:not([type="checkbox"]):not([type="radio"]),
+.tpl-editor select,
+.tpl-dynamic textarea,
+.tpl-dynamic input,
+.tpl-dynamic select {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.tpl-editor textarea.tpl-body {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.tpl-editor :disabled {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.tpl-insert .chip-list {
+  margin-top: 6px;
+}
+
+.tpl-chip {
+  padding: 3px 10px;
+  font-size: var(--text-xs);
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-chip);
+}
+
+.tpl-chip:hover {
+  border-color: var(--color-border-strong);
+}
+
+.tpl-chip-staff {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.tpl-fields {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+}
+
+.tpl-fields th {
+  padding: 4px 6px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-align: left;
+}
+
+.tpl-fields td {
+  padding: 4px 6px;
+  vertical-align: top;
+}
+
+.tpl-fields td select + input {
+  margin-top: 4px;
+}
+
+.tpl-center {
+  text-align: center;
+}
+
+.tpl-add {
+  margin-top: 8px;
+}
+
+.tpl-behaviour {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.tpl-behaviour legend {
+  padding: 0 4px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tpl-radio {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.tpl-days input {
+  max-width: 120px;
+}
+
+.tpl-save {
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.tpl-save .button-row {
+  margin-top: 12px;
+}
+
+.tpl-dynamic {
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.tpl-dynamic .field + .field {
+  margin-top: 10px;
+}
+
+.tpl-eyebrow {
+  margin: 0 0 8px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.field-error {
+  margin: 4px 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+}
+
+.tpl-subject {
+  margin: 0 0 8px;
+  font-size: var(--text-sm);
+}
+
+.tpl-problems {
+  padding-left: 20px;
+}
+
+.tpl-sample-note {
+  margin-top: 10px;
+  font-size: var(--text-xs);
+}
+
+.tpl-versions {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.tpl-versions li + li {
+  margin-top: 8px;
+}
+
+.tpl-versions summary {
+  cursor: pointer;
+}
+
+.tpl-raw {
+  max-height: 320px;
+  padding: 10px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+/* A rendered document: the preview here, and the customer's page later. */
+.doc-paper {
+  padding: 20px 22px;
+  margin-bottom: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.doc-body {
+  font-size: var(--text-base);
+  line-height: 1.55;
+  color: var(--color-text);
+}
+
+.doc-body p,
+.doc-body ul {
+  margin: 0 0 12px;
+}
+
+.doc-body ul {
+  padding-left: 22px;
+}
+
+.doc-heading {
+  margin: 16px 0 8px;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.doc-body > .doc-heading:first-child {
+  margin-top: 0;
+}
+
+.doc-line {
+  display: block;
+  white-space: pre-line;
+}
+
+.doc-missing {
+  padding: 0 3px;
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+  border-radius: var(--radius-sm);
+}

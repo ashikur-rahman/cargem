@@ -2,7 +2,7 @@
 
 > **Owner:** Product & Engineering
 > **Status:** Specified 2026-12-17 from the client brief of 2026-12-16 (IDD-01..13, DOC-01..10,
-> CUS-DOC-01..12, profile repository). **Nothing in this file is built yet**; §12 is the delivery plan and
+> CUS-DOC-01..12, profile repository). **Phase 1 (templates) is built and tested; Phases 2–4 are not**; §12 is the delivery plan and
 > each phase records its status in the session journal.
 > **Decisions:** `ADR-120` (customer links are tokenised pages, not a portal) · `ADR-121` (one template catalogue
 > for documents and messages, typed fields, in-house renderer) · `ADR-122` (IDD is credit-check consent; it gates
@@ -414,7 +414,7 @@ Each phase ends with a browser demonstration and a guide in `docs/demos/` (`AGEN
 | Phase | Delivers | Depends on | Demonstrable as |
 |---|---|---|---|
 | **0 — Specification** | This file; FR/US/AC/TST; ERD §6c; API §2.7a; ADR-120..124 | — | Documents (this commit) |
-| **1 — Template catalogue** | Tables, renderer, typed fields, versioning; Settings → Document templates (list, edit, version history, live preview with staff fields and *Required fields completed*); ten seeded templates | — | Admin edits *Finance Approved*, sees the preview change, sees version 2 |
+| **1 — Template catalogue** — **Tested and demonstrated 2026-12-17** (`V22_25`; `DocumentTemplateTest` 7, `TemplateEngineTest` 6, `StarterCatalogueTest` 1; `e2e/documents.spec.ts`; [guide](../../demos/DOCUMENTS-PHASE-1-TEMPLATES-GUIDE.md)) | Tables, renderer, typed fields, versioning; Settings → Document templates (list, edit, version history, live preview with staff fields and *Required fields completed*); the ten brief templates plus the *Document link email* that carries a document link | — | Admin edits *Finance Approved*, sees the preview change, sees version 2 |
 | **2 — IDD and finance gate** | Send IDD from the lead (email / copy link / WhatsApp click-to-chat), public IDD page, print, acknowledge with consent, evidence, status on lead and profile, finance application tracker with the gate, finance messages from templates | Phase 1 | Salesperson sends IDD to a Mailpit address, opens it as the customer, acknowledges; finance status unlocks |
 | **3 — Issued documents and signing** | Issue any `DOCUMENT` template, status lifecycle, expiry job, signing per `ADR-123`, profile Documents area | Phase 2, **`ADR-123` choice** | Reservation confirmation sent, signed on a phone, Signed on the profile |
 | **4 — Requests and uploads** | `FileStorage` (local volume; S3-compatible by env), document requests, public upload page, review/accept/reject, audited viewing | Phase 2, **`ADR-124` approval** | Customer uploads a licence photo; staff accept; profile shows Verified |

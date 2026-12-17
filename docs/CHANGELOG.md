@@ -3,6 +3,13 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-17 — Document templates built (Phase 1, ADR-121)
+
+**Added:** `V22_25` (`document_templates`, immutable `document_template_versions`), `EP-DOC-001…005` built, audit
+`DOCUMENT_TEMPLATE_CREATED/CHANGED`, Settings → Document templates, demo guide `DOCUMENTS-PHASE-1-TEMPLATES-GUIDE`.
+**Amended:** ERD §6c (as built), SECURITY_DESIGN §7.2, UI_UX, M-CUSTOMER-DOCUMENTS §12. Journal:
+`2026-12-17-customer-documents-phase1.md`.
+
 ## 2026-12-17 — Customer documents, IDD consent, templates and uploads specified (ADR-120…124)
 
 **Added:** `M-CUSTOMER-DOCUMENTS`, `ADR-120…124` (123 and 124 proposed), `FR-DOC-010…019`, `US-DOC-006…012`,

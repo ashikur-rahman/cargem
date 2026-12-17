@@ -72,5 +72,8 @@ export const P = {
   settingsView: "settings.view",
   settingsManage: "settings.manage",
   integrationsView: "integrations.view",
+  documentsReadTemplates: "documents.read_templates",
+  documentsManageTemplates: "documents.manage_templates",
+  documentsGenerate: "documents.generate",
   integrationsManage: "integrations.manage",
 } as const;
