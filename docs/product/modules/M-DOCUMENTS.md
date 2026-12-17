@@ -3,6 +3,8 @@
 > **Owner:** Product & Engineering
 > **Canonical artefacts:** the template catalogue, trigger rules, signature policy, generation history
 > **Status:** Draft for client review — decisions given 2026-12-06
+> **Extended 2026-12-17 by** [M-CUSTOMER-DOCUMENTS](./M-CUSTOMER-DOCUMENTS.md): message templates, typed staff fields, customer links,
+> online acknowledgement and signature, customer uploads (`ADR-120…124`). Every rule below still holds.
 > **Related:** [M-PAYMENT](./M-PAYMENT.md) · [M-BOOKING](./M-BOOKING.md) · [ERD](../../architecture/ERD.md) · [ADR-065](../../engineering/DECISIONS.md)
 
 ---
@@ -142,7 +144,7 @@ the catalogue, the trigger rules and the signature evidence layer above it.
 | ID | Question | Why it matters |
 |---|---|---|
 | OD-DOC-1 | Is the "common invoice layout" the existing invoice template, or a new one? | Whether this is a change to what exists |
-| OD-DOC-2 | Which provider sends e-signature requests — none is named in the brief | Delivery and evidence |
+| OD-DOC-2 | Which provider sends e-signature requests — none is named in the brief | Delivery and evidence — now put to the client as `ADR-123` / `OD-CDOC-6` (2026-12-17) |
 | OD-DOC-3 | Are signature requirements captured for **existing** documents, or only new ones? | The brief says extract from current process; someone must |
 | OD-DOC-4 | Does the order form need a wet signature, or is an electronic acknowledgement acceptable? | `DOC-R-24` |
 | OD-DOC-5 | Which documents does Cargem currently issue, and in which order? | The catalogue must start from reality, not a guess |

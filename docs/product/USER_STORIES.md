@@ -231,6 +231,13 @@
 | US-DOC-003 | Only record a signature with evidence | Admin, Reception | FR-DOC-005 | 5 | Must | MS-R3 |
 | US-DOC-004 | Have every distance sale carry the cancellation document | Sales, Admin | FR-DOC-006, FR-DOC-007 | 8 | Must | MS-R3 |
 | US-DOC-005 | Not be blocked by an informational document | Sales | FR-DOC-008, FR-DOC-009 | 5 | Must | MS-R3 |
+| US-DOC-006 | Send the IDD to a customer as a secure link | Sales | FR-DOC-010, FR-DOC-011 | 8 | Must | MS-R3 |
+| US-DOC-007 | Acknowledge the IDD and authorise a credit check | Customer, Sales | FR-DOC-012, FR-DOC-014 | 8 | Must | MS-R3 |
+| US-DOC-008 | Be stopped from starting finance before consent | Sales, Manager | FR-DOC-013 | 5 | Must | MS-R3 |
+| US-DOC-009 | Configure a template with fields the salesperson completes | Admin, Sales | FR-DOC-015 | 13 | Must | MS-R3 |
+| US-DOC-010 | Have a customer sign a document online | Customer, Sales | FR-DOC-016 | 8 | Must | MS-R3 |
+| US-DOC-011 | Request, receive and verify a customer's documents | Sales, Manager | FR-DOC-017, FR-DOC-018 | 13 | Must | MS-R3 |
+| US-DOC-012 | Find every document about a customer in one place | Sales, Manager, Finance | FR-DOC-019 | 5 | Must | MS-R3 |
 | US-SET-001 | Have one VAT rate and one margin rate | Admin, Director | FR-SET-001, FR-SET-002 | 5 | Must | MS-R2 |
 | US-SET-002 | Change a rate without rewriting history | Admin, Director | FR-SET-003, FR-SET-004 | 8 | Must | MS-R2 |
 | US-SET-003 | See that an unset required setting fails loudly | Admin | FR-SET-005, FR-SET-006 | 3 | Must | MS-R2 |
@@ -3472,6 +3479,154 @@ Then the transition requiring it is refused
 AC-US-DOC-005-03
 Given a document whose send failed
 Then it stays visible and retryable
+```
+
+**US-DOC-006 — Send the IDD to a customer as a secure link** (8 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-006-01
+Given a lead whose customer has an email address
+When the salesperson sends the Initial Document Disclosure by email
+Then an IDD is issued from the current template version with its text frozen and hashed
+And the email from the salesperson's address contains a link and no attachment
+
+AC-US-DOC-006-02
+Given a salesperson who chooses Copy link or Open in WhatsApp
+Then the link is shown to them once, the delivery is recorded with its channel, and nothing claims a WhatsApp message was delivered
+
+AC-US-DOC-006-03
+Given a link that is expired, revoked or unknown
+When anyone opens it
+Then the same "no longer valid" page is shown, revealing neither the customer nor the document
+
+AC-US-DOC-006-04
+Given an IDD that is re-sent while outstanding
+Then the earlier link stops working and the same issued document is reached by the new link
+```
+
+**US-DOC-007 — Acknowledge the IDD and authorise a credit check** (8 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-007-01
+Given a customer on a valid IDD link
+When they press I Acknowledge and Authorise without ticking the consent box
+Then the acknowledgement is refused
+
+AC-US-DOC-007-02
+Given a customer who ticks the consent box and acknowledges
+Then an append-only record holds the version, document hash, consent wording, IP address, user agent and UTC time, and an audit event is written in the same transaction
+
+AC-US-DOC-007-03
+Given an acknowledged IDD
+Then the lead and the customer profile show IDD Acknowledged, the lead timeline has an entry, and no screen describes it as finance approval
+
+AC-US-DOC-007-04
+Given an acknowledged IDD
+When the customer opens the link again
+Then they see the document with its acknowledgement date and reference and can print or save it
+```
+
+**US-DOC-008 — Be stopped from starting finance before consent** (5 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-008-01
+Given a lead whose customer has no acknowledged IDD
+When the salesperson moves the finance application out of Not started
+Then the API refuses with IDD_NOT_ACKNOWLEDGED and nothing changes
+
+AC-US-DOC-008-02
+Given a lead whose customer acknowledged the IDD within its validity
+When the salesperson moves the finance application to In progress
+Then the change is recorded with actor, time and the acknowledgement it relied on
+
+AC-US-DOC-008-03
+Given a finance application moved to Approved or Declined
+Then the matching message template is proposed for the salesperson to complete and send, and nothing is sent automatically
+```
+
+**US-DOC-009 — Configure a template with fields the salesperson completes** (13 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-009-01
+Given an administrator editing a template
+When they save a body with a placeholder that matches no field
+Then the save is refused naming the placeholder
+
+AC-US-DOC-009-02
+Given a saved template
+Then a new immutable version exists and earlier versions are unchanged and readable
+
+AC-US-DOC-009-03
+Given a message template with required staff fields
+When the salesperson previews or sends it with a field missing or of the wrong type
+Then it is refused naming the field, and the preview shows Required fields completed only when every field is valid
+
+AC-US-DOC-009-04
+Given a field value containing markup
+Then it is rendered as text in the page and the email, never as markup
+
+AC-US-DOC-009-05
+Given a message already sent
+When the template is edited
+Then the sent message keeps its frozen text, version and hash
+```
+
+**US-DOC-010 — Have a customer sign a document online** (8 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-010-01
+Given a signature-required document opened through a valid link
+When the customer signs with the electronic-signature consent ticked
+Then the signature evidence is recorded and the document moves to Signed
+
+AC-US-DOC-010-02
+Given a signed document
+Then the signed copy is stored against the customer and the salesperson sees Signed with its time
+
+AC-US-DOC-010-03
+Given a document that does not require a signature
+Then the sign endpoint refuses it
+```
+
+**US-DOC-011 — Request, receive and verify a customer's documents** (13 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-011-01
+Given a salesperson who requests a driving licence and proof of address
+Then the customer receives a link to an upload page listing exactly those items
+
+AC-US-DOC-011-02
+Given a customer uploading a file whose bytes are not JPEG, PNG or PDF, or larger than 20 MB
+Then the upload is refused whatever its name or declared type
+
+AC-US-DOC-011-03
+Given an uploaded photo
+Then it is stored re-encoded without EXIF or GPS data
+
+AC-US-DOC-011-04
+Given an authorised reviewer
+When they reject an upload with a reason
+Then the item returns to Requested and the reason is recorded, and accepting marks it Accepted
+
+AC-US-DOC-011-05
+Given any upload, review, acceptance or rejection
+Then an audit event records the actor, customer and file, without the file contents
+```
+
+**US-DOC-012 — Find every document about a customer in one place** (5 pts, MS-R3)
+
+```gherkin
+AC-US-DOC-012-01
+Given a customer with documents across several leads
+Then the profile lists every issued document, acknowledgement, signature, finance application, request and upload, newest first
+
+AC-US-DOC-012-02
+Given a user without the customer-file capability
+Then the uploaded documents section shows a 403 state and the file endpoint refuses
+
+AC-US-DOC-012-03
+Given an authorised user who opens an uploaded document
+Then the view is audited and the file is sent as an attachment with no-store and nosniff headers
 ```
 
 **US-SET-001 — Have one VAT rate and one margin rate** (5 pts, MS-R2)

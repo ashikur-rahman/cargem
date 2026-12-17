@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-17 — Customer documents, IDD consent, templates and uploads specified (ADR-120…124)
+
+**Added:** `M-CUSTOMER-DOCUMENTS`, `ADR-120…124` (123 and 124 proposed), `FR-DOC-010…019`, `US-DOC-006…012`,
+`TST-DOC-006…012`, `EP-DOC-013…026` (count 225), ERD §6c, END_TO_END_FLOW stage 27 (1.25). **Amended:** M-DOCUMENTS
+(pointer, `OD-DOC-2`), M-BOOKING (`OD-BOOK-8` answered). No code, no migration. Journal: `2026-12-17-customer-documents-plan.md`.
+
 ## 2026-12-17 — Management meeting: 48-hour review, assignment history, customer origin, sidebar, dashboard (ADR-116…119)
 
 **Added:** `ADR-116…119`, `MD-15`, `EP-LBC-021/022`, `EP-CUST-007` (count 211), `V22_22…24`, audit `LEAD_REVIEWED`, the

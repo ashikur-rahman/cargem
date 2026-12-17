@@ -479,6 +479,29 @@ Upload multipart fields: `file` (binary), `kind` (`IMAGE`|`DOCUMENT`), `category
 | EP-DOC-011 | `GET /deals/{publicId}/documents` | The document pack for a deal | `documents.read_templates` |
 | EP-DOC-012 | `GET /documents/outstanding` | Mandatory documents still unsigned or unsent | `documents.read_templates` |
 
+**Added 2026-12-17 — customer documents, IDD consent and uploads** ([M-CUSTOMER-DOCUMENTS](../product/modules/M-CUSTOMER-DOCUMENTS.md),
+`ADR-120`…`ADR-124`). Specified, not built. Template endpoints `EP-DOC-001…005` take the extended template shape
+(kind, subject, typed fields, behaviour) of M-CUSTOMER-DOCUMENTS §4.2; `EP-DOC-005` validates staff fields exactly
+as a send would (`TPL-R-5`). The public endpoints take no session: the path token is the only credential, and an
+unknown, expired or revoked token gets one indistinguishable `404 LINK_NOT_VALID` (`LINK-R-5`).
+
+| ID | Method and path | Purpose | Permission |
+|---|---|---|---|
+| EP-DOC-013 | `POST /crm/leads/{publicId}/idd` | Issue (or re-issue) the IDD for the lead's customer and deliver it: `EMAIL` from the salesperson's address, or `LINK` returning the link once to copy or open in WhatsApp | `documents.generate` |
+| EP-DOC-014 | `GET /crm/customers/{publicId}/documents` | The customer's document repository: IDD and consent evidence, issued documents, finance applications, requests and uploads (uploads listed only with the proposed customer-file capability of `ADR-124`) | `customers.view` |
+| EP-DOC-015 | `POST /crm/leads/{publicId}/template-messages` | Send a `MESSAGE` template with the staff fields completed; refused with the failing field until valid | `documents.generate` |
+| EP-DOC-016 | `POST /generated-documents/{id}/cancel` | Cancel an issued document with a reason; revokes its links | `documents.generate` |
+| EP-DOC-017 | `POST /crm/leads/{publicId}/documents` | Issue a `DOCUMENT` template (reservation confirmation, deposit receipt, collection) with its staff fields, and deliver it | `documents.generate` |
+| EP-DOC-018 | `GET /crm/leads/{publicId}/finance-application` | IDD state and the finance application tracker for the lead | `crm.view_lead` |
+| EP-DOC-019 | `POST /crm/leads/{publicId}/finance-application/status` | Change the finance application status; leaving `NOT_STARTED` is refused with `IDD_NOT_ACKNOWLEDGED` without a valid acknowledged IDD | `crm.move_lead` |
+| EP-DOC-020 | `GET /public/documents/{token}` | The customer page: dealership, frozen document text, consent wording, status; records the first view | Public — customer link (`ADR-120`) |
+| EP-DOC-021 | `POST /public/documents/{token}/acknowledge` | Acknowledge with the explicit consent flag; records IP, user agent, time, version, hash | Public — customer link (`ADR-120`) |
+| EP-DOC-022 | `POST /public/documents/{token}/sign` | Sign a signature-required document (shape depends on `ADR-123`) | Public — customer link (`ADR-120`) |
+| EP-DOC-023 | `POST /crm/customers/{publicId}/document-requests` | Request documents from the customer (types, optional lead) and send the link | `documents.generate` |
+| EP-DOC-024 | `GET /public/document-requests/{token}` | The upload page: dealership and the requested items with their status | Public — customer link (`ADR-120`) |
+| EP-DOC-025 | `POST /public/document-requests/{token}/files` | Upload one file against one requested item (multipart; JPEG, PNG, PDF by magic bytes; 20 MB) | Public — customer link (`ADR-120`) |
+| EP-DOC-026 | `POST /customer-files/{publicId}/review` | Accept, reject with a reason, or re-classify an uploaded file | Proposed verification capability (`ADR-124`, awaiting approval) |
+
 ### 2.7b CRM activities and pipeline (`EP-ACT`, `EP-PIPE`) — added 2026-12-06
 
 | ID | Method and path | Purpose | Permission |
@@ -1047,7 +1070,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Vehicles & lifecycle | 11 |
 | Inspections & preparation | 11 |
 | Media & files | 6 |
-| **Documents, templates & signature** | **12** |
+| **Documents, templates & signature** | **26** |
 | **CRM activities** | **5** |
 | **Pipeline & queue** | **7** |
 | **CRM configuration** | **12** |
@@ -1061,7 +1084,10 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
 | **Address lookup (`EP-ADDR`)** | **1** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **211** |
+| **Total** | **225** |
+
+**Changed 2026-12-17 (customer documents):** `EP-DOC-013…026` (IDD, template messages, finance tracker, public
+customer links, document requests and uploads — M-CUSTOMER-DOCUMENTS), **211 → 225**.
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),

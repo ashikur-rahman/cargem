@@ -118,6 +118,11 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-117 | A customer profile records its creation site and creator (`V22_23`); the profile shows where it began and every site whose enquiries it has. One profile per dealership across its sites stands (`MD-01`, `MD-05`) | Accepted 2026-12-17 (management meeting §9.7) | M2 |
 | ADR-118 | The 48-hour lead review (`MD-07` approved): a lead held 48 clock hours by its assignee without reaching Reserved / Deposit is listed for those with `crm.assign_lead` (`EP-LBC-021`), computed on read, never reassigned; a manager records a review (`EP-LBC-022`, `V22_24`, audited `LEAD_REVIEWED`) that lasts until the lead changes hands | Accepted 2026-12-17 (management meeting §9.3) | M2 |
 | ADR-119 | Sidebar with Lucide icons as inline SVG (no new dependency), collapsible to icons with the state kept in the browser, and a dashboard built only from existing CRM endpoints; figures that need unbuilt modules are left out | Accepted 2026-12-17 (management meeting §3–§4) | M2 |
+| ADR-120 | Customer-facing document and upload links are single-purpose tokenised pages (256-bit token, hash stored, expiring, revocable, one document or one request), not a customer portal: no account, no session, no navigation | Accepted 2026-12-17 (client brief IDD-02, CUS-DOC-02) — specified, not built | M-CUSTOMER-DOCUMENTS |
+| ADR-121 | One template catalogue for documents and messages (email/WhatsApp text): fixed admin-edited body, typed system and staff fields, a logic-less in-house renderer that escapes every value, immutable versions, frozen snapshot and hash per send; no new dependency | Accepted 2026-12-17 (client brief: templates configurable from the back end) — extends `ADR-065` | M-CUSTOMER-DOCUMENTS |
+| ADR-122 | The IDD is consent to a credit check, never finance approval; a light finance-application tracker on the lead may not leave Not started without a valid acknowledged IDD; the finance module adopts the rows later | Accepted 2026-12-17 (client brief IDD-11) — statuses and validity open (`OD-CDOC-1`, `OD-CDOC-3`) | M-CUSTOMER-DOCUMENTS |
+| ADR-123 | Electronic signature: in-house simple electronic signature (typed name, drawn signature, consent, evidence) versus a third-party provider | **Proposed — awaiting the client's choice (`OD-CDOC-6`)**; recommendation in-house behind a provider interface | M-CUSTOMER-DOCUMENTS |
+| ADR-124 | Customer uploads use the `ADR-031` file store (local volume now, S3-compatible by environment later), magic-byte checks for JPEG/PNG/PDF without a new library, images re-encoded, every view audited; two new capabilities for viewing and verifying customer files | **Proposed** — storage follows `ADR-031`; the two capabilities await approval (`AGENTS.md` §11.2) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1723,6 +1728,88 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-124 — Customer uploads in the existing file store, with restricted and audited viewing
+
+**Status:** Proposed 2026-12-17. The storage part follows `ADR-031` and needs no new decision; the two capabilities
+are a security change and wait for approval (`AGENTS.md` §11.2).
+**Context:** the client wants driving licences and proof of address uploaded by customers, reviewed by staff and
+visible only to authorised employees (CUS-DOC-02, -06, -07, -11, -12). `stored_files` exists (`V11`), the
+`FileStorage` abstraction is designed (`ADR-031`) but not built, and the catalogue has no capability narrower than
+`customers.view` for identity documents.
+**Decision (proposed):** build `FileStorage` with the local-volume implementation now (a Docker volume outside the
+web root, included in the backup) and the S3-compatible implementation selected by environment when hosting is
+decided (`OD-009`). Check content by magic bytes for JPEG, PNG and PDF in our own code (three signatures; no
+Apache Tika), refuse everything else, cap at 20 MB, re-encode images with the JDK's ImageIO to drop EXIF/GPS.
+Serve only through `GET /files/{publicId}` with attachment, `nosniff` and `no-store`, and audit every view.
+Add `documents.view_customer_files` (list and open uploaded customer documents) and `documents.verify` (accept or
+reject them). Proposed grants: `SYSTEM_ADMIN`, `SALES_MANAGER`, `SALES_CONTROLLER`, `FINANCE_OFFICER` both;
+`SALES_EXECUTIVE` view only, for customers on leads they can see (`OD-CDOC-4`).
+**Alternatives:** reuse `customers.view` — rejected, every receptionist would see passports and licences; reuse
+`documents.acknowledge` for verification — rejected, it means "record a customer's signature", a different act.
+**Consequences:** two catalogue entries, grants in a migration, the generated permission-matrix tests and the UI
+map in one change. Until approved, Phase 4 (uploads) is not started; Phases 1–3 do not need these capabilities.
+
+### ADR-123 — Electronic signature approach
+
+**Status:** Proposed 2026-12-17 — **awaiting the client's choice** (`OD-CDOC-6`). Phase 3 signing waits for it.
+**Context:** DOC-02 asks for online signing of reservation receipts, deposit receipts, collection documents and the
+final invoice. `M-DOCUMENTS` `OD-DOC-2` already noted that no provider is named. A provider is a paid third-party
+commitment (`AGENTS.md` §11.2).
+**Options:** (A) in-house simple electronic signature — typed full name, a signature drawn on a canvas (our own
+pointer-event code, no library), an explicit *I agree to sign electronically* tick, and the evidence of `IDD-R-8`
+(frozen text hash, version, IP, user agent, UTC time, link); the signature image is stored in the file store and an
+evidence block is shown on the signed copy. (B) a third-party provider (DocuSign, Dropbox Sign, Adobe Sign) —
+sealed PDF and certificate, at a per-user or per-envelope cost, with credentials, a webhook and a data-processing
+agreement. (C) do nothing — staff keep uploading wet-signed scans (`DOC-R-6`), which already works.
+**Recommendation:** (A) behind a `SignatureProvider` interface, so (B) can be added for any document that later
+needs an advanced signature. Regulated credit agreements are signed on the lender's platform, not here.
+
+### ADR-122 — The IDD is credit-check consent and gates the finance application
+
+**Status:** Accepted 2026-12-17 (client brief: "The IDD is an authorisation for the dealership to carry out a credit
+check. It is not an approval of finance"; IDD-11). The status list and the validity period stay open
+(`OD-CDOC-3`, `OD-CDOC-1`) with defaults.
+**Context:** the legacy booking screen has an *Email IDD* action (`M-BOOKING`, `OD-BOOK-8`, now answered). The new
+platform has no finance application at all; the finance module is blocked on `OD-002`.
+**Decision:** acknowledging the IDD records consent with evidence in an append-only table. A light
+`finance_applications` tracker on the lead (`NOT_STARTED`, `IN_PROGRESS`, `APPROVED`, `DECLINED`, `WITHDRAWN`)
+refuses to leave `NOT_STARTED` without a valid acknowledged IDD (`IDD_NOT_ACKNOWLEDGED`), and records the
+acknowledgement each application relied on. *Approved*/*Declined* propose the finance message templates; nothing
+is sent automatically. When the finance module is built it adopts these rows. No screen calls an IDD "approved".
+**Consequences:** a new status set on the lead — not on the vehicle, so the vehicle lifecycle (`AGENTS.md` §6.2) is
+untouched. Default validity 90 days, configurable per dealership.
+
+### ADR-121 — One template catalogue for documents and messages, with typed fields
+
+**Status:** Accepted 2026-12-17 (client brief: document and email templating "configurable from the back-end"; the
+*Finance approval template* example). Extends `ADR-065`; `DOC-R-1..27` still hold.
+**Context:** `M-DOCUMENTS` specified templates for documents only and with free merge fields. The client also wants
+email wording editable, and fields the salesperson must complete (monthly payment, term, APR) with a preview.
+**Decision:** one catalogue with `kind` = `DOCUMENT` or `MESSAGE`. A version holds subject, body, an ordered list of
+typed fields (`TEXT`, `MULTILINE`, `MONEY`, `INTEGER`, `PERCENT`, `DATE`, `CHOICE`) whose source is `SYSTEM` or
+`STAFF`, and behaviour flags. The renderer is ours and **logic-less**: `{{key}}` substitution plus paragraphs,
+`#` headings, `-` bullets and `**bold**`; every value is escaped for its output. Unknown placeholders are refused on
+save. Each send stores its frozen text, values, pinned version and SHA-256.
+**Alternatives:** Mustache, Thymeleaf or FreeMarker — rejected for now: a new dependency (`AGENTS.md` §2), and a
+templating language with logic lets a template author produce markup in a customer page. A rich-text (WYSIWYG)
+editor — rejected for now: needs a UI dependency and stores HTML we would have to sanitise.
+**Consequences:** no new dependency; the format is deliberately small and can grow (e.g. tables) by decision.
+
+### ADR-120 — Customer links are tokenised single-purpose pages, not a customer portal
+
+**Status:** Accepted 2026-12-17 (client brief IDD-02/03, DOC-03, CUS-DOC-02). Records the boundary with the
+`AGENTS.md` §1 non-goal "a public customer portal", which stands.
+**Decision:** a customer opens one issued document or one upload request through a link carrying a 256-bit random
+token. Only its SHA-256 is stored; it expires (per template, default 14 days), is revoked on re-send or cancel, is
+rate-limited, and returns one indistinguishable response when unknown, expired or revoked. Public endpoints live
+under `/api/v1/public/**` with CSRF kept on; the customer has no account, no session beyond CSRF, no navigation
+and sees nothing but that document or request. IP comes only from the trusted proxy header.
+**Alternatives:** customer accounts with login — that is the portal non-goal; one-time passcodes by SMS — no SMS
+provider, and the link already proves possession of the inbox or phone it was sent to. Can be added later for
+higher-risk documents.
+**Consequences:** five public endpoints (`EP-DOC-020…022`, `024…025`), a public SPA route outside the staff shell,
+and an isolation test proving a token from dealership A never resolves in dealership B.
 
 ### ADR-119 — Sidebar icons and collapse; a dashboard from real data
 

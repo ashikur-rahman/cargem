@@ -1114,6 +1114,66 @@ value)` for matching.
 A `setting_history` row records every change: `code`, `old_value`, `new_value`, `actor_id`, `reason`,
 `changed_at`.
 
+### 6c. Customer documents, IDD consent and uploads (added 2026-12-17)
+
+Specified in [M-CUSTOMER-DOCUMENTS](../product/modules/M-CUSTOMER-DOCUMENTS.md); **not yet migrated**. Every
+table carries `dealership_id` (`@TenantId`, `ADR-096`). It **extends §6b**: the `document_templates` /
+`document_template_versions` shape there gains the columns below rather than a second catalogue (`ADR-121`).
+
+**`document_templates`** adds `kind` (`DOCUMENT`|`MESSAGE`), `delivery_template_id` (FK → `document_templates`
+ON DELETE RESTRICT, nullable — the message that carries a document's link). Unique `(dealership_id, code)`.
+Categories add `DISCLOSURE`, `RECEIPT`, `NOTIFICATION`, `REQUEST`.
+
+**`document_template_versions`** adds `subject` (VARCHAR 200), `fields` (JSONB — ordered
+`[{key,label,type,required,source,help,choices,min,max}]`), `acknowledgement_required`, `consent_text`,
+`link_valid_days` (SMALLINT, 1–90), `change_note`. Immutable after insert (`DOC-R-22`): the application role has
+no `UPDATE` on it.
+
+**`generated_documents`** (the §6b.2 shape, made concrete): `id`, `dealership_id`, `public_id`,
+`template_version_id` (FK RESTRICT, **pinned**), `customer_id` (FK → `customers` RESTRICT), `lead_id` (FK →
+`leads` SET NULL, nullable), `subject_type`, `subject_public_id` (nullable hooks, `HOOK-R-2`), `reference`
+(human, e.g. `IDD-000123`), `rendered_title`, `rendered_body` (TEXT, frozen), `field_values` (JSONB), `body_sha256`
+CHAR(64), `status` (`PENDING`,`SENT`,`VIEWED`,`ACKNOWLEDGED`,`SIGNED`,`EXPIRED`,`CANCELLED`), `sent_at`,
+`first_viewed_at`, `completed_at`, `cancelled_at`, `cancel_reason`, `issued_by` (FK → `users`), `version`,
+timestamps. `ck_generated_documents_status`. Index `(dealership_id, customer_id, created_at DESC)`.
+
+**`customer_links`**: `id`, `dealership_id`, `token_hash` CHAR(64) unique, `purpose` (`DOCUMENT`|`UPLOAD`),
+`generated_document_id` / `document_request_id` (exactly one set — `ck_customer_links_target`), `expires_at`,
+`revoked_at`, `last_used_at`, `use_count`, `created_by`, `created_at`. The token itself is never stored
+(`LINK-R-2`).
+
+**`document_deliveries`**: `id`, `dealership_id`, `generated_document_id` (nullable), `lead_id`, `customer_id`,
+`template_version_id`, `channel` (`EMAIL`,`LINK_COPIED`,`WHATSAPP_CLICK`), `recipient` (email, nullable),
+`subject`, `rendered_body`, `status` (`SENT`,`FAILED`,`SHARED`), `failure`, `sent_by`, `sent_at`. Holds template
+**messages** too (no `generated_document_id`), so *Finance Approved* is a delivery row with its frozen text.
+
+**`document_acknowledgements`** (§6b.2 made concrete, **append-only**): adds `method` value `CUSTOMER_LINK`, and
+`customer_link_id`, `ip_address` (INET), `user_agent` (VARCHAR 400), `template_version_no`, `body_sha256`,
+`consent_text`, `kind` (`ACKNOWLEDGEMENT`|`SIGNATURE`), `signer_name`, `signature_file_id` (FK → `stored_files`,
+nullable). `UPDATE`/`DELETE` revoked from the application role, as for `audit_logs`.
+
+**`finance_applications`**: `id`, `dealership_id`, `public_id`, `lead_id` (FK RESTRICT), `customer_id`,
+`status` (`NOT_STARTED`,`IN_PROGRESS`,`APPROVED`,`DECLINED`,`WITHDRAWN`), `idd_acknowledgement_id` (FK, the
+consent it relied on), `version`, timestamps. `uq_finance_applications_open` on `(lead_id)` WHERE status NOT IN
+(`WITHDRAWN`). **`finance_application_history`**: `application_id`, `from_status`, `to_status`, `note`,
+`actor_id`, `changed_at` — append-only.
+
+**`document_request_types`**: `id`, `dealership_id`, `code`, `label`, `is_active`, `sort_order` — seeded
+`DRIVING_LICENCE_FRONT`, `DRIVING_LICENCE_BACK`, `PROOF_OF_ADDRESS`, `OTHER`.
+
+**`document_requests`**: `id`, `dealership_id`, `public_id`, `customer_id`, `lead_id` (nullable), `message`,
+`status` (`OPEN`,`COMPLETED`,`CANCELLED`), `created_by`, timestamps, `version`.
+**`document_request_items`**: `id`, `request_id` (FK CASCADE), `type_id`, `status` (`REQUESTED`,`UPLOADED`,
+`UNDER_REVIEW`,`ACCEPTED`,`REJECTED`,`CANCELLED`), `version`.
+
+**`customer_files`**: `id`, `dealership_id`, `public_id`, `customer_id`, `request_item_id` (nullable — staff may
+file one directly), `type_id`, `file_id` (FK → `stored_files` RESTRICT, unique), `status` (as the item),
+`reviewed_by`, `reviewed_at`, `reject_reason`, `reject_note`, `uploaded_via` (`CUSTOMER_LINK`|`STAFF`),
+`uploader_ip`, `created_at`, `version`.
+
+`stored_files.uploaded_by` becomes **nullable** for customer uploads (`uploaded_via = CUSTOMER_LINK`), with
+`ck_stored_files_uploader` requiring it otherwise — an additive change (`AGENTS.md` §6.6).
+
 
 ## 7. Platform module (4 tables)
 

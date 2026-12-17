@@ -80,6 +80,7 @@ entry is the durable record.
 | 2026-12-17 | [crm-fixes](./../journal/2026-12-17-crm-fixes.md) | 10 duplicate email leads closed as Lost (Duplicate); Handover stage; Mark lost on board cards; Finance emails tab; EasyPostcodes postcode lookup (ADR-112/113/114) | see entry |
 | 2026-12-17 | [sales-exec-lead-page](./../journal/2026-12-17-sales-exec-lead-page.md) | Sales executives: Actions card (Mark lost) on the lead page; fill in blank customer details only; add a customer to a lead with no phone or email (ADR-115, EP-LBC-020) | see entry |
 | 2026-12-17 | [meeting-requirements-dashboard](./../journal/2026-12-17-meeting-requirements-dashboard.md) | Management meeting: 48-hour review (MD-07 approved), complete assignment history with role and site, customer creation site and creator, icon sidebar with collapse, dashboard on real data (ADR-116…119, V22_22…24) | see entry |
+| 2026-12-17 | [customer-documents-plan](./../journal/2026-12-17-customer-documents-plan.md) | Customer documents specified: IDD consent by secure link gating a finance tracker, admin-edited document and email templates with typed staff fields, online signing, customer uploads and the profile repository (ADR-120…124, FR-DOC-010…019, EP-DOC-013…026) | see entry |
 
 ## Conventions
 

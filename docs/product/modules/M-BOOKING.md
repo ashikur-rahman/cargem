@@ -456,7 +456,7 @@ PX taken into stock without a cost row would show as pure profit.
 | OD-BOOK-5 | `Deposit`, `Sold`, `N T U` are outcomes, not appointments. Separate field, or keep as categories? | Funnel reporting accuracy |
 | OD-BOOK-6 | Is the STC value binding, or can it change on inspection without documented reason? | Customer dispute risk |
 | OD-BOOK-7 | Are AutoTrader and WBAC figures entered by hand from the customer's phone, or fetched from an API? | Manual entry is error-prone; API adds cost |
-| OD-BOOK-8 | Does `Email IDD` send an ID document request, and what is retained? | Identity verification and retention |
+| OD-BOOK-8 | Does `Email IDD` send an ID document request, and what is retained? | Identity verification and retention — **answered 2026-12-17:** IDD is the Initial Document Disclosure, the customer's consent to a credit check; replaced by *Send Initial Document Disclosure* in [M-CUSTOMER-DOCUMENTS](./M-CUSTOMER-DOCUMENTS.md) §3 (`ADR-122`). ID documents are requested separately (§7) |
 | OD-BOOK-9 | Multi-site: is a diary per site, per user, or both? (`OD-007` is still open) | Filter model and permissions |
 | OD-BOOK-10 | Does a no-show release the hold automatically, and is the £99 retained? | Ties `BOOK-R-4` to the expiry job |
 | OD-BOOK-11 | The category dropdown scrolls; the list ends at `Sold`. **Are there categories below it** — `Wanted`, `Cancelled`, `N T U`, others? | The vocabulary must be complete or the picker is wrong |

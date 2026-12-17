@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.24 · **Last updated:** 2026-12-17
+> **Version:** 1.25 · **Last updated:** 2026-12-17
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -127,6 +127,18 @@ flowchart TD
 
     FUND -.-> PROMOTE
 
+    subgraph SDOC["CUSTOMER DOCUMENTS — stage 27, alongside the sale"]
+        IDD["IDD sent by secure link<br/>customer acknowledges: credit-check consent"]
+        FINAPP["Finance application<br/>blocked until IDD acknowledged"]
+        DOCS["Receipts and confirmations<br/>signed online, filed on the profile"]
+        UPL["Licence and proof of address<br/>uploaded, reviewed, verified"]
+        IDD --> FINAPP
+    end
+
+    VIEW -.-> IDD
+    RESERVE -.-> DOCS
+    BOOK -.-> UPL
+
     PX -.-> PXVAL
     PXDEST -.-> INSTOCK
 
@@ -210,6 +222,7 @@ same four sites are involved at several stages — not that logistics happens on
 | 25 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
 | 26 | **Handover preparation** *(CRM, workshop)* — between 23 and 25 in time | CRM / Workshop | Deposit paid; the lead is in **Handover** (`ADR-112`) | Car washed and final inspection done; the customer collects | Lead in Handover; workshop wash and final-inspection tasks (**workshop not built**) | `Reserved` |
 | 25a | **After-sales and re-engagement** *(CRM)* | CRM | Vehicle delivered | The customer re-enters at 19b, or the record closes | Follow-up nudges, lost-lead stock matching, full timeline | unchanged |
+| 27 | **Credit-check consent (IDD) and customer documents** *(DOC)* — alongside 19a–24 in time | Sales | Customer wants finance, or a document is due (reservation, deposit, collection) | IDD acknowledged; documents signed; uploads verified | IDD issued from a template and acknowledged by link with IP and time (**not finance approval**); finance application tracker gated on it; documents signed online; licence and proof of address uploaded and verified; all on the customer profile ([M-CUSTOMER-DOCUMENTS](modules/M-CUSTOMER-DOCUMENTS.md), `ADR-120…124`) | unchanged |
 | — | **Admin metrics board** *(MET)* | Dashboard | Always available | Period chosen | Washes, cash recorded, Due-In, cars sold and value, stock ageing, refunds failed — each drillable to its rows | unchanged |
 
 **The board is not a stage.** It reads every stage rather than sitting between two of them, which is why it
@@ -302,7 +315,8 @@ labels staff use (`New In`, `Due In`, `On Stock`, `Reserve`, `Sold`, `Archived`)
 | Stock / sales (stages 18–25) | partly covered by Booking and CRM; deal/sale detail not yet walked through | **In progress** |
 | Workshop detail (job cards, parts) | not yet walked through | **Not specified** |
 | Finance, commissions, part-exchange | not yet walked through | **Not specified** |
-| Documents and AI search | not yet walked through | **Not specified** |
+| **Customer documents, IDD consent, templates, uploads** | [M-CUSTOMER-DOCUMENTS](modules/M-CUSTOMER-DOCUMENTS.md), [M-DOCUMENTS](modules/M-DOCUMENTS.md) | **Specified 2026-12-17 — not built.** Signature approach (`ADR-123`) and file capabilities (`ADR-124`) await the client |
+| AI document search | not yet walked through | **Not specified** |
 | HR | not yet walked through | **Not specified** |
 | Payroll | deferred | Out of this phase |
 
@@ -364,6 +378,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.25 | 2026-12-17 | **Stage 27 added (customer documents, `ADR-120…124`).** The IDD becomes a server-held template the customer acknowledges through a secure link (consent to a credit check, never finance approval), which gates a light finance-application tracker; documents and email wording come from admin-edited templates with fields the salesperson completes; customers sign online and upload licences and proof of address, reviewed by staff; everything is filed on the customer profile. Appended, nothing renumbered | Customer documents plan |
 | 1.24 | 2026-12-17 | **Stage 19a, management meeting (`ADR-116…119`).** Every hand-off of a lead, including its first, is recorded with who acted, their role and the site, and shown on the customer; a lead held 48 hours without reaching Reserved / Deposit is listed for managers to review and is never reassigned automatically; a customer profile records its creation site and creator. Invoicing by customer and vehicle-based site routing are recorded (`MD-15`), not built. No stage added, renumbered or removed | Management meeting requirements and dashboard |
 | 1.23 | 2026-12-17 | **Stage 19a (`ADR-115`).** A sales executive marks a lead lost from the lead page as well as the board, fills in customer details the enquiry did not give (not changing recorded ones) and gives a lead that came with no phone or email its customer. No stage added, renumbered or removed | Sales executive lead page |
 | 1.22 | 2026-12-17 | **Stage 26 added (`ADR-112`):** the lead board's Handover stage, deposit paid and customer collecting; the workshop washes the car and does the final inspection. Appended, nothing renumbered | Handover stage |
