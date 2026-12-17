@@ -2,11 +2,32 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-17 (11:20) · branch `feat/m1-phase4`, pushed as `CRM` to both remotes · the script prints the exact commit.
+> **Last updated:** 2026-12-17 (17:00) · branch `feat/m1-phase4`, pushed as `CRM` to both remotes · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 0.0000000000 Position 2026-12-17 end of day: everything pushed; tomorrow is CRM features and bug fixes
+
+**All of today's work is on `CRM` in both remotes** (owner's instruction 16:49). Four threads worked today: CRM fixes
+(Handover stage, Mark lost on board cards, Finance emails, postcode lookup, date filters, New enquiry dialog with full
+customer details, source drop-downs), sales executives on the lead page (`ADR-115`), the management meeting work and
+board restyle with Activities, Inbox and new reports (`ADR-116…119`), and customer documents phases 1–4 (`ADR-120…124`).
+Checks on the combined branch: backend 117/143/95 all passing, vitest 30/30, doc-lint clean, ten browser specs passing
+one at a time. Local DB at **V22.29**. Local `.env`: `MAIL_MOCK_ENABLED=false` (hand upload off, client 11:44) and
+`EASYPOSTCODES_API_KEY` set.
+
+**Tomorrow:** the owner brings new CRM features and bug reports. Start with `node scripts/session-start.mjs`, then
+`docs/journal/2026-12-17-end-of-day.md`.
+
+**Waiting on the owner:** ID retention period (`OD-CDOC-5`; nothing deleted until decided); the dealership phone
+number for templates (`OD-CDOC-9`); the approved IDD wording (still a draft); WhatsApp credentials (`OD-INT-7`); an
+AA Cars sample lead email. **Not built yet:** My Day alerts for signatures and uploads. **Needs its own approval:**
+`V23` row-level security (`TQ-7` roles) and merging `CRM` into `main`.
+
+**Testing tip:** run Playwright specs one at a time, re-seed with `node e2e/support/seed-e2e-user.mjs` first and wait
+about 30 s between sign-ins; all at once they fail at sign-in.
 
 ### 0.000000000 Position 2026-12-17 16:40: customer documents Phases 3 and 4 (`ADR-123`, `ADR-124`)
 

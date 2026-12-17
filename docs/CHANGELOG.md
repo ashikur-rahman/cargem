@@ -63,6 +63,12 @@ SECURITY_DESIGN `customers.manage` description, UI_UX lead page row, END_TO_END_
 (client report of two fields; recorded in `2026-12-17-crm-fixes.md`).
 Journal: `2026-12-17-sales-exec-lead-page.md`.
 
+## 2026-12-17 — End of day: afternoon CRM changes, checks, push
+
+**Amended:** `EP-LBC-003` (customer extras fill blanks), `EP-LBC-007` (`sources`), `EP-MAIL-001` (`received=today`);
+UI_UX rows for dates and today. **Updated:** HANDOFF (end-of-day position and open items). Journal:
+`2026-12-17-end-of-day.md`.
+
 ## 2026-12-17 — Handover stage, Mark lost on the board, Finance emails, postcode lookup (ADR-112/113/114)
 
 **Added:** `ADR-112`, `ADR-113`, `ADR-114`, `EP-ADDR-001` (count 207), `ADDRESS_LOOKUP_UNAVAILABLE`, `V22_19` (Duplicate lost
