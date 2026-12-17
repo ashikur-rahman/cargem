@@ -58,16 +58,25 @@ export default function LeadsPage() {
   const all = (board.data?.columns ?? [])
     .flatMap((column) => column.leads)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const leads = all.filter(
+  // The other filters first, so each Received choice can show its own count (client 17 Dec).
+  const matching = all.filter(
     (l) =>
       (!source || l.sourceCode === source) &&
       (!stage || l.stageCode === stage) &&
       (!assignee ||
         (assignee === UNASSIGNED
           ? l.assignedUserId == null
-          : String(l.assignedUserId) === assignee)) &&
-      (!first || londonDay(l.createdAt) >= first) &&
-      (!last || londonDay(l.createdAt) <= last),
+          : String(l.assignedUserId) === assignee)),
+  );
+  const inRange = (day: string, [a, z]: [string | null, string | null]) =>
+    (!a || day >= a) && (!z || day <= z);
+  const countFor = (choice: string) => {
+    const range = receivedRange(choice, fromDay, toDay);
+    return matching.filter((l) => inRange(londonDay(l.createdAt), range))
+      .length;
+  };
+  const leads = matching.filter((l) =>
+    inRange(londonDay(l.createdAt), [first, last]),
   );
   const sources = [...new Set(all.map((l) => l.sourceCode))].sort();
   const people = [
@@ -123,11 +132,13 @@ export default function LeadsPage() {
               value={received}
               onChange={(e) => setFilter("received", e.target.value)}
             >
-              <option value="">Any time</option>
-              <option value="today">Today</option>
-              <option value="yesterday">Yesterday</option>
-              <option value="7d">Last 7 days</option>
-              <option value="month">This month</option>
+              <option value="">Any time ({matching.length})</option>
+              <option value="today">Today ({countFor("today")})</option>
+              <option value="yesterday">
+                Yesterday ({countFor("yesterday")})
+              </option>
+              <option value="7d">Last 7 days ({countFor("7d")})</option>
+              <option value="month">This month ({countFor("month")})</option>
               <option value="range">Between dates…</option>
             </select>
           </div>
@@ -154,6 +165,12 @@ export default function LeadsPage() {
                 />
               </div>
             </>
+          )}
+          {(first || last) && (
+            <p className="received-count" role="status">
+              <strong>{leads.length}</strong>{" "}
+              {leads.length === 1 ? "lead" : "leads"} received
+            </p>
           )}
           {canFilter && (
             <>

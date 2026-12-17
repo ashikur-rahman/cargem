@@ -1546,3 +1546,94 @@ button.legend-item:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The number of leads in the chosen received dates, beside the filter. */
+.received-count {
+  align-self: flex-end;
+  margin: 0 0 8px;
+  padding: 6px 12px;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-chip);
+}
+
+/* Board restyle (client 17 Dec): search and filters above, richer cards. */
+.board-toolbar {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+.board-search-box {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 260px;
+  padding: 0 10px;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.board-search-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  font: inherit;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.board-search-box:focus-within {
+  border-color: var(--color-accent-hover);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.board-card-plate {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: var(--text-xs);
+}
+
+.board-card-site {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.board-card-followup {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.board-card-followup.is-overdue {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.board-card-owner {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.board-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: 999px;
+}
