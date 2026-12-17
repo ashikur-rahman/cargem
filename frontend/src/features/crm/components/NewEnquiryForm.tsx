@@ -3,7 +3,33 @@ import { type FormEvent, useState } from "react";
 import { crmApi } from "@/features/crm/api";
 import type { CreateLeadBody, LeadDetail } from "@/features/crm/types";
 import { ApiError } from "@/lib/api-client";
+import PostcodeLookup from "./PostcodeLookup";
 import SourceSelect from "./SourceSelect";
+
+type Key = Exclude<keyof CreateLeadBody, never>;
+
+/** In the order of the customer form, so the two read the same (client 17 Dec). */
+const TEXT_FIELDS: { key: Key; label: string; type?: string }[] = [
+  { key: "title", label: "Title" },
+  { key: "firstName", label: "First name" },
+  { key: "middleName", label: "Middle name" },
+  { key: "lastName", label: "Last name" },
+  { key: "companyName", label: "Company" },
+  { key: "email", label: "Email", type: "email" },
+  { key: "phone", label: "Phone", type: "tel" },
+  { key: "telephone", label: "Landline", type: "tel" },
+  { key: "postcode", label: "Postcode" },
+  { key: "addressLine1", label: "Address line 1" },
+  { key: "addressLine2", label: "Address line 2" },
+  { key: "city", label: "Town or city" },
+  { key: "county", label: "County" },
+];
+
+const KEYS: Key[] = [
+  ...TEXT_FIELDS.map((f) => f.key),
+  "vehicleRegistration",
+  "sourceCode",
+];
 
 /**
  * Staff capture of an enquiry (EP-LBC-003), shared by the New enquiry dialog and the
@@ -19,13 +45,10 @@ export default function NewEnquiryForm({
   onCancel?: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState<Record<keyof CreateLeadBody, string>>({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    vehicleRegistration: "",
-    sourceCode: "",
+  const [form, setForm] = useState<Record<Key, string>>(() => {
+    const out = {} as Record<Key, string>;
+    for (const k of KEYS) out[k] = "";
+    return out;
   });
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -78,27 +101,35 @@ export default function NewEnquiryForm({
         is kept without a customer.
       </p>
       <div className="form-grid">
-        <div className="field">
-          <label htmlFor="enquiry-firstName">First name</label>
-          <input autoComplete="off" {...field("firstName")} />
-        </div>
-        <div className="field">
-          <label htmlFor="enquiry-lastName">Last name</label>
-          <input autoComplete="off" {...field("lastName")} />
-        </div>
-        <div className="field">
-          <label htmlFor="enquiry-email">Email</label>
-          <input
-            type="email"
-            autoCapitalize="none"
-            autoComplete="off"
-            {...field("email")}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="enquiry-phone">Phone</label>
-          <input type="tel" autoComplete="off" {...field("phone")} />
-        </div>
+        {TEXT_FIELDS.map((f) =>
+          f.key === "postcode" ? (
+            <PostcodeLookup
+              key={f.key}
+              id="enquiry-postcode"
+              value={form.postcode}
+              onChange={(v) => setForm({ ...form, postcode: v })}
+              onPick={(a) =>
+                setForm({
+                  ...form,
+                  addressLine1: a.addressLine1 ?? "",
+                  addressLine2: a.addressLine2 ?? "",
+                  city: a.town ?? "",
+                  county: a.county ?? "",
+                  postcode: a.postcode ?? form.postcode,
+                })
+              }
+            />
+          ) : (
+            <div className="field" key={f.key}>
+              <label htmlFor={`enquiry-${f.key}`}>{f.label}</label>
+              <input
+                type={f.type ?? "text"}
+                autoComplete="off"
+                {...field(f.key)}
+              />
+            </div>
+          ),
+        )}
         <div className="field">
           <label htmlFor="enquiry-vehicleRegistration">
             Vehicle registration

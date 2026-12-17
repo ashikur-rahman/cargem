@@ -592,7 +592,7 @@ marked. Paths are under `/api/v1/crm`.
 |---|---|---|---|
 | EP-LBC-001 | `GET /board` | Open leads by stage | `crm.view_lead` |
 | EP-LBC-002 | `GET /leads/{publicId}` | The lead screen (below) | `crm.view_lead` |
-| EP-LBC-003 | `POST /leads` | Staff capture of an enquiry (below) | `crm.view_lead` (as built; recorded) |
+| EP-LBC-003 | `POST /leads` | Staff capture of an enquiry (below). **Amended 2026-12-17 (client 12:04):** optional `title`, `middleName`, `companyName`, `telephone`, `addressLine1`, `addressLine2`, `city`, `county`, `postcode` fill only the customer fields not yet recorded, never overwriting one; the audit row names the fields filled | `crm.view_lead` (as built; recorded) |
 | EP-LBC-004 | `POST /leads/{publicId}/stage` | Move stage (= `EP-PIPE-002`) | `crm.move_lead` |
 | EP-LBC-005 | `POST /leads/{publicId}/lost` | Mark lost with a reason | `crm.move_lead` |
 | EP-LBC-006 | `POST /leads/{publicId}/assign` | Manual assignment | `crm.assign_lead` |

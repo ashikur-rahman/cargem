@@ -1612,6 +1612,15 @@ export interface components {
             phone?: string;
             sourceCode?: string;
             vehicleRegistration?: string;
+            title?: string;
+            middleName?: string;
+            companyName?: string;
+            telephone?: string;
+            addressLine1?: string;
+            addressLine2?: string;
+            city?: string;
+            county?: string;
+            postcode?: string;
         };
         AssignmentItem: {
             /** Format: int64 */

@@ -138,7 +138,17 @@ public class CrmController {
                 body.email(),
                 body.phone(),
                 body.sourceCode(),
-                body.vehicleRegistration()));
+                body.vehicleRegistration(),
+                new CrmDtos.CustomerExtras(
+                    body.title(),
+                    body.middleName(),
+                    body.companyName(),
+                    body.telephone(),
+                    body.addressLine1(),
+                    body.addressLine2(),
+                    body.city(),
+                    body.county(),
+                    body.postcode())));
     return ResponseEntity.status(
             "ATTACHED".equals(lead.outcome()) ? HttpStatus.OK : HttpStatus.CREATED)
         .body(lead);
@@ -184,7 +194,16 @@ public class CrmController {
       @Size(max = 160) String email,
       @Size(max = 40) String phone,
       @Size(max = 40) String sourceCode,
-      @Size(max = 12) String vehicleRegistration) {}
+      @Size(max = 12) String vehicleRegistration,
+      @Size(max = 20) String title,
+      @Size(max = 80) String middleName,
+      @Size(max = 160) String companyName,
+      @Size(max = 40) String telephone,
+      @Size(max = 160) String addressLine1,
+      @Size(max = 160) String addressLine2,
+      @Size(max = 80) String city,
+      @Size(max = 80) String county,
+      @Size(max = 16) String postcode) {}
 
   public record StageBody(@NotBlank String stageCode) {}
 

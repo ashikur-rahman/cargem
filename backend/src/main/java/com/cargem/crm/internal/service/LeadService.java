@@ -299,6 +299,7 @@ public class LeadService {
                 now,
                 actor));
     Lead lead = result.lead();
+    fillCustomer(lead.getCustomer(), request.extras());
 
     if (result.outcome() == LeadCaptureService.Outcome.CREATED) {
       lead.assignTo(actor, now);
@@ -588,6 +589,64 @@ public class LeadService {
         existing ? "existing customer linked to the lead" : "customer added to the lead",
         Map.of("customerMatch", existing ? "MATCHED" : "CREATED"));
     return detail(lead.getPublicId().toString());
+  }
+
+  /**
+   * The extra details of a staff enquiry fill only what the customer record does not hold yet
+   * (client 17 Dec); a recorded detail is changed only through EP-CUST-003. The audit row names the
+   * fields, never their values.
+   */
+  private void fillCustomer(Customer customer, CrmDtos.CustomerExtras x) {
+    if (customer == null || x == null) {
+      return;
+    }
+    List<String> filled = new java.util.ArrayList<>();
+    fill(filled, "title", customer.getTitle(), x.title(), customer::setTitle);
+    fill(filled, "middleName", customer.getMiddleName(), x.middleName(), customer::setMiddleName);
+    fill(
+        filled,
+        "companyName",
+        customer.getCompanyName(),
+        x.companyName(),
+        customer::setCompanyName);
+    fill(filled, "telephone", customer.getTelephone(), x.telephone(), customer::setTelephone);
+    fill(
+        filled,
+        "addressLine1",
+        customer.getAddressLine1(),
+        x.addressLine1(),
+        customer::setAddressLine1);
+    fill(
+        filled,
+        "addressLine2",
+        customer.getAddressLine2(),
+        x.addressLine2(),
+        customer::setAddressLine2);
+    fill(filled, "city", customer.getCity(), x.city(), customer::setCity);
+    fill(filled, "county", customer.getCounty(), x.county(), customer::setCounty);
+    fill(filled, "postcode", customer.getPostcode(), x.postcode(), customer::setPostcode);
+    if (!filled.isEmpty()) {
+      customers.save(customer);
+      audit.record(
+          AuditAction.CUSTOMER_UPDATED,
+          "CUSTOMER",
+          customer.getId(),
+          null,
+          "details added with an enquiry",
+          Map.of("fields", String.join(",", filled)));
+    }
+  }
+
+  private static void fill(
+      List<String> filled,
+      String name,
+      String current,
+      String given,
+      java.util.function.Consumer<String> set) {
+    if ((current == null || current.isBlank()) && given != null && !given.isBlank()) {
+      set.accept(given.trim());
+      filled.add(name);
+    }
   }
 
   private Lead requireLead(String publicId) {

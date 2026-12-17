@@ -193,7 +193,23 @@ public final class CrmDtos {
       String email,
       String phone,
       String sourceCode,
-      String vehicleRegistration) {}
+      String vehicleRegistration,
+      CustomerExtras extras) {}
+
+  /**
+   * More about the customer, given with a staff enquiry (client 17 Dec). They only fill what the
+   * customer record does not hold yet: a recorded detail is never overwritten from here.
+   */
+  public record CustomerExtras(
+      String title,
+      String middleName,
+      String companyName,
+      String telephone,
+      String addressLine1,
+      String addressLine2,
+      String city,
+      String county,
+      String postcode) {}
 
   public record MoveStageRequest(String stageCode) {}
 
