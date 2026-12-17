@@ -170,6 +170,19 @@ public class Lead {
     this.updatedAt = now;
   }
 
+  /**
+   * EP-LBC-020: a lead captured without a customer (no phone or email in the enquiry) gets one
+   * later. Only once: a lead's customer is never swapped here. The capture-time match is kept as
+   * recorded (the column is not updatable); the screen reads "added later" from the customer.
+   */
+  public void attachCustomer(Customer value, Instant now) {
+    if (this.customer != null) {
+      throw new IllegalStateException("The lead already has a customer");
+    }
+    this.customer = value;
+    this.updatedAt = now;
+  }
+
   public String getCustomerMatch() {
     return customerMatch;
   }

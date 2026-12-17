@@ -1418,3 +1418,20 @@ button.legend-item:hover {
   justify-content: flex-end;
   margin-top: 6px;
 }
+
+/* One Postcode field with Find address beside it (ADR-114). */
+.postcode-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.postcode-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.postcode-field select {
+  width: 100%;
+  margin-top: 4px;
+}

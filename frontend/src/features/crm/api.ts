@@ -2,6 +2,22 @@ import { api } from "@/lib/api-client";
 
 /** EP-CUST-006: one change to a customer's profile. */
 export type CustomerChange = { at: string; by: string; what: string };
+
+/** EP-LBC-020: the details that give a lead with no phone or email its customer. */
+export type AddLeadCustomerBody = Partial<
+  Record<
+    | "firstName"
+    | "lastName"
+    | "mobile"
+    | "email"
+    | "addressLine1"
+    | "addressLine2"
+    | "city"
+    | "county"
+    | "postcode",
+    string
+  >
+>;
 import type {
   CreateLeadBody,
   CustomerDetail,
@@ -30,6 +46,9 @@ export const crmApi = {
     api.post<LeadDetail>(`/crm/leads/${publicId}/stage`, { stageCode }),
   markLost: (publicId: string, reasonCode: string, note?: string) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/lost`, { reasonCode, note }),
+  /** EP-LBC-020: give a lead that arrived without a phone or email its customer. */
+  addLeadCustomer: (publicId: string, body: AddLeadCustomerBody) =>
+    api.post<LeadDetail>(`/crm/leads/${publicId}/customer`, body),
   assign: (publicId: string, userId: number | null, reason?: string) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/assign`, { userId, reason }),
   preferences: () => api.get<CrmPreferences>("/crm/preferences"),

@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-17 — Sales executives: Mark lost on the lead page, fill in missing customer details (ADR-115)
+
+**Added:** `ADR-115`, `EP-LBC-020` (count 208). **Amended:** `EP-CUST-003/004` (`customers.manage` fills blanks only),
+SECURITY_DESIGN `customers.manage` description, UI_UX lead page row, END_TO_END_FLOW 1.23. No migration, no grant change.
+Journal: `2026-12-17-sales-exec-lead-page.md`.
+
 ## 2026-12-17 — Handover stage, Mark lost on the board, Finance emails, postcode lookup (ADR-112/113/114)
 
 **Added:** `ADR-112`, `ADR-113`, `ADR-114`, `EP-ADDR-001` (count 207), `ADDRESS_LOOKUP_UNAVAILABLE`, `V22_19` (Duplicate lost

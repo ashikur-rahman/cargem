@@ -17,7 +17,10 @@ import NotFoundPage from "@/routes/errors/NotFoundPage";
  */
 export default function CustomerPage() {
   const { publicId = "" } = useParams();
-  const canEdit = useCan(P.customersEditDetails);
+  const canCorrect = useCan(P.customersEditDetails);
+  // customers.manage alone (a Sales Executive) may fill in what is blank, not change it (ADR-115).
+  const canManage = useCan(P.customersManage);
+  const canEdit = canCorrect || canManage;
   const [editing, setEditing] = useState(false);
   const customer = useQuery({
     queryKey: ["crm", "customer", publicId],
@@ -60,12 +63,17 @@ export default function CustomerPage() {
         </div>
         {canEdit && (
           <button type="button" className="button-secondary" onClick={() => setEditing(true)}>
-            Edit details
+            {canCorrect ? "Edit details" : "Add missing details"}
           </button>
         )}
       </header>
       {canEdit && editing && (
-        <EditCustomerDialog customer={c} open={editing} onClose={() => setEditing(false)} />
+        <EditCustomerDialog
+          customer={c}
+          open={editing}
+          fillOnly={!canCorrect}
+          onClose={() => setEditing(false)}
+        />
       )}
 
       <section className="card">
@@ -94,7 +102,7 @@ export default function CustomerPage() {
         </dl>
       </section>
 
-      <CustomerContacts customer={c} canEdit={canEdit} />
+      <CustomerContacts customer={c} canEdit={canCorrect} canAdd={canEdit} />
 
       <section className="card" aria-labelledby="changes-title">
         <h2 id="changes-title">Changes</h2>

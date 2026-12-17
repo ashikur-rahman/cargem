@@ -110,10 +110,12 @@ class CustomerEditTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("Sales Controller and Receptionist may edit; a Sales Executive may only read")
+  @DisplayName(
+      "Sales Controller and Receptionist may edit; a Sales Executive may fill in blanks; Stock may not (ADR-115)")
   void whoMayEdit() throws Exception {
     String id = phoneOnlyCustomer("07700 900101");
     HttpSession exec = as("edit.exec" + run + "@example.test", "SALES_EXECUTIVE");
+    HttpSession stock = as("edit.stock" + run + "@example.test", "STOCK_CONTROLLER");
     HttpSession controller = as("edit.ctrl" + run + "@example.test", "SALES_CONTROLLER");
     HttpSession reception = as("edit.rec" + run + "@example.test", "RECEPTIONIST");
     Map<String, Object> contact = Map.of("kind", "EMAIL", "value", "x" + run + "@example.test");
@@ -123,8 +125,11 @@ class CustomerEditTest extends IntegrationTestBase {
             exec.patch(CUSTOMERS + "/" + id, details(customer(exec, id), "A", "B", null))
                 .getStatusCode()
                 .value())
-        .isEqualTo(403);
+        .isEqualTo(200);
     assertThat(exec.post(CUSTOMERS + "/" + id + "/contacts", contact).getStatusCode().value())
+        .isEqualTo(200);
+    assertThat(stock.patch(CUSTOMERS + "/" + id, Map.of()).getStatusCode().value()).isEqualTo(403);
+    assertThat(stock.post(CUSTOMERS + "/" + id + "/contacts", contact).getStatusCode().value())
         .isEqualTo(403);
     assertThat(asAnonymous().patch(CUSTOMERS + "/" + id, Map.of()).getStatusCode().value())
         .isIn(401, 403);
@@ -141,6 +146,49 @@ class CustomerEditTest extends IntegrationTestBase {
                 .getStatusCode()
                 .value())
         .isEqualTo(200);
+  }
+
+  @Test
+  @DisplayName(
+      "a Sales Executive fills in what is blank but may not change or clear a recorded detail (ADR-115)")
+  void salesExecutiveFillsBlanksOnly() throws Exception {
+    String id = phoneOnlyCustomer("07700 900102");
+    HttpSession exec = as("fill.exec" + run + "@example.test", "SALES_EXECUTIVE");
+
+    // Name, email and address were blank: filling them in is allowed.
+    var filled = exec.patch(CUSTOMERS + "/" + id, details(customer(exec, id), "Sam", "Lane", null));
+    assertThat(filled.getStatusCode().value()).isEqualTo(200);
+
+    // The email is still blank, so it may be added on its own later.
+    Map<String, Object> addEmail =
+        details(customer(exec, id), "Sam", "Lane", "sam" + run + "@example.test");
+    assertThat(exec.patch(CUSTOMERS + "/" + id, addEmail).getStatusCode().value()).isEqualTo(200);
+
+    // Changing a recorded name is refused, and so is clearing the recorded mobile.
+    Map<String, Object> rename =
+        details(customer(exec, id), "Samuel", "Lane", "sam" + run + "@example.test");
+    assertThat(exec.patch(CUSTOMERS + "/" + id, rename).getStatusCode().value()).isEqualTo(403);
+    Map<String, Object> clearMobile =
+        details(customer(exec, id), "Sam", "Lane", "sam" + run + "@example.test");
+    clearMobile.put("mobile", null);
+    assertThat(exec.patch(CUSTOMERS + "/" + id, clearMobile).getStatusCode().value())
+        .isEqualTo(403);
+    assertThat(customer(exec, id).get("firstName").asText()).isEqualTo("Sam");
+
+    // Removing an extra contact stays with customers.edit_details.
+    JsonNode withContact =
+        mapper.readTree(
+            exec.post(
+                    CUSTOMERS + "/" + id + "/contacts",
+                    Map.of("kind", "PHONE", "value", "07700 900103"))
+                .getBody());
+    long contactId = withContact.get("contacts").get(0).get("id").asLong();
+    assertThat(exec.delete(CUSTOMERS + "/" + id + "/contacts/" + contactId).getStatusCode().value())
+        .isEqualTo(403);
+
+    // A manager may still correct what is recorded.
+    Map<String, Object> correct = details(customer(manager, id), "Samuel", "Lane", null);
+    assertThat(manager.patch(CUSTOMERS + "/" + id, correct).getStatusCode().value()).isEqualTo(200);
   }
 
   @Test

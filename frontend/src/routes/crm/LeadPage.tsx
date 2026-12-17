@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { type CustomerChange, crmApi } from "@/features/crm/api";
+import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDialog";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
 import FollowUps from "@/features/crm/components/FollowUps";
@@ -25,7 +26,8 @@ const MATCH_TEXT: Record<CustomerMatch, string> = {
 
 /**
  * The lead screen (EP-LBC-002), laid out as the client asked after the phase 5 test:
- * Actions (for those who may assign: System Admin, Sales Manager, Controller), then the Enquiry,
+ * Actions (for those who may move or assign the lead; a Sales Executive sees Move stage and Mark
+ * lost, ADR-115), then the Enquiry,
  * then Sources and Other enquiries side by side, then History (narrow) beside Communication (wide).
  */
 export default function LeadPage() {
@@ -33,6 +35,7 @@ export default function LeadPage() {
   const [params] = useSearchParams();
   const queryClient = useQueryClient();
   const canAssign = useCan(P.crmAssignLead);
+  const canMove = useCan(P.crmMoveLead);
   const canHide = useCan(P.crmConfigure);
   const lead = useQuery({ queryKey: ["crm", "lead", publicId], queryFn: () => crmApi.lead(publicId) });
   const options = useQuery({ queryKey: ["crm", "options"], queryFn: () => crmApi.options() });
@@ -138,7 +141,7 @@ export default function LeadPage() {
         </div>
       )}
 
-      {canAssign && isOpen && options.data && (
+      {(canAssign || canMove) && isOpen && options.data && (
         <LeadActions
           key={`${l.stageCode}-${l.assignedUserId ?? ""}`}
           lead={l}
@@ -146,7 +149,7 @@ export default function LeadPage() {
         />
       )}
 
-      <EnquiryCard lead={l} customer={customer.data} />
+      <EnquiryCard lead={l} customer={customer.data} isOpen={isOpen} />
 
       {canFollowUp && <FollowUps leadPublicId={l.publicId} />}
 
@@ -258,9 +261,22 @@ function historyOf(l: LeadDetail, stageLabel: (code?: string) => string, changes
   ].sort((x, y) => y.at.localeCompare(x.at));
 }
 
-function EnquiryCard({ lead: l, customer }: { lead: LeadDetail; customer?: CustomerDetail | undefined }) {
-  const canEdit = useCan(P.customersEditDetails);
+function EnquiryCard({
+  lead: l,
+  customer,
+  isOpen,
+}: {
+  lead: LeadDetail;
+  customer?: CustomerDetail | undefined;
+  isOpen: boolean;
+}) {
+  const canCorrect = useCan(P.customersEditDetails);
+  // customers.manage alone (a Sales Executive) may fill in what is blank, not change it (ADR-115).
+  const canManage = useCan(P.customersManage);
+  const canEdit = canCorrect || canManage;
+  const canAddCustomer = canManage && isOpen && !l.customerPublicId;
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const address = customer
     ? [customer.addressLine1, customer.addressLine2, customer.city, customer.county, customer.postcode]
         .filter(Boolean)
@@ -272,12 +288,25 @@ function EnquiryCard({ lead: l, customer }: { lead: LeadDetail; customer?: Custo
         <h2 id="enquiry-title">Enquiry</h2>
         {canEdit && customer && (
           <button type="button" className="button-secondary" onClick={() => setEditing(true)}>
-            Edit customer details
+            {canCorrect ? "Edit customer details" : "Add missing details"}
+          </button>
+        )}
+        {canAddCustomer && (
+          <button type="button" className="button-secondary" onClick={() => setAdding(true)}>
+            Add customer details
           </button>
         )}
       </div>
       {canEdit && customer && editing && (
-        <EditCustomerDialog customer={customer} open={editing} onClose={() => setEditing(false)} />
+        <EditCustomerDialog
+          customer={customer}
+          open={editing}
+          fillOnly={!canCorrect}
+          onClose={() => setEditing(false)}
+        />
+      )}
+      {canAddCustomer && adding && (
+        <AddLeadCustomerDialog lead={l} open={adding} onClose={() => setAdding(false)} />
       )}
       <dl className="detail-list">
         <div>
@@ -299,7 +328,11 @@ function EnquiryCard({ lead: l, customer }: { lead: LeadDetail; customer?: Custo
         <div>
           <dt>Customer</dt>
           <dd>
-            {l.customerMatch ? MATCH_TEXT[l.customerMatch] : "Recorded before matching existed"}
+            {l.customerPublicId && (l.customerMatch === "NONE" || l.customerMatch === "AMBIGUOUS")
+              ? "Added after the enquiry arrived"
+              : l.customerMatch
+                ? MATCH_TEXT[l.customerMatch]
+                : "Recorded before matching existed"}
             {l.customerPublicId && (
               <>
                 {" · "}

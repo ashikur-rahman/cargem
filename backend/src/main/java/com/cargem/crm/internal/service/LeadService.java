@@ -479,6 +479,40 @@ public class LeadService {
         : stages.findById(stageId).map(PipelineStage::getCode).orElse(null);
   }
 
+  /** EP-LBC-020: the lead, if the caller may see it, it is open and it has no customer yet. */
+  @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+  public Lead leadWithoutCustomer(String publicId) {
+    Lead lead = requireLead(publicId);
+    requireVisible(lead);
+    if (lead.getCustomer() != null) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "This lead already has a customer");
+    }
+    if (!lead.isOpen()) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "This lead is closed");
+    }
+    return lead;
+  }
+
+  /** The customers an email or phone already belongs to (LEAD-R-11 matching). */
+  public java.util.Set<Long> customersMatching(String email, String phone) {
+    return capture.matchIds(email, phone);
+  }
+
+  /** EP-LBC-020: link the customer and record it on the lead's history. */
+  @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+  public CrmDtos.LeadDetail linkCustomer(Lead lead, Customer customer, boolean existing) {
+    lead.attachCustomer(customer, clock.instant());
+    leads.save(lead);
+    audit.record(
+        AuditAction.CUSTOMER_UPDATED,
+        "LEAD",
+        lead.getId(),
+        null,
+        existing ? "existing customer linked to the lead" : "customer added to the lead",
+        Map.of("customerMatch", existing ? "MATCHED" : "CREATED"));
+    return detail(lead.getPublicId().toString());
+  }
+
   private Lead requireLead(String publicId) {
     UUID id;
     try {

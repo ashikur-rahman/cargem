@@ -78,6 +78,7 @@ entry is the durable record.
 | 2026-12-15 | [day-start](./../journal/2026-12-15-day-start.md) | Local DB backed up (was empty); eligibility placeholder recorded; integration credentials requested; merged to main; M1 phases 1–4 built (CI, invite, role protection, CRM lead model, lead emails) | see entry |
 | 2026-12-16 | [m2-start](./../journal/2026-12-16-m2-start.md) | M1 demo gate closed (verify script 13/13); M2 started: weighted round-robin assignment; client changes: customer editing, several phones and emails, default Leads view, highlights |
 | 2026-12-17 | [crm-fixes](./../journal/2026-12-17-crm-fixes.md) | 10 duplicate email leads closed as Lost (Duplicate); Handover stage; Mark lost on board cards; Finance emails tab; EasyPostcodes postcode lookup (ADR-112/113/114) | see entry |
+| 2026-12-17 | [sales-exec-lead-page](./../journal/2026-12-17-sales-exec-lead-page.md) | Sales executives: Actions card (Mark lost) on the lead page; fill in blank customer details only; add a customer to a lead with no phone or email (ADR-115, EP-LBC-020) | see entry |
 
 ## Conventions
 

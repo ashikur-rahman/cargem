@@ -33,11 +33,15 @@ public class CrmController {
   private final com.cargem.crm.internal.service.LeadRoutingService routing;
   private final com.cargem.crm.internal.service.CrmPreferenceService preferences;
 
+  private final com.cargem.crm.internal.service.CustomerProfileService customerProfiles;
+
   public CrmController(
       LeadService leads,
       LeadConversationService conversation,
       com.cargem.crm.internal.service.LeadRoutingService routing,
-      com.cargem.crm.internal.service.CrmPreferenceService preferences) {
+      com.cargem.crm.internal.service.CrmPreferenceService preferences,
+      com.cargem.crm.internal.service.CustomerProfileService customerProfiles) {
+    this.customerProfiles = customerProfiles;
     this.preferences = preferences;
     this.leads = leads;
     this.conversation = conversation;
@@ -152,6 +156,15 @@ public class CrmController {
   public CrmDtos.LeadDetail markLost(
       @PathVariable String publicId, @Valid @RequestBody LostBody body) {
     return leads.markLost(publicId, new CrmDtos.MarkLostRequest(body.reasonCode(), body.note()));
+  }
+
+  /** EP-LBC-020: give a lead that arrived without a phone or email its customer. */
+  @PostMapping("/leads/{publicId}/customer")
+  @PreAuthorize("hasAuthority('" + Permissions.CUSTOMERS_MANAGE + "')")
+  public CrmDtos.LeadDetail addCustomer(
+      @PathVariable String publicId,
+      @Valid @RequestBody com.cargem.crm.api.CustomerDtos.CreateCustomerRequest body) {
+    return customerProfiles.addToLead(publicId, body);
   }
 
   @PostMapping("/leads/{publicId}/assign")

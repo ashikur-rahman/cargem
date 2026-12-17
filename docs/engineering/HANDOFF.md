@@ -8,6 +8,13 @@
 
 ## 0. Where to start, right now
 
+### 0.0000000 Position 2026-12-17: sales executives on the lead page (client 09:18, `ADR-115`)
+
+**Demonstrated (automated browser test `e2e/sales-exec.spec.ts`):** the lead page's Actions card (Move stage, Mark lost) for `crm.move_lead`; a Sales
+Executive fills in **blank** customer details only (`customers.manage` on `EP-CUST-003/004`, server-enforced) and gives
+a lead with no phone or email its customer (`EP-LBC-020`). No migration. Journal:
+`docs/journal/2026-12-17-sales-exec-lead-page.md`, which lists what still has to run.
+
 ### 0.000000 Position 2026-12-17: client fixes of 09:12
 
 **Implemented and tested (automated):** Handover lead stage between Reserved / Deposit and Won (`ADR-112`, `V22_20`),

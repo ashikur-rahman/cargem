@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.22 · **Last updated:** 2026-12-17
+> **Version:** 1.23 · **Last updated:** 2026-12-17
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -363,6 +363,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.23 | 2026-12-17 | **Stage 19a (`ADR-115`).** A sales executive marks a lead lost from the lead page as well as the board, fills in customer details the enquiry did not give (not changing recorded ones) and gives a lead that came with no phone or email its customer. No stage added, renumbered or removed | Sales executive lead page |
 | 1.22 | 2026-12-17 | **Stage 26 added (`ADR-112`):** the lead board's Handover stage, deposit paid and customer collecting; the workshop washes the car and does the final inspection. Appended, nothing renumbered | Handover stage |
 | 1.21 | 2026-12-16 | **Reporting over stage 19a (`ADR-108`).** Managers see workload, stage counts, one salesperson's pipeline, the slowest-moving leads, sold versus lost and a monthly salesperson table, read-only over the same leads. No stage added, renumbered or removed | Sales performance |
 | 1.20 | 2026-12-15 | **Stage 19a after the client's test (`ADR-099`).** A won lead stays visible on the board until a manager hides it; the salesperson works the lead through one Communication panel (comments, email from their own address, SMS/WhatsApp recorded until a provider exists). No stage added, renumbered or removed | Phase 5 corrections |

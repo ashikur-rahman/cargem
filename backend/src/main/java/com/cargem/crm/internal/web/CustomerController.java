@@ -41,17 +41,20 @@ public class CustomerController {
     return customers.byPublicId(publicId);
   }
 
-  /** EP-CUST-003 (ADR-104): fill in or correct the details. */
+  /**
+   * EP-CUST-003 (ADR-104): fill in or correct the details. With customers.manage alone (ADR-115) a
+   * person may only fill in what is blank; the service refuses a change to a recorded detail.
+   */
   @org.springframework.web.bind.annotation.PatchMapping("/{publicId}")
-  @PreAuthorize("hasAuthority('customers.edit_details')")
+  @PreAuthorize("hasAnyAuthority('customers.edit_details', 'customers.manage')")
   public CustomerDtos.CustomerDetail update(
       @PathVariable String publicId, @Valid @RequestBody CustomerDtos.UpdateCustomerRequest body) {
     return customers.update(publicId, body);
   }
 
-  /** EP-CUST-004: add an extra phone or email. */
+  /** EP-CUST-004: add an extra phone or email (adds only, so customers.manage may too: ADR-115). */
   @PostMapping("/{publicId}/contacts")
-  @PreAuthorize("hasAuthority('customers.edit_details')")
+  @PreAuthorize("hasAnyAuthority('customers.edit_details', 'customers.manage')")
   public CustomerDtos.CustomerDetail addContact(
       @PathVariable String publicId, @Valid @RequestBody CustomerDtos.AddContactRequest body) {
     return customers.addContact(publicId, body);

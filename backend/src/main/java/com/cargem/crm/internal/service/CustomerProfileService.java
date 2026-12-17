@@ -150,6 +150,40 @@ public class CustomerProfileService {
 
   @Transactional(readOnly = true)
   public CustomerDtos.CustomerDetail byPublicId(String publicId) {
+    return byPublicIdInternal(publicId);
+  }
+
+  /**
+   * EP-LBC-020: a lead that arrived with no phone or email gets its customer. Details that already
+   * belong to one customer link that customer, unchanged; to several, a person with the full list
+   * decides (LEAD-R-12); otherwise a new customer is made from them.
+   */
+  @Transactional
+  public com.cargem.crm.api.CrmDtos.LeadDetail addToLead(
+      String leadPublicId, CustomerDtos.CreateCustomerRequest request) {
+    com.cargem.crm.internal.domain.Lead lead = leads.leadWithoutCustomer(leadPublicId);
+    String email = normaliseEmail(request.email());
+    String mobile = normalisePhone(request.mobile(), "mobile");
+    java.util.Set<Long> ids = leads.customersMatching(email, mobile);
+    if (ids.size() > 1) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED,
+          "These details belong to more than one customer. Ask a sales manager to link the right one.");
+    }
+    Customer customer;
+    if (ids.size() == 1) {
+      customer = customers.getReferenceById(ids.iterator().next());
+    } else {
+      CustomerDtos.CustomerDetail made = create(request);
+      customer =
+          customers
+              .findByPublicIdAndDeletedAtIsNull(java.util.UUID.fromString(made.publicId()))
+              .orElseThrow();
+    }
+    return leads.linkCustomer(lead, customer, ids.size() == 1);
+  }
+
+  private CustomerDtos.CustomerDetail byPublicIdInternal(String publicId) {
     Customer customer =
         customers
             .findByPublicIdAndDeletedAtIsNull(java.util.UUID.fromString(publicId))
@@ -193,6 +227,9 @@ public class CustomerProfileService {
     track(changed, "postcode", customer.getPostcode(), request.postcode());
     String country = normaliseCountry(request.country());
     track(changed, "country", customer.getCountry(), country);
+    if (!canCorrectDetails()) {
+      requireOnlyBlanksFilled(customer, changed);
+    }
 
     customer.setTitle(request.title());
     customer.setNames(request.firstName(), request.lastName());
@@ -468,6 +505,44 @@ public class CustomerProfileService {
                     row.getFirstTouchedAt(),
                     row.getLastTouchedAt()))
         .toList();
+  }
+
+  /**
+   * ADR-115: who may change a detail that is already there (customers.edit_details, ADR-104). A
+   * person who may only create customers (customers.manage: a Sales Executive) may fill in what is
+   * blank, never change or clear what is already recorded.
+   */
+  private boolean canCorrectDetails() {
+    return identity
+        .currentUser()
+        .map(u -> u.permissions().contains(Permissions.CUSTOMERS_EDIT_DETAILS))
+        .orElse(false);
+  }
+
+  private static void requireOnlyBlanksFilled(Customer customer, List<String> changed) {
+    java.util.Map<String, String> before = new java.util.HashMap<>();
+    before.put("title", customer.getTitle());
+    before.put("firstName", customer.getFirstName());
+    before.put("middleName", customer.getMiddleName());
+    before.put("lastName", customer.getLastName());
+    before.put("companyName", customer.getCompanyName());
+    before.put("email", customer.getEmail());
+    before.put("mobile", customer.getMobile());
+    before.put("telephone", customer.getTelephone());
+    before.put("addressLine1", customer.getAddressLine1());
+    before.put("addressLine2", customer.getAddressLine2());
+    before.put("city", customer.getCity());
+    before.put("county", customer.getCounty());
+    before.put("postcode", customer.getPostcode());
+    before.put("country", customer.getCountry());
+    for (String field : changed) {
+      if (notBlank(before.get(field))) {
+        throw new DomainException(
+            ErrorCode.FORBIDDEN,
+            "You can fill in details that are missing, but not change ones already recorded."
+                + " Ask a sales manager to correct them.");
+      }
+    }
   }
 
   /** The customer 360 shows enquiries only to someone who may see leads (crm.view_lead). */

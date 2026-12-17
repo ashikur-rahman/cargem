@@ -113,6 +113,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-115 | Sales executives: the lead page's Actions card (Move stage, Mark lost) for anyone with `crm.move_lead`; `customers.manage` may fill in blank customer details and give a lead with no phone or email its customer (`EP-LBC-020`), but only `customers.edit_details` changes or clears a recorded detail. No grant changes | Accepted 2026-12-17 (client, 09:18) | M2 |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1718,6 +1719,30 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-115 — Sales executives mark lost on the lead page and fill in missing customer details
+
+**Status:** Accepted 2026-12-17 (client, 09:18: "I logged in as a Sales executive I can not see the mark lost feature
+… also do not see the customer details editing feature for those data that are not being filled up during lead
+generation"; 09:31: keep Mark lost on each board card, `ADR-112`). **Context:** the lead page showed its Actions card
+only with `crm.assign_lead`, so a sales executive, who holds `crm.move_lead`, had Mark lost on the board but not on the
+lead. Customer editing was `customers.edit_details` only (`ADR-104`), so a salesperson could not complete a customer the
+enquiry left half-empty, nor give a customer to a lead that arrived with no phone or email (`MD-14`).
+**Decision.**
+1. The lead page shows Actions to anyone with `crm.move_lead` **or** `crm.assign_lead`; each control keeps its own
+   permission (Move stage and Mark lost: `crm.move_lead`; Assign: `crm.assign_lead`). Board cards are unchanged.
+2. `EP-CUST-003` and `EP-CUST-004` accept `customers.manage` as well as `customers.edit_details`. With
+   `customers.manage` alone the server accepts a change **only to a field that is blank**; changing or clearing a recorded
+   value is `403 FORBIDDEN`. Removing an extra contact (`EP-CUST-005`) stays `customers.edit_details`. The screen locks
+   recorded fields for such a user.
+3. `EP-LBC-020` gives an open lead without a customer its customer, with `customers.manage`: a phone or email that
+   belongs to one customer links that customer; to several, it is refused for a manager to resolve (`LEAD-R-12`);
+   otherwise a customer is created. Once only.
+**Reading chosen.** "Fill in what was not filled" was read as blanks only, keeping `ADR-104`'s rule that correcting
+recorded details belongs to System Admin, Sales Manager, Sales Controller and Receptionist. No permission code or grant
+changes: `customers.manage` (create customers) already belongs to Sales Executive and Director, and Director therefore
+also gains fill-in-blanks. **Consequence:** the full-edit alternative (granting `customers.edit_details` to Sales
+Executive) was drafted and not adopted.
 
 ### ADR-114 — Postcode address lookup (EasyPostcodes)
 

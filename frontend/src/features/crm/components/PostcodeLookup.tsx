@@ -4,53 +4,67 @@ import { addressApi, type FoundAddress } from "@/features/crm/address";
 import { ApiError } from "@/lib/api-client";
 
 /**
- * Find an address by postcode (ADR-114): the server asks EasyPostcodes, the person picks one, and
- * the form's address lines, town, county and postcode are filled in. Nothing is saved until the
- * form is.
+ * The customer's Postcode field with Find address beside it (ADR-114): one field, so what is typed
+ * is what is saved. Find address asks the server (EasyPostcodes); choosing an address fills the
+ * address lines, town, county and postcode in the form. Nothing is saved until the form is.
  */
 export default function PostcodeLookup({
-  initial,
+  id,
+  value,
+  readOnly = false,
+  onChange,
   onPick,
 }: {
-  initial: string;
+  id: string;
+  value: string;
+  readOnly?: boolean;
+  onChange: (value: string) => void;
   onPick: (a: FoundAddress) => void;
 }) {
-  const [postcode, setPostcode] = useState(initial);
   const [chosen, setChosen] = useState("");
-  const find = useMutation({ mutationFn: () => addressApi.lookup(postcode) });
+  const find = useMutation({ mutationFn: () => addressApi.lookup(value) });
   const found = find.data ?? [];
 
   return (
-    <div className="postcode-lookup">
-      <div className="field">
-        <label htmlFor="lookup-postcode">Find address by postcode</label>
+    <div className="field postcode-field">
+      <label htmlFor={id}>Postcode</label>
+      <div className="postcode-row">
         <input
-          id="lookup-postcode"
-          value={postcode}
+          id={id}
+          value={value}
           autoComplete="postal-code"
-          onChange={(e) => setPostcode(e.target.value)}
+          readOnly={readOnly}
+          aria-readonly={readOnly || undefined}
+          onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              if (postcode.trim()) find.mutate();
+              if (value.trim()) find.mutate();
             }
           }}
         />
+        <button
+          type="button"
+          className="button-secondary"
+          disabled={!value.trim() || find.isPending}
+          onClick={() => {
+            setChosen("");
+            find.mutate();
+          }}
+        >
+          {find.isPending ? "Finding…" : "Find address"}
+        </button>
       </div>
-      <button
-        type="button"
-        className="button-secondary"
-        disabled={!postcode.trim() || find.isPending}
-        onClick={() => find.mutate()}
-      >
-        {find.isPending ? "Finding…" : "Find address"}
-      </button>
-      {find.isSuccess && found.length === 0 && <p className="text-muted">No addresses found for that postcode.</p>}
+      {find.isSuccess && found.length === 0 && (
+        <p className="text-muted">No addresses found for that postcode.</p>
+      )}
       {found.length > 0 && (
-        <div className="field postcode-results">
-          <label htmlFor="lookup-results">Choose the address ({found.length})</label>
+        <>
+          <label htmlFor={`${id}-results`}>
+            Choose the address ({found.length})
+          </label>
           <select
-            id="lookup-results"
+            id={`${id}-results`}
             value={chosen}
             onChange={(e) => {
               setChosen(e.target.value);
@@ -65,12 +79,14 @@ export default function PostcodeLookup({
               </option>
             ))}
           </select>
-        </div>
+        </>
       )}
       {find.isError && (
         <p className="form-error" role="alert">
-          {find.error instanceof ApiError ? find.error.problem.detail : "Could not look up the postcode."} You can type the
-          address below.
+          {find.error instanceof ApiError
+            ? find.error.problem.detail
+            : "Could not look up the postcode."}{" "}
+          You can type the address instead.
         </p>
       )}
     </div>

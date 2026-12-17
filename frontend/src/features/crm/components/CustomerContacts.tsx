@@ -9,7 +9,16 @@ const LABELS: Record<string, string> = { MOBILE: "Mobile", HOME: "Home", WORK: "
  * The customer's other phones and emails (EP-CUST-004/005, ADR-104). Everyone who may see the
  * customer sees them; adding and removing needs customers.edit_details.
  */
-export default function CustomerContacts({ customer, canEdit }: { customer: CustomerDetail; canEdit: boolean }) {
+/** `canAdd` (customers.manage, ADR-115) adds a phone or email; removing one needs `canEdit`. */
+export default function CustomerContacts({
+  customer,
+  canEdit,
+  canAdd = canEdit,
+}: {
+  customer: CustomerDetail;
+  canEdit: boolean;
+  canAdd?: boolean;
+}) {
   const queryClient = useQueryClient();
   const [kind, setKind] = useState("PHONE");
   const [label, setLabel] = useState("MOBILE");
@@ -61,7 +70,7 @@ export default function CustomerContacts({ customer, canEdit }: { customer: Cust
           ))}
         </ul>
       )}
-      {canEdit && (
+      {canAdd && (
         <form className="toolbar" onSubmit={onSubmit} noValidate>
           <div className="toolbar-field">
             <label htmlFor="contact-kind">Type</label>

@@ -229,7 +229,7 @@ users ──< user_roles >── roles ──< role_permissions >── permissi
 | 18 | `suppliers.view` | procurement | Read suppliers |
 | 19 | `suppliers.manage` | procurement | Create and edit suppliers |
 | 20 | `customers.view` | sales | Read customer records |
-| 21 | `customers.manage` | sales | Create and edit customer records |
+| 21 | `customers.manage` | sales | Create customer records; fill in a customer's **blank** details, add an extra phone or email, and give a lead with no phone or email its customer (`ADR-115`). Changing a recorded detail is `customers.edit_details` |
 | 22 | `reports.view` | reporting | Run reports |
 | 23 | `reports.export` | reporting | Export CSV/XLSX |
 | 24 | `users.view` | identity | List and read users |

@@ -172,6 +172,14 @@ select:disabled {
   border-color: var(--color-text-subtle);
 }
 
+/* A recorded detail a Sales Executive may not change (ADR-115): visibly locked, still readable. */
+.field input[readonly] {
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
 .form-error {
   margin: 0 0 16px;
   padding: 10px 12px;
