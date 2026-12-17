@@ -64,6 +64,10 @@ class LeadScreensTest extends IntegrationTestBase {
     assertThat(options.get("stages")).isNotEmpty();
     assertThat(options.get("stages").get(0).get("code").asText()).isEqualTo("NEW_LEAD");
     assertThat(options.get("lostReasons")).isNotEmpty();
+    // The active sources, for the source drop-downs.
+    List<String> sourceCodes = new ArrayList<>();
+    options.get("sources").forEach(s -> sourceCodes.add(s.get("code").asText()));
+    assertThat(sourceCodes).contains("AUTOTRADER", "WEBSITE");
     List<Long> ids = new ArrayList<>();
     options.get("assignees").forEach(a -> ids.add(a.get("id").asLong()));
     assertThat(ids).contains(executiveId).doesNotContain(finance, elsewhere);

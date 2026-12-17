@@ -68,7 +68,7 @@ test("dashboard, sidebar, 48-hour review and the customer's assignment history",
   await page.goto("/crm/leads/new");
   await page.getByLabel("First name").fill(`Review${run}`);
   await page.getByLabel("Phone").fill(`07700 8${run}`);
-  await page.getByLabel("Source code").fill("AUTOTRADER");
+  await page.getByLabel("Source", { exact: true }).selectOption("AUTOTRADER");
   await page.getByRole("button", { name: "Save enquiry" }).click();
   await expect(page.getByRole("heading", { name: `Review${run}`, level: 1 })).toBeVisible();
   await expect(page.getByText(/who took the enquiry/).first()).toBeVisible();

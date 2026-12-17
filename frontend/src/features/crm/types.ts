@@ -110,6 +110,8 @@ export interface LeadOptions {
   lostReasons: Option[];
   /** Present only for a user who may assign (crm.assign_lead). */
   assignees?: Assignee[];
+  /** The active lead sources (client 17 Dec). */
+  sources?: Option[];
 }
 
 export type CreateLeadBody = Schemas["CreateLeadBody"];

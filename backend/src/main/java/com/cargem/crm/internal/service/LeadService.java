@@ -505,7 +505,11 @@ public class LeadService {
                 .map(m -> new CrmDtos.Assignee(m.id(), m.name()))
                 .toList()
             : null;
-    return new CrmDtos.LeadOptions(stageOptions, reasons, assignees);
+    List<CrmDtos.Option> sourceOptions =
+        sources.findByActiveTrueOrderByLabelAsc().stream()
+            .map(s -> new CrmDtos.Option(s.getCode(), s.getLabel()))
+            .toList();
+    return new CrmDtos.LeadOptions(stageOptions, reasons, assignees, sourceOptions);
   }
 
   private Map<Long, String> namesOf(java.util.Collection<Long> userIds) {

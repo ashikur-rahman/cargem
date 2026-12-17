@@ -45,7 +45,7 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await page.getByLabel("Email").fill(`avery.${run}@example.com`);
   await page.getByLabel("Phone").fill(`07700 9${run}`);
   await page.getByLabel("Vehicle registration").fill("TY14MAZ");
-  await page.getByLabel("Source code").fill("WEBSITE");
+  await page.getByLabel("Source", { exact: true }).selectOption("WEBSITE");
   await page.getByRole("button", { name: "Save enquiry" }).click();
 
   // The lead page: created, assigned to its creator, with its history.

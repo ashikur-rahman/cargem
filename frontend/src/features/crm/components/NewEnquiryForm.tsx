@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { crmApi } from "@/features/crm/api";
 import type { CreateLeadBody, LeadDetail } from "@/features/crm/types";
 import { ApiError } from "@/lib/api-client";
+import SourceSelect from "./SourceSelect";
 
 /**
  * Staff capture of an enquiry (EP-LBC-003), shared by the New enquiry dialog and the
@@ -112,16 +113,13 @@ export default function NewEnquiryForm({
           </p>
         </div>
         <div className="field">
-          <label htmlFor="enquiry-sourceCode">Source code</label>
-          <input
-            autoCapitalize="characters"
-            aria-describedby="enquiry-source-hint"
-            {...field("sourceCode")}
+          <label htmlFor="enquiry-sourceCode">Source</label>
+          <SourceSelect
+            id="enquiry-sourceCode"
+            value={form.sourceCode}
+            emptyLabel="Other / not known"
+            onChange={(code) => setForm({ ...form, sourceCode: code })}
           />
-          <p id="enquiry-source-hint" className="field-hint">
-            For example AUTOTRADER, WEBSITE or PHONE. Left empty, the source is
-            OTHER.
-          </p>
         </div>
       </div>
 

@@ -2244,6 +2244,7 @@ export interface components {
             stages?: components["schemas"]["Option"][];
             lostReasons?: components["schemas"]["Option"][];
             assignees?: components["schemas"]["Assignee"][];
+            sources?: components["schemas"]["Option"][];
         };
         Option: {
             code?: string;

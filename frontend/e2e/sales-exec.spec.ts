@@ -37,7 +37,7 @@ test("a sales executive adds a customer to a lead, fills in only the blanks and 
   await page.goto("/crm/leads/new");
   await page.getByLabel("First name").fill(`Conor${run}`);
   await page.getByLabel("Vehicle registration").fill("YC71EVM");
-  await page.getByLabel("Source code").fill("AUTOTRADER");
+  await page.getByLabel("Source", { exact: true }).selectOption("AUTOTRADER");
   await page.getByRole("button", { name: "Save enquiry" }).click();
   await expect(page.getByRole("heading", { name: `Conor${run}`, level: 1 })).toBeVisible();
 

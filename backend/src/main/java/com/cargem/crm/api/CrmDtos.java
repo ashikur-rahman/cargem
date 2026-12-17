@@ -237,7 +237,9 @@ public final class CrmDtos {
       List<Option> lostReasons,
       @com.fasterxml.jackson.annotation.JsonInclude(
               com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-          List<Assignee> assignees) {}
+          List<Assignee> assignees,
+      /** The active lead sources, for a choice wherever a source is picked (client 17 Dec). */
+      List<Option> sources) {}
 
   private CrmDtos() {}
 
