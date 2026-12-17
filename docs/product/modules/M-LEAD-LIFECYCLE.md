@@ -51,6 +51,8 @@ one enquiry as two.
 | LEAD-R-28 | **User 2026-12-15 09:36.** The lead's **source** is kept through assignment and conversion, so an administrator can report which source produced each completed deal (`Q-073`); other sources that touched the same customer are reported from `lead_source_touches` (`INT-R-47`). |
 | LEAD-R-29 | **`MD-14`, 2026-12-15.** A lead stays an **independent enquiry** when linked to an existing customer: linking never merges, closes or rewrites another lead (`LEAD-R-11`). An uncertain match is never merged automatically (`LEAD-R-12`). |
 | LEAD-R-30 | **`MD-14`.** The intake first name and registration captured on a lead are **preserved as received**: later edits to the lead or its customer never overwrite them, so the original enquiry is available for audit and troubleshooting (`INT-R-21`). |
+| LEAD-R-31 | **Client 2026-12-17 09:18 (`ADR-115`, implements `LEAD-R-26`).** The salesperson working a lead with no customer gives it one from the lead page (`EP-LBC-020`, `customers.manage`): a phone or email already on one customer links that customer; on several, a manager decides (`LEAD-R-12`); otherwise a customer is created. Once only. The capture-time match stays as recorded; the lead reads "added after the enquiry arrived". |
+| LEAD-R-32 | **`ADR-115`.** A salesperson (`customers.manage` without `customers.edit_details`) may **fill in blank** customer details and add an extra phone or email, never change or clear a recorded one (`ADR-104` keeps correction with System Admin, Sales Manager, Sales Controller and Receptionist). |
 
 ## 4. Distribution: manager → controller → team → salesperson
 
@@ -117,7 +119,7 @@ the leads which sales member could not grab a deal will marked as lost deals."*
 | ID | Rule |
 |---|---|
 | LEAD-R-20 | `LOST` is **not a stage row and not a board column**; the board shows the five working stages only. |
-| LEAD-R-21 | A lead is marked lost by an explicit **Lost action**, which requires a reason from the configured list and records actor and timestamp. |
+| LEAD-R-21 | A lead is marked lost by an explicit **Lost action**, which requires a reason from the configured list and records actor and timestamp. **2026-12-17:** offered on each board card (`ADR-112`) and on the lead page to anyone with `crm.move_lead`, sales executives included (`ADR-115`). |
 | LEAD-R-22 | A lost lead **leaves the board** but keeps its full stage history, so the stage it was lost *from* is answerable. |
 | LEAD-R-23 | A lost lead is **never deleted**; it is counted in reporting as lost, by stage at loss, salesperson and reason. |
 | LEAD-R-24 | Re-opening a lost lead creates a **new stage-history segment**; it does not rewrite the loss. |

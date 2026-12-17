@@ -6,7 +6,9 @@ This is the quick "what changed since last time" view; the full narrative is in 
 ## 2026-12-17 — Sales executives: Mark lost on the lead page, fill in missing customer details (ADR-115)
 
 **Added:** `ADR-115`, `EP-LBC-020` (count 208). **Amended:** `EP-CUST-003/004` (`customers.manage` fills blanks only),
-SECURITY_DESIGN `customers.manage` description, UI_UX lead page row, END_TO_END_FLOW 1.23. No migration, no grant change.
+SECURITY_DESIGN `customers.manage` description, UI_UX lead page row, END_TO_END_FLOW 1.23, M-LEAD-LIFECYCLE `LEAD-R-31/32`
+(and `LEAD-R-21` note). No migration, no grant change. Also: the postcode lookup is now the form's one Postcode field
+(client report of two fields; recorded in `2026-12-17-crm-fixes.md`).
 Journal: `2026-12-17-sales-exec-lead-page.md`.
 
 ## 2026-12-17 — Handover stage, Mark lost on the board, Finance emails, postcode lookup (ADR-112/113/114)

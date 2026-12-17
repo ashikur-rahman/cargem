@@ -2,7 +2,7 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-15 (evening) · branch `feat/m1-phase4` · the script prints the exact commit.
+> **Last updated:** 2026-12-17 (10:20) · branch `feat/m1-phase4`, pushed as `CRM` to both remotes · the script prints the exact commit.
 
 ---
 
