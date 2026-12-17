@@ -9,6 +9,7 @@ import FollowUps from "@/features/crm/components/FollowUps";
 import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
 import LeadActions from "@/features/crm/components/LeadActions";
 import LeadConversation from "@/features/crm/components/LeadConversation";
+import LeadDocumentsCard from "@/features/documents/LeadDocumentsCard";
 import type { CustomerDetail, CustomerMatch, LeadDetail } from "@/features/crm/types";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
@@ -151,6 +152,8 @@ export default function LeadPage() {
       )}
 
       <EnquiryCard lead={l} customer={customer.data} isOpen={isOpen} />
+
+      <LeadDocumentsCard leadPublicId={l.publicId} customerPhone={l.customerPhone} />
 
       {canFollowUp && <FollowUps leadPublicId={l.publicId} />}
 

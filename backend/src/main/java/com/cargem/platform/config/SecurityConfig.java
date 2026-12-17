@@ -73,7 +73,8 @@ public class SecurityConfig {
         .authorizeHttpRequests(
             auth ->
                 auth
-                    // Public by design: sign-in, CSRF bootstrap, password recovery, health.
+                    // Public by design: sign-in, CSRF bootstrap, password recovery, health,
+                    // customer links.
                     .requestMatchers("/actuator/**")
                     .permitAll()
                     .requestMatchers("/api/v1/meta/**")
@@ -89,6 +90,10 @@ public class SecurityConfig {
                     .requestMatchers("/api/v1/auth/accept-invitation")
                     .permitAll()
                     .requestMatchers("/v3/api-docs/**", "/swagger-ui/**")
+                    .permitAll()
+                    // A customer link (ADR-120): the token is the credential and opens one
+                    // document; no session is created. CSRF still applies.
+                    .requestMatchers("/api/v1/public/**")
                     .permitAll()
                     // Everything else requires authentication; per-endpoint permission checks
                     // are applied by @PreAuthorize.

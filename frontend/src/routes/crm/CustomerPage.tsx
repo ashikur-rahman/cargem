@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import CustomerContacts from "@/features/crm/components/CustomerContacts";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
+import CustomerDocumentsSection from "@/features/documents/CustomerDocumentsSection";
 import { useCan, P } from "@/lib/permissions";
 import { crmApi } from "@/features/crm/api";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
@@ -106,6 +107,8 @@ export default function CustomerPage() {
       <CustomerContacts customer={c} canEdit={canCorrect} canAdd={canEdit} />
 
       <CustomerOrigin customer={c} />
+
+      <CustomerDocumentsSection customerPublicId={publicId} />
 
       {c.enquiries && <CustomerAssignments publicId={publicId} />}
 

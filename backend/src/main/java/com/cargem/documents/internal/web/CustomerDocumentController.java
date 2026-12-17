@@ -1,0 +1,92 @@
+package com.cargem.documents.internal.web;
+
+import com.cargem.documents.api.CustomerDocumentDtos;
+import com.cargem.documents.internal.service.CustomerDocumentService;
+import com.cargem.documents.internal.service.FinanceApplicationService;
+import com.cargem.identity.api.Permissions;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Customer documents from the staff side (M-CUSTOMER-DOCUMENTS §3, §5; EP-DOC-013…019, 027): the
+ * lead's documents card, sending the IDD and template messages, cancelling, the finance tracker and
+ * the customer's repository. A salesperson reaches only leads they can see (the lead rules apply).
+ */
+@RestController
+@RequestMapping("/api/v1")
+public class CustomerDocumentController {
+
+  private static final String GENERATE = "hasAuthority('" + Permissions.DOCUMENTS_GENERATE + "')";
+  private static final String VIEW_LEAD = "hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')";
+  private static final String MOVE_LEAD = "hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')";
+  private static final String VIEW_CUSTOMER = "hasAuthority('" + Permissions.CUSTOMERS_VIEW + "')";
+
+  private final CustomerDocumentService documents;
+  private final FinanceApplicationService finance;
+
+  public CustomerDocumentController(
+      CustomerDocumentService documents, FinanceApplicationService finance) {
+    this.documents = documents;
+    this.finance = finance;
+  }
+
+  /** EP-DOC-027. */
+  @GetMapping("/crm/leads/{publicId}/documents")
+  @PreAuthorize(VIEW_LEAD)
+  public CustomerDocumentDtos.LeadDocuments leadCard(@PathVariable String publicId) {
+    return finance.leadCard(publicId);
+  }
+
+  /** EP-DOC-013. */
+  @PostMapping("/crm/leads/{publicId}/idd")
+  @PreAuthorize(GENERATE)
+  public CustomerDocumentDtos.Issued sendIdd(
+      @PathVariable String publicId, @Valid @RequestBody CustomerDocumentDtos.SendIdd body) {
+    return documents.sendIdd(publicId, body);
+  }
+
+  /** EP-DOC-015. */
+  @PostMapping("/crm/leads/{publicId}/template-messages")
+  @PreAuthorize(GENERATE)
+  public CustomerDocumentDtos.Delivery sendMessage(
+      @PathVariable String publicId, @Valid @RequestBody CustomerDocumentDtos.SendMessage body) {
+    return documents.sendMessage(publicId, body);
+  }
+
+  /** EP-DOC-016. */
+  @PostMapping("/generated-documents/{publicId}/cancel")
+  @PreAuthorize(GENERATE)
+  public CustomerDocumentDtos.Document cancel(
+      @PathVariable String publicId, @Valid @RequestBody CustomerDocumentDtos.Cancel body) {
+    return documents.cancel(publicId, body);
+  }
+
+  /** EP-DOC-018. */
+  @GetMapping("/crm/leads/{publicId}/finance-application")
+  @PreAuthorize(VIEW_LEAD)
+  public CustomerDocumentDtos.Finance financeApplication(@PathVariable String publicId) {
+    return finance.forLead(publicId);
+  }
+
+  /** EP-DOC-019. */
+  @PostMapping("/crm/leads/{publicId}/finance-application/status")
+  @PreAuthorize(MOVE_LEAD)
+  public CustomerDocumentDtos.Finance changeFinanceStatus(
+      @PathVariable String publicId,
+      @Valid @RequestBody CustomerDocumentDtos.ChangeFinanceStatus body) {
+    return finance.change(publicId, body);
+  }
+
+  /** EP-DOC-014. */
+  @GetMapping("/crm/customers/{publicId}/documents")
+  @PreAuthorize(VIEW_CUSTOMER)
+  public CustomerDocumentDtos.CustomerDocuments customerDocuments(@PathVariable String publicId) {
+    return finance.customerRepository(publicId);
+  }
+}

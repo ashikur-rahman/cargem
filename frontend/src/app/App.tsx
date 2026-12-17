@@ -29,6 +29,7 @@ import DocumentTemplatesPage from "@/routes/settings/DocumentTemplatesPage";
 import DocumentTemplatePage from "@/routes/settings/DocumentTemplatePage";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
+import CustomerDocumentPage from "@/routes/public/CustomerDocumentPage";
 
 /**
  * Application routes (UI_UX_SPECIFICATION §4).
@@ -65,7 +66,7 @@ export default function App() {
 
   // A restricted session may only replace its password or enrol an authenticator (RestrictionPolicy).
   // Nothing else would load, so the set-up screen replaces every route until the step is done.
-  if (data?.restriction && location.pathname !== "/login") {
+  if (data?.restriction && location.pathname !== "/login" && !location.pathname.startsWith("/d/")) {
     return <AccountSetupPage restriction={data.restriction} />;
   }
 
@@ -73,6 +74,8 @@ export default function App() {
     <SessionContext.Provider value={session}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        {/* A customer link (ADR-120): public, outside the signed-in layout. */}
+        <Route path="/d/:token" element={<CustomerDocumentPage />} />
 
         {/*
           All application routes sit inside one guarded layout route. The catch-all is deliberately

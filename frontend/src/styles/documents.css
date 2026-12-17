@@ -255,3 +255,226 @@
   background: var(--warn-bg);
   border-radius: var(--radius-sm);
 }
+
+/* Customer documents and finance on the lead (M-CUSTOMER-DOCUMENTS §3, §5). */
+
+.cd-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+
+.cd-block {
+  padding: 14px 16px;
+  margin-top: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.cd-grid .cd-block {
+  margin-top: 0;
+}
+
+.cd-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cd-title {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.cd-note,
+.cd-meta,
+.cd-hint {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+}
+
+.cd-hint {
+  font-size: var(--text-xs);
+}
+
+.cd-block .button-row {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.cd-block .field input,
+.cd-block .field select,
+.cd-link input {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.cd-block .field {
+  margin-top: 10px;
+}
+
+.cd-fields {
+  margin-top: 12px;
+}
+
+.cd-send {
+  align-items: center;
+}
+
+.cd-link {
+  padding: 10px 12px;
+  margin-top: 12px;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.cd-link label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.cd-link-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.cd-cancel {
+  margin-top: 12px;
+}
+
+.cd-evidence {
+  margin-top: 10px;
+  font-size: var(--text-sm);
+}
+
+.cd-evidence summary {
+  cursor: pointer;
+}
+
+.cd-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.cd-wrap {
+  overflow-wrap: anywhere;
+}
+
+.cd-history {
+  margin-top: 12px;
+}
+
+.cd-docs {
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+
+.cd-docs li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cd-doc-name {
+  flex: 1 1 200px;
+}
+
+/* The customer's page from a link (ADR-120): no app chrome, readable on a phone, printable. */
+
+.cd-public {
+  max-width: 760px;
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+  margin: 0 auto;
+}
+
+.cd-public-header {
+  margin-bottom: 12px;
+}
+
+.cd-public-header p {
+  margin: 0;
+}
+
+.cd-public-from {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.cd-public-paper {
+  padding: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.cd-public-title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+}
+
+.cd-receipt {
+  padding-top: 12px;
+  margin-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.cd-receipt h2 {
+  margin: 0 0 6px;
+  font-size: var(--text-base);
+}
+
+.cd-public-consent {
+  margin-top: 16px;
+}
+
+.cd-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.cd-consent input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+
+.cd-public-actions {
+  margin-top: 16px;
+}
+
+.cd-public-expiry {
+  margin-top: 8px;
+  font-size: var(--text-xs);
+}
+
+@media print {
+  .cd-public-consent form,
+  .cd-public-actions,
+  .cd-public-expiry,
+  form.cd-public-consent {
+    display: none;
+  }
+
+  .cd-public-paper {
+    border: none;
+    padding: 0;
+  }
+}

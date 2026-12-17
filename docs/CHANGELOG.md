@@ -3,6 +3,15 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-17 — IDD consent and the finance gate built (Phase 2, ADR-120, ADR-122)
+
+**Added:** `V22_26` (issued documents, customer links, deliveries, append-only acknowledgements, finance tracker and
+history), `EP-DOC-013…016, 018…021` built and `EP-DOC-027` added (count 226), `IDD_NOT_ACKNOWLEDGED`, seven audit
+actions, the lead's *Customer documents and finance* card, the public `/d/:token` page, the profile's *Documents and
+consent*, `crm.api.LeadDocumentsPort`, demo guide `DOCUMENTS-PHASE-2-IDD-GUIDE`, `OD-CDOC-9`. **Amended:**
+M-CUSTOMER-DOCUMENTS (§12, §12.1), ERD §6c, SECURITY_DESIGN §7.2, UI_UX, END_TO_END_FLOW 1.26; `ADR-123`/`ADR-124`
+accepted by the client. Journal: `2026-12-17-customer-documents-phase2.md`.
+
 ## 2026-12-17 — Document templates built (Phase 1, ADR-121)
 
 **Added:** `V22_25` (`document_templates`, immutable `document_template_versions`), `EP-DOC-001…005` built, audit

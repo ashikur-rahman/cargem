@@ -27,6 +27,19 @@ public class LeadEmailSender {
   public record Queued(
       long messageId, String from, String fromName, String to, String subject, String body) {}
 
+  /**
+   * An email whose two parts were already rendered by the caller (customer documents, ADR-121): the
+   * template engine escapes every value, so the HTML is safe as given.
+   */
+  public record Prepared(
+      long messageId,
+      String from,
+      String fromName,
+      String to,
+      String subject,
+      String text,
+      String html) {}
+
   private final EmailPort email;
   private final LeadMessageRepository messages;
 
@@ -38,24 +51,49 @@ public class LeadEmailSender {
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void send(Queued queued) {
+    deliver(
+        queued.messageId(),
+        queued.from(),
+        queued.fromName(),
+        queued.to(),
+        queued.subject(),
+        EmailMarkup.toPlain(queued.body()),
+        EmailMarkup.toHtml(queued.body()));
+  }
+
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void send(Prepared prepared) {
+    deliver(
+        prepared.messageId(),
+        prepared.from(),
+        prepared.fromName(),
+        prepared.to(),
+        prepared.subject(),
+        prepared.text(),
+        prepared.html());
+  }
+
+  private void deliver(
+      long messageId,
+      String from,
+      String fromName,
+      String to,
+      String subject,
+      String text,
+      String html) {
     String failure = null;
     try {
-      email.sendAs(
-          queued.from(),
-          queued.fromName(),
-          queued.to(),
-          queued.subject(),
-          EmailMarkup.toPlain(queued.body()),
-          EmailMarkup.toHtml(queued.body()));
+      email.sendAs(from, fromName, to, subject, text, html);
     } catch (IllegalStateException ex) {
       failure = ex.getMessage();
     } catch (RuntimeException ex) {
-      log.warn("Lead email {} was not delivered: {}", queued.messageId(), ex.getClass().getName());
+      log.warn("Lead email {} was not delivered: {}", messageId, ex.getClass().getName());
       failure = "The mail server did not accept the email";
     }
     String reason = failure;
     messages
-        .findById(queued.messageId())
+        .findById(messageId)
         .ifPresent(
             m -> {
               if (reason == null) {

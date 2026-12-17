@@ -79,6 +79,7 @@
 | `VEHICLE_NOT_RESERVABLE` / `VEHICLE_NOT_EDITABLE` / `VEHICLE_NOT_PRICED` / `VEHICLE_ARCHIVED` | 409/422 | State restrictions |
 | `CANCELLATION_NOT_PERMITTED` / `ARCHIVE_NOT_PERMITTED` / `DELETE_NOT_PERMITTED` | 409 | State restrictions |
 | `INVALID_TRANSITION` | 422 | Edge not in the matrix |
+| `IDD_NOT_ACKNOWLEDGED` | 422 | A finance application cannot leave *Not started* without an acknowledged IDD inside its validity (`FIN-R-1`, `ADR-122`) |
 | `TRANSITION_FORBIDDEN` | 403 | Actor lacks the transition's permission |
 | `PUBLICATION_REQUIREMENTS_UNMET` | 422 | Guards P1–P8 failed |
 | `PREPARATION_INCOMPLETE` / `INSPECTION_REQUIRED` / `INSPECTION_FAILED` / `ADVISORIES_UNACKNOWLEDGED` | 422 | Lifecycle guards |
@@ -501,6 +502,7 @@ unknown, expired or revoked token gets one indistinguishable `404 LINK_NOT_VALID
 | EP-DOC-024 | `GET /public/document-requests/{token}` | The upload page: dealership and the requested items with their status | Public — customer link (`ADR-120`) |
 | EP-DOC-025 | `POST /public/document-requests/{token}/files` | Upload one file against one requested item (multipart; JPEG, PNG, PDF by magic bytes; 20 MB) | Public — customer link (`ADR-120`) |
 | EP-DOC-026 | `POST /customer-files/{publicId}/review` | Accept, reject with a reason, or re-classify an uploaded file | Proposed verification capability (`ADR-124`, awaiting approval) |
+| EP-DOC-027 | `GET /crm/leads/{publicId}/documents` | The lead's customer documents card: the customer's IDD state, issued documents with their deliveries and evidence, template messages sent, the finance application and the message templates that may be sent. A salesperson only for their own leads (404 otherwise) | `crm.view_lead` |
 
 ### 2.7b CRM activities and pipeline (`EP-ACT`, `EP-PIPE`) — added 2026-12-06
 
@@ -1070,7 +1072,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Vehicles & lifecycle | 11 |
 | Inspections & preparation | 11 |
 | Media & files | 6 |
-| **Documents, templates & signature** | **26** |
+| **Documents, templates & signature** | **27** |
 | **CRM activities** | **5** |
 | **Pipeline & queue** | **7** |
 | **CRM configuration** | **12** |
@@ -1084,7 +1086,11 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
 | **Address lookup (`EP-ADDR`)** | **1** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **225** |
+| **Total** | **226** |
+
+**Changed 2026-12-17 (customer documents, Phase 2 as built):** `EP-DOC-027` (the lead's documents card) added,
+**225 → 226**. `EP-DOC-020/021` answer every unknown, revoked, expired or cancelled link with the same
+`INVALID_TOKEN` (400); `EP-DOC-019` refuses with `IDD_NOT_ACKNOWLEDGED` (422).
 
 **Changed 2026-12-17 (customer documents):** `EP-DOC-013…026` (IDD, template messages, finance tracker, public
 customer links, document requests and uploads — M-CUSTOMER-DOCUMENTS), **211 → 225**.
