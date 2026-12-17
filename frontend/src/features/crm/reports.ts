@@ -26,6 +26,10 @@ export type Overview = {
   stages: StageBreakdown;
   outcomes: Outcomes;
   options: { salespeople: Choice[]; teams: Choice[]; sources: Choice[] };
+  /** Why leads were lost in the period, most common first. */
+  lostReasons?: { label: string; count: number; percent?: string }[];
+  /** Sold and lost in the period by lead source. */
+  bySource?: { label: string; sold: number; lost: number }[];
 };
 export type PersonPipeline = { userId: number; name: string; stages: StageBreakdown; generatedAt: string };
 export type ReportLead = Pick<Full<Schemas["ReportLead"]>, "publicId" | "customerName" | "createdAt"> &

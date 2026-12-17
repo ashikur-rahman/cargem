@@ -52,6 +52,7 @@ describe("AppShell sidebar", () => {
   it("keeps every permitted item, in order, each with a text label and a decorative icon", () => {
     const html = render([
       P.crmViewLead,
+      P.crmManageActivity,
       P.crmAssignLead,
       P.reportsView,
       P.usersView,
@@ -62,6 +63,8 @@ describe("AppShell sidebar", () => {
       "Dashboard",
       "My day",
       "Leads",
+      "Activities",
+      "Inbox",
       "Sales performance",
       "Lead assignment",
       "Teams",

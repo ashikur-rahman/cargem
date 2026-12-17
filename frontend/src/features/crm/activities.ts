@@ -45,6 +45,13 @@ export const activitiesApi = {
   /** The caller's open follow-ups due before `to`, for the reminder banner. */
   openBefore: (to: string) =>
     api.get<ActivityItem[]>(`/crm/activities?status=OPEN&to=${encodeURIComponent(to)}`),
+  /** EP-ACT-001 over a due-date window, for the Activities page. */
+  between: (from: string, to: string, status?: string, userId?: number) => {
+    const q = new URLSearchParams({ from, to });
+    if (status) q.set("status", status);
+    if (userId) q.set("userId", String(userId));
+    return api.get<ActivityItem[]>(`/crm/activities?${q.toString()}`);
+  },
   options: () => api.get<ActivityOptions>("/crm/activities/options"),
   schedule: (body: ScheduleBody) => api.post<ActivityItem>("/crm/activities", body),
   reschedule: (a: ActivityItem, dueAt: string) =>

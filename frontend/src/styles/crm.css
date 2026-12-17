@@ -1641,3 +1641,314 @@ button.legend-item:hover {
   background: var(--color-accent);
   border-radius: 999px;
 }
+
+/* Inbox (EP-LBC-023, client 17 Dec): conversations on the left, the chosen one on the right. */
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.inbox-notice {
+  margin-bottom: 14px;
+}
+
+.inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 220px);
+  padding: 14px;
+  overflow: hidden;
+}
+
+.inbox-channels {
+  flex-wrap: wrap;
+}
+
+.inbox-channels button.view-switch-item {
+  font-family: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.inbox-channels button.view-switch-item.active {
+  background: var(--color-accent);
+}
+
+.inbox-search {
+  min-width: 0;
+}
+
+.inbox-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.inbox-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-tile);
+}
+
+.inbox-row:hover {
+  background: var(--color-surface-muted);
+}
+
+.inbox-row.is-active {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-hover);
+}
+
+.inbox-row-top {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.inbox-row-name {
+  font-weight: 600;
+}
+
+.inbox-row-time,
+.inbox-row-foot {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.inbox-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.inbox-plate {
+  padding: 1px 6px;
+  font-size: var(--text-xs);
+}
+
+.chip-muted {
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+}
+
+.inbox-row-snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.inbox-empty {
+  padding: 12px;
+}
+
+.inbox-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.inbox-pane-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.inbox-lead-name {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.inbox-skeleton {
+  min-height: 240px;
+}
+
+@media (max-width: 900px) {
+  .inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inbox-list {
+    max-height: none;
+  }
+}
+
+.card .inbox-lead-name {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: normal;
+  color: var(--color-text);
+  text-transform: none;
+}
+
+/* Activities timeline (client 17 Dec): one card per day, newest day first. */
+.activity-toolbar {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.activity-day {
+  margin-bottom: 14px;
+}
+
+.card .activity-day-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--text-base);
+  letter-spacing: normal;
+  color: var(--color-text);
+  text-transform: none;
+}
+
+.activity-day-count {
+  min-width: 24px;
+  padding: 1px 8px;
+  font-size: var(--text-xs);
+  text-align: center;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: 999px;
+}
+
+.activity-timeline {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.activity-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.activity-item + .activity-item {
+  border-top: 1px solid var(--color-border);
+}
+
+.activity-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--color-on-accent);
+  background: var(--tint);
+  border-radius: 10px;
+}
+
+.activity-cancelled .activity-icon {
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+}
+
+.activity-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-line,
+.activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  margin: 0;
+}
+
+.activity-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.activity-type {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.activity-subject {
+  font-weight: 500;
+}
+
+.activity-cancelled .activity-subject {
+  text-decoration: line-through;
+}
+
+.activity-meta {
+  margin-top: 4px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.activity-outcome {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+}
+
+.activity-skeleton {
+  min-height: 200px;
+}
+
+/* Muted text is below AA on the active row's tint, so it takes the full text colour there. */
+.inbox-row.is-active .inbox-row-time,
+.inbox-row.is-active .inbox-row-snippet,
+.inbox-row.is-active .inbox-row-foot {
+  color: var(--color-text);
+}
+
+/* Sold and lost by source (client 17 Dec). */
+.source-outcomes .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.source-bar {
+  display: flex;
+  gap: 2px;
+  min-width: 160px;
+  height: 12px;
+}
+
+.source-bar-sold {
+  background: var(--chart-good);
+  border-radius: 3px;
+}
+
+.source-bar-lost {
+  background: var(--chart-bad);
+  border-radius: 3px;
+}
+
+@media print {
+  .source-bar span {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

@@ -188,6 +188,19 @@ class SalesReportTest extends IntegrationTestBase {
     assertThat(out.get("sold").asLong()).isEqualTo(1);
     assertThat(out.get("lost").asLong()).isEqualTo(1);
     assertThat(out.get("soldPercent").asText()).isEqualTo("50.0");
+    // Why leads were lost, and sold and lost by source, in the same period (client 17 Dec).
+    JsonNode reasons = o.get("lostReasons");
+    assertThat(reasons).hasSize(1);
+    assertThat(reasons.get(0).get("count").asLong()).isEqualTo(1);
+    assertThat(reasons.get(0).get("percent").asText()).isEqualTo("100.0");
+    long soldBySource = 0;
+    long lostBySource = 0;
+    for (JsonNode src : o.get("bySource")) {
+      soldBySource += src.get("sold").asLong();
+      lostBySource += src.get("lost").asLong();
+    }
+    assertThat(soldBySource).isEqualTo(1);
+    assertThat(lostBySource).isEqualTo(1);
 
     assertThat(drillTotal("metric=OPEN&userId=" + anna)).isEqualTo(2);
     assertThat(drillTotal("metric=UNASSIGNED")).isEqualTo(1);

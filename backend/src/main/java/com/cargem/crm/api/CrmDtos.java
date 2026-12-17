@@ -52,6 +52,24 @@ public final class CrmDtos {
       Instant occurredAt,
       String actorName) {}
 
+  /**
+   * EP-LBC-023: one inbox row per lead, its latest message. SMS and WhatsApp rows are recorded
+   * messages, never delivered ones (no provider, OD-INT-7).
+   */
+  public record InboxItem(
+      String leadPublicId,
+      String leadName,
+      String vehicleRegistration,
+      String assignedUserName,
+      String channel,
+      String direction,
+      String subject,
+      String snippet,
+      String sendStatus,
+      Instant occurredAt,
+      String actorName,
+      long messageCount) {}
+
   /** EP-LBC-010: a comment, an email, or a recorded SMS or WhatsApp message. */
   public record NewMessageRequest(
       @jakarta.validation.constraints.NotBlank String channel,

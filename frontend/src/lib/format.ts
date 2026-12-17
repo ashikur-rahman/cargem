@@ -32,6 +32,31 @@ export function formatShort(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** `10:00` — the London time of day. */
+export function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/London",
+  }).format(new Date(iso));
+}
+
+/** A yyyy-mm-dd London day as `Today`, `Tomorrow`, `Yesterday` or `Wednesday 18 December`. */
+export function formatDayHeading(day: string, now: Date = new Date()): string {
+  const today = londonDay(now);
+  const shift = (n: number) =>
+    londonDay(new Date(now.getTime() + n * 86_400_000));
+  if (day === today) return "Today";
+  if (day === shift(1)) return "Tomorrow";
+  if (day === shift(-1)) return "Yesterday";
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T12:00:00Z`));
+}
+
 /** The London calendar day of an instant, as yyyy-mm-dd (for date filters). */
 export function londonDay(iso: string | Date): string {
   return new Intl.DateTimeFormat("en-CA", {

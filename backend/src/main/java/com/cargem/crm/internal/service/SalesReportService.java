@@ -155,7 +155,9 @@ public class SalesReportService {
         workload,
         stages(s, s.people()),
         outcomes(s),
-        options(s));
+        options(s),
+        lostReasons(s),
+        bySource(s));
   }
 
   // ---------------------------------------------------------------- EP-CRPT-002
@@ -560,6 +562,55 @@ public class SalesReportService {
     long total = sold + lost;
     return new SalesReportDtos.Outcomes(
         sold, lost, total, percent(sold, total), percent(lost, total));
+  }
+
+  private List<SalesReportDtos.ReasonCount> lostReasons(Scope s) {
+    List<Object> p = new ArrayList<>();
+    String where =
+        base(s, p) + wonOrLostWhere(s, "lost_at", p) + personAt(s.people(), "l.lost_at", p);
+    List<Object[]> rows =
+        jdbc.query(
+            "SELECT COALESCE(r.label, 'No reason recorded') AS label, count(*) AS n FROM leads l"
+                + " LEFT JOIN lost_reasons r ON r.id = l.lost_reason_id"
+                + where
+                + " GROUP BY 1 ORDER BY n DESC, label",
+            (rs, i) -> new Object[] {rs.getString(1), rs.getLong(2)},
+            p.toArray());
+    long total = rows.stream().mapToLong(r -> (Long) r[1]).sum();
+    return rows.stream()
+        .map(
+            r ->
+                new SalesReportDtos.ReasonCount(
+                    (String) r[0], (Long) r[1], percent((Long) r[1], total)))
+        .toList();
+  }
+
+  private List<SalesReportDtos.SourceOutcome> bySource(Scope s) {
+    Map<String, long[]> by = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    String[][] moments = {{"won_at", "l.won_at"}, {"lost_at", "l.lost_at"}};
+    for (int k = 0; k < moments.length; k++) {
+      int slot = k;
+      List<Object> p = new ArrayList<>();
+      String where =
+          base(s, p) + wonOrLostWhere(s, moments[k][0], p) + personAt(s.people(), moments[k][1], p);
+      jdbc.query(
+          "SELECT src.label, count(*) AS n FROM leads l"
+              + " JOIN lead_sources src ON src.id = l.source_id"
+              + where
+              + " GROUP BY src.label",
+          rs -> {
+            by.computeIfAbsent(rs.getString(1), x -> new long[2])[slot] = rs.getLong(2);
+          },
+          p.toArray());
+    }
+    List<SalesReportDtos.SourceOutcome> out = new ArrayList<>();
+    by.forEach((label, n) -> out.add(new SalesReportDtos.SourceOutcome(label, n[0], n[1])));
+    out.sort(
+        Comparator.comparingLong(SalesReportDtos.SourceOutcome::sold)
+            .reversed()
+            .thenComparing(
+                Comparator.comparingLong(SalesReportDtos.SourceOutcome::lost).reversed()));
+    return out;
   }
 
   private long countWhere(Scope s, String column, String moment) {

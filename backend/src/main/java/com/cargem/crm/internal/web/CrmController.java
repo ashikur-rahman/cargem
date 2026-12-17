@@ -106,6 +106,14 @@ public class CrmController {
     return conversation.conversation(publicId);
   }
 
+  /** EP-LBC-023: the inbox, one row per lead with a conversation, newest first. */
+  @GetMapping("/inbox")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
+  public java.util.List<CrmDtos.InboxItem> inbox(
+      @org.springframework.web.bind.annotation.RequestParam(required = false) String channel) {
+    return conversation.inbox(channel);
+  }
+
   /** EP-LBC-010: a comment, an email, or a recorded SMS or WhatsApp message. */
   @PostMapping("/leads/{publicId}/messages")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")

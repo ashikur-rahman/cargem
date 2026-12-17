@@ -170,6 +170,10 @@ export default function SalesReportsPage() {
 
         <OutcomeSection overview={o} print={inPeriod} onOpen={open} />
 
+        <LostReasonsSection overview={o} print={inPeriod} />
+
+        <SourceOutcomeSection overview={o} print={inPeriod} />
+
         <SlowSection filters={filters} print={{ ...now, period: "Last 24 hours, rolling" }} />
 
         <MonthlySection filters={filters} scope={scope} params={params} setParam={setParam} onDrill={setDrill} />
@@ -371,6 +375,96 @@ function OutcomeSection({
             onOpen({ title: `${s.label} in ${periodText(overview.period)}`, metric: s.key === "SOLD" ? "SOLD" : "LOST" })
           }
         />
+      )}
+    </ReportSection>
+  );
+}
+
+/** Why leads were lost in the period (client 17 Dec, after the "why we lose" reference). */
+function LostReasonsSection({ overview, print }: { overview: Overview; print: PrintInfo }) {
+  const reasons = overview.lostReasons ?? [];
+  const total = reasons.reduce((n, r) => n + r.count, 0);
+  return (
+    <ReportSection
+      id="rpt-lost-reasons"
+      title="Why leads were lost"
+      description={`The reason recorded when each lead was marked lost in ${periodText(overview.period)}.`}
+      print={print}
+    >
+      {total === 0 ? (
+        <p className="text-muted">No lead was lost in this period.</p>
+      ) : (
+        <Donut
+          slices={reasons.map((r, i) => ({
+            key: r.label,
+            label: r.label,
+            value: r.count,
+            percent: r.percent,
+            colour: STAGE_COLOURS[i % STAGE_COLOURS.length] ?? "var(--c2)",
+          }))}
+          total={total}
+          centreLabel="lost"
+          ariaLabel={`${total} lost: ${reasons.map((r) => `${r.label} ${r.count}`).join(", ")}`}
+        />
+      )}
+    </ReportSection>
+  );
+}
+
+/** Sold and lost by lead source in the period (client 17 Dec, after the "won by source" reference). */
+function SourceOutcomeSection({ overview, print }: { overview: Overview; print: PrintInfo }) {
+  const rows = overview.bySource ?? [];
+  const top = Math.max(1, ...rows.map((r) => r.sold + r.lost));
+  return (
+    <ReportSection
+      id="rpt-by-source"
+      title="Sold and lost by source"
+      description={`Where the leads won or lost in ${periodText(overview.period)} came from. The win rate is sold out of sold and lost.`}
+      print={print}
+    >
+      {rows.length === 0 ? (
+        <p className="text-muted">No lead was won or lost in this period.</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="data-table source-outcomes">
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                <th scope="col" className="num">
+                  Sold
+                </th>
+                <th scope="col" className="num">
+                  Lost
+                </th>
+                <th scope="col" className="num">
+                  Win rate
+                </th>
+                <th scope="col">
+                  <span className="visually-hidden">Sold and lost, as bars</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const done = r.sold + r.lost;
+                return (
+                  <tr key={r.label}>
+                    <th scope="row">{r.label}</th>
+                    <td className="num">{r.sold}</td>
+                    <td className="num">{r.lost}</td>
+                    <td className="num">{done ? `${Math.round((r.sold / done) * 100)}%` : "–"}</td>
+                    <td aria-hidden="true">
+                      <span className="source-bar">
+                        <span className="source-bar-sold" style={{ width: `${(r.sold / top) * 100}%` }} />
+                        <span className="source-bar-lost" style={{ width: `${(r.lost / top) * 100}%` }} />
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </ReportSection>
   );

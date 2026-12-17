@@ -372,6 +372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/leads/{publicId}/lost": {
         parameters: {
             query?: never;
@@ -1728,6 +1744,22 @@ export interface components {
             occurredAt?: string;
             actorName?: string;
         };
+        InboxItem: {
+            leadPublicId?: string;
+            leadName?: string;
+            vehicleRegistration?: string;
+            assignedUserName?: string;
+            channel?: string;
+            direction?: string;
+            subject?: string;
+            snippet?: string;
+            sendStatus?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            actorName?: string;
+            /** Format: int64 */
+            messageCount?: number;
+        };
         LostBody: {
             reasonCode: string;
             note?: string;
@@ -2147,6 +2179,21 @@ export interface components {
             stages?: components["schemas"]["StageBreakdown"];
             outcomes?: components["schemas"]["Outcomes"];
             options?: components["schemas"]["FilterOptions"];
+            lostReasons?: components["schemas"]["ReasonCount"][];
+            bySource?: components["schemas"]["SourceOutcome"][];
+        };
+        ReasonCount: {
+            label?: string;
+            /** Format: int64 */
+            count?: number;
+            percent?: string;
+        };
+        SourceOutcome: {
+            label?: string;
+            /** Format: int64 */
+            sold?: number;
+            /** Format: int64 */
+            lost?: number;
         };
         Period: {
             /** Format: date */
@@ -3067,6 +3114,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MessageItem"][];
+                };
+            };
+        };
+    };
+    inbox: {
+        parameters: {
+            query?: {
+                channel?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InboxItem"][];
                 };
             };
         };

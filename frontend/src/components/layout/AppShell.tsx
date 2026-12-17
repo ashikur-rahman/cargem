@@ -63,6 +63,7 @@ export default function AppShell() {
   const canViewRoles = useCan(P.rolesView);
   const canViewSettings = useCan(P.settingsView);
   const canViewLeads = useCan(P.crmViewLead);
+  const canManageActivity = useCan(P.crmManageActivity);
   const canAssignLeads = useCan(P.crmAssignLead);
   const canViewReports = useCan(P.reportsView);
   const canViewIntegrations = useCan(P.integrationsView);
@@ -119,6 +120,8 @@ export default function AppShell() {
           {link("/dashboard", "layout-dashboard", "Dashboard")}
           {canViewLeads && link("/crm/my-day", "sun", "My day")}
           {canViewLeads && link("/crm/leads", "workflow", "Leads")}
+          {canManageActivity && link("/crm/activities", "calendar-check", "Activities")}
+          {canViewLeads && link("/crm/inbox", "inbox", "Inbox")}
           {canAssignLeads &&
             canViewReports &&
             link("/crm/reports", "chart-no-axes-combined", "Sales performance")}

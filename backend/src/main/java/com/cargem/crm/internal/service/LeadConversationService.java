@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,7 @@ public class LeadConversationService {
   private final AuditPort audit;
   private final ApplicationEventPublisher events;
   private final Clock clock;
+  private final JdbcTemplate jdbc;
 
   public LeadConversationService(
       LeadService leads,
@@ -46,13 +48,15 @@ public class LeadConversationService {
       IdentityPort identity,
       AuditPort audit,
       ApplicationEventPublisher events,
-      Clock clock) {
+      Clock clock,
+      JdbcTemplate jdbc) {
     this.leads = leads;
     this.messages = messages;
     this.identity = identity;
     this.audit = audit;
     this.events = events;
     this.clock = clock;
+    this.jdbc = jdbc;
   }
 
   @Transactional(readOnly = true)
@@ -62,6 +66,115 @@ public class LeadConversationService {
     Map<Long, String> names =
         leads.displayNames(rows.stream().map(LeadMessage::getActorUserId).toList());
     return rows.stream().map(m -> item(m, names)).toList();
+  }
+
+  /**
+   * EP-LBC-023: the leads with a conversation, newest message first, each with its latest message.
+   * A salesperson sees only their own leads, as on the board. {@code channel} narrows to one
+   * channel.
+   */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.InboxItem> inbox(String channel) {
+    String only = null;
+    if (channel != null && !channel.isBlank()) {
+      only = channel.trim().toUpperCase(Locale.ROOT);
+      if (!CHANNELS.contains(only)) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown channel");
+      }
+    }
+    Long scope = leads.visibilityScope();
+    List<Object> args = new java.util.ArrayList<>();
+    StringBuilder sql =
+        new StringBuilder(
+            "SELECT l.public_id::text AS public_id, l.vehicle_vrm, l.assigned_user_id,"
+                + " m.channel, m.direction, m.subject, LEFT(m.body, 600) AS body, m.send_status,"
+                + " m.occurred_at, m.actor_user_id, c.total"
+                + " FROM leads l"
+                + " JOIN LATERAL (SELECT x.channel, x.direction, x.subject, x.body, x.send_status,"
+                + " x.occurred_at, x.actor_user_id FROM lead_messages x WHERE x.lead_id = l.id");
+    if (only != null) {
+      sql.append(" AND x.channel = ?");
+      args.add(only);
+    }
+    sql.append(" ORDER BY x.occurred_at DESC, x.id DESC LIMIT 1) m ON true");
+    sql.append(
+        " JOIN LATERAL (SELECT count(*) AS total FROM lead_messages y WHERE y.lead_id = l.id");
+    if (only != null) {
+      sql.append(" AND y.channel = ?");
+      args.add(only);
+    }
+    sql.append(") c ON true WHERE l.dealership_id = ? AND l.sandbox = false");
+    args.add(leads.currentDealershipId());
+    if (scope != null) {
+      sql.append(" AND l.assigned_user_id = ?");
+      args.add(scope);
+    }
+    sql.append(" ORDER BY m.occurred_at DESC LIMIT 200");
+
+    record Row(
+        String publicId,
+        String vrm,
+        Long assigned,
+        String channel,
+        String direction,
+        String subject,
+        String body,
+        String status,
+        Instant at,
+        Long actor,
+        long total) {}
+    List<Row> rows =
+        jdbc.query(
+            sql.toString(),
+            (rs, i) ->
+                new Row(
+                    rs.getString("public_id"),
+                    rs.getString("vehicle_vrm"),
+                    (Long) rs.getObject("assigned_user_id", Long.class),
+                    rs.getString("channel"),
+                    rs.getString("direction"),
+                    rs.getString("subject"),
+                    rs.getString("body"),
+                    rs.getString("send_status"),
+                    rs.getTimestamp("occurred_at").toInstant(),
+                    (Long) rs.getObject("actor_user_id", Long.class),
+                    rs.getLong("total")),
+            args.toArray());
+    java.util.Set<Long> people = new java.util.HashSet<>();
+    rows.forEach(
+        r -> {
+          if (r.assigned() != null) people.add(r.assigned());
+          if (r.actor() != null) people.add(r.actor());
+        });
+    Map<Long, String> names = leads.displayNames(people);
+    Map<String, String> leadNames = new java.util.HashMap<>();
+    for (Row r : rows) {
+      leadNames.put(r.publicId(), leads.requireVisibleLead(r.publicId()).displayName());
+    }
+    return rows.stream()
+        .map(
+            r ->
+                new CrmDtos.InboxItem(
+                    r.publicId(),
+                    leadNames.get(r.publicId()),
+                    r.vrm(),
+                    r.assigned() == null ? null : names.get(r.assigned()),
+                    r.channel(),
+                    r.direction(),
+                    r.subject(),
+                    snippet(r.channel(), r.body()),
+                    r.status(),
+                    r.at(),
+                    r.actor() == null ? null : names.get(r.actor()),
+                    r.total()))
+        .toList();
+  }
+
+  /** The first words of a message, as plain text; emails are stored as markup (ADR-085). */
+  private static String snippet(String channel, String body) {
+    String text = "EMAIL".equals(channel) ? EmailMarkup.toPlain(body) : body;
+    text = text.replaceAll("\\s+", " ").trim();
+    return text.length() > 160 ? text.substring(0, 159) + "…" : text;
   }
 
   @Transactional

@@ -689,6 +689,15 @@ public class LeadService {
     }
   }
 
+  /** Null when the caller sees every lead; otherwise the caller, who sees only their own. */
+  Long visibilityScope() {
+    return canSeeAll() ? null : actorId();
+  }
+
+  long currentDealershipId() {
+    return dealershipId();
+  }
+
   private boolean canSeeAll() {
     return holds(com.cargem.identity.api.Permissions.CRM_ASSIGN_LEAD);
   }

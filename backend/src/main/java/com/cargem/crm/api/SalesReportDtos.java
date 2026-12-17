@@ -44,7 +44,15 @@ public final class SalesReportDtos {
       Workload workload,
       StageBreakdown stages,
       Outcomes outcomes,
-      FilterOptions options) {}
+      FilterOptions options,
+      List<ReasonCount> lostReasons,
+      List<SourceOutcome> bySource) {}
+
+  /** Why leads were lost in the period (client 17 Dec, "why we lose"). */
+  public record ReasonCount(String label, long count, String percent) {}
+
+  /** Sold and lost in the period by lead source (client 17 Dec, "won by source"). */
+  public record SourceOutcome(String label, long sold, long lost) {}
 
   /** EP-CRPT-002: section 3. */
   public record PersonPipeline(
