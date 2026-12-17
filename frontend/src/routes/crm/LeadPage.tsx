@@ -10,7 +10,11 @@ import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
 import LeadActions from "@/features/crm/components/LeadActions";
 import LeadConversation from "@/features/crm/components/LeadConversation";
 import LeadDocumentsCard from "@/features/documents/LeadDocumentsCard";
-import type { CustomerDetail, CustomerMatch, LeadDetail } from "@/features/crm/types";
+import type {
+  CustomerDetail,
+  CustomerMatch,
+  LeadDetail,
+} from "@/features/crm/types";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
@@ -39,8 +43,14 @@ export default function LeadPage() {
   const canAssign = useCan(P.crmAssignLead);
   const canMove = useCan(P.crmMoveLead);
   const canHide = useCan(P.crmConfigure);
-  const lead = useQuery({ queryKey: ["crm", "lead", publicId], queryFn: () => crmApi.lead(publicId) });
-  const options = useQuery({ queryKey: ["crm", "options"], queryFn: () => crmApi.options() });
+  const lead = useQuery({
+    queryKey: ["crm", "lead", publicId],
+    queryFn: () => crmApi.lead(publicId),
+  });
+  const options = useQuery({
+    queryKey: ["crm", "options"],
+    queryFn: () => crmApi.options(),
+  });
   const canSeeCustomer = useCan(P.customersView);
   const canFollowUp = useCan(P.crmManageActivity);
   const customerId = lead.data?.customerPublicId;
@@ -56,15 +66,23 @@ export default function LeadPage() {
     enabled: !!customerId && canSeeCustomer,
   });
   const visibility = useMutation({
-    mutationFn: (hidden: boolean) => crmApi.setBoardVisibility(publicId, hidden),
+    mutationFn: (hidden: boolean) =>
+      crmApi.setBoardVisibility(publicId, hidden),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
   });
 
   if (lead.isLoading) return <TableSkeleton rows={6} columns={2} />;
-  if (lead.error instanceof ApiError && lead.error.isForbidden) return <ForbiddenPage />;
-  if (lead.error instanceof ApiError && lead.error.status === 404) return <NotFoundPage />;
+  if (lead.error instanceof ApiError && lead.error.isForbidden)
+    return <ForbiddenPage />;
+  if (lead.error instanceof ApiError && lead.error.status === 404)
+    return <NotFoundPage />;
   if (lead.isError || !lead.data) {
-    return <ErrorState message="Could not load this lead." onRetry={() => void lead.refetch()} />;
+    return (
+      <ErrorState
+        message="Could not load this lead."
+        onRetry={() => void lead.refetch()}
+      />
+    );
   }
 
   const l = lead.data;
@@ -78,10 +96,14 @@ export default function LeadPage() {
   const plates = [
     ...(l.vehicleRegistration ? [l.vehicleRegistration] : []),
     ...(customer.data?.vrms ?? []),
-  ].filter((v, i, all) => all.findIndex((x) => x.replace(/\s/g, "") === v.replace(/\s/g, "")) === i);
-  const sources = [l.sourceCode, ...l.sourceTouches.map((t) => t.sourceCode)].filter(
-    (s, i, all): s is string => !!s && all.indexOf(s) === i,
+  ].filter(
+    (v, i, all) =>
+      all.findIndex((x) => x.replace(/\s/g, "") === v.replace(/\s/g, "")) === i,
   );
+  const sources = [
+    l.sourceCode,
+    ...l.sourceTouches.map((t) => t.sourceCode),
+  ].filter((s, i, all): s is string => !!s && all.indexOf(s) === i);
 
   return (
     <main className="page page-wide">
@@ -94,7 +116,11 @@ export default function LeadPage() {
           {(plates.length > 0 || sources.length > 0) && (
             <div className="lead-tags" aria-label="Registrations and sources">
               {plates.map((v, i) => (
-                <RegPlate key={v} vrm={v} primary={i === 0 && !!l.vehicleRegistration} />
+                <RegPlate
+                  key={v}
+                  vrm={v}
+                  primary={i === 0 && !!l.vehicleRegistration}
+                />
               ))}
               {sources.map((s) => (
                 <SourceTag key={s} code={s} />
@@ -103,13 +129,21 @@ export default function LeadPage() {
           )}
           <p className="page-subtitle">
             {l.stageLabel} ·{" "}
-            {l.assignedUserName ? `assigned to ${l.assignedUserName}` : "unassigned"}
+            {l.assignedUserName
+              ? `assigned to ${l.assignedUserName}`
+              : "unassigned"}
           </p>
         </div>
         <div className="header-actions">
-          {l.lostAt && <span className="badge badge-danger">Lost: {lostLabel(l.lostReasonCode)}</span>}
+          {l.lostAt && (
+            <span className="badge badge-danger">
+              Lost: {lostLabel(l.lostReasonCode)}
+            </span>
+          )}
           {l.wonAt && <span className="badge badge-success">Won</span>}
-          {l.boardHidden && <span className="badge badge-muted">Hidden from board</span>}
+          {l.boardHidden && (
+            <span className="badge badge-muted">Hidden from board</span>
+          )}
           {isOpen && l.daysInStage != null && (
             <AgeingBadge ageing={l.ageing ?? "OK"} days={l.daysInStage} />
           )}
@@ -128,13 +162,16 @@ export default function LeadPage() {
 
       {visibility.isError && (
         <p className="form-error" role="alert">
-          {visibility.error instanceof Error ? visibility.error.message : "Not changed."}
+          {visibility.error instanceof Error
+            ? visibility.error.message
+            : "Not changed."}
         </p>
       )}
       {outcome === "ATTACHED" && (
         <div className="notice" role="status">
-          This enquiry repeats an open lead for the same customer and vehicle, so it was added to this
-          lead as a new source instead of creating a duplicate.
+          This enquiry repeats an open lead for the same customer and vehicle,
+          so it was added to this lead as a new source instead of creating a
+          duplicate.
         </div>
       )}
       {outcome === "CREATED" && (
@@ -151,9 +188,14 @@ export default function LeadPage() {
         />
       )}
 
-      <EnquiryCard lead={l} customer={customer.data} isOpen={isOpen} />
-
-      <LeadDocumentsCard leadPublicId={l.publicId} customerPhone={l.customerPhone} />
+      {/* Enquiry and customer documents side by side, one column each (client 17 Dec). */}
+      <div className="lead-grid lead-grid-halves lead-top">
+        <EnquiryCard lead={l} customer={customer.data} isOpen={isOpen} />
+        <LeadDocumentsCard
+          leadPublicId={l.publicId}
+          customerPhone={l.customerPhone}
+        />
+      </div>
 
       {canFollowUp && <FollowUps leadPublicId={l.publicId} />}
 
@@ -187,7 +229,9 @@ export default function LeadPage() {
         <section className="card" aria-labelledby="others-title">
           <h2 id="others-title">Other enquiries</h2>
           {others.length === 0 ? (
-            <p className="text-subtle">No other enquiries from this customer.</p>
+            <p className="text-subtle">
+              No other enquiries from this customer.
+            </p>
           ) : (
             <div className="table-wrap">
               <table className="data-table">
@@ -203,14 +247,19 @@ export default function LeadPage() {
                   {others.map((e) => (
                     <tr key={e.publicId}>
                       <td>
-                        <Link className="row-link" to={`/crm/leads/${e.publicId}`}>
+                        <Link
+                          className="row-link"
+                          to={`/crm/leads/${e.publicId}`}
+                        >
                           {e.vehicleRegistration ?? "None"}
                         </Link>
                       </td>
                       <td>{e.sourceCode}</td>
                       <td>
                         {stageLabel(e.stageCode)}
-                        {!e.open && <span className="text-subtle"> (closed)</span>}
+                        {!e.open && (
+                          <span className="text-subtle"> (closed)</span>
+                        )}
                       </td>
                       <td>{formatDate(e.createdAt)}</td>
                     </tr>
@@ -241,7 +290,11 @@ export default function LeadPage() {
   );
 }
 
-function historyOf(l: LeadDetail, stageLabel: (code?: string) => string, changes: CustomerChange[]) {
+function historyOf(
+  l: LeadDetail,
+  stageLabel: (code?: string) => string,
+  changes: CustomerChange[],
+) {
   return [
     ...changes.map((c) => ({
       at: c.at,
@@ -281,7 +334,13 @@ function EnquiryCard({
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const address = customer
-    ? [customer.addressLine1, customer.addressLine2, customer.city, customer.county, customer.postcode]
+    ? [
+        customer.addressLine1,
+        customer.addressLine2,
+        customer.city,
+        customer.county,
+        customer.postcode,
+      ]
         .filter(Boolean)
         .join(", ")
     : "";
@@ -290,12 +349,20 @@ function EnquiryCard({
       <div className="card-heading">
         <h2 id="enquiry-title">Enquiry</h2>
         {canEdit && customer && (
-          <button type="button" className="button-secondary" onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => setEditing(true)}
+          >
             {canCorrect ? "Edit customer details" : "Add missing details"}
           </button>
         )}
         {canAddCustomer && (
-          <button type="button" className="button-secondary" onClick={() => setAdding(true)}>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => setAdding(true)}
+          >
             Add customer details
           </button>
         )}
@@ -309,29 +376,42 @@ function EnquiryCard({
         />
       )}
       {canAddCustomer && adding && (
-        <AddLeadCustomerDialog lead={l} open={adding} onClose={() => setAdding(false)} />
+        <AddLeadCustomerDialog
+          lead={l}
+          open={adding}
+          onClose={() => setAdding(false)}
+        />
       )}
       <dl className="detail-list">
         <div>
           <dt>Name as received</dt>
           <dd>
-            {[l.intakeFirstName, l.intakeLastName].filter(Boolean).join(" ") || (
+            {[l.intakeFirstName, l.intakeLastName]
+              .filter(Boolean)
+              .join(" ") || <span className="text-subtle">Not given</span>}
+          </dd>
+        </div>
+        <div>
+          <dt>Registration as received</dt>
+          <dd>
+            {l.vehicleRegistration ?? (
               <span className="text-subtle">Not given</span>
             )}
           </dd>
         </div>
         <div>
-          <dt>Registration as received</dt>
-          <dd>{l.vehicleRegistration ?? <span className="text-subtle">Not given</span>}</dd>
-        </div>
-        <div>
           <dt>In stock</dt>
-          <dd>{l.stockVehicleLinked ? "Linked to a stock vehicle" : "No stock match"}</dd>
+          <dd>
+            {l.stockVehicleLinked
+              ? "Linked to a stock vehicle"
+              : "No stock match"}
+          </dd>
         </div>
         <div>
           <dt>Customer</dt>
           <dd>
-            {l.customerPublicId && (l.customerMatch === "NONE" || l.customerMatch === "AMBIGUOUS")
+            {l.customerPublicId &&
+            (l.customerMatch === "NONE" || l.customerMatch === "AMBIGUOUS")
               ? "Added after the enquiry arrived"
               : l.customerMatch
                 ? MATCH_TEXT[l.customerMatch]
@@ -339,18 +419,24 @@ function EnquiryCard({
             {l.customerPublicId && (
               <>
                 {" · "}
-                <Link to={`/crm/customers/${l.customerPublicId}`}>Open customer</Link>
+                <Link to={`/crm/customers/${l.customerPublicId}`}>
+                  Open customer
+                </Link>
               </>
             )}
           </dd>
         </div>
         <div>
           <dt>Email</dt>
-          <dd>{l.customerEmail ?? <span className="text-subtle">None</span>}</dd>
+          <dd>
+            {l.customerEmail ?? <span className="text-subtle">None</span>}
+          </dd>
         </div>
         <div>
           <dt>Phone</dt>
-          <dd>{l.customerPhone ?? <span className="text-subtle">None</span>}</dd>
+          <dd>
+            {l.customerPhone ?? <span className="text-subtle">None</span>}
+          </dd>
         </div>
         {customer && (
           <>

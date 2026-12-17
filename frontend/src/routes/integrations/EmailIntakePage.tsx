@@ -294,33 +294,27 @@ export default function EmailIntakePage() {
         </section>
       )}
 
-      <nav className="view-switch intake-tabs" aria-label="Email lists">
-        <button
-          type="button"
-          className={`view-switch-item${finance ? "" : " active"}`}
-          aria-current={finance ? undefined : "page"}
-          onClick={() => go({ finance: false, state: "" })}
-        >
-          Lead emails
-        </button>
-        <button
-          type="button"
-          className={`view-switch-item${finance ? " active" : ""}`}
-          aria-current={finance ? "page" : undefined}
-          onClick={() => go({ finance: true, state: "" })}
-        >
-          Finance emails
-        </button>
-      </nav>
-      {finance && (
-        <p className="text-muted">
-          Emails from senders with "finance" in their address: payouts,
-          proposals, agreements.
-        </p>
-      )}
-
-      <div className="toolbar">
-        <div className="toolbar-field">
+      {/* The tabs and the State filter share one row (client 17 Dec). */}
+      <div className="intake-bar">
+        <nav className="view-switch intake-tabs" aria-label="Email lists">
+          <button
+            type="button"
+            className={`view-switch-item${finance ? "" : " active"}`}
+            aria-current={finance ? undefined : "page"}
+            onClick={() => go({ finance: false, state: "" })}
+          >
+            Lead emails
+          </button>
+          <button
+            type="button"
+            className={`view-switch-item${finance ? " active" : ""}`}
+            aria-current={finance ? "page" : undefined}
+            onClick={() => go({ finance: true, state: "" })}
+          >
+            Finance emails
+          </button>
+        </nav>
+        <div className="intake-filter">
           <label htmlFor="state">State</label>
           <select
             id="state"
@@ -336,6 +330,12 @@ export default function EmailIntakePage() {
           </select>
         </div>
       </div>
+      {finance && (
+        <p className="text-muted">
+          Emails from senders with "finance" in their address: payouts,
+          proposals, agreements.
+        </p>
+      )}
 
       {list.isLoading && <TableSkeleton rows={5} columns={6} />}
       {list.isError && (

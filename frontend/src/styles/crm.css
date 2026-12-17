@@ -1393,7 +1393,32 @@ button.legend-item:hover {
 
 /* Lead emails / Finance emails tabs (ADR-113). */
 .intake-tabs {
-  margin-bottom: 12px;
+  margin: 0;
+}
+
+/* Tabs on the left, the State filter beside them (client 17 Dec). */
+.intake-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.intake-filter {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.intake-filter label {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.intake-filter select {
+  min-width: 190px;
 }
 
 .intake-tabs button.view-switch-item {
@@ -1513,4 +1538,11 @@ button.legend-item:hover {
 
 .kpi-card.kpi-link:hover {
   border-color: var(--color-border-strong);
+}
+
+/* Enquiry beside customer documents on the lead page (client 17 Dec). */
+@media (max-width: 1280px) {
+  .lead-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-17 — Lead page and Email intake layout (client 15:54)
+
+- Lead page: the Enquiry card and the Customer documents and finance card sit side by side, one column each (single column below 1280px).
+- Email intake: the State filter sits beside the Lead emails / Finance emails tabs instead of on its own row.
+- Checked: tsc, eslint, vitest 30/30, Playwright `crm.spec.ts` 1/1.
+
 ## 2026-12-17 — IDD acknowledged or signed, as its template says (ADR-123)
 
 **Added:** `V22_27` (signature strokes), `EP-DOC-022` built, audit `DOCUMENT_SIGNED`, the signing form on `/d/:token`,
