@@ -123,7 +123,9 @@ test("send the IDD by link, the customer acknowledges, finance starts", async ({
 
   // Back on the lead: acknowledged, the evidence is there, and finance may start.
   await page.reload();
-  await expect(card.getByText("Acknowledged", { exact: true })).toBeVisible();
+  await expect(
+    card.getByText("Acknowledged", { exact: true }).first(),
+  ).toBeVisible();
   await card.getByText("Show the evidence").click();
   await expect(card.getByText("IP address")).toBeVisible();
   await card.getByRole("button", { name: "Start application" }).click();
