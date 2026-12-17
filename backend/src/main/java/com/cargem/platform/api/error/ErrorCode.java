@@ -102,6 +102,7 @@ public enum ErrorCode {
   DUPLICATE_CUSTOMER(409, "A customer with this email or mobile number already exists."),
 
   // Server
+  ADDRESS_LOOKUP_UNAVAILABLE(503, "Address lookup is not available. Type the address instead."),
   INTERNAL_ERROR(500, "Something went wrong. Please quote the request id.");
 
   private final int status;

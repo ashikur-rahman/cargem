@@ -66,8 +66,11 @@ public class EmailIntakeController {
   @GetMapping("/items")
   @PreAuthorize(REVIEW_READ)
   public EmailIntakeDtos.IngestionList items(
-      @RequestParam(required = false) String state, @RequestParam(defaultValue = "0") int page) {
-    return ingestion.list(state, page);
+      @RequestParam(required = false) String state,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(required = false) String category) {
+    // ADR-113: FINANCE is the Finance emails tab; anything else is the main list.
+    return ingestion.list(state, page, "FINANCE".equalsIgnoreCase(category));
   }
 
   /** EP-MAIL-007: delete after review. */

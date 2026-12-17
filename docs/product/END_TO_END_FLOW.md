@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.21 · **Last updated:** 2026-12-16
+> **Version:** 1.22 · **Last updated:** 2026-12-17
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -208,6 +208,7 @@ same four sites are involved at several stages — not that logistics happens on
 | 24b | **Settle the balance** *(PAY)* | Sales / Finance | Deal agreed | Balance due reaches zero | Cash and bank transfer payments; PX, discount and the £99 each deducted as lines | unchanged |
 | 24c | **Invoice issued** *(PAY)* | Finance | **Balance is zero** | Invoice created, immutable | Invoice, tax point date, the transactions that settled it | unchanged |
 | 25 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
+| 26 | **Handover preparation** *(CRM, workshop)* — between 23 and 25 in time | CRM / Workshop | Deposit paid; the lead is in **Handover** (`ADR-112`) | Car washed and final inspection done; the customer collects | Lead in Handover; workshop wash and final-inspection tasks (**workshop not built**) | `Reserved` |
 | 25a | **After-sales and re-engagement** *(CRM)* | CRM | Vehicle delivered | The customer re-enters at 19b, or the record closes | Follow-up nudges, lost-lead stock matching, full timeline | unchanged |
 | — | **Admin metrics board** *(MET)* | Dashboard | Always available | Period chosen | Washes, cash recorded, Due-In, cars sold and value, stock ageing, refunds failed — each drillable to its rows | unchanged |
 
@@ -362,6 +363,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.22 | 2026-12-17 | **Stage 26 added (`ADR-112`):** the lead board's Handover stage, deposit paid and customer collecting; the workshop washes the car and does the final inspection. Appended, nothing renumbered | Handover stage |
 | 1.21 | 2026-12-16 | **Reporting over stage 19a (`ADR-108`).** Managers see workload, stage counts, one salesperson's pipeline, the slowest-moving leads, sold versus lost and a monthly salesperson table, read-only over the same leads. No stage added, renumbered or removed | Sales performance |
 | 1.20 | 2026-12-15 | **Stage 19a after the client's test (`ADR-099`).** A won lead stays visible on the board until a manager hides it; the salesperson works the lead through one Communication panel (comments, email from their own address, SMS/WhatsApp recorded until a provider exists). No stage added, renumbered or removed | Phase 5 corrections |
 | 1.19 | 2026-12-15 | **Stage 19a screens (M1 phase 5).** Captured leads are worked on a board by stage, moved, assigned to a named salesperson and marked lost with a reason; the customer page shows every enquiry. Moving to Won still creates no deal (conversion not built). No stage added, renumbered or removed | M1 phase 5 |

@@ -157,20 +157,22 @@ export default function EmailIntakePage() {
   const canAct = canManage || canReview;
   const [params, setParams] = useSearchParams();
   const state = params.get("state") ?? "";
+  const finance = params.get("tab") === "finance";
   const page = Math.max(0, Number(params.get("page") ?? "0") || 0);
   const [uploading, setUploading] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const [results, setResults] = useState<{ name: string; item?: IngestionItem; error?: string }[]>([]);
 
   const list = useQuery({
-    queryKey: ["integrations", "email", state, page],
-    queryFn: () => emailIntakeApi.items(state || undefined, page),
+    queryKey: ["integrations", "email", state, page, finance],
+    queryFn: () => emailIntakeApi.items(state || undefined, page, finance),
   });
 
-  function go(next: { state?: string; page?: number }) {
+  function go(next: { state?: string; page?: number; finance?: boolean }) {
     const q: Record<string, string> = {};
     const st = next.state ?? state;
     const pg = next.page ?? 0;
+    if (next.finance ?? finance) q.tab = "finance";
     if (st) q.state = st;
     if (pg > 0) q.page = String(pg);
     setOpenId(null);
@@ -240,6 +242,28 @@ export default function EmailIntakePage() {
             </ul>
           )}
         </section>
+      )}
+
+      <nav className="view-switch intake-tabs" aria-label="Email lists">
+        <button
+          type="button"
+          className={`view-switch-item${finance ? "" : " active"}`}
+          aria-current={finance ? undefined : "page"}
+          onClick={() => go({ finance: false, state: "" })}
+        >
+          Lead emails
+        </button>
+        <button
+          type="button"
+          className={`view-switch-item${finance ? " active" : ""}`}
+          aria-current={finance ? "page" : undefined}
+          onClick={() => go({ finance: true, state: "" })}
+        >
+          Finance emails
+        </button>
+      </nav>
+      {finance && (
+        <p className="text-muted">Emails from senders with "finance" in their address: payouts, proposals, agreements.</p>
       )}
 
       <div className="toolbar">

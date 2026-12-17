@@ -139,14 +139,20 @@ public class EmailIngestionService {
 
   @Transactional(readOnly = true)
   public EmailIntakeDtos.IngestionList list(String state, int page) {
+    return list(state, page, false);
+  }
+
+  /** EP-MAIL-001; {@code finance} picks the Finance emails tab or the main list (ADR-113). */
+  @Transactional(readOnly = true)
+  public EmailIntakeDtos.IngestionList list(String state, int page, boolean finance) {
     PageRequest request = PageRequest.of(Math.max(0, page), PAGE_SIZE);
     // Without a state the list is the worklist and history, never what was deleted (ADR-109).
     org.springframework.data.domain.Page<IngestionItem> found =
         state == null || state.isBlank()
-            ? items.findPageByStateNotOrderByReceivedAtDescIdDesc(
-                IngestionItem.State.IGNORED.name(), request)
-            : items.findPageByStateOrderByReceivedAtDescIdDesc(
-                state.trim().toUpperCase(Locale.ROOT), request);
+            ? items.findPageByStateNotAndFinanceOrderByReceivedAtDescIdDesc(
+                IngestionItem.State.IGNORED.name(), finance, request)
+            : items.findPageByStateAndFinanceOrderByReceivedAtDescIdDesc(
+                state.trim().toUpperCase(Locale.ROOT), finance, request);
     return new EmailIntakeDtos.IngestionList(
         mockEnabled,
         found.getContent().stream().map(this::listView).toList(),
@@ -336,9 +342,10 @@ public class EmailIngestionService {
       return process(item, connector, stored(item).raw(), now, true);
     }
 
-    IngestionItem item =
-        items.save(
-            new IngestionItem(connector.getId(), externalRef, payload(raw, mail, fileName), now));
+    IngestionItem fresh =
+        new IngestionItem(connector.getId(), externalRef, payload(raw, mail, fileName), now);
+    fresh.markFinance(mail != null && IngestionItem.financeSender(mail.fromAddress()));
+    IngestionItem item = items.save(fresh);
     return process(item, connector, raw, now, false);
   }
 

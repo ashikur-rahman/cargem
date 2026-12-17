@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
+import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import type { BoardColumn, LeadCard } from "@/features/crm/types";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
@@ -21,6 +22,7 @@ export default function LeadBoardPage() {
   const canMove = useCan(P.crmMoveLead);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [losing, setLosing] = useState<LeadCard | null>(null);
 
   const board = useQuery({ queryKey: ["crm", "board"], queryFn: () => crmApi.board() });
   const move = useMutation({
@@ -116,6 +118,7 @@ export default function LeadBoardPage() {
                     canMove={canMove && lead.open}
                     moving={move.isPending && move.variables?.lead === lead.publicId}
                     onMove={(stage) => move.mutate({ lead: lead.publicId, stage })}
+                    onLost={() => setLosing(lead)}
                     onDragStart={() => setDragging(lead.publicId)}
                     onDragEnd={() => {
                       setDragging(null);
@@ -129,6 +132,7 @@ export default function LeadBoardPage() {
           ))}
         </div>
       )}
+      {losing && <MarkLostDialog lead={losing} onClose={() => setLosing(null)} />}
     </main>
   );
 }
@@ -139,6 +143,7 @@ function BoardCard({
   canMove,
   moving,
   onMove,
+  onLost,
   onDragStart,
   onDragEnd,
 }: {
@@ -147,6 +152,7 @@ function BoardCard({
   canMove: boolean;
   moving: boolean;
   onMove: (stage: string) => void;
+  onLost: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
 }) {
@@ -193,6 +199,13 @@ function BoardCard({
               </option>
             ))}
           </select>
+        </div>
+      )}
+      {canMove && (
+        <div className="board-card-lost-row">
+          <button type="button" className="button-ghost board-card-lost" disabled={moving} onClick={onLost}>
+            Mark lost
+          </button>
         </div>
       )}
     </li>

@@ -91,6 +91,7 @@
 | `RATE_LIMITED` / `EXPORT_CONCURRENCY_LIMIT` | 429 | Throttling |
 | `UNKNOWN_PERMISSION` | 422 | Role grant contains an unknown code |
 | `INVALID_DELIVERY_DATE` | 422 | Delivery before sale |
+| `ADDRESS_LOOKUP_UNAVAILABLE` | 503 | Postcode lookup has no key set, or the provider failed or timed out (`ADR-114`); type the address instead |
 | `INTERNAL_ERROR` | 500 | Unexpected; `requestId` only |
 
 ## 2. Endpoint catalogue
@@ -625,6 +626,12 @@ Base `/api/v1/crm`. Every query names the caller's dealership; another dealershi
 | EP-LEAVE-005 | `POST /leave/mine` | `{startDate, endDate}` for the caller; the same rules as EP-LEAVE-002 | Signed in (own data only) |
 | EP-LEAVE-006 | `DELETE /leave/mine/{id}` | Cancels the caller's own leave; another person's is `404` | Signed in (own data only) |
 
+### 2.7f Address lookup (`EP-ADDR`) — added 2026-12-17 (`ADR-114`)
+
+| ID | Method and path | Behaviour | Authorisation |
+|---|---|---|---|
+| EP-ADDR-001 | `GET /api/v1/address-lookup?postcode=` | The addresses at a UK postcode from EasyPostcodes, called server-side: `[{label, addressLine1, addressLine2, town, county, postcode}]`. `422` for a malformed postcode, `503` `ADDRESS_LOOKUP_UNAVAILABLE` when no key is set or the provider fails. The postcode is not logged | `customers.edit_details` |
+
 ### 2.7d CRM sales reports (`EP-CRPT`) — added 2026-12-16 (`ADR-108`, `FR-CRM-075`)
 
 All under `/api/v1/crm/reports`, read-only, permission `crm.assign_lead` **and** `reports.view`. Shared query
@@ -696,7 +703,7 @@ mailbox will use (`INT-R-42`).
 
 | ID | Method and path | Purpose | Permission |
 |---|---|---|---|
-| EP-MAIL-001 | `GET /items?state=&page=` | Received emails, newest first, optionally one state. **Amended 2026-12-16 (`ADR-109`):** 30 per page (`page` from 0) with `total`, `page`, `pageSize`; without `state`, `IGNORED` items are left out; each item also carries `sender` and `subject` | `integrations.view` or `crm.assign_lead` |
+| EP-MAIL-001 | `GET /items?state=&page=&category=` | Received emails, newest first, optionally one state. **Amended 2026-12-17 (`ADR-113`):** `category=FINANCE` lists only emails whose sender address contains "finance"; otherwise those are left out. **Amended 2026-12-16 (`ADR-109`):** 30 per page (`page` from 0) with `total`, `page`, `pageSize`; without `state`, `IGNORED` items are left out; each item also carries `sender` and `subject` | `integrations.view` or `crm.assign_lead` |
 | EP-MAIL-002 | `POST /mock` | Feed one `.eml` to the mock connector | `integrations.manage` |
 | EP-MAIL-003 | `GET /items/{id}` | One received email in full: file name, sender, subject, forwarded-from, the values extracted, the text, attempts. **Added 2026-12-15 after the user's phase 4 test**. **Amended 2026-12-16 (`ADR-109`):** `extracted` also for an item in review when the labelled-field reader finds anything, to pre-fill Add as lead | `integrations.view` or `crm.assign_lead` |
 | EP-MAIL-005 | `GET /mailbox` | **Added 2026-12-15 (`ADR-102`).** The Microsoft 365 mailbox reader for the caller's dealership: `connected`, `enabled`, `missingSettings` (names of unset environment variables, never values), `mailbox`, `folder`, `checkEveryMinutes`, `lastCheckedAt`, `lastSuccessfulAt`, `nextCheckAt`, `lastError`, `lastCheck {listed, added, alreadyHeld, tooLarge}`, `manualUploadEnabled`. Another dealership gets `connected: false` and no mailbox name | `integrations.view` |
@@ -1048,12 +1055,13 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Reports | 3 |
 | **CRM sales reports (`EP-CRPT`)** | **5** |
 | **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
+| **Address lookup (`EP-ADDR`)** | **1** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **206** |
+| **Total** | **207** |
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Then `EP-ADDR-001` (postcode lookup, `ADR-114`), **206 → 207**. `EP-MAIL-001` gained `category=FINANCE|OTHER` (`ADR-113`). Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

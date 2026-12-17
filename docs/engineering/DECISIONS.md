@@ -113,6 +113,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-094 | Platform permissions use their own catalogue and per-person assignments, outside dealership roles | Accepted 2026-12-14 (final tenancy approval, 13:43) — implements `MD-08` | V20 |
 | ADR-095 | User activity is a separate, partitioned, best-effort log, not `audit_logs` | Accepted — storage only (`MD-10`); capture awaits the user | V21_1 |
 | ADR-096 | Dealership scoping in the application: Hibernate `@TenantId` for business entities, explicit scoping for identity and audit | Accepted — implements V22 (`MD-09`, approved 15:08) | V22 |
+| ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
+| ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
+| ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-111 | Automatic email intake: an enquiry whose phone or email is already on a customer makes no new lead; it waits for review (Duplicate), where it is added as a lead or deleted. Amends `LEAD-R-11`/`INT-R-28` for automatic email intake only | Accepted 2026-12-16 (client, 16:36) | M2 |
 | ADR-110 | Sales teams and staff leave: managers create teams of sales executives (one team each), a team bar chart in Sales performance, and leave (a day or a range) that stops automatic assignment; interim until HR | Accepted 2026-12-16 (client, 16:12) | M2 |
 | ADR-109 | Email intake review: labelled-field reading for known lead senders, Cazoo and Carwow as sources, Delete (`IGNORED`) and Add as lead for System Admin, Sales Manager and Sales Controller, 30 per page | Accepted 2026-12-16 (client, 14:36) | M2 |
@@ -1715,6 +1718,38 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-114 — Postcode address lookup (EasyPostcodes)
+
+**Status:** Accepted 2026-12-17 (client, 09:12; the client chose the provider and holds the account). **Decision.** Staff who
+edit a customer type a postcode, press Find address, pick from the provider's list, and the address lines, town,
+county and postcode are filled in; saving stores them on the customer as any edit does (`EP-CUST-003`). The call
+goes **server-side only** (`EP-ADDR-001`, `customers.edit_details`): the key is read from `EASYPOSTCODES_API_KEY`
+(never in the repository, the browser or a log), sent once as the `Key` header, the base URL from
+`EASYPOSTCODES_BASE_URL`, a 5-second timeout. Without a key the endpoint answers that lookup is not set up and the
+address is typed by hand. The postcode is not logged or audited; no geolocation is kept. No new dependency (Spring's
+`RestClient`). Cost and the account are the client's (`OD-009` unaffected).
+
+### ADR-113 — Finance emails in their own tab
+
+**Status:** Accepted 2026-12-17 (client, 09:12). Finance houses (payout documents, agreement rejections, accepted and
+declined proposals) write to the sales mailbox and crowd the review list. **Decision.** An email whose sender address
+contains "finance" (case ignored, in the name or the domain) is a **finance email**: listed only under a **Finance
+emails** tab, left out of the main list. It is processed exactly as before (an unknown sender stays in review); the
+tab changes where it is shown, nothing else. `integration_ingestion.is_finance` (`V22_21`, filled from the stored original, set on arrival)
+makes the split a query rather than a scan.
+
+### ADR-112 — Handover stage, Mark lost on the board, Duplicate lost reason
+
+**Status:** Accepted 2026-12-17 (client, 09:12). **Decision.**
+1. **Handover** (`HANDOVER`, 90%, 7 days, warning 2) sits between `RESERVED_DEPOSIT` and `WON` (`V22_20`; Won moves to
+   position 6). It means the deposit is paid and the customer is coming to site to collect. It is the signal the
+   **workshop** module will use to wash the car and do the final inspection; that module is not built, so today the
+   stage is a board column only. Stages stay data (`CFG-R-2`); `OD-CFG-1` gains this stage.
+2. **Mark lost on the board.** Each board card offers Mark lost with a reason, at any stage, to anyone who may move
+   leads (`crm.move_lead`, which sales executives hold). The same command as the lead page (`ADR-082`); no new endpoint.
+3. **Duplicate** becomes a lost reason (`V22_19`). The 10 leads made twice for one customer before `ADR-111` were
+   closed with it on the client's instruction, keeping each customer's first lead.
 
 ### ADR-111 — Automatic email intake holds existing customers for review
 

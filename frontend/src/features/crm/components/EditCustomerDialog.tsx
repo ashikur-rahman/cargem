@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { crmApi } from "@/features/crm/api";
 import type { CustomerDetail, UpdateCustomerBody } from "@/features/crm/types";
 import Dialog from "@/components/ui/Dialog";
+import PostcodeLookup from "./PostcodeLookup";
 
 type Field = Exclude<keyof UpdateCustomerBody, "version" | "country">;
 
@@ -67,6 +68,19 @@ export default function EditCustomerDialog({
   return (
     <Dialog open={open} title="Edit customer details" onClose={onClose}>
       <form onSubmit={onSubmit} noValidate>
+        <PostcodeLookup
+          initial={form.postcode}
+          onPick={(a) =>
+            setForm({
+              ...form,
+              addressLine1: a.addressLine1 ?? "",
+              addressLine2: a.addressLine2 ?? "",
+              city: a.town ?? "",
+              county: a.county ?? "",
+              postcode: a.postcode ?? form.postcode,
+            })
+          }
+        />
         <div className="form-grid">
           {FIELDS.map((f) => (
             <div className="field" key={f.key}>

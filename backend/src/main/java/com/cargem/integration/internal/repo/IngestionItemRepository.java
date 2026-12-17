@@ -22,6 +22,15 @@ public interface IngestionItemRepository extends JpaRepository<IngestionItem, Lo
   org.springframework.data.domain.Page<IngestionItem> findPageByStateNotOrderByReceivedAtDescIdDesc(
       String state, Pageable page);
 
+  /** EP-MAIL-001 by tab (ADR-113). */
+  org.springframework.data.domain.Page<IngestionItem>
+      findPageByStateAndFinanceOrderByReceivedAtDescIdDesc(
+          String state, boolean finance, Pageable page);
+
+  org.springframework.data.domain.Page<IngestionItem>
+      findPageByStateNotAndFinanceOrderByReceivedAtDescIdDesc(
+          String state, boolean finance, Pageable page);
+
   boolean existsByExternalRef(String externalRef);
 
   java.util.Optional<IngestionItem> findFirstByExternalRefOrderByIdAsc(String externalRef);

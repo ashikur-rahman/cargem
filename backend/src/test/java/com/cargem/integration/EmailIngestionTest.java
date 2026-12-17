@@ -129,6 +129,23 @@ class EmailIngestionTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("a sender with finance in the address is listed only under Finance emails (ADR-113)")
+  void financeEmailsHaveTheirOwnTab() throws Exception {
+    upload("unknown-sender.eml", fixture("unknown-sender.eml"));
+    String finance =
+        fixture("unknown-sender.eml")
+            .replace("newsletter@example.org", "payouts@examplefinance.example.com")
+            .replace("fx-unknown-1@", "fx-finance-1@");
+    upload("finance.eml", finance);
+
+    JsonNode main = mapper.readTree(admin.getRaw(ITEMS).getBody());
+    JsonNode tab = mapper.readTree(admin.getRaw(ITEMS + "?category=FINANCE").getBody());
+    assertThat(main.get("total").asInt()).isEqualTo(1);
+    assertThat(tab.get("total").asInt()).isEqualTo(1);
+    assertThat(tab.get("items").get(0).get("sender").asText()).contains("examplefinance");
+  }
+
+  @Test
   @DisplayName("a phone written three ways is one customer (INT-R-45)")
   void phoneFormsMatchOneCustomer() throws Exception {
     // ClickEngage gives 447700900106; a later email from another source gives 07700 900106.

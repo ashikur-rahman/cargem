@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-17 — Handover stage, Mark lost on the board, Finance emails, postcode lookup (ADR-112/113/114)
+
+**Added:** `ADR-112`, `ADR-113`, `ADR-114`, `EP-ADDR-001` (count 207), `ADDRESS_LOOKUP_UNAVAILABLE`, `V22_19` (Duplicate lost
+reason), `V22_20` (Handover stage), `V22_21` (`is_finance`), END_TO_END_FLOW stage 26 (1.22). **Amended:** `EP-MAIL-001`
+(`category`), M-CRM-CONFIG §3.0. **Data:** 10 duplicate email leads closed as Lost, Duplicate. Journal: `2026-12-17-crm-fixes.md`.
+
 ## 2026-12-16 — Existing customers no longer make duplicate email leads (ADR-111)
 
 **Changed:** automatic email intake holds an enquiry from an existing customer for review (Duplicate) instead of making

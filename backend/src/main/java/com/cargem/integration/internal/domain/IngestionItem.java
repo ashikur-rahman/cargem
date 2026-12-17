@@ -45,6 +45,9 @@ public class IngestionItem {
   @Column(name = "raw_payload", nullable = false, updatable = false)
   private String rawPayload;
 
+  @Column(name = "is_finance", nullable = false)
+  private boolean finance;
+
   @Column(name = "received_at", nullable = false, updatable = false)
   private Instant receivedAt;
 
@@ -88,6 +91,20 @@ public class IngestionItem {
     this.rawPayload = rawPayload;
     this.receivedAt = now;
     this.state = State.NEEDS_REVIEW.name();
+  }
+
+  /** ADR-113: a sender address containing "finance", in the name or the domain. */
+  public static boolean financeSender(String address) {
+    return address != null && address.toLowerCase(java.util.Locale.ROOT).contains("finance");
+  }
+
+  /** Shown under Finance emails, not the main list (ADR-113). */
+  public void markFinance(boolean finance) {
+    this.finance = finance;
+  }
+
+  public boolean isFinance() {
+    return finance;
   }
 
   /** Another attempt at the stored original (INT-R-35, §6): only an item without a lead. */

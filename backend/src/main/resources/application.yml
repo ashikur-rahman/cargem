@@ -122,6 +122,11 @@ cargem:
       temporary-password-bytes: 18
   email:
     from: ${SMTP_FROM:no-reply@cargem.local}
+  # ADR-114: postcode address lookup (EasyPostcodes), server-side only. Without a key the lookup
+  # answers ADDRESS_LOOKUP_UNAVAILABLE and the address is typed by hand.
+  address-lookup:
+    key: ${EASYPOSTCODES_API_KEY:}
+    base-url: ${EASYPOSTCODES_BASE_URL:https://api.easypostcodes.com}
   integration:
     # EP-MAIL-002: the mock mailbox accepts uploaded .eml files (INT-R-40). Off unless a deployment turns
     # it on; the local compose stack does, so lead emails can be tried without a mailbox.

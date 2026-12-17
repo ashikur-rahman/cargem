@@ -120,7 +120,8 @@ the lead (`ADR-082`).
 | 2 | `QUALIFIED` | Qualified — Communication Started | 25% | 7 | Contact made and the need understood; a two-way conversation is live |
 | 3 | `BOOKING_VIEWING` | Booking / Viewing | 50% | 14 | A viewing, test drive or booking is arranged. **Not** a quotation — that is a Deal Builder document (`Q-007`, `ADR-079`) |
 | 4 | `RESERVED_DEPOSIT` | Reserved / Deposit | 80% | 21 | The customer has committed money — the £99 reservation or the £500 total deposit |
-| 5 | `WON` | Won / Sold | 100% | — | The sale is agreed. Terminal success |
+| 5 | `HANDOVER` | Handover | 90% | 7 | **Added 2026-12-17 (`ADR-112`).** Deposit paid; the customer is coming to site to collect. The workshop washes the car and does the final inspection |
+| 6 | `WON` | Won / Sold | 100% | — | The sale is agreed. Terminal success. (Position 5 until 2026-12-17) |
 
 **`Lost` is terminal and off-board** (`ADR-082`). A lost lead leaves the board, keeps its last stage in history
 and records a mandatory reason (`CFG-R-24`), so "which stage did we lose them from" stays answerable.

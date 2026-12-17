@@ -1188,6 +1188,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/address-lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/leave/{id}": {
         parameters: {
             query?: never;
@@ -2199,6 +2215,14 @@ export interface components {
         CsrfResponse: {
             token?: string;
             headerName?: string;
+        };
+        Address: {
+            label?: string;
+            addressLine1?: string;
+            addressLine2?: string;
+            town?: string;
+            county?: string;
+            postcode?: string;
         };
     };
     responses: never;
@@ -3794,6 +3818,7 @@ export interface operations {
             query?: {
                 state?: string;
                 page?: number;
+                category?: string;
             };
             header?: never;
             path?: never;
@@ -4217,6 +4242,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CsrfResponse"];
+                };
+            };
+        };
+    };
+    lookup: {
+        parameters: {
+            query: {
+                postcode: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Address"][];
                 };
             };
         };

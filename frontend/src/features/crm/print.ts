@@ -16,7 +16,14 @@ export function printReport(section: HTMLElement | null): void {
 }
 
 /** The chart colours for stages, in stage order. Tokens only (AGENTS §8c). */
-export const STAGE_COLOURS = ["var(--c2)", "var(--c3)", "var(--hl2)", "var(--c1)", "var(--hl)"];
+export const STAGE_COLOURS = [
+  "var(--c2)",
+  "var(--c3)",
+  "var(--hl2)",
+  "var(--c1)",
+  "var(--c4)",
+  "var(--hl)",
+];
 
 /** A round axis for counts: four equal steps that cover the largest value. */
 export function axisTicks(max: number): number[] {

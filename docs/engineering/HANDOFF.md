@@ -8,6 +8,14 @@
 
 ## 0. Where to start, right now
 
+### 0.000000 Position 2026-12-17: client fixes of 09:12
+
+**Implemented and tested (automated):** Handover lead stage between Reserved / Deposit and Won (`ADR-112`, `V22_20`),
+Mark lost on board cards, Duplicate lost reason (`V22_19`) with the 10 duplicate email leads closed, Finance emails tab
+(`ADR-113`, `V22_21`), EasyPostcodes postcode lookup in the customer form (`ADR-114`, `EP-ADDR-001`). The lookup works
+only once `EASYPOSTCODES_API_KEY` is in `.env`; until then it says so and the address is typed. Local DB at **V22.21**.
+Journal: `docs/journal/2026-12-17-crm-fixes.md`.
+
 ### 0.00000 Position 2026-12-16: M1 closed, M2 under way (branch `feat/m1-phase4`, pushed as `CRM` up to 2026-12-15)
 
 M1 demo gate passed (`scripts/verify-m1.mjs` 13/13, `docs/demos/M1-DEMO.md`). **M2, "CRM automatic assignment and

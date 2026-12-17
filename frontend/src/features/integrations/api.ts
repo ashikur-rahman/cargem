@@ -3,9 +3,11 @@ import type { AddLeadBody, IngestionDetail, IngestionItem, IngestionList, Mailbo
 
 export const emailIntakeApi = {
   /** EP-MAIL-001: one page of 30 (ADR-109); without a state, deleted emails are left out. */
-  items: (state: string | undefined, page: number) => {
+  items: (state: string | undefined, page: number, finance = false) => {
     const q = new URLSearchParams();
     if (state) q.set("state", state);
+    // ADR-113: the Finance emails tab.
+    if (finance) q.set("category", "FINANCE");
     if (page > 0) q.set("page", String(page));
     const s = q.toString();
     return api.get<IngestionList>(`/integrations/email/items${s ? `?${s}` : ""}`);

@@ -1368,3 +1368,53 @@ button.legend-item:hover {
   height: auto;
   margin: 0;
 }
+
+/* Mark lost on a board card (ADR-112): small, beside Move to. */
+.board-card-lost {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  min-height: 0;
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+}
+
+/* Lead emails / Finance emails tabs (ADR-113). */
+.intake-tabs {
+  margin-bottom: 12px;
+}
+
+.intake-tabs button.view-switch-item {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.intake-tabs button.view-switch-item.active {
+  background: var(--color-accent);
+}
+
+/* Postcode lookup in the customer form (ADR-114). */
+.postcode-lookup {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.postcode-lookup .field {
+  margin: 0;
+}
+
+.postcode-lookup .postcode-results {
+  flex: 1 1 100%;
+}
+
+.board-card-lost-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}

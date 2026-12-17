@@ -87,7 +87,7 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await page.getByRole("button", { name: "Edit details" }).click();
   const editDialog = page.getByRole("dialog", { name: "Edit customer details" });
   await editDialog.getByLabel("Address line 1").fill("1 High Street");
-  await editDialog.getByLabel("Postcode").fill("RM13 8AA");
+  await editDialog.getByLabel("Postcode", { exact: true }).fill("RM13 8AA");
   await expectNoAxeViolations(page);
   await editDialog.getByRole("button", { name: "Save details" }).click();
   await expect(editDialog).toBeHidden();
