@@ -7,7 +7,7 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 **Added:** `ADR-116…119`, `MD-15`, `EP-LBC-021/022`, `EP-CUST-007` (count 211), `V22_22…24`, audit `LEAD_REVIEWED`, the
 collapsible icon sidebar, the dashboard, `meeting-review.spec.ts`. **Amended:** `MD-07` approved, `Q-079` partly answered,
-ERD, SECURITY_DESIGN, UI_UX, END_TO_END_FLOW 1.24. Journal: `2026-12-17-meeting-requirements-dashboard.md`.
+ERD, SECURITY_DESIGN, UI_UX, END_TO_END_FLOW 1.24. Client 11:42: an icon beside each lead stage on the board and the dashboard (`features/crm/stageIcons.ts`). Journal: `2026-12-17-meeting-requirements-dashboard.md`.
 
 ## 2026-12-17 — Sales executives: Mark lost on the lead page, fill in missing customer details (ADR-115)
 

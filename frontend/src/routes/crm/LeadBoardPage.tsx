@@ -9,6 +9,8 @@ import type { BoardColumn, LeadCard } from "@/features/crm/types";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { useCan, P } from "@/lib/permissions";
+import Icon from "@/components/ui/Icon";
+import { stageIcon } from "@/features/crm/stageIcons";
 
 /**
  * The lead board (EP-LBC-001, UI_UX §11.1 `/crm/leads/board`): leads in stage columns, newest
@@ -101,6 +103,9 @@ export default function LeadBoardPage() {
               onDrop={(e) => onDrop(e, column)}
             >
               <header className="board-column-header">
+                <span className="board-stage-icon" aria-hidden="true">
+                  <Icon name={stageIcon(column.code)} size={16} />
+                </span>
                 <h2 id={`col-${column.code}`}>{column.label}</h2>
                 <span className="board-count" aria-label={`${column.count} leads`}>
                   {column.count}

@@ -75,7 +75,20 @@
   justify-content: space-between;
 }
 
+.board-stage-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-on-accent);
+  background: var(--tint);
+  border-radius: 9px;
+}
+
 .board-column-header h2 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 600;

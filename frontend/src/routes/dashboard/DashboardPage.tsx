@@ -7,6 +7,7 @@ import { useReviewDue } from "@/features/crm/reviews";
 import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
 import type { LeadBoard } from "@/features/crm/types";
 import Icon, { type IconName } from "@/components/ui/Icon";
+import { stageIcon } from "@/features/crm/stageIcons";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { formatDate } from "@/lib/format";
 import { useCan, useSession, P } from "@/lib/permissions";
@@ -208,7 +209,10 @@ function PipelineCard({ board }: { board: LeadBoard }) {
       <ul className="stage-bars">
         {stages.map((c) => (
           <li key={c.code} className="stage-bar">
-            <span>{c.label}</span>
+            <span className="stage-label-with-icon">
+              <Icon name={stageIcon(c.code)} size={14} />
+              {c.label}
+            </span>
             <span className="stage-bar-track" aria-hidden="true">
               <span className="stage-bar-fill" style={{ width: `${(c.count / largest) * 100}%`, display: "block" }} />
             </span>

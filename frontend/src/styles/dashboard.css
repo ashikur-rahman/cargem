@@ -186,3 +186,9 @@
 .kpi-feature .kpi-help {
   color: var(--color-accent-text);
 }
+
+.stage-label-with-icon {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
