@@ -58,6 +58,11 @@ public class CustomerDocumentService {
   /** How long an acknowledged IDD counts for finance (OD-CDOC-1, default until answered). */
   static final Duration IDD_VALIDITY = Duration.ofDays(90);
 
+  /** The customer has given the document's consent: by acknowledging it or by signing it. */
+  static final Set<String> COMPLETE = Set.of("ACKNOWLEDGED", "SIGNED");
+
+  private static final TypeReference<List<List<List<Integer>>>> STROKES = new TypeReference<>() {};
+
   /** Messages that are not sent by hand: the link carrier, and the request that needs uploads. */
   private static final Set<String> NOT_SENT_BY_HAND =
       Set.of(StarterCatalogue.DOCUMENT_LINK, "DOCUMENT_REQUEST");
@@ -181,18 +186,13 @@ public class CustomerDocumentService {
     templates.ensureSeeded(d);
     TemplateRow idd = currentTemplate(d, IDD);
     requireUsable(idd, "DOCUMENT");
-    if (idd.signatureRequired()) {
-      // Online signing is Phase 3 (ADR-123): until then a signed IDD could never be completed.
+    // The administrator decides on the template whether the customer acknowledges or signs; both
+    // count as the credit-check consent (ADR-122, ADR-123). One of them must be asked for.
+    if (!idd.signatureRequired() && !idd.acknowledgementRequired()) {
       throw new DomainException(
           ErrorCode.VALIDATION_FAILED,
-          "The IDD template is set to be signed, and online signing is not available yet. In"
-              + " Document templates, set the IDD to Acknowledge, or wait for signing.");
-    }
-    if (!idd.acknowledgementRequired()) {
-      throw new DomainException(
-          ErrorCode.VALIDATION_FAILED,
-          "The IDD template must ask the customer to acknowledge it. Change it in Document"
-              + " templates.");
+          "The IDD template must ask the customer to acknowledge or sign it. Change it in"
+              + " Document templates.");
     }
 
     Instant now = clock.instant();
@@ -203,12 +203,12 @@ public class CustomerDocumentService {
         lead.customerId(),
         d);
     Optional<IssuedRow> latest = latestIdd(d, lead.customerId());
-    if (latest.isPresent() && "ACKNOWLEDGED".equals(latest.get().status())) {
+    if (latest.isPresent() && COMPLETE.contains(latest.get().status())) {
       Instant at = latest.get().completedAt();
       if (at != null && at.plus(IDD_VALIDITY).isAfter(now)) {
         throw new DomainException(
             ErrorCode.VALIDATION_FAILED,
-            "The customer has already acknowledged the IDD. It is valid until "
+            "The customer has already given consent on the IDD. It is valid until "
                 + TODAY.format(at.plus(IDD_VALIDITY).atZone(LONDON))
                 + ".");
       }
@@ -450,7 +450,7 @@ public class CustomerDocumentService {
             "SELECT a.id FROM document_acknowledgements a"
                 + " JOIN generated_documents g ON g.id = a.generated_document_id"
                 + " WHERE a.dealership_id = ? AND a.customer_id = ? AND g.template_code = ?"
-                + " AND g.status = 'ACKNOWLEDGED' AND a.acknowledged_at > ?"
+                + " AND g.status IN ('ACKNOWLEDGED', 'SIGNED') AND a.acknowledged_at > ?"
                 + " ORDER BY a.acknowledged_at DESC LIMIT 1",
             Long.class,
             d,
@@ -469,7 +469,7 @@ public class CustomerDocumentService {
     IssuedRow row = latest.get();
     String status = effectiveStatus(row.status(), row.expiresAt());
     Instant validUntil = null;
-    if ("ACKNOWLEDGED".equals(status) && row.completedAt() != null) {
+    if (COMPLETE.contains(status) && row.completedAt() != null) {
       validUntil = row.completedAt().plus(IDD_VALIDITY);
       if (validUntil.isBefore(clock.instant())) {
         status = "EXPIRED";
@@ -486,6 +486,18 @@ public class CustomerDocumentService {
       return "EXPIRED";
     }
     return status;
+  }
+
+  /** The pen strokes of a drawn signature, as stored (ADR-123); null when there are none. */
+  List<List<List<Integer>>> readStrokes(String text) {
+    if (text == null) {
+      return null;
+    }
+    try {
+      return json.readValue(text, STROKES);
+    } catch (JsonProcessingException e) {
+      throw new IllegalStateException("Stored signature strokes are unreadable", e);
+    }
   }
 
   List<TemplateDtos.Block> readBlocks(String text) {
@@ -698,7 +710,8 @@ public class CustomerDocumentService {
         """
         SELECT g.*, a.kind AS a_kind, a.acknowledged_at AS a_at, host(a.ip_address) AS a_ip,
                a.user_agent AS a_ua, a.template_version_no AS a_version, a.body_sha256 AS a_hash,
-               a.consent_text AS a_consent, a.signer_name AS a_signer
+               a.consent_text AS a_consent, a.signer_name AS a_signer,
+               a.signature_strokes::text AS a_strokes
           FROM generated_documents g
           LEFT JOIN document_acknowledgements a ON a.generated_document_id = g.id
          WHERE g.dealership_id = ? AND g.customer_id = ?
@@ -717,7 +730,8 @@ public class CustomerDocumentService {
                       rs.getInt("a_version"),
                       rs.getString("a_hash"),
                       rs.getString("a_consent"),
-                      rs.getString("a_signer"));
+                      rs.getString("a_signer"),
+                      readStrokes(rs.getString("a_strokes")));
           raw.add(
               new Object[] {
                 rs.getLong("id"),

@@ -15,7 +15,17 @@ export type DocumentStatus =
   | "CANCELLED";
 
 export type IddStatus =
-  "NOT_SENT" | "SENT" | "VIEWED" | "ACKNOWLEDGED" | "EXPIRED" | "CANCELLED";
+  | "NOT_SENT"
+  | "SENT"
+  | "VIEWED"
+  | "ACKNOWLEDGED"
+  | "SIGNED"
+  | "EXPIRED"
+  | "CANCELLED";
+
+/** A drawn signature: pen strokes of [x, y] points in a 600 × 200 box (ADR-123). */
+export type Point = [number, number];
+export type Strokes = Point[][];
 
 export type FinanceStatus =
   "NOT_STARTED" | "IN_PROGRESS" | "APPROVED" | "DECLINED" | "WITHDRAWN";
@@ -29,6 +39,7 @@ export type Evidence = {
   bodySha256: string;
   consentText: string;
   signerName?: string;
+  signature?: Strokes;
 };
 
 export type Delivery = {
@@ -136,7 +147,16 @@ export type PublicDocument = {
     reference: string;
     templateVersionNo: number;
     bodySha256: string;
+    signerName?: string;
+    signature?: Strokes;
   };
+};
+
+export type SignRequest = {
+  consent: boolean;
+  electronicSignature: boolean;
+  signerName: string;
+  strokes: Strokes;
 };
 
 export const customerDocumentsApi = {
@@ -177,13 +197,19 @@ export const customerDocumentsApi = {
       `/public/documents/${encodeURIComponent(token)}/acknowledge`,
       { consent: true },
     ),
+  publicSign: (token: string, body: SignRequest) =>
+    api.post<PublicDocument>(
+      `/public/documents/${encodeURIComponent(token)}/sign`,
+      body,
+    ),
 };
 
 export const IDD_STATUS: Record<IddStatus, { label: string; tone: string }> = {
   NOT_SENT: { label: "Not sent", tone: "badge-muted" },
   SENT: { label: "Sent, not opened", tone: "badge-warning" },
-  VIEWED: { label: "Opened, not acknowledged", tone: "badge-warning" },
+  VIEWED: { label: "Opened, not completed", tone: "badge-warning" },
   ACKNOWLEDGED: { label: "Acknowledged", tone: "badge-success" },
+  SIGNED: { label: "Signed", tone: "badge-success" },
   EXPIRED: { label: "Expired", tone: "badge-danger" },
   CANCELLED: { label: "Cancelled", tone: "badge-muted" },
 };

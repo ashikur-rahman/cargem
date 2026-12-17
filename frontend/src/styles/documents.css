@@ -478,3 +478,59 @@
     padding: 0;
   }
 }
+
+/* In-house signature (ADR-123): the pad, and the signature redrawn from its strokes. */
+.cd-sign {
+  display: grid;
+  gap: 14px;
+}
+
+.cd-sign-title {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+.cd-sign-label {
+  margin: 0 0 6px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.cd-sign-pad {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 3 / 1;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.cd-sign-image {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 3 / 1;
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cd-receipt-signature,
+.cd-evidence-signature {
+  margin: 8px 0;
+  padding: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  width: fit-content;
+}
+
+.cd-pre {
+  white-space: pre-line;
+}

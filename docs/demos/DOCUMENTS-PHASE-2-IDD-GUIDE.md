@@ -2,11 +2,10 @@
 
 **URL:** http://localhost:8089 · **Spec:** [M-CUSTOMER-DOCUMENTS §3, §5, §10, §12.1](../product/modules/M-CUSTOMER-DOCUMENTS.md) ·
 **Decisions:** `ADR-120`, `ADR-122` · **Automated checks:** `CustomerDocumentTest` (8),
-`e2e/documents-idd.spec.ts` (browser, with accessibility checks) · **Mail:** Mailpit at http://localhost:8025
+`e2e/documents-idd.spec.ts` and `e2e/documents-sign.spec.ts` (browser, with accessibility checks) · **Mail:** Mailpit at http://localhost:8025
 
-**Before you start:** the IDD template must be set to **Customer acknowledges** (Administration → Document
-templates → Initial Document Disclosure). Online signing is Phase 3, so while the IDD is set to *Customer
-signs*, sending it is refused with a message that says so.
+**Acknowledge or sign:** the IDD follows its template (Administration → Document templates → Initial Document
+Disclosure). Steps 4–5 are for **Customer acknowledges**; step 5a is for **Customer signs**. Either one unlocks finance.
 
 | Who | Sees |
 |---|---|
@@ -32,6 +31,11 @@ signs*, sending it is refused with a message that says so.
    until the box is ticked. Back on the lead the IDD now reads *Opened, not acknowledged*.
 5. Tick the box and press the button. The page shows **Acknowledged** with the date and time, reference, version
    and the document's fingerprint; **Print or save as PDF** prints it with that block.
+5a. If the IDD is set to **Customer signs**: the page asks for *Your full name*, a box to draw the signature in
+   (finger, pen or mouse; *Clear the signature*), the consent box and *I agree to sign this document
+   electronically*. **Sign and Authorise** stays disabled until all four are done. After signing the page shows
+   **Signed** with the signature, name, time, reference, version and fingerprint; the lead shows **Signed** and
+   *Show the evidence* includes the typed name and the signature.
 6. Back on the lead: **Acknowledged**, valid until 90 days later, "This is not an approval of finance";
    **Show the evidence** lists the time, IP address, device, template version, fingerprint and the consent wording
    shown. The lead's conversation has the note "The customer acknowledged the Initial Document Disclosure…".
@@ -48,6 +52,6 @@ signs*, sending it is refused with a message that says so.
 
 ## Not in this phase
 
-Online signing and the other documents (reservation, deposit, collection) are Phase 3; document requests and
+Issuing the other documents (reservation, deposit, collection) for signature is Phase 3; document requests and
 uploads are Phase 4. The IDD's wording is still marked **DRAFT** (`OD-CDOC-2`), and `{{dealership.phone}}` is
 empty until a dealership phone number is stored (`OD-CDOC-9`).

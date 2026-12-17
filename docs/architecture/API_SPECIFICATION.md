@@ -79,7 +79,7 @@
 | `VEHICLE_NOT_RESERVABLE` / `VEHICLE_NOT_EDITABLE` / `VEHICLE_NOT_PRICED` / `VEHICLE_ARCHIVED` | 409/422 | State restrictions |
 | `CANCELLATION_NOT_PERMITTED` / `ARCHIVE_NOT_PERMITTED` / `DELETE_NOT_PERMITTED` | 409 | State restrictions |
 | `INVALID_TRANSITION` | 422 | Edge not in the matrix |
-| `IDD_NOT_ACKNOWLEDGED` | 422 | A finance application cannot leave *Not started* without an acknowledged IDD inside its validity (`FIN-R-1`, `ADR-122`) |
+| `IDD_NOT_ACKNOWLEDGED` | 422 | A finance application cannot leave *Not started* without an IDD acknowledged or signed inside its validity (`FIN-R-1`, `ADR-122`) |
 | `TRANSITION_FORBIDDEN` | 403 | Actor lacks the transition's permission |
 | `PUBLICATION_REQUIREMENTS_UNMET` | 422 | Guards P1–P8 failed |
 | `PREPARATION_INCOMPLETE` / `INSPECTION_REQUIRED` / `INSPECTION_FAILED` / `ADVISORIES_UNACKNOWLEDGED` | 422 | Lifecycle guards |
@@ -497,7 +497,7 @@ unknown, expired or revoked token gets one indistinguishable `404 LINK_NOT_VALID
 | EP-DOC-019 | `POST /crm/leads/{publicId}/finance-application/status` | Change the finance application status; leaving `NOT_STARTED` is refused with `IDD_NOT_ACKNOWLEDGED` without a valid acknowledged IDD | `crm.move_lead` |
 | EP-DOC-020 | `GET /public/documents/{token}` | The customer page: dealership, frozen document text, consent wording, status; records the first view | Public — customer link (`ADR-120`) |
 | EP-DOC-021 | `POST /public/documents/{token}/acknowledge` | Acknowledge with the explicit consent flag; records IP, user agent, time, version, hash | Public — customer link (`ADR-120`) |
-| EP-DOC-022 | `POST /public/documents/{token}/sign` | Sign a signature-required document (shape depends on `ADR-123`) | Public — customer link (`ADR-120`) |
+| EP-DOC-022 | `POST /public/documents/{token}/sign` | Sign a signature-required document: `{consent, electronicSignature, signerName, strokes}` — the document's consent tick (when it has consent wording), the electronic-signature tick, the typed name, and the drawn signature as pen strokes of `[x, y]` points in a 600 × 200 box (10–6,000 points). Records the evidence of `EP-DOC-021` plus the name and strokes once; a second call returns the same receipt. Refused (422) for a document that is acknowledged, not signed (`ADR-123`) | Public — customer link (`ADR-120`) |
 | EP-DOC-023 | `POST /crm/customers/{publicId}/document-requests` | Request documents from the customer (types, optional lead) and send the link | `documents.generate` |
 | EP-DOC-024 | `GET /public/document-requests/{token}` | The upload page: dealership and the requested items with their status | Public — customer link (`ADR-120`) |
 | EP-DOC-025 | `POST /public/document-requests/{token}/files` | Upload one file against one requested item (multipart; JPEG, PNG, PDF by magic bytes; 20 MB) | Public — customer link (`ADR-120`) |
@@ -1087,6 +1087,9 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Address lookup (`EP-ADDR`)** | **1** |
 | Audit, settings, notifications, meta | 9 |
 | **Total** | **226** |
+
+**Changed 2026-12-17 (customer documents, IDD signing):** `EP-DOC-022` built and specified (`ADR-123`); the IDD may be
+acknowledged or signed, as its template says. Count unchanged.
 
 **Changed 2026-12-17 (customer documents, Phase 2 as built):** `EP-DOC-027` (the lead's documents card) added,
 **225 → 226**. `EP-DOC-020/021` answer every unknown, revoked, expired or cancelled link with the same

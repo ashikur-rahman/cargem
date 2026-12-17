@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { P, useCan } from "@/lib/permissions";
 import FieldInput from "./FieldInput";
+import { SignatureImage } from "./SignaturePad";
 import {
   CHANNEL_LABEL,
   DOCUMENT_STATUS,
@@ -71,9 +72,20 @@ function EvidenceDetails({ e }: { e: Evidence }) {
         </div>
         <div>
           <dt>Consent shown</dt>
-          <dd>{e.consentText}</dd>
+          <dd className="cd-pre">{e.consentText}</dd>
         </div>
+        {e.signerName && (
+          <div>
+            <dt>Name typed</dt>
+            <dd>{e.signerName}</dd>
+          </div>
+        )}
       </dl>
+      {e.signature && (
+        <div className="cd-evidence-signature">
+          <SignatureImage strokes={e.signature} name={e.signerName} />
+        </div>
+      )}
     </details>
   );
 }
@@ -134,7 +146,7 @@ function IddPanel({
       }),
   });
 
-  const acknowledged = idd.status === "ACKNOWLEDGED";
+  const acknowledged = idd.status === "ACKNOWLEDGED" || idd.status === "SIGNED";
   const outstanding = idd.status === "SENT" || idd.status === "VIEWED";
   const blocked = card.doNotContact
     ? "This customer asked not to be contacted."
@@ -353,7 +365,7 @@ function FinancePanel({
       </div>
       {gated && (
         <p className="text-subtle cd-note">
-          Waiting for the customer to acknowledge the Initial Document
+          Waiting for the customer to acknowledge or sign the Initial Document
           Disclosure. A finance application cannot start before that.
         </p>
       )}

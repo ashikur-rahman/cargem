@@ -71,6 +71,25 @@ from the salesperson's address, lead visibility, rate limiting and the template 
 - `{{dealership.phone}}` has no source (`OD-CDOC-9`); IDD wording still DRAFT (`OD-CDOC-2`).
 - Test leads "Iris Demo …" and `IDD-000001` were created in the local dev database by the browser run.
 
+## Addendum 15:45 — IDD acknowledged or signed, whichever the template says
+
+Client (relayed with their message): "enable both for this document so which ever admin sets for IDD system will
+work accordingly". Built in-house signing for the customer page (`EP-DOC-022`, `ADR-123`): typed name, drawn
+signature kept as pen strokes (`V22_27`, no file store needed), the document's consent tick plus *I agree to sign
+this document electronically*. A signed IDD counts as consent and opens the finance gate; audit `DOCUMENT_SIGNED`;
+the lead note says "The customer signed …". Files: `V22_27__document_signature_strokes.sql`,
+`PublicDocumentService` (`sign`), `PublicDocumentController`, `CustomerDocumentService` (`SIGNED` counts),
+`CustomerDocumentDtos` (`Sign`, receipt and evidence carry name and strokes), `ErrorCode`, `AuditAction`,
+`SignaturePad.tsx` (new), `CustomerDocumentPage.tsx`, `LeadDocumentsCard.tsx`, `CustomerDocumentsSection.tsx`,
+`customerDocuments.ts`, `documents.css`, `e2e/documents-sign.spec.ts` (new, API answered in the test so the
+dealership's own IDD template is not changed). Tests: `securityTest --tests com.cargem.documents.*` and the arch
+tests pass (the refusal test replaced by `iddSignedThroughTheLink`); `documents-idd`, `documents-sign` and
+`documents` browser specs pass against the rebuilt local stack. Dev DB backed up to
+`C:\cargem-backups\cargem-before-document-signing-20261217.dump` before `V22_27`.
+
+Earlier at 14:37 the client reported a Sales Executive could not see the IDD: checked with a local Sales Executive
+login (`e2e.exec`, added to `seed-e2e-user.mjs`) — the card shows; most likely a page loaded before the rebuild.
+
 ## Next step
 
 When the IDD is set back to *Acknowledge*, rerun `e2e/documents-idd.spec.ts`, then Phase 3: issue any document

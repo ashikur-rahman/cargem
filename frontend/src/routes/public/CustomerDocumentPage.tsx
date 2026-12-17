@@ -2,20 +2,31 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import DocumentBlocks from "@/features/documents/DocumentBlocks";
-import { customerDocumentsApi } from "@/features/documents/customerDocuments";
+import {
+  customerDocumentsApi,
+  type Strokes,
+} from "@/features/documents/customerDocuments";
+import {
+  SignatureImage,
+  SignaturePad,
+} from "@/features/documents/SignaturePad";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import "@/styles/documents.css";
 
 /**
- * The page a customer opens from a link (ADR-120, EP-DOC-020…021). No login, no menu, no staff
- * names: one document, the consent box, and a printable record of what they did. Any failure reads
+ * The page a customer opens from a link (ADR-120, ADR-123, EP-DOC-020…022). No login, no menu, no
+ * staff names: one document, then either the consent box (acknowledge) or name, signature and
+ * consent boxes (sign), as the template says, and a printable record of what they did. Any failure reads
  * the same, so a wrong or old link reveals nothing (IDD-R-14).
  */
 export default function CustomerDocumentPage() {
   const { token = "" } = useParams();
   const queryClient = useQueryClient();
   const [consent, setConsent] = useState(false);
+  const [eSign, setESign] = useState(false);
+  const [signerName, setSignerName] = useState("");
+  const [strokes, setStrokes] = useState<Strokes>([]);
   const key = ["public-document", token];
   const doc = useQuery({
     queryKey: key,
@@ -25,6 +36,16 @@ export default function CustomerDocumentPage() {
   });
   const acknowledge = useMutation({
     mutationFn: () => customerDocumentsApi.publicAcknowledge(token),
+    onSuccess: (result) => queryClient.setQueryData(key, result),
+  });
+  const sign = useMutation({
+    mutationFn: () =>
+      customerDocumentsApi.publicSign(token, {
+        consent,
+        electronicSignature: eSign,
+        signerName: signerName.trim(),
+        strokes,
+      }),
     onSuccess: (result) => queryClient.setQueryData(key, result),
   });
 
@@ -87,6 +108,12 @@ export default function CustomerDocumentPage() {
       ? d.blocks.slice(1)
       : d.blocks;
   const done = d.status === "ACKNOWLEDGED" || d.status === "SIGNED";
+  const points = strokes.reduce((n, s) => n + s.length, 0);
+  const readyToSign =
+    (!d.consentText || consent) &&
+    eSign &&
+    signerName.trim().length >= 2 &&
+    points >= 10;
 
   return (
     <main className="cd-public">
@@ -109,7 +136,21 @@ export default function CustomerDocumentPage() {
               {d.status === "SIGNED" ? "Signed" : "Acknowledged"}
             </h2>
             {d.consentText && <p>“{d.consentText}”</p>}
+            {d.receipt.signature && (
+              <div className="cd-receipt-signature">
+                <SignatureImage
+                  strokes={d.receipt.signature}
+                  name={d.receipt.signerName}
+                />
+              </div>
+            )}
             <dl className="detail-list">
+              {d.receipt.signerName && (
+                <div>
+                  <dt>Signed by</dt>
+                  <dd>{d.receipt.signerName}</dd>
+                </div>
+              )}
               <div>
                 <dt>Date and time</dt>
                 <dd>{formatDate(d.receipt.at)}</dd>
@@ -164,10 +205,90 @@ export default function CustomerDocumentPage() {
         </form>
       )}
       {!done && d.signatureRequired && (
-        <p className="notice cd-public-consent">
-          This document needs your signature. Online signing is not available
-          yet: please contact {d.dealershipName}.
-        </p>
+        <form
+          className="cd-public-consent cd-sign"
+          aria-labelledby="cd-sign-title"
+          onSubmit={(e) => {
+            e.preventDefault();
+            sign.mutate();
+          }}
+        >
+          <h2 id="cd-sign-title" className="cd-sign-title">
+            Sign this document
+          </h2>
+          <div className="field">
+            <label htmlFor="cd-signer-name">Your full name</label>
+            <input
+              id="cd-signer-name"
+              autoComplete="name"
+              maxLength={160}
+              value={signerName}
+              onChange={(e) => setSignerName(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <p id="cd-sign-pad-label" className="cd-sign-label">
+              Draw your signature in the box with your finger, a pen or the
+              mouse
+            </p>
+            <SignaturePad
+              strokes={strokes}
+              onChange={setStrokes}
+              labelledBy="cd-sign-pad-label"
+            />
+            <div className="button-row">
+              <button
+                type="button"
+                className="button-ghost"
+                disabled={strokes.length === 0}
+                onClick={() => setStrokes([])}
+              >
+                Clear the signature
+              </button>
+            </div>
+          </div>
+          {d.consentText && (
+            <label className="cd-consent">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+              />
+              <span>{d.consentText}</span>
+            </label>
+          )}
+          <label className="cd-consent">
+            <input
+              type="checkbox"
+              checked={eSign}
+              onChange={(e) => setESign(e.target.checked)}
+            />
+            <span>
+              I agree to sign this document electronically. My typed name and
+              drawn signature have the same effect as signing it on paper.
+            </span>
+          </label>
+          <button
+            type="submit"
+            className="button-primary"
+            disabled={!readyToSign || sign.isPending}
+          >
+            Sign and Authorise
+          </button>
+          {!readyToSign && (
+            <p className="text-subtle cd-hint">
+              Type your name, draw your signature and tick{" "}
+              {d.consentText ? "both boxes" : "the box"} to sign.
+            </p>
+          )}
+          {sign.isError && (
+            <p className="form-error" role="alert">
+              {sign.error instanceof ApiError
+                ? sign.error.problem.detail
+                : "That did not work. Please try again."}
+            </p>
+          )}
+        </form>
       )}
 
       {done && (

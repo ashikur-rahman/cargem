@@ -88,8 +88,8 @@ public enum ErrorCode {
   INVALID_DELIVERY_DATE(422, "The delivery date cannot precede the sale."),
   IDD_NOT_ACKNOWLEDGED(
       422,
-      "The customer must acknowledge the Initial Document Disclosure before a finance application"
-          + " can start."),
+      "The customer must acknowledge or sign the Initial Document Disclosure before a finance"
+          + " application can start."),
 
   // Files
   UNSUPPORTED_FILE_TYPE(400, "That file type is not accepted."),

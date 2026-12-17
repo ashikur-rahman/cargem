@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-17 — IDD acknowledged or signed, as its template says (ADR-123)
+
+**Added:** `V22_27` (signature strokes), `EP-DOC-022` built, audit `DOCUMENT_SIGNED`, the signing form on `/d/:token`,
+`e2e/documents-sign.spec.ts`. **Amended:** API_SPECIFICATION, ERD §6c, SECURITY_DESIGN §7.2, M-CUSTOMER-DOCUMENTS
+(`SIG-R-3`, §12, §12.1), END_TO_END_FLOW 1.26, Phase 2 guide. Journal: `2026-12-17-customer-documents-phase2.md`.
+
 ## 2026-12-17 — IDD consent and the finance gate built (Phase 2, ADR-120, ADR-122)
 
 **Added:** `V22_26` (issued documents, customer links, deliveries, append-only acknowledgements, finance tracker and

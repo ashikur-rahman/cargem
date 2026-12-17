@@ -7,6 +7,8 @@ import com.cargem.documents.api.CustomerDocumentDtos;
 import com.cargem.platform.api.error.DomainException;
 import com.cargem.platform.api.error.ErrorCode;
 import com.cargem.platform.api.tenancy.DealershipScoped;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -41,18 +43,31 @@ public class PublicDocumentService {
   private final AuditPort audit;
   private final LeadDocumentsPort crm;
   private final CustomerDocumentService documents;
+  private final ObjectMapper json;
   private final Clock clock;
+
+  /** The second box on a signature (SIG-R-2), recorded with the document's own consent wording. */
+  public static final String E_SIGN_CONSENT =
+      "I agree to sign this document electronically. My typed name and drawn signature have the"
+          + " same effect as signing it on paper.";
+
+  /** The signature box the page draws in, in points (ADR-123). */
+  static final int PAD_WIDTH = 600;
+
+  static final int PAD_HEIGHT = 200;
 
   public PublicDocumentService(
       JdbcTemplate jdbc,
       AuditPort audit,
       LeadDocumentsPort crm,
       CustomerDocumentService documents,
+      ObjectMapper json,
       Clock clock) {
     this.jdbc = jdbc;
     this.audit = audit;
     this.crm = crm;
     this.documents = documents;
+    this.json = json;
     this.clock = clock;
   }
 
@@ -163,18 +178,7 @@ public class PublicDocumentService {
         inetOrNull(ipAddress),
         truncate(userAgent, 400),
         CustomerDocumentService.ts(now));
-    jdbc.update(
-        "UPDATE generated_documents SET status = 'ACKNOWLEDGED', completed_at = ?,"
-            + " first_viewed_at = COALESCE(first_viewed_at, ?), version = version + 1,"
-            + " updated_at = ? WHERE id = ?",
-        CustomerDocumentService.ts(now),
-        CustomerDocumentService.ts(now),
-        CustomerDocumentService.ts(now),
-        row.documentId());
-    jdbc.update(
-        "UPDATE customer_links SET last_used_at = ?, use_count = use_count + 1 WHERE id = ?",
-        CustomerDocumentService.ts(now),
-        link.id());
+    complete(link, row, "ACKNOWLEDGED", now);
     audit.record(
         AuditAction.DOCUMENT_ACKNOWLEDGED,
         "GENERATED_DOCUMENT",
@@ -197,6 +201,143 @@ public class PublicDocumentService {
       crm.customerActivityNote(link.dealershipId(), row.leadId(), note);
     }
     return page(requireLive(link, false));
+  }
+
+  /**
+   * EP-DOC-022 (ADR-123, SIG-R-1..5). The customer types their name, draws a signature and ticks
+   * the document's consent and the electronic-signature box. The strokes, the name and the evidence
+   * of IDD-R-8 are kept once; a second press returns the same receipt.
+   */
+  @Transactional
+  public CustomerDocumentDtos.PublicDocument sign(
+      LinkRef link, CustomerDocumentDtos.Sign body, String ipAddress, String userAgent) {
+    Row row = requireLive(link, true);
+    if (!row.signatureRequired()) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "This document is acknowledged, not signed");
+    }
+    if ("SIGNED".equals(row.status())) {
+      return page(row);
+    }
+    if (row.consentText() != null && !Boolean.TRUE.equals(body.consent())) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "Tick the box to confirm that you agree");
+    }
+    if (!Boolean.TRUE.equals(body.electronicSignature())) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "Tick the box to agree to sign electronically");
+    }
+    String name = body.signerName() == null ? "" : body.signerName().strip();
+    if (name.length() < 2 || name.chars().anyMatch(Character::isISOControl)) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Type your full name");
+    }
+    String strokes = strokes(body.strokes());
+    String consentText =
+        row.consentText() == null ? E_SIGN_CONSENT : row.consentText() + "\n" + E_SIGN_CONSENT;
+    Instant now = clock.instant();
+    jdbc.update(
+        """
+        INSERT INTO document_acknowledgements
+          (dealership_id, generated_document_id, customer_id, customer_link_id, kind, method,
+           template_version_no, body_sha256, consent_text, ip_address, user_agent, signer_name,
+           signature_strokes, signature_sha256, acknowledged_at)
+        VALUES (?, ?, ?, ?, 'SIGNATURE', 'CUSTOMER_LINK', ?, ?, ?, ?::inet, ?, ?, ?::jsonb, ?, ?)
+        """,
+        link.dealershipId(),
+        row.documentId(),
+        row.customerId(),
+        link.id(),
+        row.versionNo(),
+        row.hash(),
+        consentText,
+        inetOrNull(ipAddress),
+        truncate(userAgent, 400),
+        name,
+        strokes,
+        CustomerLinks.sha256(strokes),
+        CustomerDocumentService.ts(now));
+    complete(link, row, "SIGNED", now);
+    audit.record(
+        AuditAction.DOCUMENT_SIGNED,
+        "GENERATED_DOCUMENT",
+        row.documentId(),
+        null,
+        null,
+        Map.of(
+            "linkId", link.id(),
+            "reference", row.reference(),
+            "versionNo", row.versionNo(),
+            "template", row.templateCode()));
+    if (row.leadId() != null) {
+      String note =
+          CustomerDocumentService.IDD.equals(row.templateCode())
+              ? "The customer signed the Initial Document Disclosure ("
+                  + row.reference()
+                  + ") and gave permission for a credit check. This is not an approval of"
+                  + " finance."
+              : "The customer signed " + row.title() + " (" + row.reference() + ").";
+      crm.customerActivityNote(link.dealershipId(), row.leadId(), note);
+    }
+    return page(requireLive(link, false));
+  }
+
+  /**
+   * Checks the drawn signature and returns it as stored: strokes of [x, y] points inside the pad,
+   * enough of them to be a signature and few enough to stay small.
+   */
+  private String strokes(List<List<List<Integer>>> strokes) {
+    int points = 0;
+    for (List<List<Integer>> stroke : strokes == null ? List.<List<List<Integer>>>of() : strokes) {
+      if (stroke == null || stroke.isEmpty() || stroke.size() > 2000) {
+        throw unreadableSignature();
+      }
+      for (List<Integer> p : stroke) {
+        if (p == null
+            || p.size() != 2
+            || p.get(0) == null
+            || p.get(1) == null
+            || p.get(0) < 0
+            || p.get(0) > PAD_WIDTH
+            || p.get(1) < 0
+            || p.get(1) > PAD_HEIGHT) {
+          throw unreadableSignature();
+        }
+      }
+      points += stroke.size();
+    }
+    if (points < 10) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Draw your signature in the box");
+    }
+    if (points > 6000) {
+      throw unreadableSignature();
+    }
+    try {
+      return json.writeValueAsString(strokes);
+    } catch (JsonProcessingException e) {
+      throw new IllegalStateException("Signature strokes could not be written", e);
+    }
+  }
+
+  private static DomainException unreadableSignature() {
+    return new DomainException(
+        ErrorCode.VALIDATION_FAILED, "The signature could not be read. Clear it and sign again.");
+  }
+
+  /** Marks the document done and records the link's use, in the caller's transaction. */
+  private void complete(LinkRef link, Row row, String status, Instant now) {
+    jdbc.update(
+        "UPDATE generated_documents SET status = ?, completed_at = ?,"
+            + " first_viewed_at = COALESCE(first_viewed_at, ?), version = version + 1,"
+            + " updated_at = ? WHERE id = ?",
+        status,
+        CustomerDocumentService.ts(now),
+        CustomerDocumentService.ts(now),
+        CustomerDocumentService.ts(now),
+        row.documentId());
+    jdbc.update(
+        "UPDATE customer_links SET last_used_at = ?, use_count = use_count + 1 WHERE id = ?",
+        CustomerDocumentService.ts(now),
+        link.id());
   }
 
   // ---------------------------------------------------------------- internals
@@ -267,14 +408,17 @@ public class PublicDocumentService {
     CustomerDocumentDtos.Receipt receipt =
         jdbc
             .query(
-                "SELECT acknowledged_at, template_version_no, body_sha256"
+                "SELECT acknowledged_at, template_version_no, body_sha256, signer_name,"
+                    + " signature_strokes::text AS strokes"
                     + " FROM document_acknowledgements WHERE generated_document_id = ?",
                 (rs, i) ->
                     new CustomerDocumentDtos.Receipt(
                         CustomerDocumentService.instant(rs, "acknowledged_at"),
                         row.reference(),
                         rs.getInt("template_version_no"),
-                        rs.getString("body_sha256")),
+                        rs.getString("body_sha256"),
+                        rs.getString("signer_name"),
+                        documents.readStrokes(rs.getString("strokes"))),
                 row.documentId())
             .stream()
             .findFirst()

@@ -41,7 +41,8 @@ export default function CustomerDocumentsSection({
       )}
       {docs.data && (
         <>
-          {docs.data.idd.status === "ACKNOWLEDGED" &&
+          {(docs.data.idd.status === "ACKNOWLEDGED" ||
+            docs.data.idd.status === "SIGNED") &&
             docs.data.idd.acknowledgedAt && (
               <p className="cd-note">
                 Permission for a credit check given on{" "}

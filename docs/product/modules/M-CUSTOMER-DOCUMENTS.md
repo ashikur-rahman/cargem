@@ -2,7 +2,7 @@
 
 > **Owner:** Product & Engineering
 > **Status:** Specified 2026-12-17 from the client brief of 2026-12-16 (IDD-01..13, DOC-01..10,
-> CUS-DOC-01..12, profile repository). **Phase 1 (templates) is built and tested; Phase 2 (IDD and finance gate) is built and tested by automated tests, its browser demonstration pending; Phases 3–4 are not**; §12 is the delivery plan and
+> CUS-DOC-01..12, profile repository). **Phase 1 (templates) is built and tested; Phase 2 (IDD and finance gate, acknowledged or signed) is built, tested and demonstrated in the browser; Phases 3–4 are not**; §12 is the delivery plan and
 > each phase records its status in the session journal.
 > **Decisions:** `ADR-120` (customer links are tokenised pages, not a portal) · `ADR-121` (one template catalogue
 > for documents and messages, typed fields, in-house renderer) · `ADR-122` (IDD is credit-check consent; it gates
@@ -290,7 +290,7 @@ Two ways to meet DOC-02 were put to the client on 2026-12-17:
 |---|---|
 | SIG-R-1 | Only a template with `signature_required` can be signed; a signature can never be recorded by staff on the customer's behalf through the link flow. |
 | SIG-R-2 | Signing requires the consent tick *I agree to sign this document electronically* plus the signature; nothing is pre-filled. |
-| SIG-R-3 | The signature record holds the evidence of `IDD-R-8` plus the signature artefact (image or provider reference). |
+| SIG-R-3 | The signature record holds the evidence of `IDD-R-8` plus the signature artefact (image or provider reference). As built (in-house, `ADR-123`): the typed name and the drawn signature as pen strokes with their fingerprint (`V22_27`). |
 | SIG-R-4 | The signed copy is stored immutably against the issued document and the customer (`DOC-R-5`, `DOC-R-20`). |
 | SIG-R-5 | The salesperson sees **Signed** on the lead and profile, with time, and a timeline entry, as for `IDD-R-12`. |
 | SIG-R-6 | A **wet-signed** paper return may still be uploaded by staff with `documents.acknowledge` (`DOC-R-6`, method `UPLOAD`); the record says which method was used. |
@@ -415,8 +415,8 @@ Each phase ends with a browser demonstration and a guide in `docs/demos/` (`AGEN
 |---|---|---|---|
 | **0 — Specification** | This file; FR/US/AC/TST; ERD §6c; API §2.7a; ADR-120..124 | — | Documents (this commit) |
 | **1 — Template catalogue** — **Tested and demonstrated 2026-12-17** (`V22_25`; `DocumentTemplateTest` 7, `TemplateEngineTest` 6, `StarterCatalogueTest` 1; `e2e/documents.spec.ts`; [guide](../../demos/DOCUMENTS-PHASE-1-TEMPLATES-GUIDE.md)) | Tables, renderer, typed fields, versioning; Settings → Document templates (list, edit, version history, live preview with staff fields and *Required fields completed*); the ten brief templates plus the *Document link email* that carries a document link | — | Admin edits *Finance Approved*, sees the preview change, sees version 2 |
-| **2 — IDD and finance gate** — **Implemented and tested (automated) 2026-12-17** (`V22_26`; `CustomerDocumentTest` 8; `e2e/documents-idd.spec.ts` written, browser run pending the IDD template being set back to *Acknowledge*; [guide](../../demos/DOCUMENTS-PHASE-2-IDD-GUIDE.md); as-built notes §12.1) | Send IDD from the lead (email / copy link / WhatsApp click-to-chat), public IDD page, print, acknowledge with consent, evidence, status on lead and profile, finance application tracker with the gate, finance messages from templates | Phase 1 | Salesperson sends IDD to a Mailpit address, opens it as the customer, acknowledges; finance status unlocks |
-| **3 — Issued documents and signing** | Issue any `DOCUMENT` template, status lifecycle, expiry job, signing per `ADR-123`, profile Documents area | Phase 2 (`ADR-123` chosen: in-house) | Reservation confirmation sent, signed on a phone, Signed on the profile |
+| **2 — IDD and finance gate** — **Implemented and tested (automated) 2026-12-17** (`V22_26`, `V22_27`; `CustomerDocumentTest` 8; `e2e/documents-idd.spec.ts` and `documents-sign.spec.ts` pass; [guide](../../demos/DOCUMENTS-PHASE-2-IDD-GUIDE.md); as-built notes §12.1) | Send IDD from the lead (email / copy link / WhatsApp click-to-chat), public IDD page, print, acknowledge with consent, evidence, status on lead and profile, finance application tracker with the gate, finance messages from templates | Phase 1 | Salesperson sends IDD to a Mailpit address, opens it as the customer, acknowledges; finance status unlocks |
+| **3 — Issued documents and signing** | Issue any `DOCUMENT` template, status lifecycle, expiry job, profile Documents area (signing itself is built, §12.1) | Phase 2 (`ADR-123` chosen: in-house) | Reservation confirmation sent, signed on a phone, Signed on the profile |
 | **4 — Requests and uploads** | `FileStorage` (local volume; S3-compatible by env), document requests, public upload page, review/accept/reject, audited viewing | Phase 2 (`ADR-124` approved) | Customer uploads a licence photo; staff accept; profile shows Verified |
 
 ### 12.1 Phase 2 as built (2026-12-17)
@@ -430,7 +430,7 @@ Each phase ends with a browser demonstration and a guide in `docs/demos/` (`AGEN
 | IDD validity | 90 days, a constant (`OD-CDOC-1` default) | Per-dealership configuration waits for the answer to `OD-CDOC-1`. |
 | Expiry | Evaluated on read (`SENT`/`VIEWED` past the link's expiry read as `EXPIRED`; an expired link is refused) | The daily job of `DST-R-2` comes with Phase 3. |
 | Notification | The salesperson sees **IDD Acknowledged** on the lead card and a note in the lead's conversation | A My Day entry (`IDD-R-12`) is not built yet. |
-| Signed IDD | Sending is refused while the IDD template is set to *Customer signs* | Online signing is Phase 3; a signed IDD could not be completed. |
+| Acknowledge or sign | The IDD follows its template: *Customer acknowledges* shows the consent box and **I Acknowledge and Authorise**; *Customer signs* shows typed name, a signature box, the consent box and *I agree to sign this document electronically*, then **Sign and Authorise**. Either counts as the credit-check consent and opens the finance gate; the lead shows *Acknowledged* or *Signed* | Client 2026-12-17: "enable both … whichever admin sets for IDD system will work accordingly". Signing (`EP-DOC-022`, `SIG-R-1..5`) was brought forward from Phase 3 for this; issuing the other documents stays in Phase 3. |
 | `{{dealership.phone}}` | Empty: no dealership phone is stored anywhere yet | `OD-CDOC-9`. |
 | WhatsApp | *Open in WhatsApp* opens click-to-chat on the salesperson's device with the message and link; recorded as `WHATSAPP_CLICK`, never as delivered | `IDD-R-4`: no WhatsApp API is connected. |
 | Rate limits | Per address 120 and per link 60 views (10 acknowledgements) in 10 minutes, through the existing `RateLimitService` | `LINK-R-5`. |

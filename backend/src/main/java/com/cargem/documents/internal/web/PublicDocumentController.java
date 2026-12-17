@@ -18,10 +18,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The customer link (EP-DOC-020, EP-DOC-021; ADR-120). Public by design: the token is the only
- * credential, it opens one document, and it creates no session. CSRF stays on (the page fetches the
- * token first, as the sign-in page does). Throttled per address and per token (LINK-R-5); the
- * responses are never cached, indexed or sent as a referrer (LINK-R-6).
+ * The customer link (EP-DOC-020, EP-DOC-021, EP-DOC-022; ADR-120, ADR-123). Public by design: the
+ * token is the only credential, it opens one document, and it creates no session. CSRF stays on
+ * (the page fetches the token first, as the sign-in page does). Throttled per address and per token
+ * (LINK-R-5); the responses are never cached, indexed or sent as a referrer (LINK-R-6).
  */
 @RestController
 @RequestMapping("/api/v1/public/documents")
@@ -67,6 +67,23 @@ public class PublicDocumentController {
                 Boolean.TRUE.equals(body.consent()),
                 request.getRemoteAddr(),
                 request.getHeader("User-Agent")));
+  }
+
+  /** EP-DOC-022 (ADR-123): typed name, drawn signature and both consent boxes. */
+  @PostMapping("/{token}/sign")
+  @PreAuthorize("permitAll()")
+  public CustomerDocumentDtos.PublicDocument sign(
+      @PathVariable String token,
+      @Valid @RequestBody CustomerDocumentDtos.Sign body,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    protect(response);
+    throttle(request, token, 10);
+    PublicDocumentService.LinkRef link =
+        documents.find(token).orElseThrow(PublicDocumentController::invalid);
+    return documents.within(
+        link,
+        () -> documents.sign(link, body, request.getRemoteAddr(), request.getHeader("User-Agent")));
   }
 
   private void throttle(HttpServletRequest request, String token, int perToken) {

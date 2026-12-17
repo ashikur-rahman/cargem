@@ -180,8 +180,10 @@ class CustomerDocumentTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("an IDD template set to be signed is refused until online signing exists")
-  void signedIddRefusedForNow() throws Exception {
+  @DisplayName(
+      "an IDD set to be signed: the customer types their name, draws and ticks both boxes; finance"
+          + " unlocks")
+  void iddSignedThroughTheLink() throws Exception {
     String lead = lead(seller);
     HttpSession admin = as("cd.admin" + run + "@example.test", "SYSTEM_ADMIN");
     JsonNode list = ok(admin.getRaw("/api/v1/document-templates")).get("templates");
@@ -206,12 +208,87 @@ class CustomerDocumentTest extends IntegrationTestBase {
         admin.patch(
             "/api/v1/document-templates/" + id,
             Map.of("version", idd.get("version").asLong(), "content", content)));
-    ResponseEntity<String> refused =
-        seller.post(LEADS + "/" + lead + "/idd", Map.of("channel", "LINK"));
-    assertThat(refused.getStatusCode().value()).isEqualTo(422);
-    assertThat(refused.getBody()).contains("signing is not available yet");
-    assertThat(jdbc.queryForObject("SELECT count(*) FROM generated_documents", Long.class))
+    String token = tokenOf(ok(seller.post(LEADS + "/" + lead + "/idd", Map.of("channel", "LINK"))));
+    HttpSession customer = asAnonymous();
+    JsonNode page = ok(customer.getRaw(PUBLIC + token));
+    assertThat(page.get("signatureRequired").asBoolean()).isTrue();
+    assertThat(page.get("acknowledgementRequired").asBoolean()).isFalse();
+    // Acknowledging a document that must be signed is refused.
+    assertThat(
+            customer
+                .post(PUBLIC + token + "/acknowledge", Map.of("consent", true))
+                .getStatusCode()
+                .value())
+        .isEqualTo(422);
+
+    List<List<List<Integer>>> drawn =
+        List.of(
+            List.of(
+                List.of(10, 100),
+                List.of(40, 60),
+                List.of(80, 120),
+                List.of(120, 70),
+                List.of(160, 110),
+                List.of(200, 80)),
+            List.of(List.of(220, 90), List.of(260, 60), List.of(300, 130), List.of(340, 90)));
+    Map<String, Object> sign = new java.util.HashMap<>();
+    sign.put("consent", true);
+    sign.put("electronicSignature", true);
+    sign.put("signerName", "Iris Customer");
+    sign.put("strokes", drawn);
+
+    // Each box, the name and the drawing are required; nothing is recorded until all are there.
+    Map<String, Object> noEsign = new java.util.HashMap<>(sign);
+    noEsign.put("electronicSignature", false);
+    Map<String, Object> noConsent = new java.util.HashMap<>(sign);
+    noConsent.put("consent", false);
+    Map<String, Object> tooShort = new java.util.HashMap<>(sign);
+    tooShort.put("strokes", List.of(List.of(List.of(1, 1), List.of(2, 2))));
+    Map<String, Object> outside = new java.util.HashMap<>(sign);
+    outside.put("strokes", List.of(List.of(List.of(10, 10), List.of(9999, 10))));
+    Map<String, Object> noName = new java.util.HashMap<>(sign);
+    noName.put("signerName", " ");
+    for (Map<String, Object> bad : List.of(noEsign, noConsent, tooShort, outside, noName)) {
+      int status = customer.post(PUBLIC + token + "/sign", bad).getStatusCode().value();
+      assertThat(status).isIn(400, 422);
+    }
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM document_acknowledgements", Long.class))
         .isZero();
+
+    JsonNode done = ok(customer.post(PUBLIC + token + "/sign", sign));
+    assertThat(done.get("status").asText()).isEqualTo("SIGNED");
+    assertThat(done.get("receipt").get("signerName").asText()).isEqualTo("Iris Customer");
+    assertThat(done.get("receipt").get("signature").size()).isEqualTo(2);
+    ok(customer.post(PUBLIC + token + "/sign", sign));
+    Map<String, Object> evidence =
+        jdbc.queryForMap(
+            "SELECT kind, signer_name, signature_sha256, consent_text, host(ip_address) AS ip"
+                + " FROM document_acknowledgements");
+    assertThat(evidence.get("kind")).isEqualTo("SIGNATURE");
+    assertThat(evidence.get("signer_name")).isEqualTo("Iris Customer");
+    assertThat((String) evidence.get("signature_sha256")).hasSize(64);
+    assertThat((String) evidence.get("consent_text"))
+        .contains("credit check")
+        .contains("sign this document electronically");
+    assertThat(evidence.get("ip")).isNotNull();
+
+    JsonNode card = ok(seller.getRaw(LEADS + "/" + lead + "/documents"));
+    assertThat(card.get("idd").get("status").asText()).isEqualTo("SIGNED");
+    assertThat(card.get("idd").path("validUntil").asText()).isNotBlank();
+    assertThat(card.get("finance").get("canStart").asBoolean()).isTrue();
+    JsonNode ev = card.get("documents").get(0).get("evidence");
+    assertThat(ev.get("kind").asText()).isEqualTo("SIGNATURE");
+    assertThat(ev.get("signature").size()).isEqualTo(2);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM lead_messages WHERE body LIKE 'The customer signed%'",
+                Long.class))
+        .isEqualTo(1);
+    assertThat(
+            financeStatus(seller, lead, "IN_PROGRESS", card.get("finance").get("version").asLong())
+                .get("status")
+                .asText())
+        .isEqualTo("IN_PROGRESS");
   }
 
   @Test

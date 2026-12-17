@@ -50,7 +50,8 @@ public final class CustomerDocumentDtos {
       int templateVersionNo,
       String bodySha256,
       String consentText,
-      String signerName) {}
+      String signerName,
+      List<List<List<Integer>>> signature) {}
 
   public record Delivery(
       String channel,
@@ -141,8 +142,27 @@ public final class CustomerDocumentDtos {
   /** EP-DOC-021. The consent box must be ticked; nothing is pre-ticked (IDD-R-6). */
   public record Acknowledge(@NotNull Boolean consent) {}
 
-  /** What the customer's page shows after acknowledging, and on the printed copy (IDD-R-5). */
-  public record Receipt(Instant at, String reference, int templateVersionNo, String bodySha256) {}
+  /**
+   * EP-DOC-022 (ADR-123). The customer types their name, draws a signature (pen strokes of [x, y]
+   * points in a 600 x 200 box) and ticks both boxes; nothing is pre-filled (SIG-R-2).
+   */
+  public record Sign(
+      Boolean consent,
+      @NotNull Boolean electronicSignature,
+      @NotBlank @Size(max = 160) String signerName,
+      @NotNull @Size(min = 1, max = 80) List<List<List<Integer>>> strokes) {}
+
+  /**
+   * What the customer's page shows after acknowledging or signing, and on the printed copy
+   * (IDD-R-5, SIG-R-5). The signer and strokes only for a signature.
+   */
+  public record Receipt(
+      Instant at,
+      String reference,
+      int templateVersionNo,
+      String bodySha256,
+      String signerName,
+      List<List<List<Integer>>> signature) {}
 
   /** EP-DOC-020. No staff names, ids or other documents: one document only (LINK-R-3). */
   public record PublicDocument(
