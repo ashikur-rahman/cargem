@@ -127,10 +127,32 @@ class PermissionMatrixTest extends IntegrationTestBase {
             "reports.view",
             "reports.export",
             "users.view",
-            "dashboard.view");
+            "dashboard.view",
+            "documents.view_customer_files",
+            "documents.verify");
     assertThat(grantsOf("RECEPTIONIST"))
         .containsExactlyInAnyOrder(
             "customers.view", "customers.manage", "customers.edit_details", "dashboard.view");
+  }
+
+  @Test
+  @DisplayName(
+      "uploaded customer documents: five roles view them, four verify them; never a Receptionist"
+          + " (ADR-124)")
+  void customerFileHolders() {
+    String sql =
+        "SELECT r.code FROM roles r JOIN role_permissions rp ON rp.role_id = r.id"
+            + " JOIN permissions p ON p.id = rp.permission_id WHERE p.code = ?";
+    assertThat(jdbc.queryForList(sql, String.class, "documents.view_customer_files"))
+        .containsExactlyInAnyOrder(
+            "SYSTEM_ADMIN",
+            "SALES_MANAGER",
+            "SALES_CONTROLLER",
+            "FINANCE_OFFICER",
+            "SALES_EXECUTIVE");
+    assertThat(jdbc.queryForList(sql, String.class, "documents.verify"))
+        .containsExactlyInAnyOrder(
+            "SYSTEM_ADMIN", "SALES_MANAGER", "SALES_CONTROLLER", "FINANCE_OFFICER");
   }
 
   @Test

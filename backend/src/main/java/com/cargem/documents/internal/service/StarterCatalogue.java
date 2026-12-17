@@ -36,6 +36,8 @@ final class StarterCatalogue {
 
   static final String DOCUMENT_LINK = "DOCUMENT_LINK";
 
+  static final String DOCUMENT_REQUEST = "DOCUMENT_REQUEST";
+
   static final List<Starter> ALL =
       List.of(
           new Starter(

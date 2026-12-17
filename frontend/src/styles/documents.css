@@ -534,3 +534,162 @@
 .cd-pre {
   white-space: pre-line;
 }
+
+/* Phase 3 and 4: issuing, the document centre, uploads and their review (ADR-124). */
+
+.button-small {
+  padding: 4px 10px;
+  font-size: var(--text-sm);
+}
+
+.cd-unavailable {
+  padding-left: 18px;
+  margin: 6px 0 0;
+  font-size: var(--text-sm);
+}
+
+.cd-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cd-tab {
+  padding: 8px 12px;
+  margin-bottom: -1px;
+  font: inherit;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+}
+
+.cd-tab:hover {
+  color: var(--color-text);
+}
+
+.cd-tab-active {
+  font-weight: 600;
+  color: var(--color-accent-text);
+  border-bottom-color: var(--color-accent-text);
+}
+
+.cd-tab:focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 2px;
+}
+
+.cd-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.cd-filters .field {
+  min-width: 180px;
+}
+
+.cd-copy-paper {
+  max-height: 55vh;
+  padding: 16px;
+  margin: 10px 0;
+  overflow: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-chip);
+}
+
+.cd-copy-evidence {
+  margin-top: 12px;
+}
+
+.cd-types {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  margin: 8px 0 12px;
+  border: none;
+}
+
+.cd-request-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cd-docs li.cd-file {
+  display: block;
+}
+
+.cd-file-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cd-reclassify select {
+  font-size: var(--text-sm);
+}
+
+/* The customer's upload page. */
+
+.cu-items {
+  padding: 0;
+  margin: 16px 0;
+  list-style: none;
+}
+
+.cu-item {
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.cu-item-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cu-item-title {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.cu-pick {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.cu-pick label {
+  cursor: pointer;
+}
+
+.cu-pick input:focus-visible + label,
+.cu-pick label:focus-within {
+  outline: 2px solid var(--color-accent-text);
+}
+
+.cu-reason {
+  margin: 6px 0 0;
+  color: var(--color-text);
+}
+
+.cu-message {
+  padding: 10px 12px;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-chip);
+}
+
+.cu-privacy {
+  margin-top: 16px;
+  font-size: var(--text-sm);
+}

@@ -86,6 +86,45 @@ public class HttpSession {
     return exchange(HttpMethod.PATCH, path, body, String.class);
   }
 
+  /** A multipart upload with one file part and plain fields, CSRF and cookies as any request. */
+  public ResponseEntity<String> upload(
+      String path,
+      String fileName,
+      String contentType,
+      byte[] content,
+      java.util.Map<String, String> fields) {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+    headers.setAccept(java.util.List.of(MediaType.APPLICATION_JSON));
+    if (!cookies.isEmpty()) {
+      headers.add(HttpHeaders.COOKIE, cookieHeader());
+    }
+    String xsrf = cookies.get("XSRF-TOKEN");
+    if (xsrf != null) {
+      headers.add("X-XSRF-TOKEN", xsrf);
+    }
+    HttpHeaders partHeaders = new HttpHeaders();
+    partHeaders.setContentType(MediaType.parseMediaType(contentType));
+    partHeaders.setContentDispositionFormData("file", fileName);
+    org.springframework.util.LinkedMultiValueMap<String, Object> form =
+        new org.springframework.util.LinkedMultiValueMap<>();
+    form.add("file", new HttpEntity<>(content, partHeaders));
+    fields.forEach(form::add);
+    ResponseEntity<String> response =
+        rest.exchange(path, HttpMethod.POST, new HttpEntity<>(form, headers), String.class);
+    captureCookies(response);
+    return response;
+  }
+
+  /** A GET that returns the body as bytes, for file downloads. */
+  public ResponseEntity<byte[]> download(String path) {
+    HttpHeaders headers = new HttpHeaders();
+    if (!cookies.isEmpty()) {
+      headers.add(HttpHeaders.COOKIE, cookieHeader());
+    }
+    return rest.exchange(path, HttpMethod.GET, new HttpEntity<>(null, headers), byte[].class);
+  }
+
   public ProblemDetail problem(ResponseEntity<String> response) {
     try {
       return mapper.readValue(response.getBody(), ProblemDetail.class);

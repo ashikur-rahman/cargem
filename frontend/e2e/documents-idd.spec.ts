@@ -71,8 +71,12 @@ test("send the IDD by link, the customer acknowledges, finance starts", async ({
   ).toBeVisible();
   await expectNoAxeViolations(page);
 
-  await card.getByRole("button", { name: "Get a link to copy" }).click();
-  const linkInput = card.getByLabel(
+  // The IDD's own block: issuing other documents and asking for uploads have the same buttons.
+  const iddBlock = card.locator(".cd-block", {
+    has: page.getByRole("heading", { name: "Initial Document Disclosure" }),
+  });
+  await iddBlock.getByRole("button", { name: "Get a link to copy" }).click();
+  const linkInput = iddBlock.getByLabel(
     "Secure link for the customer (shown once)",
   );
   await expect(linkInput).toBeVisible();

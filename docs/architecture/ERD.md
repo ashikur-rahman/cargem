@@ -1180,6 +1180,14 @@ file one directly), `type_id`, `file_id` (FK → `stored_files` RESTRICT, unique
 `stored_files.uploaded_by` becomes **nullable** for customer uploads (`uploaded_via = CUSTOMER_LINK`), with
 `ck_stored_files_uploader` requiring it otherwise — an additive change (`AGENTS.md` §6.6).
 
+**As built 2026-12-17 (`V22_29`):** as above, plus `stored_files.uploaded_via` (`STAFF` default, `CUSTOMER_LINK`);
+`customer_files.file_id` references `stored_files (id, dealership_id)` so a file cannot cross dealerships;
+`document_request_items` carries `dealership_id`, `public_id` and `uq_document_request_items_type (request_id,
+type_id)`; `customer_files.reject_reason` is one of `UNREADABLE`, `EXPIRED`, `WRONG_DOCUMENT`, `NAME_MISMATCH`,
+`ADDRESS_MISMATCH`, `OTHER` and `ck_customer_files_rejected` ties it to `REJECTED`; `customer_links.document_request_id`
+(FK CASCADE) with `ck_customer_links_target` now requiring exactly one target for its purpose. Request types are
+seeded per dealership on first use, not in the migration.
+
 
 ## 7. Platform module (4 tables)
 

@@ -51,6 +51,21 @@ public class CustomerDocumentController {
     return documents.sendIdd(publicId, body);
   }
 
+  /** EP-DOC-017. */
+  @PostMapping("/crm/leads/{publicId}/documents")
+  @PreAuthorize(GENERATE)
+  public CustomerDocumentDtos.Issued issueDocument(
+      @PathVariable String publicId, @Valid @RequestBody CustomerDocumentDtos.IssueDocument body) {
+    return documents.issueDocument(publicId, body);
+  }
+
+  /** EP-DOC-028. The frozen document as the customer saw it, with its evidence. */
+  @GetMapping("/generated-documents/{publicId}")
+  @PreAuthorize(VIEW_CUSTOMER)
+  public CustomerDocumentDtos.DocumentCopy document(@PathVariable String publicId) {
+    return documents.copy(publicId);
+  }
+
   /** EP-DOC-015. */
   @PostMapping("/crm/leads/{publicId}/template-messages")
   @PreAuthorize(GENERATE)

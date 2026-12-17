@@ -80,7 +80,8 @@ public class FinanceApplicationService {
         card.documents(),
         card.messages(),
         forLead(leadPublicId),
-        card.messageOptions());
+        card.messageOptions(),
+        card.documentOptions());
   }
 
   /** EP-DOC-014, with the customer's finance applications. */

@@ -8,6 +8,15 @@
 
 ## 0. Where to start, right now
 
+### 0.000000000 Position 2026-12-17 16:40: customer documents Phases 3 and 4 (`ADR-123`, `ADR-124`)
+
+**Implemented and tested (automated):** reservation, deposit and collection documents issued from the lead and signed
+online; send again; staff copy with evidence; nightly expiry; the profile's document centre; document requests, the
+customer upload page `/u/:token`, review (accept, reject with reason, re-classify) and the two ID permissions
+(`V22_28`, `V22_29`). Browser flow `e2e/documents-uploads.spec.ts` passes. Local DB at **V22.29**. Not yet shown to
+the client: guide `docs/demos/DOCUMENTS-PHASE-3-4-GUIDE.md`. Open: `OD-CDOC-5` retention, `OD-CDOC-9`, My Day entries.
+Journal: `docs/journal/2026-12-17-customer-documents-phase3-4.md`.
+
 ### 0.00000000 Position 2026-12-17 11:20: management meeting requirements, sidebar, dashboard (`ADR-116…119`)
 
 **Demonstrated (automated browser test `e2e/meeting-review.spec.ts`):** the 48-hour review (`MD-07` approved, `ADR-118`,

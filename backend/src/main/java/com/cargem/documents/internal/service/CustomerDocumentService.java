@@ -111,6 +111,7 @@ public class CustomerDocumentService {
     long d = lead.dealershipId();
     templates.ensureSeeded(d);
     List<CustomerDocumentDtos.MessageOption> options = messageOptions(d);
+    List<CustomerDocumentDtos.DocumentOption> documentOptions = documentOptions(d);
     if (lead.customerId() == null) {
       return new CustomerDocumentDtos.LeadDocuments(
           null,
@@ -122,7 +123,8 @@ public class CustomerDocumentService {
           List.of(),
           List.of(),
           null,
-          options);
+          options,
+          documentOptions);
     }
     long customer = lead.customerId();
     return new CustomerDocumentDtos.LeadDocuments(
@@ -135,7 +137,8 @@ public class CustomerDocumentService {
         documents(d, customer),
         messages(d, customer),
         null,
-        options);
+        options,
+        documentOptions);
   }
 
   /** EP-DOC-014: the customer's repository, whichever lead each record came from. */
@@ -161,28 +164,8 @@ public class CustomerDocumentService {
       String leadPublicId, CustomerDocumentDtos.SendIdd body) {
     LeadDocumentsPort.LeadContext lead = crm.requireVisibleLead(leadPublicId);
     long d = lead.dealershipId();
-    if (lead.customerId() == null) {
-      throw new DomainException(
-          ErrorCode.VALIDATION_FAILED, "Add the customer's details to this lead first");
-    }
-    if (lead.doNotContact()) {
-      throw new DomainException(
-          ErrorCode.VALIDATION_FAILED, "This customer asked not to be contacted");
-    }
     String channel = body.channel();
-    String from = null;
-    if ("EMAIL".equals(channel)) {
-      if (!notBlank(lead.customerEmail())) {
-        throw new DomainException(
-            ErrorCode.VALIDATION_FAILED,
-            "This customer has no email address. Copy the link or use WhatsApp instead.");
-      }
-      from = senderAddress();
-    }
-    if ("WHATSAPP".equals(channel) && !notBlank(lead.customerMobile())) {
-      throw new DomainException(
-          ErrorCode.VALIDATION_FAILED, "This customer has no mobile number for WhatsApp");
-    }
+    String from = requireReachable(lead, channel);
     templates.ensureSeeded(d);
     TemplateRow idd = currentTemplate(d, IDD);
     requireUsable(idd, "DOCUMENT");
@@ -229,9 +212,104 @@ public class CustomerDocumentService {
       documentId = issue(lead, idd, Map.of(), now);
       issuedNow = true;
     }
+    return deliver(lead, documentId, idd, channel, from, issuedNow, now);
+  }
 
+  // ---------------------------------------------------------------- documents (EP-DOC-017)
+
+  /**
+   * Issues a document template from the lead with the salesperson's fields, freezes it and delivers
+   * its link (DOC-01, DST-R-1); or re-delivers an outstanding one on a new link, revoking the old.
+   */
+  @Transactional
+  public CustomerDocumentDtos.Issued issueDocument(
+      String leadPublicId, CustomerDocumentDtos.IssueDocument body) {
+    LeadDocumentsPort.LeadContext lead = crm.requireVisibleLead(leadPublicId);
+    long d = lead.dealershipId();
+    String channel = body.channel();
+    String from = requireReachable(lead, channel);
+    templates.ensureSeeded(d);
+    Instant now = clock.instant();
+    if (notBlank(body.documentPublicId())) {
+      UUID id = uuid(body.documentPublicId());
+      List<Map<String, Object>> rows =
+          jdbc.queryForList(
+              "SELECT id, template_code, status, expires_at FROM generated_documents"
+                  + " WHERE public_id = ? AND dealership_id = ? AND customer_id = ? FOR UPDATE",
+              id,
+              d,
+              lead.customerId());
+      if (rows.isEmpty()) {
+        throw new DomainException(ErrorCode.NOT_FOUND, "Document not found");
+      }
+      Map<String, Object> row = rows.get(0);
+      String code = (String) row.get("template_code");
+      if (IDD.equals(code)) {
+        throw new DomainException(
+            ErrorCode.VALIDATION_FAILED, "Send the IDD from its own panel on the lead");
+      }
+      if (!Set.of("PENDING", "SENT", "VIEWED", "EXPIRED").contains(row.get("status"))) {
+        throw new DomainException(
+            ErrorCode.VALIDATION_FAILED,
+            "Only a document the customer has not completed can be sent again");
+      }
+      TemplateRow t = currentTemplate(d, code);
+      return deliver(lead, ((Number) row.get("id")).longValue(), t, channel, from, false, now);
+    }
+    if (!notBlank(body.templateCode())) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Choose a document");
+    }
+    TemplateRow t = currentTemplate(d, body.templateCode());
+    requireUsable(t, "DOCUMENT");
+    if (IDD.equals(t.code())) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "Send the IDD from its own panel on the lead");
+    }
+    long documentId = issue(lead, t, body.values() == null ? Map.of() : body.values(), now);
+    return deliver(lead, documentId, t, channel, from, true, now);
+  }
+
+  /** The lead may be contacted on this channel; returns the sender address for an email. */
+  String requireReachable(LeadDocumentsPort.LeadContext lead, String channel) {
+    if (lead.customerId() == null) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "Add the customer's details to this lead first");
+    }
+    if (lead.doNotContact()) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "This customer asked not to be contacted");
+    }
+    if ("WHATSAPP".equals(channel) && !notBlank(lead.customerMobile())) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "This customer has no mobile number for WhatsApp");
+    }
+    if ("EMAIL".equals(channel)) {
+      if (!notBlank(lead.customerEmail())) {
+        throw new DomainException(
+            ErrorCode.VALIDATION_FAILED,
+            "This customer has no email address. Copy the link or use WhatsApp instead.");
+      }
+      return senderAddress();
+    }
+    return null;
+  }
+
+  /**
+   * Puts a document in the customer's hands: a fresh link (the previous one revoked), the link
+   * carried by the Document link email from the salesperson's address, or shown once to copy or
+   * open in WhatsApp; the delivery and the audit trail recorded.
+   */
+  private CustomerDocumentDtos.Issued deliver(
+      LeadDocumentsPort.LeadContext lead,
+      long documentId,
+      TemplateRow template,
+      String channel,
+      String from,
+      boolean issuedNow,
+      Instant now) {
+    long d = lead.dealershipId();
     String token = CustomerLinks.newToken();
-    int days = idd.linkValidDays() == null ? 14 : idd.linkValidDays();
+    int days = template.linkValidDays() == null ? 14 : template.linkValidDays();
     Instant expires = now.plus(Duration.ofDays(days));
     long linkId = newLink(d, documentId, token, expires, now);
     String url = linkUrl(token);
@@ -311,7 +389,13 @@ public class CustomerDocumentService {
           documentId,
           null,
           null,
-          Map.of("template", IDD, "versionNo", idd.versionNo(), "reference", doc.reference()));
+          Map.of(
+              "template",
+              template.code(),
+              "versionNo",
+              template.versionNo(),
+              "reference",
+              doc.reference()));
     }
     audit.record(
         AuditAction.DOCUMENT_SENT,
@@ -352,18 +436,7 @@ public class CustomerDocumentService {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "This message is sent automatically");
     }
     TemplateEngine.Checked checked =
-        TemplateEngine.check(t.fields(), body.values() == null ? Map.of() : body.values());
-    if (!checked.complete()) {
-      TemplateDtos.Problem p = checked.problems().get(0);
-      String label =
-          t.fields().stream()
-              .filter(f -> f.key().equals(p.field()))
-              .map(Field::label)
-              .findFirst()
-              .orElse(null);
-      throw new DomainException(
-          ErrorCode.VALIDATION_FAILED, label == null ? p.message() : label + ": " + p.message());
-    }
+        checkFields(t, body.values() == null ? Map.of() : body.values());
     String from = senderAddress();
     Map<String, String> system = systemValues(lead, null, null);
     TemplateEngine.Resolved r =
@@ -438,6 +511,47 @@ public class CustomerDocumentService {
         .filter(x -> x.publicId().equals(id.toString()))
         .findFirst()
         .orElseThrow();
+  }
+
+  // ---------------------------------------------------------------- open a copy (EP-DOC-028)
+
+  /**
+   * The frozen text exactly as issued, with its status and evidence. A salesperson opens only what
+   * belongs to a lead they can see; it is the same record the customer page reads, not a second
+   * copy (PROF-R-2).
+   */
+  @Transactional(readOnly = true)
+  public CustomerDocumentDtos.DocumentCopy copy(String documentPublicId) {
+    long d = me().dealershipId();
+    UUID id = uuid(documentPublicId);
+    List<Map<String, Object>> rows =
+        jdbc.queryForList(
+            "SELECT g.customer_id, g.rendered_blocks::text AS blocks, g.consent_text,"
+                + " l.public_id::text AS lead_public_id"
+                + " FROM generated_documents g LEFT JOIN leads l ON l.id = g.lead_id"
+                + " WHERE g.public_id = ? AND g.dealership_id = ?",
+            id,
+            d);
+    if (rows.isEmpty()) {
+      throw new DomainException(ErrorCode.NOT_FOUND, "Document not found");
+    }
+    Map<String, Object> row = rows.get(0);
+    String lead = (String) row.get("lead_public_id");
+    if (lead != null) {
+      crm.requireVisibleLead(lead);
+    }
+    long customer = ((Number) row.get("customer_id")).longValue();
+    Document doc =
+        documents(d, customer).stream()
+            .filter(x -> x.publicId().equals(id.toString()))
+            .findFirst()
+            .orElseThrow();
+    return new CustomerDocumentDtos.DocumentCopy(
+        doc,
+        dealershipName(d),
+        readBlocks((String) row.get("blocks")),
+        (String) row.get("consent_text"),
+        lead);
   }
 
   // ---------------------------------------------------------------- shared with finance and public
@@ -519,14 +633,11 @@ public class CustomerDocumentService {
   private long issue(
       LeadDocumentsPort.LeadContext lead, TemplateRow t, Map<String, String> values, Instant now) {
     long d = lead.dealershipId();
-    TemplateEngine.Checked checked = TemplateEngine.check(t.fields(), values);
-    if (!checked.complete()) {
-      throw new DomainException(ErrorCode.VALIDATION_FAILED, checked.problems().get(0).message());
-    }
+    TemplateEngine.Checked checked = checkFields(t, values);
     Long id =
         jdbc.queryForObject(
             "SELECT nextval(pg_get_serial_sequence('generated_documents', 'id'))", Long.class);
-    String reference = t.code() + "-" + String.format(Locale.ROOT, "%06d", id);
+    String reference = referencePrefix(t.code()) + "-" + String.format(Locale.ROOT, "%06d", id);
     Map<String, String> system = systemValues(lead, reference, null);
     TemplateEngine.Resolved r =
         TemplateEngine.resolver(system, t.fields(), checked.values(), false);
@@ -605,7 +716,7 @@ public class CustomerDocumentService {
         documentId);
   }
 
-  private void recordDelivery(
+  void recordDelivery(
       long d,
       Long documentId,
       Long linkId,
@@ -644,7 +755,7 @@ public class CustomerDocumentService {
         ts(clock.instant()));
   }
 
-  private Map<String, String> systemValues(
+  Map<String, String> systemValues(
       LeadDocumentsPort.LeadContext lead, String reference, String link) {
     long d = lead.dealershipId();
     IdentityPort.CurrentUser me = me();
@@ -660,21 +771,84 @@ public class CustomerDocumentService {
     v.put("document.link", link);
     v.put("document.reference", reference);
     v.put("today", TODAY.format(clock.instant().atZone(LONDON)));
-    v.put("vehicle.description", null);
+    v.put("vehicle.description", lead.vehicleDescription());
     v.put("vehicle.registration", lead.vehicleRegistration());
     return v;
   }
 
   private String linkUrl(String token) {
+    return linkUrl("d", token);
+  }
+
+  /** The customer page for a token: {@code /d/} opens a document, {@code /u/} an upload request. */
+  String linkUrl(String page, String token) {
     String base = properties.app() == null ? null : properties.app().baseUrl();
     String root = base == null || base.isBlank() ? "http://localhost:8080" : base.strip();
     if (root.endsWith("/")) {
       root = root.substring(0, root.length() - 1);
     }
-    return root + "/d/" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+    return root + "/" + page + "/" + URLEncoder.encode(token, StandardCharsets.UTF_8);
   }
 
   // ---------------------------------------------------------------- views
+
+  /**
+   * A short prefix a customer can read out on the phone: the starter documents have their own, any
+   * other template its code cut to fit the reference column.
+   */
+  static String referencePrefix(String code) {
+    return switch (code) {
+      case "RESERVATION_CONFIRMATION" -> "RES";
+      case "DEPOSIT_RECEIPT" -> "DEP";
+      case "COLLECTION_CONFIRMATION" -> "COL";
+      case "FINAL_INVOICE" -> "INV";
+      default -> code.length() <= 20 ? code : code.substring(0, 20);
+    };
+  }
+
+  /**
+   * The staff fields are complete and valid; the error names the first field that is not (TPL-R-5).
+   */
+  private static TemplateEngine.Checked checkFields(TemplateRow t, Map<String, String> values) {
+    TemplateEngine.Checked checked = TemplateEngine.check(t.fields(), values);
+    if (!checked.complete()) {
+      TemplateDtos.Problem p = checked.problems().get(0);
+      String label =
+          t.fields().stream()
+              .filter(f -> f.key().equals(p.field()))
+              .map(Field::label)
+              .findFirst()
+              .orElse(null);
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, label == null ? p.message() : label + ": " + p.message());
+    }
+    return checked;
+  }
+
+  /** Document templates that are issued by hand from the lead: every active one but the IDD. */
+  private List<CustomerDocumentDtos.DocumentOption> documentOptions(long d) {
+    return jdbc.query(
+        """
+        SELECT t.code, t.name, t.unavailable_reason, v.fields::text AS fields,
+               v.acknowledgement_required, v.signature_required
+          FROM document_templates t
+          JOIN document_template_versions v ON v.template_id = t.id
+         WHERE t.dealership_id = ? AND t.kind = 'DOCUMENT' AND t.is_active AND t.code <> ?
+           AND v.version_no = (SELECT max(version_no) FROM document_template_versions
+                                WHERE template_id = t.id)
+         ORDER BY t.name
+        """,
+        (rs, i) ->
+            new CustomerDocumentDtos.DocumentOption(
+                rs.getString("code"),
+                rs.getString("name"),
+                readFields(rs.getString("fields")),
+                rs.getBoolean("acknowledgement_required"),
+                rs.getBoolean("signature_required"),
+                rs.getString("unavailable_reason")),
+        d,
+        IDD);
+  }
 
   private List<CustomerDocumentDtos.MessageOption> messageOptions(long d) {
     List<CustomerDocumentDtos.MessageOption> out = new ArrayList<>();
@@ -928,7 +1102,7 @@ public class CustomerDocumentService {
       String consentText,
       Integer linkValidDays) {}
 
-  private TemplateRow currentTemplate(long d, String code) {
+  TemplateRow currentTemplate(long d, String code) {
     List<TemplateRow> rows =
         jdbc.query(
             """
@@ -986,11 +1160,11 @@ public class CustomerDocumentService {
 
   // ---------------------------------------------------------------- helpers
 
-  private IdentityPort.CurrentUser me() {
+  IdentityPort.CurrentUser me() {
     return identity.currentUser().orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
   }
 
-  private String myName() {
+  String myName() {
     IdentityPort.CurrentUser me = me();
     return (nz(me.firstName(), "") + " " + nz(me.lastName(), "")).strip();
   }
@@ -1018,7 +1192,7 @@ public class CustomerDocumentService {
     }
   }
 
-  private String write(Object value) {
+  String write(Object value) {
     try {
       return json.writeValueAsString(value);
     } catch (JsonProcessingException ex) {
@@ -1035,7 +1209,7 @@ public class CustomerDocumentService {
     return i == null ? null : Timestamp.from(i);
   }
 
-  private static UUID uuid(String s) {
+  static UUID uuid(String s) {
     try {
       return UUID.fromString(s);
     } catch (IllegalArgumentException | NullPointerException ex) {
@@ -1043,7 +1217,7 @@ public class CustomerDocumentService {
     }
   }
 
-  private static boolean notBlank(String s) {
+  static boolean notBlank(String s) {
     return s != null && !s.isBlank();
   }
 

@@ -105,6 +105,18 @@ export type MessageOption = {
   fields: TemplateField[];
 };
 
+/** A document staff can issue from a lead (EP-DOC-017). */
+export type DocumentOption = {
+  code: string;
+  name: string;
+  fields: TemplateField[];
+  acknowledgementRequired: boolean;
+  signatureRequired: boolean;
+  unavailableReason?: string;
+};
+
+export type Channel = "EMAIL" | "LINK" | "WHATSAPP";
+
 export type LeadDocuments = {
   customerPublicId?: string;
   customerName: string;
@@ -116,6 +128,7 @@ export type LeadDocuments = {
   messages: Delivery[];
   finance?: Finance;
   messageOptions: MessageOption[];
+  documentOptions: DocumentOption[];
 };
 
 export type Issued = {
@@ -150,6 +163,111 @@ export type PublicDocument = {
     signerName?: string;
     signature?: Strokes;
   };
+};
+
+/** EP-DOC-028: the staff copy of an issued document, with its evidence. */
+export type DocumentCopy = {
+  document: IssuedDocument;
+  dealershipName: string;
+  blocks: Block[];
+  consentText?: string;
+  leadPublicId?: string;
+};
+
+// ---------------------------------------------------------------- uploads (ADR-124)
+
+export type ItemStatus =
+  | "REQUESTED"
+  | "UPLOADED"
+  | "UNDER_REVIEW"
+  | "ACCEPTED"
+  | "REJECTED"
+  | "CANCELLED";
+
+export type FileStatus = "UPLOADED" | "UNDER_REVIEW" | "ACCEPTED" | "REJECTED";
+
+export type RejectReason =
+  | "UNREADABLE"
+  | "EXPIRED"
+  | "WRONG_DOCUMENT"
+  | "NAME_MISMATCH"
+  | "ADDRESS_MISMATCH"
+  | "OTHER";
+
+export type RequestType = { code: string; label: string };
+
+export type DocumentRequest = {
+  publicId: string;
+  status: "OPEN" | "COMPLETED" | "CANCELLED";
+  message?: string;
+  createdAt: string;
+  createdByName: string;
+  linkExpiresAt?: string;
+  items: {
+    publicId: string;
+    typeCode: string;
+    label: string;
+    status: ItemStatus;
+    filesReceived: number;
+  }[];
+};
+
+export type CustomerFile = {
+  publicId: string;
+  fileId: string;
+  typeCode: string;
+  typeLabel: string;
+  status: FileStatus;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedVia: "CUSTOMER_LINK" | "STAFF";
+  uploadedAt: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  rejectReason?: RejectReason;
+  rejectNote?: string;
+  version: number;
+};
+
+export type Uploads = {
+  customerPublicId: string;
+  requests: DocumentRequest[];
+  /** Absent without permission to see uploaded files; filesRestricted says so. */
+  files?: CustomerFile[];
+  filesRestricted: boolean;
+  canVerify: boolean;
+  types: RequestType[];
+};
+
+export type RequestIssued = {
+  request: DocumentRequest;
+  link?: string;
+  whatsappText?: string;
+};
+
+export type PublicRequest = {
+  dealershipName: string;
+  customerFirstName?: string;
+  message?: string;
+  open: boolean;
+  expiresAt?: string;
+  filesRemaining: number;
+  items: {
+    publicId: string;
+    label: string;
+    status: "NEEDED" | "RECEIVED" | "ACCEPTED" | "SEND_AGAIN";
+    filesReceived: number;
+    rejectReason?: string;
+  }[];
+};
+
+export type ReviewRequest = {
+  action: "ACCEPT" | "REJECT" | "RECLASSIFY";
+  reason?: RejectReason;
+  note?: string;
+  typeCode?: string;
+  version: number;
 };
 
 export type SignRequest = {
@@ -188,6 +306,51 @@ export const customerDocumentsApi = {
       version,
       note: note || null,
     }),
+  issue: (
+    lead: string,
+    body: {
+      templateCode?: string;
+      values?: Record<string, string>;
+      channel: Channel;
+      documentPublicId?: string;
+    },
+  ) => api.post<Issued>(`/crm/leads/${lead}/documents`, body),
+  copy: (document: string) =>
+    api.get<DocumentCopy>(`/generated-documents/${document}`),
+  uploads: (customer: string) =>
+    api.get<Uploads>(`/crm/customers/${customer}/uploads`),
+  requestDocuments: (
+    customer: string,
+    body: {
+      leadPublicId: string;
+      types: string[];
+      message?: string;
+      channel: Channel;
+    },
+  ) =>
+    api.post<RequestIssued>(
+      `/crm/customers/${customer}/document-requests`,
+      body,
+    ),
+  cancelRequest: (request: string, reason: string) =>
+    api.post<DocumentRequest>(`/document-requests/${request}/cancel`, {
+      reason,
+    }),
+  review: (file: string, body: ReviewRequest) =>
+    api.post<CustomerFile>(`/customer-files/${file}/review`, body),
+  publicRequest: (token: string) =>
+    api.get<PublicRequest>(
+      `/public/document-requests/${encodeURIComponent(token)}`,
+    ),
+  publicUpload: (token: string, item: string, file: File) => {
+    const form = new FormData();
+    form.append("item", item);
+    form.append("file", file);
+    return api.upload<PublicRequest>(
+      `/public/document-requests/${encodeURIComponent(token)}/files`,
+      form,
+    );
+  },
   customer: (customer: string) =>
     api.get<CustomerDocuments>(`/crm/customers/${customer}/documents`),
   publicView: (token: string) =>
@@ -260,4 +423,42 @@ export function whatsappNumber(
   else if (digits.startsWith("00")) digits = digits.slice(2);
   else if (digits.startsWith("0")) digits = "44" + digits.slice(1);
   return /^\d{8,15}$/.test(digits) ? digits : null;
+}
+
+/** How staff read an uploaded file's status (UPL-R-5). */
+export const FILE_STATUS: Record<FileStatus, { label: string; tone: string }> =
+  {
+    UPLOADED: { label: "Waiting to be checked", tone: "badge-warning" },
+    UNDER_REVIEW: { label: "Being checked", tone: "badge-info" },
+    ACCEPTED: { label: "Accepted", tone: "badge-success" },
+    REJECTED: { label: "Rejected", tone: "badge-danger" },
+  };
+
+export const ITEM_STATUS: Record<ItemStatus, { label: string; tone: string }> =
+  {
+    REQUESTED: { label: "Waiting for the customer", tone: "badge-muted" },
+    UPLOADED: { label: "Received", tone: "badge-warning" },
+    UNDER_REVIEW: { label: "Being checked", tone: "badge-info" },
+    ACCEPTED: { label: "Accepted", tone: "badge-success" },
+    REJECTED: { label: "Rejected", tone: "badge-danger" },
+    CANCELLED: { label: "Cancelled", tone: "badge-muted" },
+  };
+
+export const REJECT_REASON: Record<RejectReason, string> = {
+  UNREADABLE: "Could not be read",
+  EXPIRED: "Expired",
+  WRONG_DOCUMENT: "Not the document asked for",
+  NAME_MISMATCH: "Name does not match",
+  ADDRESS_MISMATCH: "Address does not match",
+  OTHER: "Other (add a note)",
+};
+
+/** Opens WhatsApp on this device with the message ready; the member presses send. */
+export function openWhatsApp(phone: string | null, text: string) {
+  const target = phone ? `https://wa.me/${phone}` : "https://wa.me/";
+  window.open(
+    `${target}?text=${encodeURIComponent(text)}`,
+    "_blank",
+    "noopener,noreferrer",
+  );
 }

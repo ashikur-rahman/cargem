@@ -75,5 +75,7 @@ export const P = {
   documentsReadTemplates: "documents.read_templates",
   documentsManageTemplates: "documents.manage_templates",
   documentsGenerate: "documents.generate",
+  documentsViewCustomerFiles: "documents.view_customer_files",
+  documentsVerify: "documents.verify",
   integrationsManage: "integrations.manage",
 } as const;

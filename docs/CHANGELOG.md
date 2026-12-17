@@ -11,6 +11,16 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - Board restyle: search, Source, Assigned to and Sort above the columns (in the URL); cards show the registration plate, site, next follow-up (overdue marked in words) and assignee initials. EP-LBC-001 cards gained `vehicleRegistration`, `siteName`, `nextFollowUpAt` (additive, no migration). Checked: `LeadScreensTest` 6/6, `ActivityTest`, `CrmDealershipIsolationTest`, `LeadConversationTest` passing; Playwright `crm.spec.ts` + `sales-exec.spec.ts` 2/2; axe clean on the board.
 - Activities page (`/crm/activities`): follow-ups by day with When, Status, Type and Person filters. Inbox (`/crm/inbox`, new `EP-LBC-023`): conversations newest first with the lead's Communication panel beside them; WhatsApp and SMS shown as recorded, not delivered. Reports: **Why leads were lost** and **Sold and lost by source** (`EP-CRPT-001` gained `lostReasons` and `bySource`). Checked: CRM integration tests 80/80 (new `InboxTest` 2/2, `SalesReportTest` 7/7); vitest 30/30; Playwright `crm`, `sales-exec`, `meeting-review` 3/3; axe clean on Activities, Inbox and Sales performance.
 
+## 2026-12-17 — Customer documents Phases 3 and 4 (ADR-123, ADR-124)
+
+**Added:** `V22_28` (`documents.view_customer_files`, `documents.verify`; catalog 45 → 47), `V22_29` (document
+requests, items, types, customer files, upload links), `FileStorage` on the local volume (magic bytes, EXIF stripped),
+the daily expiry job, `EP-DOC-028…030` (count 230) and `EP-DOC-017`, `023…026`, `EP-FILE-005` built, four audit
+actions, the lead's *Issue a document* and *Ask the customer for documents*, the profile's document centre tabs, the
+public `/u/:token` upload page, `e2e/documents-uploads.spec.ts`, demo guide `DOCUMENTS-PHASE-3-4-GUIDE`. **Amended:**
+API_SPECIFICATION, ERD §6c, SECURITY_DESIGN §4.2/§4.3/§7.2, UI_UX, M-CUSTOMER-DOCUMENTS §11, §12, §12.2,
+END_TO_END_FLOW 1.27. Journal: `2026-12-17-customer-documents-phase3-4.md`.
+
 ## 2026-12-17 — IDD acknowledged or signed, as its template says (ADR-123)
 
 **Added:** `V22_27` (signature strokes), `EP-DOC-022` built, audit `DOCUMENT_SIGNED`, the signing form on `/d/:token`,

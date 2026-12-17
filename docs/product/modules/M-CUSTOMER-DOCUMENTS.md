@@ -398,12 +398,13 @@ The profile gains a **Documents** area with these sections, each with its own em
 | `documents.generate` | Yes (Sales Executive has it) | Send IDD, issue documents, send template messages, create document requests, cancel |
 | `documents.acknowledge` | Yes | Record a wet-signed upload (`SIG-R-6`) |
 | `crm.move_lead` | Yes | Change finance application status on a lead the user may work |
-| `documents.view_customer_files` | **Proposed** (`ADR-124`) | List and open uploaded identity documents |
-| `documents.verify` | **Proposed** (`ADR-124`) | Accept or reject uploaded documents |
+| `documents.view_customer_files` | **Yes**, added 2026-12-17 (`V22_28`, `ADR-124` approved by the client) | List and open uploaded identity documents |
+| `documents.verify` | **Yes**, added 2026-12-17 (`V22_28`, `ADR-124`) | Accept, reject or re-classify uploaded documents |
 
-Adding the two proposed capabilities is a security change (`AGENTS.md` §11.2) and **waits for approval**.
-Proposed grants: `SYSTEM_ADMIN`, `SALES_MANAGER`, `SALES_CONTROLLER`, `FINANCE_OFFICER` both; `SALES_EXECUTIVE`
-`documents.view_customer_files` only, for customers on leads they can see (`OD-CDOC-4`).
+Grants as built (`SECURITY_DESIGN` §4.3): `SYSTEM_ADMIN`, `SALES_MANAGER`, `SALES_CONTROLLER`, `FINANCE_OFFICER` both;
+`SALES_EXECUTIVE` `documents.view_customer_files` only, and only for customers on leads assigned to them (`OD-CDOC-4`
+default, enforced in the service; another customer's file is a 404). A Receptionist holds neither: the profile shows
+the uploads section with a "no permission" notice, not an empty list (`PROF-R-3`).
 
 ---
 
@@ -416,8 +417,8 @@ Each phase ends with a browser demonstration and a guide in `docs/demos/` (`AGEN
 | **0 — Specification** | This file; FR/US/AC/TST; ERD §6c; API §2.7a; ADR-120..124 | — | Documents (this commit) |
 | **1 — Template catalogue** — **Tested and demonstrated 2026-12-17** (`V22_25`; `DocumentTemplateTest` 7, `TemplateEngineTest` 6, `StarterCatalogueTest` 1; `e2e/documents.spec.ts`; [guide](../../demos/DOCUMENTS-PHASE-1-TEMPLATES-GUIDE.md)) | Tables, renderer, typed fields, versioning; Settings → Document templates (list, edit, version history, live preview with staff fields and *Required fields completed*); the ten brief templates plus the *Document link email* that carries a document link | — | Admin edits *Finance Approved*, sees the preview change, sees version 2 |
 | **2 — IDD and finance gate** — **Implemented and tested (automated) 2026-12-17** (`V22_26`, `V22_27`; `CustomerDocumentTest` 8; `e2e/documents-idd.spec.ts` and `documents-sign.spec.ts` pass; [guide](../../demos/DOCUMENTS-PHASE-2-IDD-GUIDE.md); as-built notes §12.1) | Send IDD from the lead (email / copy link / WhatsApp click-to-chat), public IDD page, print, acknowledge with consent, evidence, status on lead and profile, finance application tracker with the gate, finance messages from templates | Phase 1 | Salesperson sends IDD to a Mailpit address, opens it as the customer, acknowledges; finance status unlocks |
-| **3 — Issued documents and signing** | Issue any `DOCUMENT` template, status lifecycle, expiry job, profile Documents area (signing itself is built, §12.1) | Phase 2 (`ADR-123` chosen: in-house) | Reservation confirmation sent, signed on a phone, Signed on the profile |
-| **4 — Requests and uploads** | `FileStorage` (local volume; S3-compatible by env), document requests, public upload page, review/accept/reject, audited viewing | Phase 2 (`ADR-124` approved) | Customer uploads a licence photo; staff accept; profile shows Verified |
+| **3 — Issued documents and signing** — **Implemented and tested (automated) 2026-12-17** (`IssuedDocumentTest` 4; `e2e/documents-uploads.spec.ts`; [guide](../../demos/DOCUMENTS-PHASE-3-4-GUIDE.md); §12.2) | Issue any `DOCUMENT` template, status lifecycle, expiry job, profile Documents area (signing itself is built, §12.1) | Phase 2 (`ADR-123` chosen: in-house) | Reservation confirmation sent, signed on a phone, Signed on the profile |
+| **4 — Requests and uploads** — **Implemented and tested (automated) 2026-12-17** (`V22_28`, `V22_29`; `CustomerUploadTest` 5, `PermissionMatrixTest`; `e2e/documents-uploads.spec.ts`; §12.2) | `FileStorage` (local volume; S3-compatible by env), document requests, public upload page, review/accept/reject, audited viewing | Phase 2 (`ADR-124` approved) | Customer uploads a licence photo; staff accept; profile shows Verified |
 
 ### 12.1 Phase 2 as built (2026-12-17)
 
@@ -434,6 +435,23 @@ Each phase ends with a browser demonstration and a guide in `docs/demos/` (`AGEN
 | `{{dealership.phone}}` | Empty: no dealership phone is stored anywhere yet | `OD-CDOC-9`. |
 | WhatsApp | *Open in WhatsApp* opens click-to-chat on the salesperson's device with the message and link; recorded as `WHATSAPP_CLICK`, never as delivered | `IDD-R-4`: no WhatsApp API is connected. |
 | Rate limits | Per address 120 and per link 60 views (10 acknowledgements) in 10 minutes, through the existing `RateLimitService` | `LINK-R-5`. |
+
+### 12.2 Phases 3 and 4 as built (2026-12-17)
+
+| Area | As built | Differs from the specification because |
+|---|---|---|
+| Issuing | *Issue a document* on the lead card lists every usable `DOCUMENT` template (not the IDD, which has its own panel); a template with an unavailable reason is listed with it (the final invoice: `OD-002`). Fields are completed as for messages; *Email it*, *Get a link to copy*, *Open in WhatsApp*. `EP-DOC-017` | — |
+| References | `RES-`, `DEP-`, `COL-`, `INV-` and six digits; any other template uses its code cut to 20 characters | `generated_documents.reference` is 30 characters. |
+| Vehicle fields | `{{vehicle.description}}` is the lead's first vehicle (year, make, model, variant); `{{vehicle.registration}}` its registration | Empty when the lead has no stock vehicle attached. |
+| Send again | *Email it again* and *New link* on an outstanding document (sent, opened, expired) issue a new link and revoke the old one; a completed or cancelled document is refused | `DST-R-3`. |
+| Staff copy | *Open* shows the frozen text exactly as the customer saw it, with the evidence and the drawn signature (`EP-DOC-028`) | New endpoint; the repository list alone did not carry the text. |
+| Expiry | `DocumentExpiryJob` runs daily at 02:10 London time (`cargem.documents.expiry-cron`) and marks overdue `SENT`/`VIEWED` documents `EXPIRED`; reads still evaluate it too | `DST-R-2`. |
+| Profile document centre | Tabs: *Finance and consent*, *Issued documents* (type and status filters, *Open*), *Signed receipts*, *Uploaded documents* (requests, files, review), *Communication history*. Reservations and deposits show a placeholder | §9. *By vehicle* waits for issued documents to carry their vehicle (they carry the lead); reservations wait for the reservation screens. |
+| File store | `platform.api.FileStorage`, local volume under `UPLOAD_ROOT` (two folder levels from a random 48-hex key); type by magic bytes (JPEG, PNG, PDF); images decoded and written again so EXIF and GPS are dropped; images over 60 million pixels refused; a rolled-back upload deletes its file | `ADR-031`: the S3-compatible implementation waits for hosting (`OD-009`). |
+| Upload page | `/u/:token`, one button per requested item that opens the phone's camera or files; the customer sees *Needed*, *Received, thank you*, *Accepted* or *Please send it again* with the reason, never the internal note or review steps. Link valid 14 days | `/d/` is the document page; a separate path keeps the two links apart. |
+| Review | Opening a file by someone with `documents.verify` moves it to `UNDER_REVIEW`; *Accept* and *Reject* are refused before that. Rejection reopens the item on the same link. A request completes when every item is accepted or cancelled | `UPL-R-5..7`. A salesperson's opening is audited but does not start the review. |
+| Lead note | Each upload adds *The customer uploaded Driving licence (front). It is waiting to be checked.* to the lead's conversation | No My Day entry yet. |
+| Retention | Nothing is deleted automatically | `OD-CDOC-5` is open. |
 
 ---
 

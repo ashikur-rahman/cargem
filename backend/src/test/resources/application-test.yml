@@ -20,6 +20,9 @@ cargem:
     m365:
       enabled: false
       initial-delay: PT1H
+  # Uploaded files from tests go under the build folder, never the working tree.
+  storage:
+    root: build/test-uploads
   bootstrap:
     admin-email: admin@test.local
     admin-password: test-password-12345

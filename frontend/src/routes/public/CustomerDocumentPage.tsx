@@ -104,7 +104,8 @@ export default function CustomerDocumentPage() {
     (first.items[0] ?? [])
       .map((s) => s.text)
       .join("")
-      .trim() === d.title.trim()
+      .trim()
+      .toLowerCase() === d.title.trim().toLowerCase()
       ? d.blocks.slice(1)
       : d.blocks;
   const done = d.status === "ACKNOWLEDGED" || d.status === "SIGNED";

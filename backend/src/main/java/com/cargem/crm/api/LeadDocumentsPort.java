@@ -25,7 +25,8 @@ public interface LeadDocumentsPort {
       boolean doNotContact,
       Long assignedUserId,
       Long siteId,
-      String vehicleRegistration) {}
+      String vehicleRegistration,
+      String vehicleDescription) {}
 
   /** A customer of the signed-in member's dealership. */
   record CustomerRef(long customerId, String customerPublicId, String fullName) {}
@@ -71,4 +72,11 @@ public interface LeadDocumentsPort {
    * did through a link (IDD-R-12). Works without a signed-in principal: the dealership is explicit.
    */
   void customerActivityNote(long dealershipId, long leadId, String body);
+
+  /**
+   * Whether the signed-in member may see this customer as a salesperson does: a member who sees
+   * every lead may; anyone else only when one of the customer's leads is assigned to them
+   * (OD-CDOC-4).
+   */
+  boolean customerOnVisibleLead(long customerId);
 }

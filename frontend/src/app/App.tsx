@@ -32,6 +32,7 @@ import DocumentTemplatePage from "@/routes/settings/DocumentTemplatePage";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 import CustomerDocumentPage from "@/routes/public/CustomerDocumentPage";
+import CustomerUploadPage from "@/routes/public/CustomerUploadPage";
 
 /**
  * Application routes (UI_UX_SPECIFICATION §4).
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         {/* A customer link (ADR-120): public, outside the signed-in layout. */}
         <Route path="/d/:token" element={<CustomerDocumentPage />} />
+        <Route path="/u/:token" element={<CustomerUploadPage />} />
 
         {/*
           All application routes sit inside one guarded layout route. The catch-all is deliberately

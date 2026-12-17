@@ -59,6 +59,9 @@ public final class Permissions {
   public static final String DOCUMENTS_MANAGE_TEMPLATES = "documents.manage_templates";
   public static final String DOCUMENTS_GENERATE = "documents.generate";
   public static final String DOCUMENTS_ACKNOWLEDGE = "documents.acknowledge";
+  // ADR-124, 2026-12-17: uploaded customer documents (driving licence, proof of address)
+  public static final String DOCUMENTS_VIEW_CUSTOMER_FILES = "documents.view_customer_files";
+  public static final String DOCUMENTS_VERIFY = "documents.verify";
 
   // crm and sales pipeline (ADR-064/066)
   public static final String CRM_MOVE_LEAD = "crm.move_lead";

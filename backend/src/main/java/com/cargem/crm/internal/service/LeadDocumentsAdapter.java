@@ -71,7 +71,29 @@ public class LeadDocumentsAdapter implements LeadDocumentsPort {
         lead.isDoNotContact(),
         lead.getAssignedUserId(),
         lead.getSiteId(),
-        lead.getVehicleVrm());
+        lead.getVehicleVrm(),
+        vehicleDescription(lead.getDealershipId(), lead.getId()));
+  }
+
+  /**
+   * The confirmed stock vehicle of the lead, as words a customer recognises (HOOK-R-3): year, make,
+   * model and variant. None until the enquiry is matched to stock.
+   */
+  private String vehicleDescription(long dealershipId, long leadId) {
+    return jdbc
+        .queryForList(
+            "SELECT concat_ws(' ', v.year::text, mk.name, md.name, v.variant)"
+                + " FROM lead_vehicles lv JOIN vehicles v ON v.id = lv.vehicle_id"
+                + " JOIN vehicle_makes mk ON mk.id = v.make_id"
+                + " JOIN vehicle_models md ON md.id = v.model_id"
+                + " WHERE lv.lead_id = ? AND v.dealership_id = ? AND v.deleted_at IS NULL"
+                + " ORDER BY lv.created_at DESC LIMIT 1",
+            String.class,
+            leadId,
+            dealershipId)
+        .stream()
+        .findFirst()
+        .orElse(null);
   }
 
   @Override
@@ -131,6 +153,25 @@ public class LeadDocumentsAdapter implements LeadDocumentsPort {
         .forEach(
             m -> out.put(m.getId(), new EmailOutcome(m.getSendStatus(), m.getFailureReason())));
     return out;
+  }
+
+  @Override
+  @Transactional(readOnly = true, propagation = Propagation.SUPPORTS)
+  public boolean customerOnVisibleLead(long customerId) {
+    IdentityPort.CurrentUser me =
+        identity.currentUser().orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
+    if (me.permissions().contains(com.cargem.identity.api.Permissions.CRM_ASSIGN_LEAD)) {
+      return true;
+    }
+    Long found =
+        jdbc.queryForObject(
+            "SELECT count(*) FROM leads WHERE customer_id = ? AND dealership_id = ?"
+                + " AND assigned_user_id = ?",
+            Long.class,
+            customerId,
+            me.dealershipId(),
+            me.id());
+    return found != null && found > 0;
   }
 
   @Override

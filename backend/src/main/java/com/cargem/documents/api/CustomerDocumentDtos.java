@@ -29,6 +29,17 @@ public final class CustomerDocumentDtos {
   public record SendMessage(
       @NotBlank @Size(max = 40) String templateCode, Map<String, String> values) {}
 
+  /**
+   * EP-DOC-017. Issue a document template (reservation confirmation, deposit receipt, collection)
+   * with the salesperson's fields and deliver its link; or, with {@code documentPublicId}, send an
+   * outstanding one again on a new link.
+   */
+  public record IssueDocument(
+      @Size(max = 40) String templateCode,
+      Map<String, String> values,
+      @NotBlank @Pattern(regexp = "EMAIL|LINK|WHATSAPP") String channel,
+      @Size(max = 40) String documentPublicId) {}
+
   /** EP-DOC-016. */
   public record Cancel(@NotBlank @Size(max = 300) String reason) {}
 
@@ -110,6 +121,18 @@ public final class CustomerDocumentDtos {
   public record MessageOption(
       String code, String name, String subject, List<TemplateDtos.Field> fields) {}
 
+  /**
+   * A document template the salesperson may issue from the lead; {@code unavailableReason} is shown
+   * instead of hiding one that cannot be issued yet (TPL-R-11).
+   */
+  public record DocumentOption(
+      String code,
+      String name,
+      List<TemplateDtos.Field> fields,
+      boolean acknowledgementRequired,
+      boolean signatureRequired,
+      String unavailableReason) {}
+
   /** EP-DOC-018 and the lead's documents card. */
   public record LeadDocuments(
       String customerPublicId,
@@ -121,13 +144,22 @@ public final class CustomerDocumentDtos {
       List<Document> documents,
       List<Delivery> messages,
       Finance finance,
-      List<MessageOption> messageOptions) {}
+      List<MessageOption> messageOptions,
+      List<DocumentOption> documentOptions) {}
 
   /**
    * EP-DOC-013 result. {@code link} is present only for {@code LINK} and {@code WHATSAPP}: it is
    * shown once and never stored (LINK-R-2).
    */
   public record Issued(Document document, String link, String whatsappText) {}
+
+  /** EP-DOC-028: the frozen copy staff open from the lead or the profile (PROF-R-2). */
+  public record DocumentCopy(
+      Document document,
+      String dealershipName,
+      List<TemplateDtos.Block> blocks,
+      String consentText,
+      String leadPublicId) {}
 
   /** EP-DOC-014: the customer's document repository. */
   public record CustomerDocuments(

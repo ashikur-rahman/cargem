@@ -5,7 +5,11 @@ import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { P, useCan } from "@/lib/permissions";
 import FieldInput from "./FieldInput";
-import { SignatureImage } from "./SignaturePad";
+import CustomerUploadsPanel from "./CustomerUploadsPanel";
+import DocumentCopyDialog from "./DocumentCopyDialog";
+import EvidenceDetails from "./EvidenceDetails";
+import IssueDocumentPanel from "./IssueDocumentPanel";
+import LinkBox from "./LinkBox";
 import {
   CHANNEL_LABEL,
   DOCUMENT_STATUS,
@@ -13,9 +17,10 @@ import {
   FINANCE_STATUS,
   IDD_STATUS,
   customerDocumentsApi,
+  openWhatsApp,
   whatsappNumber,
+  type Channel,
   type Delivery,
-  type Evidence,
   type Finance,
   type FinanceStatus,
   type Issued,
@@ -45,51 +50,6 @@ function DeliveryStatus({ d }: { d: Delivery }) {
 }
 
 /** The evidence of an acknowledgement, as it was recorded (IDD-R-8). */
-function EvidenceDetails({ e }: { e: Evidence }) {
-  return (
-    <details className="cd-evidence">
-      <summary>Show the evidence</summary>
-      <dl className="detail-list">
-        <div>
-          <dt>{e.kind === "SIGNATURE" ? "Signed" : "Acknowledged"}</dt>
-          <dd>{formatDate(e.at)}</dd>
-        </div>
-        <div>
-          <dt>IP address</dt>
-          <dd>{e.ipAddress ?? "Not recorded"}</dd>
-        </div>
-        <div>
-          <dt>Device</dt>
-          <dd className="cd-wrap">{e.userAgent ?? "Not recorded"}</dd>
-        </div>
-        <div>
-          <dt>Template version</dt>
-          <dd>{e.templateVersionNo}</dd>
-        </div>
-        <div>
-          <dt>Document fingerprint</dt>
-          <dd className="cd-mono cd-wrap">{e.bodySha256}</dd>
-        </div>
-        <div>
-          <dt>Consent shown</dt>
-          <dd className="cd-pre">{e.consentText}</dd>
-        </div>
-        {e.signerName && (
-          <div>
-            <dt>Name typed</dt>
-            <dd>{e.signerName}</dd>
-          </div>
-        )}
-      </dl>
-      {e.signature && (
-        <div className="cd-evidence-signature">
-          <SignatureImage strokes={e.signature} name={e.signerName} />
-        </div>
-      )}
-    </details>
-  );
-}
-
 function IddPanel({
   lead,
   card,
@@ -585,26 +545,117 @@ function SentList({ card }: { card: LeadDocuments }) {
   );
 }
 
-function DocumentList({ card }: { card: LeadDocuments }) {
+function DocumentList({
+  lead,
+  card,
+  customerPhone,
+}: {
+  lead: string;
+  card: LeadDocuments;
+  customerPhone: string | null | undefined;
+}) {
+  const queryClient = useQueryClient();
+  const canGenerate = useCan(P.documentsGenerate);
+  const [open, setOpen] = useState<string | null>(null);
+  const [again, setAgain] = useState<Issued | null>(null);
+  const resend = useMutation({
+    mutationFn: (v: { document: string; channel: Channel }) =>
+      customerDocumentsApi.issue(lead, {
+        documentPublicId: v.document,
+        channel: v.channel,
+      }),
+    onSuccess: (result, v) => {
+      setAgain(result);
+      if (v.channel === "WHATSAPP" && result.whatsappText) {
+        openWhatsApp(whatsappNumber(customerPhone), result.whatsappText);
+      }
+    },
+    onSettled: () =>
+      void queryClient.invalidateQueries({ queryKey: ["documents"] }),
+  });
   if (card.documents.length === 0) return null;
   return (
     <div className="cd-block">
       <h3 className="cd-title">Documents issued to this customer</h3>
       <ul className="cd-docs">
-        {card.documents.map((d) => (
-          <li key={d.publicId}>
-            <span className="cd-doc-name">
-              {d.title} <span className="text-subtle">{d.reference}</span>
-            </span>
-            <span className="badge badge-muted">
-              {DOCUMENT_STATUS[d.status]}
-            </span>
-            {d.cancelReason && (
-              <span className="text-subtle">Cancelled: {d.cancelReason}</span>
-            )}
-          </li>
-        ))}
+        {card.documents.map((d) => {
+          const outstanding =
+            d.templateCode !== "IDD" &&
+            ["PENDING", "SENT", "VIEWED", "EXPIRED"].includes(d.status);
+          return (
+            <li key={d.publicId}>
+              <span className="cd-doc-name">
+                {d.title} <span className="text-subtle">{d.reference}</span>
+              </span>
+              <span className="badge badge-muted">
+                {DOCUMENT_STATUS[d.status]}
+              </span>
+              {d.cancelReason && (
+                <span className="text-subtle">Cancelled: {d.cancelReason}</span>
+              )}
+              <button
+                type="button"
+                className="button-ghost button-small"
+                onClick={() => setOpen(d.publicId)}
+              >
+                Open
+              </button>
+              {canGenerate && outstanding && !card.doNotContact && (
+                <>
+                  {card.hasEmail && (
+                    <button
+                      type="button"
+                      className="button-secondary button-small"
+                      disabled={resend.isPending}
+                      onClick={() =>
+                        resend.mutate({
+                          document: d.publicId,
+                          channel: "EMAIL",
+                        })
+                      }
+                    >
+                      Email it again
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="button-secondary button-small"
+                    disabled={resend.isPending}
+                    onClick={() =>
+                      resend.mutate({ document: d.publicId, channel: "LINK" })
+                    }
+                  >
+                    New link
+                  </button>
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {resend.isError && (
+        <p className="form-error" role="alert">
+          {messageOf(resend.error, "It was not sent again.")}
+        </p>
+      )}
+      {again && resend.variables?.channel === "EMAIL" && (
+        <p className="notice" role="status">
+          {again.document.reference} is being emailed again. The old link no
+          longer works.
+        </p>
+      )}
+      {again?.link && (
+        <LinkBox
+          id="cd-again-link"
+          link={again.link}
+          expiresAt={again.document.expiresAt}
+          what="this one document"
+        />
+      )}
+      <DocumentCopyDialog
+        documentPublicId={open}
+        onClose={() => setOpen(null)}
+      />
     </div>
   );
 }
@@ -667,8 +718,28 @@ export default function LeadDocumentsCard({
               preset={preset}
             />
           )}
+          {canGenerate && card.data.customerPublicId && (
+            <IssueDocumentPanel
+              lead={leadPublicId}
+              card={card.data}
+              customerPhone={customerPhone}
+            />
+          )}
+          <DocumentList
+            lead={leadPublicId}
+            card={card.data}
+            customerPhone={customerPhone}
+          />
+          {card.data.customerPublicId && (
+            <CustomerUploadsPanel
+              customerPublicId={card.data.customerPublicId}
+              leadPublicId={card.data.doNotContact ? undefined : leadPublicId}
+              hasEmail={card.data.hasEmail}
+              hasMobile={card.data.hasMobile}
+              customerPhone={customerPhone}
+            />
+          )}
           <SentList card={card.data} />
-          <DocumentList card={card.data} />
         </>
       )}
     </section>

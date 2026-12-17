@@ -458,7 +458,7 @@ On completion the service upserts the `PREPARATION_TASK` cost row (idempotent by
 | EP-FILE-002 | `GET /vehicles/{publicId}/files` | List files (gated) | `inventory.view` |
 | EP-FILE-003 | `PATCH /vehicle-files/{publicId}` | Caption, category, visibility, sort order, primary | `inventory.manage_documents` |
 | EP-FILE-004 | `DELETE /vehicle-files/{publicId}` | Soft delete | `inventory.manage_documents` |
-| EP-FILE-005 | `GET /files/{publicId}` | Stream file | `inventory.view` + visibility rule |
+| EP-FILE-005 | `GET /files/{publicId}` | Stream file: always `Content-Disposition: attachment`, `nosniff`, `private, no-store`, audited. **Built 2026-12-17 for uploaded customer files** (`CUSTOMER_FILE_VIEWED`; opening by a verifier moves the file to `UNDER_REVIEW`); vehicle files join this path when they are built | Customer files: `documents.view_customer_files`, a salesperson only for customers on their own leads (404 otherwise). Vehicle files: `inventory.view` + visibility rule |
 | EP-FILE-006 | `GET /files/{publicId}/thumbnail` | Stream thumbnail | `inventory.view` |
 
 Upload multipart fields: `file` (binary), `kind` (`IMAGE`|`DOCUMENT`), `category` (documents), `visibility` (`INTERNAL`|`RESTRICTED`), `caption` (images).
@@ -492,17 +492,20 @@ unknown, expired or revoked token gets one indistinguishable `404 LINK_NOT_VALID
 | EP-DOC-014 | `GET /crm/customers/{publicId}/documents` | The customer's document repository: IDD and consent evidence, issued documents, finance applications, requests and uploads (uploads listed only with the proposed customer-file capability of `ADR-124`) | `customers.view` |
 | EP-DOC-015 | `POST /crm/leads/{publicId}/template-messages` | Send a `MESSAGE` template with the staff fields completed; refused with the failing field until valid | `documents.generate` |
 | EP-DOC-016 | `POST /generated-documents/{id}/cancel` | Cancel an issued document with a reason; revokes its links | `documents.generate` |
-| EP-DOC-017 | `POST /crm/leads/{publicId}/documents` | Issue a `DOCUMENT` template (reservation confirmation, deposit receipt, collection) with its staff fields, and deliver it | `documents.generate` |
+| EP-DOC-017 | `POST /crm/leads/{publicId}/documents` | Issue a `DOCUMENT` template (reservation confirmation, deposit receipt, collection) with its staff fields, and deliver it. **Built 2026-12-17**: `{templateCode, values, channel}` issues; `{documentPublicId, channel}` sends an outstanding one again with a new link (the old link is revoked). Refuses the IDD (use `EP-DOC-013`) and any template with an unavailable reason, such as the final invoice before `OD-002`; a missing or invalid field is a 422 naming it | `documents.generate` |
 | EP-DOC-018 | `GET /crm/leads/{publicId}/finance-application` | IDD state and the finance application tracker for the lead | `crm.view_lead` |
 | EP-DOC-019 | `POST /crm/leads/{publicId}/finance-application/status` | Change the finance application status; leaving `NOT_STARTED` is refused with `IDD_NOT_ACKNOWLEDGED` without a valid acknowledged IDD | `crm.move_lead` |
 | EP-DOC-020 | `GET /public/documents/{token}` | The customer page: dealership, frozen document text, consent wording, status; records the first view | Public — customer link (`ADR-120`) |
 | EP-DOC-021 | `POST /public/documents/{token}/acknowledge` | Acknowledge with the explicit consent flag; records IP, user agent, time, version, hash | Public — customer link (`ADR-120`) |
 | EP-DOC-022 | `POST /public/documents/{token}/sign` | Sign a signature-required document: `{consent, electronicSignature, signerName, strokes}` — the document's consent tick (when it has consent wording), the electronic-signature tick, the typed name, and the drawn signature as pen strokes of `[x, y]` points in a 600 × 200 box (10–6,000 points). Records the evidence of `EP-DOC-021` plus the name and strokes once; a second call returns the same receipt. Refused (422) for a document that is acknowledged, not signed (`ADR-123`) | Public — customer link (`ADR-120`) |
-| EP-DOC-023 | `POST /crm/customers/{publicId}/document-requests` | Request documents from the customer (types, optional lead) and send the link | `documents.generate` |
-| EP-DOC-024 | `GET /public/document-requests/{token}` | The upload page: dealership and the requested items with their status | Public — customer link (`ADR-120`) |
-| EP-DOC-025 | `POST /public/document-requests/{token}/files` | Upload one file against one requested item (multipart; JPEG, PNG, PDF by magic bytes; 20 MB) | Public — customer link (`ADR-120`) |
-| EP-DOC-026 | `POST /customer-files/{publicId}/review` | Accept, reject with a reason, or re-classify an uploaded file | Proposed verification capability (`ADR-124`, awaiting approval) |
+| EP-DOC-023 | `POST /crm/customers/{publicId}/document-requests` | Ask the customer for documents: `{leadPublicId, types[], message?, channel}` (`EMAIL`, `LINK`, `WHATSAPP`); sends the `DOCUMENT_REQUEST` template with an upload link valid 14 days. **Built 2026-12-17** | `documents.generate` + lead visibility |
+| EP-DOC-024 | `GET /public/document-requests/{token}` | The upload page: dealership, the customer's first name, the requested items as the customer sees them (`NEEDED`, `RECEIVED`, `ACCEPTED`, `SEND_AGAIN` with the reason), files remaining. **Built 2026-12-17**; an invalid link is `INVALID_TOKEN` (400) | Public — customer link (`ADR-120`) |
+| EP-DOC-025 | `POST /public/document-requests/{token}/files` | Upload one file (`file`) against one requested item (`item`), multipart; JPEG, PNG or PDF by magic bytes, 20 MB, ten files a request; images re-encoded so EXIF and GPS are dropped; the lead's conversation is told. **Built 2026-12-17**; `UNSUPPORTED_FILE_TYPE` (400), `FILE_TOO_LARGE` (413), `DOCUMENT_LIMIT_EXCEEDED` (422) | Public — customer link (`ADR-120`) |
+| EP-DOC-026 | `POST /customer-files/{publicId}/review` | `{action: ACCEPT, REJECT or RECLASSIFY, reason?, note?, typeCode?, version}`. Accept and reject only after the file was opened (`UNDER_REVIEW`); a rejection needs a reason the customer sees, and `OTHER` a note they do not; the item reopens for a replacement. **Built 2026-12-17** | `documents.verify` (`ADR-124`, approved) |
 | EP-DOC-027 | `GET /crm/leads/{publicId}/documents` | The lead's customer documents card: the customer's IDD state, issued documents with their deliveries and evidence, template messages sent, the finance application and the message templates that may be sent. A salesperson only for their own leads (404 otherwise) | `crm.view_lead` |
+| EP-DOC-028 | `GET /generated-documents/{publicId}` | The staff copy of an issued document: the frozen text as blocks, the consent wording, status, deliveries and the evidence (typed name, signature, time, address, fingerprint). **Added and built 2026-12-17**; a salesperson only for their own leads (404 otherwise) | `customers.view` |
+| EP-DOC-029 | `GET /crm/customers/{publicId}/uploads` | Document requests and uploaded files for the customer. `files` is **absent** without `documents.view_customer_files` and `filesRestricted` is true, so the screen shows a 403 state (`PROF-R-3`); `canVerify` and the request types are included. **Added and built 2026-12-17** | `customers.view` |
+| EP-DOC-030 | `POST /document-requests/{publicId}/cancel` | Cancel an open request with a reason; its link stops working and items still waiting are cancelled. **Added and built 2026-12-17** | `documents.generate` + lead visibility |
 
 ### 2.7b CRM activities and pipeline (`EP-ACT`, `EP-PIPE`) — added 2026-12-06
 
@@ -1073,7 +1076,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Vehicles & lifecycle | 11 |
 | Inspections & preparation | 11 |
 | Media & files | 6 |
-| **Documents, templates & signature** | **27** |
+| **Documents, templates & signature** | **30** |
 | **CRM activities** | **5** |
 | **Pipeline & queue** | **7** |
 | **CRM configuration** | **12** |
@@ -1087,7 +1090,11 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
 | **Address lookup (`EP-ADDR`)** | **1** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **227** |
+| **Total** | **230** |
+
+**Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
+`EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a
+request) added, **227 → 230**. `EP-DOC-026` now names the approved `documents.verify` (`ADR-124`).
 
 **Changed 2026-12-17 (customer documents, IDD signing):** `EP-DOC-022` built and specified (`ADR-123`); the IDD may be
 acknowledged or signed, as its template says. Count unchanged.

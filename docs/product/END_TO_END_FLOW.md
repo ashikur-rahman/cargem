@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.26 · **Last updated:** 2026-12-17
+> **Version:** 1.27 · **Last updated:** 2026-12-17
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -315,7 +315,7 @@ labels staff use (`New In`, `Due In`, `On Stock`, `Reserve`, `Sold`, `Archived`)
 | Stock / sales (stages 18–25) | partly covered by Booking and CRM; deal/sale detail not yet walked through | **In progress** |
 | Workshop detail (job cards, parts) | not yet walked through | **Not specified** |
 | Finance, commissions, part-exchange | not yet walked through | **Not specified** |
-| **Customer documents, IDD consent, templates, uploads** | [M-CUSTOMER-DOCUMENTS](modules/M-CUSTOMER-DOCUMENTS.md), [M-DOCUMENTS](modules/M-DOCUMENTS.md) | **Specified 2026-12-17 — not built.** Signature approach (`ADR-123`) and file capabilities (`ADR-124`) await the client |
+| **Customer documents, IDD consent, templates, uploads** | [M-CUSTOMER-DOCUMENTS](modules/M-CUSTOMER-DOCUMENTS.md), [M-DOCUMENTS](modules/M-DOCUMENTS.md) | **Implemented and tested (automated) 2026-12-17**, Phases 1–4: templates, IDD acknowledge or sign, other documents issued and signed, daily expiry, the profile document centre, document requests, customer uploads and staff review (`ADR-123`, `ADR-124` decided). Not yet demonstrated to the client |
 | AI document search | not yet walked through | **Not specified** |
 | HR | not yet walked through | **Not specified** |
 | Payroll | deferred | Out of this phase |
@@ -378,6 +378,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.27 | 2026-12-17 | **Stage 27, Phases 3 and 4 built (`ADR-123`, `ADR-124`).** The salesperson issues a reservation confirmation, deposit receipt or collection confirmation from the lead and the customer signs it online; overdue links expire each night; the customer's profile gathers consent, documents, signed receipts, uploads and everything sent. The salesperson asks for a driving licence or proof of address, the customer uploads it from their phone, and a manager opens, accepts or rejects it, every view recorded. No stage renumbered | Customer documents, Phases 3 and 4 |
 | 1.26 | 2026-12-17 | **Stage 27, Phase 2 built (`ADR-120`, `ADR-122`).** From the lead the salesperson emails the IDD link, copies it or opens it in WhatsApp; the customer acknowledges with an explicit tick and the evidence is kept; only then can the finance application start; finance messages are sent from templates. The IDD is acknowledged or signed online (typed name, drawn signature, consent), whichever its template says. Uploads (Phase 4) not yet built. No stage added, renumbered or removed | Customer documents Phase 2 |
 | 1.25 | 2026-12-17 | **Stage 27 added (customer documents, `ADR-120…124`).** The IDD becomes a server-held template the customer acknowledges through a secure link (consent to a credit check, never finance approval), which gates a light finance-application tracker; documents and email wording come from admin-edited templates with fields the salesperson completes; customers sign online and upload licences and proof of address, reviewed by staff; everything is filed on the customer profile. Appended, nothing renumbered | Customer documents plan |
 | 1.24 | 2026-12-17 | **Stage 19a, management meeting (`ADR-116…119`).** Every hand-off of a lead, including its first, is recorded with who acted, their role and the site, and shown on the customer; a lead held 48 hours without reaching Reserved / Deposit is listed for managers to review and is never reassigned automatically; a customer profile records its creation site and creator. Invoicing by customer and vehicle-based site routing are recorded (`MD-15`), not built. No stage added, renumbered or removed | Management meeting requirements and dashboard |
