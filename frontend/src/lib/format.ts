@@ -21,6 +21,17 @@ export function formatDate(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** `18 Dec, 10:00` — a short absolute time for cards; the year is left out. */
+export function formatShort(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/London",
+  }).format(new Date(iso));
+}
+
 /** The London calendar day of an instant, as yyyy-mm-dd (for date filters). */
 export function londonDay(iso: string | Date): string {
   return new Intl.DateTimeFormat("en-CA", {

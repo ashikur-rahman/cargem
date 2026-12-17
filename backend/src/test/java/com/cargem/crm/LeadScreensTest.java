@@ -138,4 +138,51 @@ class LeadScreensTest extends IntegrationTestBase {
     JsonNode card = board.get("columns").get(0).get("leads").get(0);
     assertThat(card.get("assignedUserName").asText()).isEqualTo("Robin Seller" + run);
   }
+
+  @Test
+  @DisplayName("a board card carries the registration and the earliest open follow-up")
+  void boardCardCarriesRegistrationAndFollowUp() throws Exception {
+    var created =
+        manager.post(
+            "/api/v1/crm/leads",
+            Map.of(
+                "firstName", "Remy",
+                "phone", "07700 900303",
+                "sourceCode", "WEBSITE",
+                "vehicleRegistration", "ty14 maz"));
+    String lead = mapper.readTree(created.getBody()).get("publicId").asText();
+    java.time.Instant later = java.time.Instant.now().plus(java.time.Duration.ofDays(3));
+    java.time.Instant sooner = java.time.Instant.now().plus(java.time.Duration.ofDays(1));
+    for (java.time.Instant due : List.of(later, sooner)) {
+      var activity =
+          manager.post(
+              "/api/v1/crm/activities",
+              Map.of(
+                  "leadPublicId",
+                  lead,
+                  "typeCode",
+                  "CALL",
+                  "subject",
+                  "Call back",
+                  "dueAt",
+                  due.toString()));
+      assertThat(activity.getStatusCode().value()).isEqualTo(201);
+    }
+
+    JsonNode card = null;
+    for (JsonNode column :
+        mapper.readTree(manager.getRaw("/api/v1/crm/board").getBody()).get("columns")) {
+      for (JsonNode c : column.get("leads")) {
+        if (c.get("publicId").asText().equals(lead)) {
+          card = c;
+        }
+      }
+    }
+    assertThat(card).isNotNull();
+    assertThat(card.get("vehicleRegistration").asText()).isEqualTo("TY14MAZ");
+    assertThat(java.time.Instant.parse(card.get("nextFollowUpAt").asText()))
+        .isCloseTo(
+            sooner,
+            org.assertj.core.api.Assertions.within(1, java.time.temporal.ChronoUnit.SECONDS));
+  }
 }

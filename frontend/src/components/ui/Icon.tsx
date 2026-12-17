@@ -3,7 +3,14 @@
 type Shape =
   | { el: "path"; d: string }
   | { el: "circle"; cx: number; cy: number; r: number }
-  | { el: "rect"; x: number; y: number; width: number; height: number; rx: number }
+  | {
+      el: "rect";
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      rx: number;
+    }
   | { el: "line"; x1: number; y1: number; x2: number; y2: number };
 
 const p = (d: string): Shape => ({ el: "path", d });
@@ -96,7 +103,11 @@ const ICONS = {
     p("M9 3v18"),
     p("m14 9 3 3-3 3"),
   ],
-  "log-out": [p("m16 17 5-5-5-5"), p("M21 12H9"), p("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4")],
+  "log-out": [
+    p("m16 17 5-5-5-5"),
+    p("M21 12H9"),
+    p("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"),
+  ],
   "calendar-check": [
     p("M8 2v3"),
     p("M16 2v3"),
@@ -113,8 +124,17 @@ const ICONS = {
     p("M6.38 18.7 4 21"),
     p("M17.64 18.67 20 21"),
   ],
+  "map-pin": [
+    p(
+      "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",
+    ),
+    { el: "circle", cx: 12, cy: 10, r: 3 },
+  ],
+  search: [p("m21 21-4.34-4.34"), { el: "circle", cx: 11, cy: 11, r: 8 }],
   sprout: [
-    p("M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3"),
+    p(
+      "M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3",
+    ),
     p("M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4"),
     p("M5 21h14"),
   ],
@@ -149,9 +169,14 @@ const ICONS = {
     { el: "circle", cx: 12, cy: 12, r: 1 },
     { el: "circle", cx: 12, cy: 12, r: 10 },
   ],
-  user: [p("M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"), { el: "circle", cx: 12, cy: 7, r: 4 }],
+  user: [
+    p("M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"),
+    { el: "circle", cx: 12, cy: 7, r: 4 },
+  ],
   "file-text": [
-    p("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"),
+    p(
+      "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+    ),
     p("M14 2v5a1 1 0 0 0 1 1h5"),
     p("M10 9H8"),
     p("M16 13H8"),
@@ -196,7 +221,16 @@ export default function Icon({ name, size = 18, className }: IconProps) {
           case "circle":
             return <circle key={i} cx={s.cx} cy={s.cy} r={s.r} />;
           case "rect":
-            return <rect key={i} x={s.x} y={s.y} width={s.width} height={s.height} rx={s.rx} />;
+            return (
+              <rect
+                key={i}
+                x={s.x}
+                y={s.y}
+                width={s.width}
+                height={s.height}
+                rx={s.rx}
+              />
+            );
           case "line":
             return <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />;
         }

@@ -59,6 +59,7 @@ public class LeadService {
   private final LeadCaptureService capture;
   private final LeadSourceTouchRepository touches;
   private final StockMatchRepository stock;
+  private final ActivityService activities;
 
   public LeadService(
       LeadRepository leads,
@@ -73,7 +74,8 @@ public class LeadService {
       Clock clock,
       LeadCaptureService capture,
       LeadSourceTouchRepository touches,
-      StockMatchRepository stock) {
+      StockMatchRepository stock,
+      ActivityService activities) {
     this.leads = leads;
     this.customers = customers;
     this.sources = sources;
@@ -86,6 +88,7 @@ public class LeadService {
     this.clock = clock;
     this.capture = capture;
     this.touches = touches;
+    this.activities = activities;
     this.stock = stock;
   }
 
@@ -104,6 +107,9 @@ public class LeadService {
         open.stream().collect(Collectors.groupingBy(l -> l.getStage().getId()));
 
     Map<Long, String> names = namesOf(open.stream().map(Lead::getAssignedUserId).toList());
+    // Registration, site and next follow-up on each card (client 17 Dec, board restyle).
+    Map<Long, String> sites = identity.siteNames(dealershipId());
+    Map<Long, Instant> nextDue = activities.nextDueByLead(open.stream().map(Lead::getId).toList());
     List<CrmDtos.BoardColumn> columns =
         configured.stream()
             .map(
@@ -115,7 +121,9 @@ public class LeadService {
                       stage.getPosition(),
                       stage.getMaxDays(),
                       inStage.size(),
-                      inStage.stream().map(lead -> card(lead, now, names)).toList());
+                      inStage.stream()
+                          .map(lead -> card(lead, now, names, sites, nextDue))
+                          .toList());
                 })
             .toList();
 
@@ -521,7 +529,12 @@ public class LeadService {
         : new java.util.HashMap<>(identity.displayNames(ids, dealershipId()));
   }
 
-  private CrmDtos.LeadCard card(Lead lead, Instant now, Map<Long, String> names) {
+  private CrmDtos.LeadCard card(
+      Lead lead,
+      Instant now,
+      Map<Long, String> names,
+      Map<Long, String> sites,
+      Map<Long, Instant> nextDue) {
     PipelineStage stage = lead.getStage();
     return new CrmDtos.LeadCard(
         lead.getPublicId().toString(),
@@ -539,7 +552,10 @@ public class LeadService {
         names.get(lead.getAssignedUserId()),
         lead.isOpen(),
         lead.isBoardHidden(),
-        lead.getCreatedAt());
+        lead.getCreatedAt(),
+        lead.getVehicleVrm(),
+        lead.getSiteId() == null ? null : sites.get(lead.getSiteId()),
+        nextDue.get(lead.getId()));
   }
 
   private String ageing(Lead lead, Instant now) {

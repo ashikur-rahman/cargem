@@ -2310,6 +2310,10 @@ export interface components {
             hidden?: boolean;
             /** Format: date-time */
             createdAt?: string;
+            vehicleRegistration?: string;
+            siteName?: string;
+            /** Format: date-time */
+            nextFollowUpAt?: string;
         };
         ActivityOptions: {
             types?: components["schemas"]["Option"][];

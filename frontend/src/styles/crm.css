@@ -1593,9 +1593,13 @@ button.legend-item:hover {
   box-shadow: 0 0 0 2px var(--color-accent);
 }
 
+.board-card-title {
+  display: block;
+}
+
 .board-card-plate {
   display: inline-block;
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: var(--text-xs);
 }
 

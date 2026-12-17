@@ -26,7 +26,10 @@ public final class CrmDtos {
       String assignedUserName,
       boolean open,
       boolean hidden,
-      Instant createdAt) {}
+      Instant createdAt,
+      String vehicleRegistration,
+      String siteName,
+      Instant nextFollowUpAt) {}
 
   /** A column: its configuration plus the cards in it. */
   public record BoardColumn(

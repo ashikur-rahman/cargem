@@ -8,6 +8,7 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - Lead page: the Enquiry card and the Customer documents and finance card sit side by side, one column each (single column below 1280px).
 - Email intake: the State filter sits beside the Lead emails / Finance emails tabs instead of on its own row.
 - Checked: tsc, eslint, vitest 30/30, Playwright `crm.spec.ts` 1/1.
+- Board restyle: search, Source, Assigned to and Sort above the columns (in the URL); cards show the registration plate, site, next follow-up (overdue marked in words) and assignee initials. EP-LBC-001 cards gained `vehicleRegistration`, `siteName`, `nextFollowUpAt` (additive, no migration). Checked: `LeadScreensTest` 6/6, `ActivityTest`, `CrmDealershipIsolationTest`, `LeadConversationTest` passing; Playwright `crm.spec.ts` + `sales-exec.spec.ts` 2/2; axe clean on the board.
 
 ## 2026-12-17 — IDD acknowledged or signed, as its template says (ADR-123)
 

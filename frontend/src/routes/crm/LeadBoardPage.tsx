@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type DragEvent, useState } from "react";
-import { Link } from "react-router-dom";
+import { type DragEvent, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadCounts from "@/features/crm/components/LeadCounts";
@@ -13,6 +13,36 @@ import { ApiError } from "@/lib/api-client";
 import { useCan, P } from "@/lib/permissions";
 import Icon from "@/components/ui/Icon";
 import { stageIcon } from "@/features/crm/stageIcons";
+import { formatShort } from "@/lib/format";
+
+/** Board sort orders; the board API returns newest first. */
+const SORTS = {
+  newest: "Newest first",
+  stage: "Longest in stage",
+  followup: "Next follow-up",
+} as const;
+type SortKey = keyof typeof SORTS;
+
+function sortCards(cards: LeadCard[], sort: SortKey): LeadCard[] {
+  const by = [...cards];
+  if (sort === "stage") by.sort((a, b) => b.daysInStage - a.daysInStage);
+  if (sort === "followup")
+    by.sort((a, b) => {
+      const x = a.nextFollowUpAt ? Date.parse(a.nextFollowUpAt) : Infinity;
+      const y = b.nextFollowUpAt ? Date.parse(b.nextFollowUpAt) : Infinity;
+      return x - y;
+    });
+  return by;
+}
+
+/** Name, phone or registration, ignoring case and spaces. */
+function matches(card: LeadCard, q: string): boolean {
+  if (!q) return true;
+  const needle = q.toLowerCase().replace(/\s+/g, "");
+  return [card.customerName, card.customerPhone, card.vehicleRegistration]
+    .filter(Boolean)
+    .some((v) => v!.toLowerCase().replace(/\s+/g, "").includes(needle));
+}
 
 /**
  * The lead board (EP-LBC-001, UI_UX §11.1 `/crm/leads/board`): leads in stage columns, newest
@@ -27,6 +57,19 @@ export default function LeadBoardPage() {
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [losing, setLosing] = useState<LeadCard | null>(null);
+  // Search, filters and sort live in the URL (AGENTS.md §7), and only narrow what the board shows.
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const source = params.get("source") ?? "";
+  const owner = params.get("owner") ?? "";
+  const sortParam = params.get("sort") ?? "newest";
+  const sort: SortKey = sortParam in SORTS ? (sortParam as SortKey) : "newest";
+  function setParam(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
 
   const board = useQuery({
     queryKey: ["crm", "board"],
@@ -38,7 +81,43 @@ export default function LeadBoardPage() {
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
   });
 
-  const columns = board.data?.columns ?? [];
+  const columns = useMemo(() => board.data?.columns ?? [], [board.data]);
+  const allCards = useMemo(() => columns.flatMap((c) => c.leads), [columns]);
+  const sources = useMemo(
+    () => [...new Set(allCards.map((c) => c.sourceCode))].sort(),
+    [allCards],
+  );
+  const owners = useMemo(
+    () =>
+      [
+        ...new Set(
+          allCards
+            .map((c) => c.assignedUserName)
+            .filter((n): n is string => !!n),
+        ),
+      ].sort(),
+    [allCards],
+  );
+  const filtering = !!(q || source || owner);
+  const shown = useMemo(
+    () =>
+      columns.map((c) => ({
+        ...c,
+        leads: sortCards(
+          c.leads.filter(
+            (l) =>
+              matches(l, q) &&
+              (!source || l.sourceCode === source) &&
+              (!owner ||
+                (owner === "-"
+                  ? !l.assignedUserName
+                  : l.assignedUserName === owner)),
+          ),
+          sort,
+        ),
+      })),
+    [columns, q, source, owner, sort],
+  );
 
   function onDrop(e: DragEvent, column: BoardColumn) {
     if (!canMove) return;
@@ -105,8 +184,94 @@ export default function LeadBoardPage() {
         />
       )}
       {board.data && board.data.totalOpen > 0 && (
+        <div
+          className="toolbar board-toolbar"
+          role="search"
+          aria-label="Find leads on the board"
+        >
+          <div className="toolbar-field board-search">
+            <label htmlFor="board-q">Search</label>
+            <span className="board-search-box">
+              <Icon name="search" size={16} />
+              <input
+                id="board-q"
+                type="search"
+                placeholder="Name, phone or registration"
+                value={q}
+                onChange={(e) => setParam("q", e.target.value)}
+              />
+            </span>
+          </div>
+          <div className="toolbar-field">
+            <label htmlFor="board-source">Source</label>
+            <select
+              id="board-source"
+              value={source}
+              onChange={(e) => setParam("source", e.target.value)}
+            >
+              <option value="">All sources</option>
+              {sources.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+          {owners.length > 1 && (
+            <div className="toolbar-field">
+              <label htmlFor="board-owner">Assigned to</label>
+              <select
+                id="board-owner"
+                value={owner}
+                onChange={(e) => setParam("owner", e.target.value)}
+              >
+                <option value="">Everyone</option>
+                <option value="-">Unassigned</option>
+                {owners.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="toolbar-field">
+            <label htmlFor="board-sort">Sort</label>
+            <select
+              id="board-sort"
+              value={sort}
+              onChange={(e) =>
+                setParam(
+                  "sort",
+                  e.target.value === "newest" ? "" : e.target.value,
+                )
+              }
+            >
+              {Object.entries(SORTS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {filtering && (
+            <button
+              type="button"
+              className="button-ghost"
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                ["q", "source", "owner"].forEach((k) => next.delete(k));
+                setParams(next, { replace: true });
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
+      {board.data && board.data.totalOpen > 0 && (
         <div className="board">
-          {columns.map((column) => (
+          {shown.map((column) => (
             <section
               key={column.code}
               className={`board-column${dropTarget === column.code ? " is-drop-target" : ""}`}
@@ -128,9 +293,13 @@ export default function LeadBoardPage() {
                 <h2 id={`col-${column.code}`}>{column.label}</h2>
                 <span
                   className="board-count"
-                  aria-label={`${column.count} leads`}
+                  aria-label={
+                    filtering
+                      ? `${column.leads.length} of ${column.count} leads`
+                      : `${column.count} leads`
+                  }
                 >
-                  {column.count}
+                  {filtering ? column.leads.length : column.count}
                 </span>
               </header>
               {column.maxDays != null && (
@@ -160,7 +329,9 @@ export default function LeadBoardPage() {
                   />
                 ))}
                 {column.leads.length === 0 && (
-                  <li className="board-empty">No leads</li>
+                  <li className="board-empty">
+                    {filtering ? "No matching leads" : "No leads"}
+                  </li>
                 )}
               </ul>
             </section>
@@ -214,15 +385,30 @@ function BoardCard({
       >
         {lead.customerName}
       </Link>
+      {lead.vehicleRegistration && (
+        <span className="reg-plate board-card-plate">
+          {lead.vehicleRegistration}
+        </span>
+      )}
       <div className="board-card-meta">
         <span className="chip">{lead.sourceCode}</span>
+        {lead.siteName && (
+          <span className="chip board-card-site">
+            <Icon name="map-pin" size={12} />
+            {lead.siteName}
+          </span>
+        )}
         {lead.open ? (
           <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
         ) : (
           <span className="badge badge-success">Won</span>
         )}
       </div>
+      {lead.open && <FollowUp at={lead.nextFollowUpAt} />}
       <p className="board-card-owner">
+        <span className="board-avatar" aria-hidden="true">
+          {initials(lead.assignedUserName)}
+        </span>
         {lead.assignedUserName ?? (
           <span className="text-subtle">Unassigned</span>
         )}
@@ -258,4 +444,34 @@ function BoardCard({
       )}
     </li>
   );
+}
+
+/** The next open follow-up on a card; overdue ones are marked, not only coloured. */
+function FollowUp({ at }: { at?: string | null | undefined }) {
+  if (!at) {
+    return (
+      <p className="board-card-followup">
+        <Icon name="alarm-clock" size={14} />
+        <span className="text-subtle">No follow-up booked</span>
+      </p>
+    );
+  }
+  const overdue = Date.parse(at) < Date.now();
+  return (
+    <p className={`board-card-followup${overdue ? " is-overdue" : ""}`}>
+      <Icon name="alarm-clock" size={14} />
+      {overdue ? "Overdue: " : "Follow-up "}
+      <time dateTime={at}>{formatShort(at)}</time>
+    </p>
+  );
+}
+
+function initials(name?: string | null): string {
+  if (!name) return "?";
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("");
 }

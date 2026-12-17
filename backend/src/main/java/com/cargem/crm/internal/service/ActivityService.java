@@ -430,6 +430,31 @@ public class ActivityService {
     return me.permissions().contains(Permissions.CRM_ASSIGN_LEAD);
   }
 
+  /**
+   * The earliest open follow-up of each lead, for the board cards (client 17 Dec). Leads without
+   * one are absent from the map.
+   */
+  @Transactional(readOnly = true)
+  public Map<Long, Instant> nextDueByLead(java.util.Collection<Long> leadIds) {
+    if (leadIds.isEmpty()) {
+      return Map.of();
+    }
+    List<Object> args = new ArrayList<>(List.of(me().dealershipId()));
+    args.addAll(leadIds);
+    String marks = String.join(",", java.util.Collections.nCopies(leadIds.size(), "?"));
+    Map<Long, Instant> due = new java.util.HashMap<>();
+    jdbc.query(
+        "SELECT lead_id, MIN(due_at) AS next_due FROM crm_activities"
+            + " WHERE dealership_id = ? AND status = 'OPEN' AND lead_id IN ("
+            + marks
+            + ") GROUP BY lead_id",
+        rs -> {
+          due.put(rs.getLong("lead_id"), rs.getTimestamp("next_due").toInstant());
+        },
+        args.toArray());
+    return due;
+  }
+
   private IdentityPort.CurrentUser me() {
     return identity.currentUser().orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
   }
