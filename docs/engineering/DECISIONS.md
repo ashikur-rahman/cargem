@@ -128,6 +128,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-127 | Chat messages are immutable and kept; the nightly daily archive is an index; monitoring is read-only and audited in `audit_logs` | Accepted 2026-12-18 (client brief) |
 | ADR-128 | A Customers list (`/crm/customers`, `EP-CUST-008/009`) behind a new capability `customers.directory`, granted to System Admin and Sales Manager; the customer page's enquiries show the assignee and outcome | Accepted 2026-12-18 (client, 09:40) |
 | ADR-129 | Staff email is sent as the person's own Microsoft 365 mailbox through Graph; others as the shared mailbox | Accepted 2026-12-18 (client, 12:06/12:09) — implements `ADR-085` delivery | M2 |
+| ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1733,6 +1734,29 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-130 — The signed copy of a customer document is a PDF kept with the customer
+
+**Status:** Accepted 2026-12-18 (client, 13:47: the evidence must show *who sent it and when*, with a PDF of the
+signed document that any user can download, kept with the customer's documents).
+**Context:** `ADR-123` keeps the frozen text, its fingerprint and the signature strokes, and the customer page offers
+the browser's Print / Save as PDF (`IDD-R-5`), but staff had no file to download or send on. The rendered text is
+only headings, paragraphs, bullets and bold (`TemplateEngine` blocks) and the signature is vector strokes.
+**Decision.**
+1. When the customer signs or acknowledges through their link, `SignedCopyService` writes an A4 PDF in the same
+   transaction and stores it through `FileStorage` (`ADR-031`); `generated_documents.signed_pdf_file_id` points at it
+   (`V22_32`). If that fails the signature still stands and the copy is made on the first download.
+2. The PDF holds the frozen text, then *Signed (or Acknowledged) by the customer*: typed name, the drawn signature,
+   when, **who sent it and when and how** (the first delivery that did not fail), first opened, IP, device, template
+   version, fingerprint and the consent shown; every page's footer carries the reference and fingerprint.
+3. It is written by `SimplePdf`, our own ~400-line writer using the PDF standard fonts (Helvetica, Courier, WinAnsi):
+   **no new dependency**. A character outside WinAnsi prints as `?`.
+4. `GET /generated-documents/{publicId}/pdf` (`EP-DOC-032`, `customers.view` + the lead rules of `EP-DOC-028`) is
+   always an attachment, `nosniff`, `no-store`, and audited as `DOCUMENT_DOWNLOADED`.
+**Alternatives.** A PDF library (OpenHTMLtoPDF/PDFBox): richer layout, but a new dependency (AGENTS §2) for a
+document that is text and lines. A provider's sealed PDF: rejected with `ADR-123`.
+**Consequences:** no cost; the PDF is not digitally sealed — its integrity rests on the stored fingerprint and the
+audit trail, as `ADR-123` decided. Fonts are not embedded, so viewers substitute Helvetica (Arial).
 
 ### ADR-129 — Staff email is sent as the person's own Microsoft 365 mailbox
 

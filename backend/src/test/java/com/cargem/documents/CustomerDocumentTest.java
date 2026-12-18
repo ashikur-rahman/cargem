@@ -254,6 +254,16 @@ class CustomerDocumentTest extends IntegrationTestBase {
     }
     assertThat(jdbc.queryForObject("SELECT count(*) FROM document_acknowledgements", Long.class))
         .isZero();
+    String docId =
+        ok(seller.getRaw(LEADS + "/" + lead + "/documents"))
+            .get("documents")
+            .get(0)
+            .get("publicId")
+            .asText();
+    // No signed copy before the customer signs (ADR-130).
+    assertThat(
+            seller.getRaw("/api/v1/generated-documents/" + docId + "/pdf").getStatusCode().value())
+        .isEqualTo(422);
 
     JsonNode done = ok(customer.post(PUBLIC + token + "/sign", sign));
     assertThat(done.get("status").asText()).isEqualTo("SIGNED");
@@ -271,6 +281,32 @@ class CustomerDocumentTest extends IntegrationTestBase {
         .contains("credit check")
         .contains("sign this document electronically");
     assertThat(evidence.get("ip")).isNotNull();
+
+    // The signed PDF is made as the customer signs and kept with the customer's documents.
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM generated_documents WHERE signed_pdf_file_id IS NOT NULL",
+                Long.class))
+        .isEqualTo(1);
+    ResponseEntity<String> pdf = seller.getRaw("/api/v1/generated-documents/" + docId + "/pdf");
+    assertThat(pdf.getStatusCode().value()).isEqualTo(200);
+    assertThat(pdf.getBody()).startsWith("%PDF-1.4").contains("(Iris Customer)").contains("%%EOF");
+    assertThat(pdf.getHeaders().getFirst("Content-Disposition")).startsWith("attachment");
+    assertThat(pdf.getHeaders().getFirst("X-Content-Type-Options")).isEqualTo("nosniff");
+    assertThat(pdf.getHeaders().getFirst("Cache-Control")).contains("no-store");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM audit_logs WHERE action = 'DOCUMENT_DOWNLOADED'", Long.class))
+        .isEqualTo(1);
+    // A salesperson who cannot see the lead cannot download its documents.
+    HttpSession other = as("cd.other" + run + "@example.test", "SALES_EXECUTIVE");
+    assertThat(
+            other.getRaw("/api/v1/generated-documents/" + docId + "/pdf").getStatusCode().value())
+        .isEqualTo(404);
+    // A copy lost from the store is made again from the frozen record on the next download.
+    jdbc.update("UPDATE generated_documents SET signed_pdf_file_id = NULL");
+    assertThat(seller.getRaw("/api/v1/generated-documents/" + docId + "/pdf").getBody())
+        .startsWith("%PDF-1.4");
 
     JsonNode card = ok(seller.getRaw(LEADS + "/" + lead + "/documents"));
     assertThat(card.get("idd").get("status").asText()).isEqualTo("SIGNED");

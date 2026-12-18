@@ -355,6 +355,15 @@
   font-size: var(--text-sm);
 }
 
+.cd-evidence-actions {
+  margin-top: 10px;
+}
+
+.cd-row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
 .cd-evidence summary {
   cursor: pointer;
 }

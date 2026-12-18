@@ -540,6 +540,33 @@ public class CustomerDocumentService {
     if (lead != null) {
       crm.requireVisibleLead(lead);
     }
+    return frozenCopy(d, row, id, lead);
+  }
+
+  /**
+   * The frozen copy of a document by its row id, without the reader's lead check: for the signed
+   * PDF kept when the customer completes it through their link (ADR-130), where there is no staff
+   * user.
+   */
+  Optional<CustomerDocumentDtos.DocumentCopy> frozenCopy(long d, long documentId) {
+    List<Map<String, Object>> rows =
+        jdbc.queryForList(
+            "SELECT g.customer_id, g.public_id, g.rendered_blocks::text AS blocks, g.consent_text,"
+                + " l.public_id::text AS lead_public_id"
+                + " FROM generated_documents g LEFT JOIN leads l ON l.id = g.lead_id"
+                + " WHERE g.id = ? AND g.dealership_id = ?",
+            documentId,
+            d);
+    if (rows.isEmpty()) {
+      return Optional.empty();
+    }
+    Map<String, Object> row = rows.get(0);
+    return Optional.of(
+        frozenCopy(d, row, (UUID) row.get("public_id"), (String) row.get("lead_public_id")));
+  }
+
+  private CustomerDocumentDtos.DocumentCopy frozenCopy(
+      long d, Map<String, Object> row, UUID id, String lead) {
     long customer = ((Number) row.get("customer_id")).longValue();
     Document doc =
         documents(d, customer).stream()

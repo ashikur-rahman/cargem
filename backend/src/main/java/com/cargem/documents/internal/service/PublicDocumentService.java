@@ -43,6 +43,7 @@ public class PublicDocumentService {
   private final AuditPort audit;
   private final LeadDocumentsPort crm;
   private final CustomerDocumentService documents;
+  private final SignedCopyService signedCopies;
   private final ObjectMapper json;
   private final Clock clock;
 
@@ -61,12 +62,14 @@ public class PublicDocumentService {
       AuditPort audit,
       LeadDocumentsPort crm,
       CustomerDocumentService documents,
+      SignedCopyService signedCopies,
       ObjectMapper json,
       Clock clock) {
     this.jdbc = jdbc;
     this.audit = audit;
     this.crm = crm;
     this.documents = documents;
+    this.signedCopies = signedCopies;
     this.json = json;
     this.clock = clock;
   }
@@ -338,6 +341,7 @@ public class PublicDocumentService {
         "UPDATE customer_links SET last_used_at = ?, use_count = use_count + 1 WHERE id = ?",
         CustomerDocumentService.ts(now),
         link.id());
+    signedCopies.keepQuietly(link.dealershipId(), row.documentId());
   }
 
   // ---------------------------------------------------------------- internals

@@ -4,6 +4,7 @@ import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { formatDate } from "@/lib/format";
 import CustomerUploadsPanel from "./CustomerUploadsPanel";
 import DocumentCopyDialog from "./DocumentCopyDialog";
+import { SignedPdfLink } from "./EvidenceDetails";
 import {
   CHANNEL_LABEL,
   DOCUMENT_STATUS,
@@ -154,7 +155,7 @@ function Issued({
                 <th scope="col">Issued</th>
                 <th scope="col">Completed</th>
                 <th scope="col">
-                  <span className="visually-hidden">Open</span>
+                  <span className="visually-hidden">Actions</span>
                 </th>
               </tr>
             </thead>
@@ -167,13 +168,19 @@ function Issued({
                   <td>{formatDate(d.createdAt)}</td>
                   <td>{d.completedAt ? formatDate(d.completedAt) : "—"}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="button-ghost button-small"
-                      onClick={() => onOpen(d.publicId)}
-                    >
-                      Open
-                    </button>
+                    <div className="button-row cd-row-actions">
+                      <button
+                        type="button"
+                        className="button-ghost button-small"
+                        onClick={() => onOpen(d.publicId)}
+                      >
+                        Open
+                      </button>
+                      {(d.status === "SIGNED" ||
+                        d.status === "ACKNOWLEDGED") && (
+                        <SignedPdfLink documentPublicId={d.publicId} small />
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

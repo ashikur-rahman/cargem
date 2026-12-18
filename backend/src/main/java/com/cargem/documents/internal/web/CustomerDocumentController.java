@@ -3,8 +3,15 @@ package com.cargem.documents.internal.web;
 import com.cargem.documents.api.CustomerDocumentDtos;
 import com.cargem.documents.internal.service.CustomerDocumentService;
 import com.cargem.documents.internal.service.FinanceApplicationService;
+import com.cargem.documents.internal.service.SignedCopyService;
 import com.cargem.identity.api.Permissions;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,14 +37,39 @@ public class CustomerDocumentController {
   private final CustomerDocumentService documents;
   private final FinanceApplicationService finance;
   private final com.cargem.documents.internal.service.BoardMarkerService markers;
+  private final SignedCopyService signedCopies;
 
   public CustomerDocumentController(
       CustomerDocumentService documents,
       FinanceApplicationService finance,
-      com.cargem.documents.internal.service.BoardMarkerService markers) {
+      com.cargem.documents.internal.service.BoardMarkerService markers,
+      SignedCopyService signedCopies) {
     this.documents = documents;
     this.finance = finance;
     this.markers = markers;
+    this.signedCopies = signedCopies;
+  }
+
+  /**
+   * EP-DOC-032. The signed (or acknowledged) PDF of a completed document, kept with the customer's
+   * documents (ADR-130). Always an attachment, never sniffed or cached, and audited (AGENTS §6.4).
+   */
+  @GetMapping("/generated-documents/{publicId}/pdf")
+  @PreAuthorize(VIEW_CUSTOMER)
+  public ResponseEntity<InputStreamResource> signedPdf(@PathVariable String publicId) {
+    SignedCopyService.Download d = signedCopies.download(publicId);
+    return ResponseEntity.ok()
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION,
+            ContentDisposition.attachment()
+                .filename(d.fileName(), StandardCharsets.UTF_8)
+                .build()
+                .toString())
+        .header("X-Content-Type-Options", "nosniff")
+        .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+        .contentType(MediaType.APPLICATION_PDF)
+        .contentLength(d.sizeBytes())
+        .body(new InputStreamResource(d.content()));
   }
 
   /**

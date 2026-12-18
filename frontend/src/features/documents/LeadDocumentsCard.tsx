@@ -152,7 +152,9 @@ function IddPanel({
           )}
         </p>
       )}
-      {current?.evidence && <EvidenceDetails e={current.evidence} />}
+      {current?.evidence && (
+        <EvidenceDetails e={current.evidence} doc={current} />
+      )}
 
       {canGenerate && !acknowledged && (
         <>

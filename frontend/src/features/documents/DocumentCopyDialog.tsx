@@ -59,7 +59,7 @@ export default function DocumentCopyDialog({
                   ? "Signed by the customer"
                   : "Acknowledged by the customer"}
               </h3>
-              <EvidenceDetails e={d.evidence} open />
+              <EvidenceDetails e={d.evidence} doc={d} open />
             </section>
           ) : (
             <p className="text-subtle">
