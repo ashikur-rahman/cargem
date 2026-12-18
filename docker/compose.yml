@@ -65,6 +65,8 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SESSION_COOKIE_NAME: cargem-session
+      # Customer links (IDD, documents, uploads) open the app here, not the backend's own port.
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8089}
       OPENAPI_ENABLED: "true"
       UPLOAD_ROOT: /data/uploads
     ports:
