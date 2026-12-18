@@ -179,6 +179,7 @@ Every route is lazy-loaded. `Permission` is the server-enforced capability that 
 | ROUTE-30 | `/error` | Server error fallback | any | centred | shows request id |
 | ROUTE-31 | `/chat` | Chat: conversations, private messages, groups, unread (2026-12-18, `M-CHAT` §5) | `chat.use`; New group `chat.create_group` | app | polls, `ADR-126` |
 | ROUTE-32 | `/admin/chat-monitor` | Chat monitoring, read-only (2026-12-18, `ADR-127`) | `chat.monitor` | app | every opening audited |
+| ROUTE-33 | `/crm/customers` | Customers list: name, address, phones, email, registrations, lead sources, leads (open); filter by source, search, sort, paged; a row opens `/crm/customers/:publicId` (2026-12-18, `ADR-128`) | `customers.directory` | app | filters in the URL |
 
 Rules:
 1. Every route in this table appears exactly once in the router; an unmatched path renders ROUTE-29.

@@ -176,6 +176,18 @@ class PermissionMatrixTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("customers.directory is held by exactly System Admin and Sales Manager (ADR-128)")
+  void directoryHolders() {
+    assertThat(
+            jdbc.queryForList(
+                "SELECT r.code FROM roles r JOIN role_permissions rp ON rp.role_id = r.id"
+                    + " JOIN permissions p ON p.id = rp.permission_id"
+                    + " WHERE p.code = 'customers.directory'",
+                String.class))
+        .containsExactlyInAnyOrder("SYSTEM_ADMIN", "SALES_MANAGER");
+  }
+
+  @Test
   @DisplayName("a Controller sees the board, creates and assigns a lead, and manages customers")
   void controllerWorksLeadsAndCustomers() throws Exception {
     var salesperson = users.createActive("ctl-target@example.test", "SALES_EXECUTIVE");

@@ -9,7 +9,10 @@ import { crmApi } from "@/features/crm/api";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
-import { CustomerAssignments, CustomerOrigin } from "@/features/crm/components/CustomerHistory";
+import {
+  CustomerAssignments,
+  CustomerOrigin,
+} from "@/features/crm/components/CustomerHistory";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 
@@ -28,7 +31,10 @@ export default function CustomerPage() {
     queryKey: ["crm", "customer", publicId],
     queryFn: () => crmApi.customer(publicId),
   });
-  const options = useQuery({ queryKey: ["crm", "options"], queryFn: () => crmApi.options() });
+  const options = useQuery({
+    queryKey: ["crm", "options"],
+    queryFn: () => crmApi.options(),
+  });
   const changes = useQuery({
     queryKey: ["crm", "customer", publicId, "changes"],
     queryFn: () => crmApi.customerChanges(publicId),
@@ -37,17 +43,28 @@ export default function CustomerPage() {
     options.data?.stages.find((s) => s.code === code)?.label ?? code;
 
   if (customer.isLoading) return <TableSkeleton rows={6} columns={2} />;
-  if (customer.error instanceof ApiError && customer.error.isForbidden) return <ForbiddenPage />;
-  if (customer.error instanceof ApiError && customer.error.status === 404) return <NotFoundPage />;
+  if (customer.error instanceof ApiError && customer.error.isForbidden)
+    return <ForbiddenPage />;
+  if (customer.error instanceof ApiError && customer.error.status === 404)
+    return <NotFoundPage />;
   if (customer.isError || !customer.data) {
     return (
-      <ErrorState message="Could not load this customer." onRetry={() => void customer.refetch()} />
+      <ErrorState
+        message="Could not load this customer."
+        onRetry={() => void customer.refetch()}
+      />
     );
   }
 
   const c = customer.data;
-  const name = [c.firstName, c.lastName].filter(Boolean).join(" ") || c.companyName || c.mobile || "Customer";
-  const address = [c.addressLine1, c.addressLine2, c.city, c.county, c.postcode].filter(Boolean).join(", ");
+  const name =
+    [c.firstName, c.lastName].filter(Boolean).join(" ") ||
+    c.companyName ||
+    c.mobile ||
+    "Customer";
+  const address = [c.addressLine1, c.addressLine2, c.city, c.county, c.postcode]
+    .filter(Boolean)
+    .join(", ");
   const openCount = c.enquiries?.filter((e) => e.open).length ?? 0;
 
   return (
@@ -60,11 +77,16 @@ export default function CustomerPage() {
           <h1>{name}</h1>
           <p className="page-subtitle">
             Customer
-            {c.enquiries && ` · ${openCount} open ${openCount === 1 ? "enquiry" : "enquiries"}`}
+            {c.enquiries &&
+              ` · ${openCount} open ${openCount === 1 ? "enquiry" : "enquiries"}`}
           </p>
         </div>
         {canEdit && (
-          <button type="button" className="button-secondary" onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => setEditing(true)}
+          >
             {canCorrect ? "Edit details" : "Add missing details"}
           </button>
         )}
@@ -99,7 +121,13 @@ export default function CustomerPage() {
           </div>
           <div>
             <dt>Vehicles of interest</dt>
-            <dd>{c.vrms.length > 0 ? c.vrms.join(", ") : <span className="text-subtle">None</span>}</dd>
+            <dd>
+              {c.vrms.length > 0 ? (
+                c.vrms.join(", ")
+              ) : (
+                <span className="text-subtle">None</span>
+              )}
+            </dd>
           </div>
         </dl>
       </section>
@@ -119,7 +147,9 @@ export default function CustomerPage() {
             Could not load the changes.
           </p>
         ) : !changes.data || changes.data.length === 0 ? (
-          <p className="text-muted">No changes since this customer was created.</p>
+          <p className="text-muted">
+            No changes since this customer was created.
+          </p>
         ) : (
           <ol className="history-list">
             {changes.data.map((ch, i) => (
@@ -143,6 +173,7 @@ export default function CustomerPage() {
                   <th scope="col">Registration</th>
                   <th scope="col">First source</th>
                   <th scope="col">Stage</th>
+                  <th scope="col">Assigned to</th>
                   <th scope="col">Status</th>
                   <th scope="col">Created</th>
                 </tr>
@@ -150,7 +181,7 @@ export default function CustomerPage() {
               <tbody>
                 {c.enquiries.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="text-subtle">
+                    <td colSpan={6} className="text-subtle">
                       No enquiries yet.
                     </td>
                   </tr>
@@ -158,13 +189,29 @@ export default function CustomerPage() {
                 {c.enquiries.map((e) => (
                   <tr key={e.publicId}>
                     <td>
-                      <Link className="row-link" to={`/crm/leads/${e.publicId}`}>
+                      <Link
+                        className="row-link"
+                        to={`/crm/leads/${e.publicId}`}
+                      >
                         {e.vehicleRegistration ?? "None"}
                       </Link>
                     </td>
                     <td>{e.sourceCode}</td>
                     <td>{stageLabel(e.stageCode)}</td>
-                    <td>{e.open ? "Open" : "Closed"}</td>
+                    <td>
+                      {e.assignedUserName ?? (
+                        <span className="text-subtle">Unassigned</span>
+                      )}
+                    </td>
+                    <td>
+                      {e.outcome === "WON"
+                        ? "Won"
+                        : e.outcome === "LOST"
+                          ? "Lost"
+                          : e.open
+                            ? "Open"
+                            : "Closed"}
+                    </td>
                     <td>{formatDate(e.createdAt)}</td>
                   </tr>
                 ))}

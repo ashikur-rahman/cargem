@@ -115,4 +115,26 @@ public final class CustomerDtos {
   /** A source that has touched the customer through any of their leads (INT-R-47). */
   public record SourceSummaryItem(
       String sourceCode, long touches, Instant firstTouchedAt, Instant lastTouchedAt) {}
+
+  /**
+   * EP-CUST-008: one row of the customer list (ADR-128). {@code vrms} are the registrations of
+   * interest from the profile and from every lead; {@code sources} every lead source that brought
+   * the customer in.
+   */
+  public record DirectoryItem(
+      String publicId,
+      String name,
+      String address,
+      String postcode,
+      String mobile,
+      String telephone,
+      String email,
+      List<String> vrms,
+      List<String> sources,
+      long leads,
+      long openLeads,
+      Instant lastEnquiryAt) {}
+
+  /** EP-CUST-008: a page of the customer list. */
+  public record DirectoryPage(List<DirectoryItem> data, int page, int size, long total) {}
 }

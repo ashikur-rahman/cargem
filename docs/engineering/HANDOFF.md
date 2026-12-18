@@ -8,6 +8,13 @@
 
 ## 0. Where to start, right now
 
+### 0.000000000000 Position 2026-12-18: Customers list (`ADR-128`, `V22_31`), committed, not pushed
+
+**Demonstrated (automated browser test `e2e/customers.spec.ts`):** a Customers menu and `/crm/customers` for System
+Admin and Sales Manager (`customers.directory`): name, address, phones, email, registrations, lead sources, leads,
+source filter, search, sort, paging; the customer page's leads show who has them and the outcome. Local DB at
+**V22.31**. Journal: `docs/journal/2026-12-18-customers-list.md`.
+
 ### 0.00000000000 Position 2026-12-18 09:45: internal chat built (`ADR-125…127`, `V22_30`), committed, not pushed
 
 Private and group chat at `/chat` for every role; groups created by System Admin, Sales Manager and Controller;

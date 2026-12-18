@@ -214,7 +214,9 @@ public class LeadService {
   /** Every enquiry of a customer, newest first: each vehicle they asked about (LEAD-R-27). */
   @Transactional(readOnly = true)
   public List<CrmDtos.EnquiryItem> enquiriesOf(long customerId) {
-    return leads.findByCustomer(customerId).stream()
+    List<Lead> rows = leads.findByCustomer(customerId);
+    Map<Long, String> names = namesOf(rows.stream().map(Lead::getAssignedUserId).toList());
+    return rows.stream()
         .map(
             l ->
                 new CrmDtos.EnquiryItem(
@@ -223,7 +225,9 @@ public class LeadService {
                     l.getSource().getCode(),
                     l.getStage().getCode(),
                     l.isOpen(),
-                    l.getCreatedAt()))
+                    l.getCreatedAt(),
+                    names.get(l.getAssignedUserId()),
+                    l.getWonAt() != null ? "WON" : l.getLostAt() != null ? "LOST" : null))
         .toList();
   }
 

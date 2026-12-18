@@ -81,5 +81,8 @@ public final class Permissions {
   public static final String CHAT_CREATE_GROUP = "chat.create_group";
   public static final String CHAT_MONITOR = "chat.monitor";
 
+  // the Customers list (ADR-128, 2026-12-18)
+  public static final String CUSTOMERS_DIRECTORY = "customers.directory";
+
   private Permissions() {}
 }

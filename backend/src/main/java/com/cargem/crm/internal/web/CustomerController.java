@@ -18,15 +18,41 @@ import org.springframework.web.bind.annotation.RestController;
 public class CustomerController {
 
   private final CustomerProfileService customers;
+  private final com.cargem.crm.internal.service.CustomerDirectoryService directory;
 
-  public CustomerController(CustomerProfileService customers) {
+  public CustomerController(
+      CustomerProfileService customers,
+      com.cargem.crm.internal.service.CustomerDirectoryService directory) {
     this.customers = customers;
+    this.directory = directory;
   }
 
   /**
    * Uses {@code customers.manage} — the catalogue has no {@code crm.customer.manage}, although
    * FR-CRM-057 cites it. Do not gate on a code that does not exist; the gap is recorded.
    */
+  /**
+   * EP-CUST-008 (ADR-128): the customer list, filtered by lead source and searched by name, email,
+   * phone, postcode or registration.
+   */
+  @GetMapping
+  @PreAuthorize("hasAuthority('customers.directory')")
+  public CustomerDtos.DirectoryPage list(
+      @org.springframework.web.bind.annotation.RequestParam(required = false) String q,
+      @org.springframework.web.bind.annotation.RequestParam(required = false) String source,
+      @org.springframework.web.bind.annotation.RequestParam(required = false) String sort,
+      @org.springframework.web.bind.annotation.RequestParam(required = false) Integer page,
+      @org.springframework.web.bind.annotation.RequestParam(required = false) Integer size) {
+    return directory.list(q, source, sort, page, size);
+  }
+
+  /** EP-CUST-009 (ADR-128): the lead sources the customer list can be filtered by. */
+  @GetMapping("/sources")
+  @PreAuthorize("hasAuthority('customers.directory')")
+  public java.util.List<String> sources() {
+    return directory.sourceCodes();
+  }
+
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   @PreAuthorize("hasAuthority('customers.manage')")

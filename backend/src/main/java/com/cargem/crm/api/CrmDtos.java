@@ -141,7 +141,10 @@ public final class CrmDtos {
       String sourceCode,
       String stageCode,
       boolean open,
-      Instant createdAt) {}
+      Instant createdAt,
+      // ADR-128: who works the lead now, and how it ended. Null when unassigned or still open.
+      String assignedUserName,
+      String outcome) {}
 
   /**
    * The lead screen: customer, vehicle interest, communication and activity are separate endpoints.

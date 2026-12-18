@@ -25,6 +25,7 @@ import ProfilePage from "@/routes/account/ProfilePage";
 import TeamsPage from "@/routes/crm/TeamsPage";
 import LeavePage from "@/routes/crm/LeavePage";
 import CustomerPage from "@/routes/crm/CustomerPage";
+import CustomersPage from "@/routes/crm/CustomersPage";
 import AssignmentPage from "@/routes/crm/AssignmentPage";
 import EmailIntakePage from "@/routes/integrations/EmailIntakePage";
 import DocumentTemplatesPage from "@/routes/settings/DocumentTemplatesPage";
@@ -191,6 +192,14 @@ export default function App() {
             element={
               <RequirePermission permission="crm.view_lead">
                 <LeadPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/crm/customers"
+            element={
+              <RequirePermission permission="customers.directory">
+                <CustomersPage />
               </RequirePermission>
             }
           />

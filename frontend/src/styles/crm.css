@@ -2120,3 +2120,19 @@ button.legend-item:hover {
   }
 }
 
+/* The Customers list (ADR-128): search with its button, numbers right-aligned. */
+.toolbar-search {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.customers-table .reg-plate,
+.customers-table td:last-child {
+  white-space: nowrap;
+}
+
+.customers-table .num {
+  text-align: right;
+  white-space: nowrap;
+}

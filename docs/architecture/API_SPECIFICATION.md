@@ -599,6 +599,8 @@ Errors: `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 IMAGE_LIMIT_EXCE
 | EP-CUST-005 | `DELETE /api/v1/crm/customers/{publicId}/contacts/{contactId}` | **Added 2026-12-16.** Remove an extra phone or email. Returns the profile | `customers.edit_details` |
 | EP-CUST-006 | `GET /api/v1/crm/customers/{publicId}/changes` | **Added 2026-12-16 (client 11:03).** The profile's change history, newest first, at most 50: when, who, and what in a few words ("Changed first name, email", "Added a phone number"). Read from the audit rows `CUSTOMER_UPDATED` already written in the same transaction as the change, through the `ix_audit_entity` index; no values are stored or returned. Shown in the lead's History and on the customer page | `customers.view` |
 | EP-CUST-007 | `GET /api/v1/crm/customers/{publicId}/assignments` | **Added 2026-12-17 (`ADR-116`).** Every hand-off on every lead of the customer, newest first: `leadPublicId`, `vehicleRegistration` and the `EP-LBC-002` assignment item (from, to, type `CREATED`/`MANUAL`/`REASSIGN`/`ROUND_ROBIN`, reason, actor name and role codes, site, time). Role and site are null on rows written before `V22_22`. `EP-CUST-002` also gained `origin` (creation time, site, creator, sites of the customer's enquiries; `ADR-117`) | `customers.view` and `crm.view_lead` |
+| EP-CUST-008 | `GET /api/v1/crm/customers` | **Added 2026-12-18 (`ADR-128`).** The customer list: `?q=&source=&sort=recent|name|leads&page=&size=` (size ≤ 100, default 25). Each item: `publicId`, `name`, `address`, `postcode`, `mobile`, `telephone`, `email`, `vrms[]`, `sources[]`, `leads`, `openLeads`, `lastEnquiryAt`; page `{data, page, size, total}`. `q` matches name, email, postcode, registration (spaces ignored) or the last digits of a phone. `422` on an unknown sort or a page too large. Dealership-scoped | `customers.directory` |
+| EP-CUST-009 | `GET /api/v1/crm/customers/sources` | **Added 2026-12-18 (`ADR-128`).** The dealership's lead source codes for the list's filter | `customers.directory` |
 
 `POST` accepts `customerType` (`INDIVIDUAL` default, `TRADE`), `title`, `firstName`, `middleName`, `lastName`,
 `dateOfBirth`, `placeOfBirth`, `gender`, `drivingLicenceNumber`, `licenceStartDate`, `licenceExpiryDate`,
@@ -719,7 +721,7 @@ vehicle the customer has asked about (`LEAD-R-27`). No cost or margin field appe
 `POST` response. As everywhere in this API, a null field is **absent** from the JSON (`default-property-inclusion:
 non_null`), so a lead without a customer has no `customerPublicId` key.
 
-**`GET /customers/{publicId}` (EP-CUST-002, M1 additions).** `enquiries[]` as above, and `sources[]`: each source that
+**`GET /customers/{publicId}` (EP-CUST-002, M1 additions).** `enquiries[]` as above (2026-12-18, `ADR-128`: each enquiry adds `assignedUserName` and `outcome` `WON|LOST`), and `sources[]`: each source that
 has touched the customer, with its first and latest touch and the count (`INT-R-47`). Both are **absent** unless the
 caller also holds `crm.view_lead`: `customers.view` alone (for example `FINANCE_OFFICER`) shows the profile without
 the enquiry history.
@@ -1117,14 +1119,14 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Lead lifecycle & conversion** | **7** |
 | **Lead board and capture, as built (`EP-LBC`)** | **24** |
 | Suppliers & purchases & costs | 18 |
-| Customers, reservations, sales | 19 |
+| Customers, reservations, sales | 21 |
 | Reports | 3 |
 | **CRM sales reports (`EP-CRPT`)** | **5** |
 | **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
 | **Address lookup (`EP-ADDR`)** | **1** |
 | **Internal chat (`EP-CHAT`)** | **20** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **251** |
+| **Total** | **253** |
 
 **Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
 `EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a

@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.27 · **Last updated:** 2026-12-17
+> **Version:** 1.28 · **Last updated:** 2026-12-18
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -378,6 +378,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.28 | 2026-12-18 | **Customers list over stage 19a (`ADR-128`).** System Admin and Sales Manager list every customer with contact details, registrations, lead sources and lead counts, filter by source, and open the customer page, whose leads now show who has them and their outcome. Read-only; no stage added, renumbered or removed | Customers list |
 | 1.27 | 2026-12-17 | **Stage 27, Phases 3 and 4 built (`ADR-123`, `ADR-124`).** The salesperson issues a reservation confirmation, deposit receipt or collection confirmation from the lead and the customer signs it online; overdue links expire each night; the customer's profile gathers consent, documents, signed receipts, uploads and everything sent. The salesperson asks for a driving licence or proof of address, the customer uploads it from their phone, and a manager opens, accepts or rejects it, every view recorded. No stage renumbered | Customer documents, Phases 3 and 4 |
 | 1.26 | 2026-12-17 | **Stage 27, Phase 2 built (`ADR-120`, `ADR-122`).** From the lead the salesperson emails the IDD link, copies it or opens it in WhatsApp; the customer acknowledges with an explicit tick and the evidence is kept; only then can the finance application start; finance messages are sent from templates. The IDD is acknowledged or signed online (typed name, drawn signature, consent), whichever its template says. Uploads (Phase 4) not yet built. No stage added, renumbered or removed | Customer documents Phase 2 |
 | 1.25 | 2026-12-17 | **Stage 27 added (customer documents, `ADR-120…124`).** The IDD becomes a server-held template the customer acknowledges through a secure link (consent to a credit check, never finance approval), which gates a light finance-application tracker; documents and email wording come from admin-edited templates with fields the salesperson completes; customers sign online and upload licences and proof of address, reviewed by staff; everything is filed on the customer profile. Appended, nothing renumbered | Customer documents plan |

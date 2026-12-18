@@ -228,6 +228,7 @@
 | US-CHAT-004 | Manage a group's members | Managers | FR-CHAT-007, FR-CHAT-008 | 5 | Must | MS-R1 |
 | US-CHAT-005 | Trust that nothing said is lost or altered | All staff | FR-CHAT-009, FR-CHAT-010 | 5 | Must | MS-R1 |
 | US-CHAT-006 | Monitor conversations as System Admin | System Admin | FR-CHAT-011 | 8 | Must | MS-R1 |
+| US-CDIR-001 | Find a customer and see their whole relationship | System Admin, Sales Manager | FR-CDIR-001, FR-CDIR-002, FR-CDIR-003, FR-CDIR-004 | 5 | Must | MS-R1 |
 | US-PAY-006 | Take a £99 reservation then a separate £401 | Sales, Finance | FR-PAY-014, FR-PAY-015, FR-PAY-019 | 8 | Must | MS-R3 |
 | US-PAY-007 | Have the £401 stay non-refundable while the £99 keeps its terms | Finance, Manager | FR-PAY-016 | 5 | Must | MS-R3 |
 | US-PAY-008 | Move to Deposit when the customer confirms | Sales | FR-PAY-017 | 8 | Must | MS-R3 |
@@ -4927,3 +4928,26 @@ Then the monitoring panel and any private conversation they are not in are refus
 ## 6. Traceability rule
 
 Every story above maps to ≥1 FR, and every FR appears in at least one story. The mapping is machine-checked in [TRACEABILITY_MATRIX.md](../TRACEABILITY_MATRIX.md) by `scripts/doc-lint.mjs`, which fails if an FR has no story, a story has no acceptance criterion, or an acceptance criterion has no test in [TESTING_STRATEGY.md](../engineering/TESTING_STRATEGY.md).
+
+**US-CDIR-001 — Find a customer and see their whole relationship** (5 pts, MS-R1)
+
+```gherkin
+AC-US-CDIR-001-01
+Given a System Admin or a Sales Manager
+When they open Customers
+Then every customer of the dealership is listed with name, address, phones, email, registrations, lead sources and lead counts
+
+AC-US-CDIR-001-02
+Given the Customers list
+When they choose a lead source or search by name, email, phone, postcode or registration
+Then only matching customers are shown, and the choice stays in the address
+
+AC-US-CDIR-001-03
+Given a customer in the list
+When they open it
+Then the customer page shows each lead with its stage, who has it and its outcome, and the customer's documents
+
+AC-US-CDIR-001-04
+Given a Sales Executive, Sales Controller or Receptionist, or a user of another dealership
+Then there is no Customers menu, the list is refused, and no customer of this dealership is listed to the other dealership
+```

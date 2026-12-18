@@ -3,6 +3,13 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-18 — Customers list for System Admin and Sales Manager (ADR-128)
+
+- **Added:** `customers.directory` (#51, System Admin and Sales Manager, `V22_31`), `EP-CUST-008/009` (total 253),
+  `ROUTE-33` `/crm/customers`, `FR-CDIR-001…004`, `US-CDIR-001`, `TST-CDIR-001`. **Amended:** `EP-CUST-002` enquiries
+  add `assignedUserName` and `outcome`; SECURITY_DESIGN §4.3 counts; END_TO_END_FLOW 1.28.
+  Journal: `2026-12-18-customers-list.md`.
+
 ## 2026-12-18 — Internal chat and group messaging (ADR-125…127)
 
 - **Added:** module `chat`; `V22_30` (five tables, triggers that refuse UPDATE and DELETE on messages, history and archives; `chat.use` for every role, `chat.create_group` for System Admin, Sales Manager and Controller, `chat.monitor` for System Admin; catalog 47 → 50); `EP-CHAT-001…014` and `020…025` (count 250); errors `CHAT_NOT_A_MEMBER`, `CHAT_PERSON_UNAVAILABLE`, `CHAT_LAST_MANAGER`; eight `CHAT_*` audit actions; nightly archive index (02:20 London).

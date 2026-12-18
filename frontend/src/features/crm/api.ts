@@ -21,6 +21,7 @@ export type AddLeadCustomerBody = Partial<
 import type {
   CreateLeadBody,
   CustomerDetail,
+  DirectoryPage,
   LeadBoard,
   LeadDetail,
   LeadOptions,
@@ -54,6 +55,11 @@ export const crmApi = {
   preferences: () => api.get<CrmPreferences>("/crm/preferences"),
   setLeadView: (leadView: LeadView) =>
     api.put<CrmPreferences>("/crm/preferences", { leadView }),
+  /** EP-CUST-008 (ADR-128): the Customers list; the query string comes from the page's URL. */
+  customers: (query: URLSearchParams) =>
+    api.get<DirectoryPage>(`/crm/customers${query.size ? `?${query}` : ""}`),
+  /** EP-CUST-009: the sources the Customers list can be filtered by. */
+  customerSources: () => api.get<string[]>("/crm/customers/sources"),
   customer: (publicId: string) => api.get<CustomerDetail>(`/crm/customers/${publicId}`),
   /** EP-CUST-006: who changed the profile, when and what (no values). */
   customerChanges: (publicId: string) => api.get<CustomerChange[]>(`/crm/customers/${publicId}/changes`),

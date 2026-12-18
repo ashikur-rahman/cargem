@@ -687,6 +687,17 @@ Specified in [M-CHAT](./modules/M-CHAT.md) from the client brief of 2026-12-18 (
 | FR-CHAT-012 | The navigation shows the unread total and a notice appears for new messages; both update within seconds without a page reload. | Must | `chat.use` | MS-R1 |
 | FR-CHAT-013 | Conversations, people and messages never cross dealerships. | Must | Engineering | MS-R1 |
 
+## 6f. Customers list (2026-12-18)
+
+Client request of 2026-12-18 09:40 (`ADR-128`): a Customers menu for System Admin and Sales Manager.
+
+| ID | Requirement | Priority | Permissions | Milestone |
+|---|---|---|---|---|
+| FR-CDIR-001 | A Customers menu lists every customer of the dealership with name, address, phone numbers, email, registrations of interest (from the profile and every lead), every lead source that brought them in, and the number of leads (and how many are open), paged and sortable by latest enquiry, name or number of leads. | Must | `customers.directory` | MS-R1 |
+| FR-CDIR-002 | The list filters by lead source from a drop-down and searches by name, email, phone, postcode or registration; the filters live in the URL. | Must | `customers.directory` | MS-R1 |
+| FR-CDIR-003 | Choosing a customer opens the customer page: contact details, every lead with its stage, who it is assigned to and whether it was won or lost, and the documents issued to and signed or uploaded by the customer. | Must | `customers.view`, `crm.view_lead` | MS-R1 |
+| FR-CDIR-004 | Only System Admin and Sales Manager hold the list by default; other roles see no menu and the API refuses them; no customer of another dealership appears. | Must | `customers.directory` | MS-R1 |
+
 ## 7. Business rules
 
 Definitions here are normative. Reports, dashboard, API and UI must compute identically.

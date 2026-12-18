@@ -667,7 +667,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["list_3"];
         put?: never;
         post: operations["create_4"];
         delete?: never;
@@ -731,7 +731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["schedule"];
         delete?: never;
@@ -1147,7 +1147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1660,6 +1660,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["assignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/customers/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sources"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2615,6 +2631,8 @@ export interface components {
             open?: boolean;
             /** Format: date-time */
             createdAt?: string;
+            assignedUserName?: string;
+            outcome?: string;
         };
         LeadDetail: {
             publicId?: string;
@@ -3430,6 +3448,32 @@ export interface components {
             actorName?: string;
             /** Format: int64 */
             messageCount?: number;
+        };
+        DirectoryItem: {
+            publicId?: string;
+            name?: string;
+            address?: string;
+            postcode?: string;
+            mobile?: string;
+            telephone?: string;
+            email?: string;
+            vrms?: string[];
+            sources?: string[];
+            /** Format: int64 */
+            leads?: number;
+            /** Format: int64 */
+            openLeads?: number;
+            /** Format: date-time */
+            lastEnquiryAt?: string;
+        };
+        DirectoryPage: {
+            data?: components["schemas"]["DirectoryItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         RequestType: {
             code?: string;
@@ -4933,6 +4977,32 @@ export interface operations {
             };
         };
     };
+    list_3: {
+        parameters: {
+            query?: {
+                q?: string;
+                source?: string;
+                sort?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DirectoryPage"];
+                };
+            };
+        };
+    };
     create_4: {
         parameters: {
             query?: never;
@@ -5029,7 +5099,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 leadPublicId?: string;
@@ -5766,7 +5836,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 category?: string;
@@ -6520,6 +6590,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerAssignmentItem"][];
+                };
+            };
+        };
+    };
+    sources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
                 };
             };
         };

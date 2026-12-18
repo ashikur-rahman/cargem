@@ -126,6 +126,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-125 | Internal chat is its own `chat` module with `chat.use` (every role), `chat.create_group` (System Admin, Sales Manager, Sales Controller) and `chat.monitor` (System Admin) | Accepted 2026-12-18 (client brief) |
 | ADR-126 | Chat updates by polling (4 s open conversation, 15 s list and badge), no WebSocket or broker | Accepted 2026-12-18 |
 | ADR-127 | Chat messages are immutable and kept; the nightly daily archive is an index; monitoring is read-only and audited in `audit_logs` | Accepted 2026-12-18 (client brief) |
+| ADR-128 | A Customers list (`/crm/customers`, `EP-CUST-008/009`) behind a new capability `customers.directory`, granted to System Admin and Sales Manager; the customer page's enquiries show the assignee and outcome | Accepted 2026-12-18 (client, 09:40) |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1731,6 +1732,27 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-128 — A Customers list for System Admin and Sales Manager
+
+**Status:** Accepted 2026-12-18 (client, 09:40: "For … System admin and sales manager, create a menu to see the list of
+customers with details like name, address, phone number, email address, interested inventories or VRM numbers, their
+sources of leads, number of leads associated, also filters dropdown by their sources of leads").
+**Context:** customers could be reached only from a lead. The customer page (`EP-CUST-002`) already shows contact
+details, every enquiry, sources, change history, hand-offs and the documents section (`IDD-R-13`, `ADR-124`), so the
+overview the client describes exists; the list does not. No existing capability is held by exactly System Admin and
+Sales Manager except `crm.configure`, which means something else.
+**Decision.**
+1. New capability `customers.directory` (catalog #51), granted to System Admin and Sales Manager (`V22_31`); an
+   administrator may grant it to others (`ADR-042`).
+2. `EP-CUST-008` `GET /crm/customers` lists the dealership's customers with name, address, phones, email,
+   registrations (profile and leads), sources (acquisition source, each lead's source and touches), lead and open-lead
+   counts and the latest enquiry; `source`, `q` (name, email, postcode, registration, phone by its last digits),
+   `sort` (`recent`, `name`, `leads`), `page`, `size` ≤ 100. `EP-CUST-009` lists the sources for the filter.
+3. A **Customers** menu item and `/crm/customers` (`ROUTE-33`); a row opens the existing customer page.
+4. The customer page's enquiry rows add **Assigned to** and the outcome (Won, Lost), from `EP-CUST-002`
+   `enquiries[].assignedUserName` and `outcome`.
+**Consequence:** read-only; no audit event (a list read, like the lead list). Not a new module: it is `crm`.
 
 ### ADR-127 — Chat messages are immutable and kept; the daily archive is an index; monitoring is read-only and audited
 

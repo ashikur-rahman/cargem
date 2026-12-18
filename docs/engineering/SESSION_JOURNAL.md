@@ -86,6 +86,7 @@ entry is the durable record.
 | 2026-12-17 | [customer-documents-phase2](./../journal/2026-12-17-customer-documents-phase2.md) | IDD consent built: sent from the lead by email, link or WhatsApp click-to-chat; customer acknowledges with explicit consent on a public link page; evidence kept append-only; finance application tracker gated by the IDD; finance messages from templates (ADR-120, ADR-122, V22_26) | see entry |
 | 2026-12-17 | [customer-documents-phase1](./../journal/2026-12-17-customer-documents-phase1.md) | Document templates built: admin-edited, versioned document and email templates with typed staff fields and a live preview; ten brief templates seeded per dealership (ADR-121, V22_25) | see entry |
 | 2026-12-18 | [internal-chat](./../journal/2026-12-18-internal-chat.md) | Internal chat built: private and group conversations, permanent messages (DB triggers), unread counts, history by day and nightly archive index, audited read-only monitoring for the System Administrator; three permissions (ADR-125…127, V22_30) | see entry |
+| 2026-12-18 | [customers-list](./../journal/2026-12-18-customers-list.md) | Customers menu and list for System Admin and Sales Manager: contact details, registrations, lead sources, lead counts, source filter; customer page shows each lead's assignee and outcome (ADR-128, V22_31) | see entry |
 
 ## Conventions
 

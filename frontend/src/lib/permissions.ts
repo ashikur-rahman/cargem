@@ -76,6 +76,8 @@ export const P = {
   chatUse: "chat.use",
   chatCreateGroup: "chat.create_group",
   chatMonitor: "chat.monitor",
+  // The Customers list (ADR-128)
+  customersDirectory: "customers.directory",
   documentsReadTemplates: "documents.read_templates",
   documentsManageTemplates: "documents.manage_templates",
   documentsGenerate: "documents.generate",

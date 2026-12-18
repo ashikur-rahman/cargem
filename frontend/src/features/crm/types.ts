@@ -47,6 +47,15 @@ export type EnquiryItem = Present<
   "publicId" | "sourceCode" | "stageCode" | "open" | "createdAt"
 >;
 
+/** EP-CUST-008 (ADR-128): one row of the Customers list. */
+export type DirectoryItem = Present<
+  Schemas["DirectoryItem"],
+  "publicId" | "name" | "vrms" | "sources" | "leads" | "openLeads"
+>;
+export type DirectoryPage = Omit<Present<Schemas["DirectoryPage"], "page" | "size" | "total">, "data"> & {
+  data: DirectoryItem[];
+};
+
 export type StageHistoryItem = Present<Schemas["StageHistoryItem"], "toStageCode" | "enteredAt">;
 
 export type AssignmentItem = Present<

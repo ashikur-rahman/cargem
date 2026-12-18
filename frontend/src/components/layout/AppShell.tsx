@@ -77,6 +77,7 @@ export default function AppShell() {
   const canViewLeads = useCan(P.crmViewLead);
   const canManageActivity = useCan(P.crmManageActivity);
   const canAssignLeads = useCan(P.crmAssignLead);
+  const canListCustomers = useCan(P.customersDirectory);
   const canViewReports = useCan(P.reportsView);
   const canViewIntegrations = useCan(P.integrationsView);
   // Document templates (ADR-121): for those who edit them, and managers who read them.
@@ -141,6 +142,7 @@ export default function AppShell() {
           )}
           {canViewLeads && link("/crm/my-day", "sun", "My day")}
           {canViewLeads && link("/crm/leads", "workflow", "Leads")}
+          {canListCustomers && link("/crm/customers", "user", "Customers")}
           {canManageActivity && link("/crm/activities", "calendar-check", "Activities")}
           {canViewLeads && link("/crm/inbox", "inbox", "Inbox")}
           {canAssignLeads &&
