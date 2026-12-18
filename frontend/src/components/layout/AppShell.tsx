@@ -141,26 +141,27 @@ export default function AppShell() {
           )}
           {canViewLeads && link("/crm/my-day", "sun", "My day")}
           {canViewLeads && link("/crm/leads", "workflow", "Leads")}
-          {canListCustomers && link("/crm/customers", "user", "Customers")}
           {canViewLeads && link("/crm/inbox", "inbox", "Inbox")}
           {canAssignLeads &&
             canViewReports &&
             link("/crm/reports", "chart-no-axes-combined", "Sales performance")}
-          {canAssignLeads && link("/crm/assignment", "shuffle", "Lead assignment")}
-          {canAssignLeads && link("/crm/teams", "users-round", "Teams")}
-          {canAssignLeads && link("/crm/leave", "calendar-x", "Staff leave")}
           {/* Reviewing lead emails (ADR-109); System Admin also finds it under Administration. */}
           {canAssignLeads &&
             !canViewIntegrations &&
             link("/settings/integrations/email", "mail", "Lead emails")}
 
-          {(canViewUsers || canViewRoles || canViewSettings || canViewIntegrations || canSeeTemplates || canMonitorChat) && (
+          {(canListCustomers || canAssignLeads || canViewUsers || canViewRoles || canViewSettings || canViewIntegrations || canSeeTemplates || canMonitorChat) && (
             <p className="nav-section">
               <span className="nav-label">Administration</span>
             </p>
           )}
 
           {/* Items are hidden without the permission; the route guard and the API both enforce it. */}
+          {/* Client 18 Dec: Customers and the team-management pages sit under Administration. */}
+          {canListCustomers && link("/crm/customers", "user", "Customers")}
+          {canAssignLeads && link("/crm/assignment", "shuffle", "Lead assignment")}
+          {canAssignLeads && link("/crm/teams", "users-round", "Teams")}
+          {canAssignLeads && link("/crm/leave", "calendar-x", "Staff leave")}
           {canViewUsers && link("/admin/users", "users", "Users")}
           {canViewRoles && link("/admin/roles", "shield", "Roles")}
           {canViewIntegrations && link("/settings/integrations/email", "mail", "Email intake")}
