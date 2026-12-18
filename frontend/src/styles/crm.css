@@ -2468,3 +2468,31 @@ button.legend-item:hover {
 .board-card-docs:empty {
   display: none;
 }
+
+/* Copy the registration from a board card (client 18 Dec). */
+.board-card-plate-wrap {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.board-copy {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.board-copy:hover {
+  color: var(--color-text);
+  background: var(--color-accent-soft);
+  border-color: var(--color-border);
+}

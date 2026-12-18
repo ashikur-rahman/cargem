@@ -426,8 +426,11 @@ function BoardCard({
           {/* Plate, source and site on one row, the site shortened (client 18 Dec). */}
           <div className="board-card-tags">
             {lead.vehicleRegistration && (
-              <span className="reg-plate board-card-plate">
-                {lead.vehicleRegistration}
+              <span className="board-card-plate-wrap">
+                <span className="reg-plate board-card-plate">
+                  {lead.vehicleRegistration}
+                </span>
+                <CopyPlate vrm={lead.vehicleRegistration} />
               </span>
             )}
             <span className="chip board-card-chip" title={lead.sourceCode}>
@@ -511,6 +514,29 @@ function BoardCard({
         </div>
       )}
     </li>
+  );
+}
+
+/** Copies the registration (client 18 Dec); sits above the card's link so it does not open the lead. */
+function CopyPlate({ vrm }: { vrm: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="board-copy"
+      draggable={false}
+      aria-label={copied ? `${vrm} copied` : `Copy registration ${vrm}`}
+      title={copied ? "Copied" : "Copy registration"}
+      onClick={(e) => {
+        e.stopPropagation();
+        void navigator.clipboard?.writeText(vrm).then(() => {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+    >
+      <Icon name={copied ? "check" : "copy"} size={12} />
+    </button>
   );
 }
 
