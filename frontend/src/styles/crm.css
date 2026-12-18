@@ -2567,3 +2567,72 @@ button.legend-item:hover {
 .board-card-actions .board-arrow-spacer {
   width: 34px;
 }
+
+/* Board card, client's third example (18 Dec, 16:46): tags beside the initials, stage time
+   and follow-up side by side with the date in bold under its label. */
+.board-card-head {
+  align-items: flex-start;
+}
+
+.board-card-who .board-card-tags {
+  margin-top: 6px;
+}
+
+.board-card-who .board-card-plate-wrap {
+  flex-basis: 100%;
+}
+
+.board-card .board-card-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.board-card .board-card-meta .board-card-followup {
+  padding-left: 8px;
+  border-left: 1px solid var(--color-border);
+}
+
+.board-card-meta .board-card-age {
+  min-width: 0;
+}
+
+.board-card-age .badge {
+  white-space: normal;
+}
+
+.board-card-followup-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.board-card-followup-label {
+  font-size: var(--text-xs);
+}
+
+.board-card-followup-text time {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.board-card-followup.is-overdue .board-card-followup-text time,
+.board-card-followup.is-overdue .board-card-followup-label {
+  color: var(--color-danger);
+}
+
+.board-card-age strong {
+  color: var(--color-text);
+}
+
+.board-card-age.is-at_risk .board-card-followup-label,
+.board-card-age.is-at_risk strong {
+  color: var(--color-warning);
+}
+
+.board-card-age.is-breached .board-card-followup-label,
+.board-card-age.is-breached strong {
+  color: var(--color-danger);
+}

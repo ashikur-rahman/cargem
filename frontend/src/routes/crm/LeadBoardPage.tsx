@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type DragEvent, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
-import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadCounts from "@/features/crm/components/LeadCounts";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
@@ -423,29 +422,29 @@ function BoardCard({
           >
             {lead.customerName}
           </Link>
-        </div>
-      </div>
-      {/* Plate, source and site on one row, the site shortened (client 18 Dec). */}
-      <div className="board-card-tags">
-        {lead.vehicleRegistration && (
-          <span className="board-card-plate-wrap">
-            <span className="reg-plate board-card-plate">
-              {lead.vehicleRegistration}
+          {/* Plate and copy on one line, source and site on the next (client 18 Dec). */}
+          <div className="board-card-tags">
+            {lead.vehicleRegistration && (
+              <span className="board-card-plate-wrap">
+                <span className="reg-plate board-card-plate">
+                  {lead.vehicleRegistration}
+                </span>
+                <CopyPlate vrm={lead.vehicleRegistration} />
+              </span>
+            )}
+            <span className="chip board-card-chip" title={lead.sourceCode}>
+              <span aria-hidden="true">{shortSource(lead.sourceCode)}</span>
+              <span className="visually-hidden">{lead.sourceCode}</span>
             </span>
-            <CopyPlate vrm={lead.vehicleRegistration} />
-          </span>
-        )}
-        <span className="chip board-card-chip" title={lead.sourceCode}>
-          <span aria-hidden="true">{shortSource(lead.sourceCode)}</span>
-          <span className="visually-hidden">{lead.sourceCode}</span>
-        </span>
-        {lead.siteName && (
-          <span className="chip board-card-chip board-card-site" title={lead.siteName}>
-            <Icon name="map-pin" size={11} />
-            <span aria-hidden="true">{shortSite(lead.siteName)}</span>
-            <span className="visually-hidden">{lead.siteName}</span>
-          </span>
-        )}
+            {lead.siteName && (
+              <span className="chip board-card-chip board-card-site" title={lead.siteName}>
+                <Icon name="map-pin" size={11} />
+                <span aria-hidden="true">{shortSite(lead.siteName)}</span>
+                <span className="visually-hidden">{lead.siteName}</span>
+              </span>
+            )}
+          </div>
+        </div>
       </div>
       {marker && (
         <div className="board-card-docs">
@@ -454,9 +453,16 @@ function BoardCard({
       )}
       <div className="board-card-meta">
         {lead.open ? (
-          <span className="board-card-age">
-            <Icon name="clock" size={14} />
-            <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
+          <span className={`board-card-age is-${lead.ageing.toLowerCase()}`}>
+            <Icon name="clock" size={16} />
+            <span className="board-card-followup-text">
+              <span className="board-card-followup-label">
+                {lead.ageing === "BREACHED" ? "In stage, overdue" : lead.ageing === "AT_RISK" ? "In stage, due soon" : "In stage"}
+              </span>
+              <strong>
+                {lead.daysInStage} {lead.daysInStage === 1 ? "day" : "days"}
+              </strong>
+            </span>
           </span>
         ) : (
           <span className="badge badge-success">Won</span>
@@ -545,17 +551,22 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
   if (!at) {
     return (
       <p className="board-card-followup">
-        <Icon name="calendar-check" size={14} />
-        <span className="text-subtle">No follow-up booked</span>
+        <Icon name="calendar-check" size={16} />
+        <span className="board-card-followup-text">
+          <span className="board-card-followup-label">Follow-up</span>
+          <span className="text-subtle">None</span>
+        </span>
       </p>
     );
   }
   const overdue = Date.parse(at) < Date.now();
   return (
     <p className={`board-card-followup${overdue ? " is-overdue" : ""}`}>
-      <Icon name="calendar-check" size={14} />
-      {overdue ? "Overdue: " : "Follow-up "}
-      <time dateTime={at}>{formatShort(at)}</time>
+      <Icon name="calendar-check" size={16} />
+      <span className="board-card-followup-text">
+        <span className="board-card-followup-label">{overdue ? "Overdue" : "Follow-up"}</span>
+        <time dateTime={at}>{formatShort(at)}</time>
+      </span>
     </p>
   );
 }
