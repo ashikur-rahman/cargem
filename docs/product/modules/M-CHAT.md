@@ -90,7 +90,7 @@ Unread counts are computed from the participant's read position (CHAT-R-12) and 
 conversation every 4 seconds, the list and the sidebar badge every 15 seconds. A toast appears once per new unread
 message while the user is not on the chat page. No email, SMS or push notification is sent (`OD-CHAT-4`).
 
-The unread count is a **red bubble** (client 2026-12-18 09:57): beside Chat in the sidebar with the person's total,
+The unread count is a **teal bubble** (client 2026-12-18 09:58: teal, not red): beside Chat in the sidebar with the person's total,
 and beside each conversation in the list with that conversation's count. It clears as the messages are read.
 
 ## 7. Open decisions
