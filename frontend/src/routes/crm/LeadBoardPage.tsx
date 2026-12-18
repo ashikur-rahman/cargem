@@ -444,7 +444,7 @@ function BoardCard({
               title={`Back to ${prev.label}`}
               onClick={() => onMove(prev.code)}
             >
-              <Icon name="arrow-left" size={16} />
+              <Icon name="arrow-left" size={14} />
             </button>
           ) : (
             <span className="board-arrow-spacer" />
@@ -466,7 +466,7 @@ function BoardCard({
               title={`On to ${next.label}`}
               onClick={() => onMove(next.code)}
             >
-              <Icon name="arrow-right" size={16} />
+              <Icon name="arrow-right" size={14} />
             </button>
           ) : (
             <span className="board-arrow-spacer" />
