@@ -11,6 +11,7 @@ import {
 import MessageList from "@/features/chat/components/MessageList";
 import { ApiError } from "@/lib/api-client";
 import { formatDate, formatDayHeading } from "@/lib/format";
+import { renderMarkup } from "@/lib/rich-text";
 
 const TABS = [
   { code: "", label: "Conversations" },
@@ -341,7 +342,7 @@ function SearchView({
                     {formatDate(h.sentAt)}
                   </span>
                 </div>
-                <p className="chat-message-body">{h.body}</p>
+                <div className="chat-message-body message-rich">{renderMarkup(h.body)}</div>
                 <button
                   type="button"
                   className="button-ghost"

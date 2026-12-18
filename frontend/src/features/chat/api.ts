@@ -238,3 +238,26 @@ export function mergeMessages(...pages: ChatMessage[][]): ChatMessage[] {
   for (const page of pages) for (const m of page) map.set(m.id, m);
   return [...map.values()].sort((a, b) => a.id - b.id);
 }
+
+/**
+ * A message's words without its formatting marks, for a one-line preview: `**bold**`, `*italic*`,
+ * `__underline__` lose their marks, `[text](url)` keeps the text, list markers and escapes go, and
+ * lines join with spaces.
+ */
+export function plainPreview(markup: string): string {
+  // Escaped characters are set aside first, so a literal \* survives the mark removal.
+  const kept: string[] = [];
+  const marked = markup.replace(
+    /\\([\\*_[\]\-.])/g,
+    (_, ch: string) => `\uE000${kept.push(ch) - 1}\uE001`,
+  );
+  return marked
+    .split("\n")
+    .map((line) => line.replace(/^\s*(?:[-*]|\d+\.)\s+/, ""))
+    .join(" ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*|__|\*/g, "")
+    .replace(/\uE000(\d+)\uE001/g, (_, i: string) => kept[Number(i)] ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+}

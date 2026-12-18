@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ErrorState } from "@/components/feedback/States";
+import Icon from "@/components/ui/Icon";
+import RichTextEditor from "@/features/crm/components/RichTextEditor";
 import {
   chatApi,
   initials,
@@ -26,6 +28,8 @@ export default function ChatThread({ id }: { id: number }) {
   const [hasEarlier, setHasEarlier] = useState<boolean | null>(null);
   const [day, setDay] = useState("");
   const [text, setText] = useState("");
+  // Bumped after a send so the editor starts empty again; it keeps its own content.
+  const [editorKey, setEditorKey] = useState(0);
   const [info, setInfo] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const lastSeen = useRef(0);
@@ -95,6 +99,7 @@ export default function ChatThread({ id }: { id: number }) {
     mutationFn: (body: string) => chatApi.send(id, body, crypto.randomUUID()),
     onSuccess: () => {
       setText("");
+      setEditorKey((k) => k + 1);
       nearBottom.current = true;
       void qc.invalidateQueries({ queryKey: ["chat", "latest", id] });
       void qc.invalidateQueries({ queryKey: ["chat", "conversations"] });
@@ -104,7 +109,7 @@ export default function ChatThread({ id }: { id: number }) {
 
   function submit() {
     const body = text.trim();
-    if (body && !send.isPending) send.mutate(body);
+    if (body && body.length <= 4000 && !send.isPending) send.mutate(body);
   }
 
   if (detail.isLoading)
@@ -230,36 +235,45 @@ export default function ChatThread({ id }: { id: number }) {
 
       {c.canPost ? (
         <form
-          className="chat-composer"
+          className={`chat-composer${text.trim() ? "" : " is-empty"}`}
+          aria-label={`Message ${c.name}`}
           onSubmit={(e) => {
             e.preventDefault();
             submit();
           }}
         >
-          <label htmlFor="chat-input" className="visually-hidden">
+          <span id="chat-input-label" className="visually-hidden">
             Message
-          </label>
-          <textarea
-            id="chat-input"
-            rows={2}
-            maxLength={4000}
+          </span>
+          <RichTextEditor
+            key={editorKey}
+            labelId="chat-input-label"
+            compact
             placeholder={`Message ${c.name}`}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submit();
-              }
-            }}
+            onChange={setText}
+            onEnter={submit}
           />
-          <button
-            type="submit"
-            className="button-primary"
-            disabled={!text.trim() || send.isPending}
-          >
-            Send
-          </button>
+          <div className="chat-composer-foot">
+            <span className="chat-composer-hint">
+              <kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for
+              a new line
+            </span>
+            {text.length > 3600 && (
+              <span
+                className={`chat-composer-count${text.length > 4000 ? " is-over" : ""}`}
+              >
+                {text.length} / 4000
+              </span>
+            )}
+            <button
+              type="submit"
+              className="button-primary chat-send"
+              disabled={!text.trim() || text.length > 4000 || send.isPending}
+            >
+              {send.isPending ? "Sending…" : "Send"}
+              <Icon name="send" size={16} />
+            </button>
+          </div>
           {send.isError && (
             <p className="form-error chat-send-error" role="alert">
               {send.error instanceof ApiError

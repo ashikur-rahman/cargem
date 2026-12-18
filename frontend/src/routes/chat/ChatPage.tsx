@@ -5,6 +5,7 @@ import { EmptyState, ErrorState } from "@/components/feedback/States";
 import Icon from "@/components/ui/Icon";
 import {
   chatApi,
+  plainPreview,
   initials,
   type ConversationFilter,
   type ConversationSummary,
@@ -226,7 +227,7 @@ function ChatRow({
               {row.left
                 ? "You left this group"
                 : row.lastMessage
-                  ? `${row.lastSender ? `${row.lastSender}: ` : ""}${row.lastMessage}`
+                  ? `${row.lastSender ? `${row.lastSender}: ` : ""}${plainPreview(row.lastMessage)}`
                   : row.kind === "GROUP"
                     ? "Group created"
                     : "No messages yet"}

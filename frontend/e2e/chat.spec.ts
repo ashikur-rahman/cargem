@@ -102,10 +102,25 @@ test("a manager messages an executive privately and in a group; the executive re
   await expect(
     manager.getByText(`Group hello ${run}`, { exact: true }),
   ).toBeVisible();
+  // The message box formats text (ADR-100 markup) and Enter sends.
+  const box = manager.getByRole("textbox", { name: "Message" });
+  await box.click();
+  await manager
+    .getByRole("toolbar", { name: "Formatting" })
+    .getByRole("button", { name: "Bold" })
+    .click();
+  await manager.keyboard.type(`Keys at reception ${run}`);
+  await manager.keyboard.press("Enter");
+  await expect(
+    manager.locator(".chat-message-body strong", {
+      hasText: `Keys at reception ${run}`,
+    }),
+  ).toBeVisible();
   // Messages are permanent: nothing on the page edits or deletes them.
   await expect(
     manager.getByRole("button", { name: /edit|delete/i }),
   ).toHaveCount(0);
+  await expectNoAxeViolations(manager);
   await shot(manager, "chat-2-group-conversation");
 
   // The executive sees the unread count, reads the group and replies.

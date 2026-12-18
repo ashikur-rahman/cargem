@@ -1,4 +1,4 @@
-import { type ClipboardEvent, useEffect, useRef, useState } from "react";
+import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { toMarkup } from "@/lib/rich-text";
 
 type Command = "bold" | "italic" | "underline" | "insertUnorderedList" | "insertOrderedList";
@@ -16,13 +16,25 @@ const TOOLS: { command: Command; label: string; face: string; cls?: string; key?
  * The email body editor (ADR-100): a formatting toolbar over an editable area. It reports the
  * stored markup (`lib/rich-text.ts`), never HTML; pasting keeps the words and drops the source's
  * formatting, so nothing outside the toolbar's set reaches the email.
+ *
+ * Internal chat (M-CHAT, client 18 Dec) uses the same editor and markup in its compact form: a
+ * placeholder, and Enter sends (Shift+Enter is a new line; Enter inside a list adds an item).
  */
 export default function RichTextEditor({
   labelId,
   onChange,
+  compact = false,
+  placeholder,
+  onEnter,
 }: {
   labelId: string;
   onChange: (markup: string) => void;
+  /** A shorter editing area with a smaller toolbar, for a message box. */
+  compact?: boolean;
+  /** Shown while the editor is empty. */
+  placeholder?: string | undefined;
+  /** Called for Enter without Shift, outside a list; the newline is not inserted. */
+  onEnter?: (() => void) | undefined;
 }) {
   const area = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<Record<string, boolean>>({});
@@ -63,6 +75,15 @@ export default function RichTextEditor({
     else run("insertHTML", `<a href="${url.replace(/"/g, "")}">${url.replace(/[<>&]/g, "")}</a>&nbsp;`);
   };
 
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!onEnter || e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    const anchor = document.getSelection()?.anchorNode;
+    const element = anchor instanceof Element ? anchor : anchor?.parentElement;
+    if (element?.closest("li")) return;
+    e.preventDefault();
+    onEnter();
+  };
+
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
@@ -70,7 +91,7 @@ export default function RichTextEditor({
   };
 
   return (
-    <div className="rte">
+    <div className={compact ? "rte rte-compact" : "rte"}>
       <div className="rte-toolbar" role="toolbar" aria-label="Formatting" aria-controls={`${labelId}-area`}>
         {TOOLS.map(({ command, label, face, cls, key }) => (
           <button
@@ -122,7 +143,9 @@ export default function RichTextEditor({
         tabIndex={0}
         contentEditable
         suppressContentEditableWarning
+        data-placeholder={placeholder}
         onInput={changed}
+        onKeyDown={onKeyDown}
         onPaste={onPaste}
       />
     </div>

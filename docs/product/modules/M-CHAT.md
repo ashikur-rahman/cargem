@@ -80,6 +80,11 @@ capability.
   conversation with date separators, sender, time, read status, a Show earlier button, a Go to date picker, the
   message box and Send. A group shows its description, members, history and, for its managers, Manage.
   A fixed line says messages are kept permanently and may be reviewed by a system administrator (`OD-CHAT-5`).
+- **Message box** (client 2026-12-18 10:10: "nicer and professional, with a basic text editor") — the lead email
+  editor of `ADR-100` in a compact form: Bold, Italic, Underline, bulleted and numbered lists, Link and Clear
+  formatting; Enter sends, Shift+Enter starts a new line, Enter inside a list adds an item. Messages are stored as
+  the same `ADR-100` markup (4,000 characters including marks) and rendered as React elements, never HTML; previews
+  show the words without marks. No new library.
 - **Sidebar** — Chat with the unread total; a short notice when new messages arrive while elsewhere.
 - **Chat monitoring** `/admin/chat-monitor` — `chat.monitor` only: filter by type, person, group and day; keyword
   search; daily archive list; open a conversation read-only with participants and membership history.

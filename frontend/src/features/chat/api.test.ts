@@ -4,6 +4,7 @@ import {
   type ChatMessage,
   initials,
   mergeMessages,
+  plainPreview,
 } from "@/features/chat/api";
 
 const m = (id: number, day: string): ChatMessage => ({
@@ -42,5 +43,15 @@ describe("chat helpers", () => {
     expect(initials("Jordan Lee Smith")).toBe("JS");
     expect(initials("Sam")).toBe("S");
     expect(initials("  ")).toBe("?");
+  });
+});
+
+describe("plainPreview", () => {
+  it("drops formatting marks and keeps the words", () => {
+    expect(
+      plainPreview(
+        "**Car** is *ready*\n- wash\n- [photos](https://example.com) \\*",
+      ),
+    ).toBe("Car is ready wash photos *");
   });
 });

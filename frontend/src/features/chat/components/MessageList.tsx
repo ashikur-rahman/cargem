@@ -4,10 +4,12 @@ import {
   type ConversationKind,
 } from "@/features/chat/api";
 import { formatDayHeading, formatTime } from "@/lib/format";
+import { renderMarkup } from "@/lib/rich-text";
 
 /**
  * Messages under date separators, oldest first, with sender and time on each (FR-CHAT-003). Shared by
- * a person's own chat and the read-only monitoring panel. Text is rendered as text, never as HTML.
+ * a person's own chat and the read-only monitoring panel. Bodies use the ADR-100 markup (bold,
+ * italic, underline, lists, links), rendered as React elements, never as HTML.
  */
 export default function MessageList({
   messages,
@@ -38,7 +40,9 @@ export default function MessageList({
                   </span>
                   <time dateTime={m.sentAt}>{formatTime(m.sentAt)}</time>
                 </div>
-                <p className="chat-message-body">{m.body}</p>
+                <div className="chat-message-body message-rich">
+                  {renderMarkup(m.body)}
+                </div>
                 {readStatus && m.mine && (
                   <span className="chat-message-read">
                     {kind === "PRIVATE"

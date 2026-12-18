@@ -93,6 +93,14 @@ audited. Dealerships are isolated and updates arrive in near real time.
     and "Read by 1" arrive without a reload;
   - `chat-monitor.spec.ts` 1/1: the admin reads, searches, and finds no way to change anything.
 
+## Later the same morning
+
+- 09:49 the owner could not see Chat: their session predated `V22_30`; permissions are read at sign-in, so signing
+  in again shows it. No change.
+- 09:57 red unread bubbles, then 09:58 "no teal is ok": back to teal (`847ebf6`, `b008788`).
+- 10:10 the message box: the `ADR-100` rich-text editor (extended with `compact`, `placeholder` and `onEnter`),
+  messages rendered from the same markup, `plainPreview` for list previews, a `send` icon. No new dependency.
+
 ## Open decisions (owner)
 
 - `OD-CHAT-1`: retention. The default is permanent; nothing is ever deleted.
