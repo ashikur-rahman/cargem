@@ -116,6 +116,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/groups/{id}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["addMember_1"];
+        post?: never;
+        delete: operations["removeMember_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/groups/{id}/managers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["makeManager"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -740,6 +772,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["messages_1"];
+        put?: never;
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/private": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startPrivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/users/{id}/totp-reset": {
         parameters: {
             query?: never;
@@ -1026,6 +1122,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["update_3"];
+        trace?: never;
+    };
+    "/api/v1/chat/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateGroup"];
         trace?: never;
     };
     "/api/v1/settings": {
@@ -1492,22 +1604,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/crm/assigned-to-me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["assignedToMe"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/crm/customers/{publicId}/uploads": {
         parameters: {
             query?: never;
@@ -1588,6 +1684,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/assigned-to-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["assignedToMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/activities/options": {
         parameters: {
             query?: never;
@@ -1596,6 +1708,182 @@ export interface paths {
             cookie?: never;
         };
         get: operations["options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/monitor/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/monitor/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["people_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/monitor/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["conversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/monitor/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["conversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/monitor/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["messages_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/monitor/archives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["archives"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["conversations_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["conversation_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/{id}/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["days"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1839,6 +2127,47 @@ export interface components {
             waitingReason?: string;
             staff?: components["schemas"]["AssignmentStaff"][];
             canConfigure?: boolean;
+        };
+        ConversationDetail: {
+            /** Format: int64 */
+            id?: number;
+            kind?: string;
+            name?: string;
+            description?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            createdById?: number;
+            createdByName?: string;
+            /** Format: int64 */
+            version?: number;
+            participants?: components["schemas"]["Participant"][];
+            history?: components["schemas"]["HistoryEntry"][];
+            canManage?: boolean;
+            canPost?: boolean;
+            /** Format: date-time */
+            leftAt?: string;
+        };
+        HistoryEntry: {
+            event?: string;
+            /** Format: int64 */
+            userId?: number;
+            userName?: string;
+            /** Format: int64 */
+            actorId?: number;
+            actorName?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        Participant: {
+            /** Format: int64 */
+            userId?: number;
+            name?: string;
+            manager?: boolean;
+            /** Format: date-time */
+            joinedAt?: string;
+            /** Format: date-time */
+            leftAt?: string;
         };
         CreateUserRequest: {
             username: string;
@@ -2576,6 +2905,45 @@ export interface components {
         CancelActivityRequest: {
             reason: string;
         };
+        CreateGroup: {
+            name: string;
+            description?: string;
+            memberIds: number[];
+        };
+        MarkRead: {
+            /** Format: int64 */
+            lastMessageId: number;
+        };
+        ConversationUnread: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            unread?: number;
+        };
+        Unread: {
+            /** Format: int64 */
+            total?: number;
+            conversations?: components["schemas"]["ConversationUnread"][];
+        };
+        Message: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            senderId?: number;
+            senderName?: string;
+            body?: string;
+            /** Format: date-time */
+            sentAt?: string;
+            /** Format: date */
+            day?: string;
+            mine?: boolean;
+            /** Format: int32 */
+            readBy?: number;
+        };
+        StartPrivate: {
+            /** Format: int64 */
+            userId: number;
+        };
         RecoveryReasonRequest: {
             reason?: string;
         };
@@ -2688,6 +3056,12 @@ export interface components {
             dueAt: string;
             /** Format: int32 */
             reminderMinutes: number;
+            /** Format: int64 */
+            version: number;
+        };
+        UpdateGroup: {
+            name?: string;
+            description?: string;
             /** Format: int64 */
             version: number;
         };
@@ -3057,17 +3431,6 @@ export interface components {
             /** Format: int64 */
             messageCount?: number;
         };
-        AssignedToMe: {
-            /** Format: int64 */
-            assignmentId?: number;
-            leadPublicId?: string;
-            leadName?: string;
-            vehicleRegistration?: string;
-            assignmentType?: string;
-            /** Format: date-time */
-            assignedAt?: string;
-            actorName?: string;
-        };
         RequestType: {
             code?: string;
             label?: string;
@@ -3143,9 +3506,124 @@ export interface components {
             /** Format: date-time */
             nextFollowUpAt?: string;
         };
+        AssignedToMe: {
+            /** Format: int64 */
+            assignmentId?: number;
+            leadPublicId?: string;
+            leadName?: string;
+            vehicleRegistration?: string;
+            assignmentType?: string;
+            /** Format: date-time */
+            assignedAt?: string;
+            actorName?: string;
+        };
         ActivityOptions: {
             types?: components["schemas"]["Option"][];
             responsible?: components["schemas"]["Assignee"][];
+        };
+        People: {
+            people?: components["schemas"]["Person"][];
+        };
+        Person: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
+        SearchHit: {
+            /** Format: int64 */
+            messageId?: number;
+            /** Format: int64 */
+            conversationId?: number;
+            conversationKind?: string;
+            conversationName?: string;
+            senderName?: string;
+            body?: string;
+            /** Format: date-time */
+            sentAt?: string;
+        };
+        SearchResults: {
+            hits?: components["schemas"]["SearchHit"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        MonitorPeople: {
+            people?: components["schemas"]["Person"][];
+        };
+        MonitorConversation: {
+            /** Format: int64 */
+            id?: number;
+            kind?: string;
+            name?: string;
+            participants?: components["schemas"]["Person"][];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            lastMessageAt?: string;
+            /** Format: int64 */
+            messages?: number;
+        };
+        MonitorConversations: {
+            conversations?: components["schemas"]["MonitorConversation"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        Messages: {
+            messages?: components["schemas"]["Message"][];
+            hasEarlier?: boolean;
+        };
+        ArchiveDay: {
+            /** Format: date */
+            day?: string;
+            /** Format: int64 */
+            conversations?: number;
+            /** Format: int64 */
+            messages?: number;
+            /** Format: date-time */
+            archivedAt?: string;
+        };
+        Archives: {
+            days?: components["schemas"]["ArchiveDay"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        ConversationSummary: {
+            /** Format: int64 */
+            id?: number;
+            kind?: string;
+            name?: string;
+            /** Format: int64 */
+            otherUserId?: number;
+            lastSender?: string;
+            lastMessage?: string;
+            /** Format: date-time */
+            lastMessageAt?: string;
+            /** Format: int64 */
+            unread?: number;
+            left?: boolean;
+        };
+        Conversations: {
+            conversations?: components["schemas"]["ConversationSummary"][];
+        };
+        Day: {
+            /** Format: date */
+            day?: string;
+            /** Format: int64 */
+            messages?: number;
+        };
+        Days: {
+            days?: components["schemas"]["Day"][];
         };
         CsrfToken: {
             headerName?: string;
@@ -3407,6 +3885,75 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AssignmentStatus"];
+                };
+            };
+        };
+    };
+    addMember_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationDetail"];
+                };
+            };
+        };
+    };
+    removeMember_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationDetail"];
+                };
+            };
+        };
+    };
+    makeManager: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationDetail"];
                 };
             };
         };
@@ -4584,6 +5131,133 @@ export interface operations {
             };
         };
     };
+    createGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGroup"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationDetail"];
+                };
+            };
+        };
+    };
+    read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkRead"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Unread"];
+                };
+            };
+        };
+    };
+    messages_1: {
+        parameters: {
+            query?: {
+                before?: number;
+                after?: number;
+                day?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Messages"];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessage"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Message"];
+                };
+            };
+        };
+    };
+    startPrivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPrivate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationDetail"];
+                };
+            };
+        };
+    };
     resetTotp: {
         parameters: {
             query?: never;
@@ -5062,6 +5736,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ActivityItem"];
+                };
+            };
+        };
+    };
+    updateGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGroup"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationDetail"];
                 };
             };
         };
@@ -5736,28 +6436,6 @@ export interface operations {
             };
         };
     };
-    assignedToMe: {
-        parameters: {
-            query?: {
-                since?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AssignedToMe"][];
-                };
-            };
-        };
-    };
     uploads: {
         parameters: {
             query?: never;
@@ -5868,6 +6546,28 @@ export interface operations {
             };
         };
     };
+    assignedToMe: {
+        parameters: {
+            query?: {
+                since?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignedToMe"][];
+                };
+            };
+        };
+    };
     options: {
         parameters: {
             query?: never;
@@ -5884,6 +6584,253 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ActivityOptions"];
+                };
+            };
+        };
+    };
+    unread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Unread"];
+                };
+            };
+        };
+    };
+    people: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["People"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                q: string;
+                day?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchResults"];
+                };
+            };
+        };
+    };
+    people_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MonitorPeople"];
+                };
+            };
+        };
+    };
+    conversations: {
+        parameters: {
+            query?: {
+                type?: string;
+                person?: number;
+                group?: string;
+                day?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MonitorConversations"];
+                };
+            };
+        };
+    };
+    conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationDetail"];
+                };
+            };
+        };
+    };
+    messages_2: {
+        parameters: {
+            query?: {
+                day?: string;
+                before?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Messages"];
+                };
+            };
+        };
+    };
+    archives: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Archives"];
+                };
+            };
+        };
+    };
+    conversations_1: {
+        parameters: {
+            query?: {
+                filter?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Conversations"];
+                };
+            };
+        };
+    };
+    conversation_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationDetail"];
+                };
+            };
+        };
+    };
+    days: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Days"];
                 };
             };
         };

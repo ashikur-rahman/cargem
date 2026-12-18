@@ -29,6 +29,8 @@ import AssignmentPage from "@/routes/crm/AssignmentPage";
 import EmailIntakePage from "@/routes/integrations/EmailIntakePage";
 import DocumentTemplatesPage from "@/routes/settings/DocumentTemplatesPage";
 import DocumentTemplatePage from "@/routes/settings/DocumentTemplatePage";
+import ChatPage from "@/routes/chat/ChatPage";
+import ChatMonitorPage from "@/routes/admin/ChatMonitorPage";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 import CustomerDocumentPage from "@/routes/public/CustomerDocumentPage";
@@ -275,6 +277,23 @@ export default function App() {
             }
           />
 
+          {/* Internal chat (ADR-125): every role holds chat.use; monitoring is chat.monitor only. */}
+          <Route
+            path="/chat"
+            element={
+              <RequirePermission permission="chat.use">
+                <ChatPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/admin/chat-monitor"
+            element={
+              <RequirePermission permission="chat.monitor">
+                <ChatMonitorPage />
+              </RequirePermission>
+            }
+          />
           <Route path="/403" element={<ForbiddenPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

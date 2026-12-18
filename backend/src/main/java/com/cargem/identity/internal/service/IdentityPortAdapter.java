@@ -114,6 +114,12 @@ public class IdentityPortAdapter implements IdentityPort {
 
   @Override
   @Transactional(readOnly = true)
+  public Map<Long, String> historicalNames(Collection<Long> userIds, long dealershipId) {
+    return memberships.historicalNames(userIds, dealershipId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public List<StaffMember> staffWithPermission(long dealershipId, String permission) {
     return memberships.staffWithPermission(dealershipId, permission).stream()
         .map(row -> new StaffMember(row.id(), row.name()))

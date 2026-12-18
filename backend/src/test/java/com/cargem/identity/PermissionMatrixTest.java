@@ -129,10 +129,16 @@ class PermissionMatrixTest extends IntegrationTestBase {
             "users.view",
             "dashboard.view",
             "documents.view_customer_files",
-            "documents.verify");
+            "documents.verify",
+            "chat.use",
+            "chat.create_group");
     assertThat(grantsOf("RECEPTIONIST"))
         .containsExactlyInAnyOrder(
-            "customers.view", "customers.manage", "customers.edit_details", "dashboard.view");
+            "customers.view",
+            "customers.manage",
+            "customers.edit_details",
+            "dashboard.view",
+            "chat.use");
   }
 
   @Test

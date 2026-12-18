@@ -76,5 +76,10 @@ public final class Permissions {
   public static final String INTEGRATIONS_MANAGE = "integrations.manage";
   public static final String INTEGRATIONS_VIEW = "integrations.view";
 
+  // internal chat (ADR-125, 2026-12-18)
+  public static final String CHAT_USE = "chat.use";
+  public static final String CHAT_CREATE_GROUP = "chat.create_group";
+  public static final String CHAT_MONITOR = "chat.monitor";
+
   private Permissions() {}
 }

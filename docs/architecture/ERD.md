@@ -1189,6 +1189,20 @@ type_id)`; `customer_files.reject_reason` is one of `UNREADABLE`, `EXPIRED`, `WR
 seeded per dealership on first use, not in the migration.
 
 
+## 6d. Internal chat (added 2026-12-18, `ADR-125…127`, migration `V22_30`)
+
+Every table carries `dealership_id`; people are referenced as `(user_id, dealership_id)` →
+`dealership_memberships` `ON DELETE RESTRICT`, so a person who leaves keeps their messages and name. Nothing here
+is ever deleted (CHAT-R-6, CHAT-R-7).
+
+| Table | Columns | Keys, constraints and indexes |
+|---|---|---|
+| `chat_conversations` | `id`, `dealership_id`, `kind` (`PRIVATE`, `GROUP`), `name` (group, ≤120), `description` (≤500), `private_key` (`"<low id>:<high id>"`, private only), `created_by`, `created_at`, `updated_at`, `last_message_at`, `version` | `uq_chat_conversations_id_dealership`; `uq_chat_conversations_private` (`dealership_id`, `private_key`); `ck_chat_conversations_kind` (a group has a name and no key, a private one a key and no name); `ix_chat_conversations_activity` (`dealership_id`, `last_message_at DESC`); `DELETE` refused by trigger |
+| `chat_participants` | `conversation_id`, `dealership_id`, `user_id`, `is_manager`, `joined_at`, `left_at`, `last_read_message_id` | PK (`conversation_id`, `user_id`); `ix_chat_participants_user` (`user_id`) where `left_at IS NULL`; `ck_chat_participants_left` (`left_at >= joined_at`) |
+| `chat_messages` | `id`, `dealership_id`, `conversation_id`, `sender_id`, `body` (1–4000), `client_id` (UUID), `sent_at` (UTC), `sent_day` (London date) | `uq_chat_messages_client` (`conversation_id`, `sender_id`, `client_id`); `ix_chat_messages_conversation` (`conversation_id`, `id`); `ix_chat_messages_day` (`dealership_id`, `sent_day`); `UPDATE` and `DELETE` refused by trigger |
+| `chat_membership_history` | `id`, `dealership_id`, `conversation_id`, `user_id`, `event` (`CREATED`, `ADDED`, `REMOVED`, `LEFT`, `MADE_MANAGER`), `actor_id`, `occurred_at` | `ix_chat_membership_history_conversation`; append-only by trigger |
+| `chat_daily_archives` | `conversation_id`, `dealership_id`, `day`, `message_count`, `first_message_id`, `last_message_id`, `archived_at` | PK (`conversation_id`, `day`); `ix_chat_daily_archives_day` (`dealership_id`, `day DESC`); append-only by trigger |
+
 ## 7. Platform module (4 tables)
 
 ### 7.1 `audit_logs`

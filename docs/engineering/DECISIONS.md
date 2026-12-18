@@ -123,6 +123,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-122 | The IDD is consent to a credit check, never finance approval; a light finance-application tracker on the lead may not leave Not started without a valid acknowledged IDD; the finance module adopts the rows later | Accepted 2026-12-17 (client brief IDD-11) — statuses and validity open (`OD-CDOC-1`, `OD-CDOC-3`) | M-CUSTOMER-DOCUMENTS |
 | ADR-123 | Electronic signature: in-house simple electronic signature (typed name, drawn signature, consent, evidence) versus a third-party provider | Accepted 2026-12-17 13:20 (client): **in-house simple electronic signature** — typed name, drawn signature, consent tick, evidence; behind a provider interface | M-CUSTOMER-DOCUMENTS |
 | ADR-124 | Customer uploads use the `ADR-031` file store (local volume now, S3-compatible by environment later), magic-byte checks for JPEG/PNG/PDF without a new library, images re-encoded, every view audited; two new capabilities for viewing and verifying customer files | Accepted 2026-12-17 13:20 (client: "Uploaded ID access yes") — storage follows `ADR-031`; `documents.view_customer_files` and `documents.verify` with the proposed grants | M-CUSTOMER-DOCUMENTS |
+| ADR-125 | Internal chat is its own `chat` module with `chat.use` (every role), `chat.create_group` (System Admin, Sales Manager, Sales Controller) and `chat.monitor` (System Admin) | Accepted 2026-12-18 (client brief) |
+| ADR-126 | Chat updates by polling (4 s open conversation, 15 s list and badge), no WebSocket or broker | Accepted 2026-12-18 |
+| ADR-127 | Chat messages are immutable and kept; the nightly daily archive is an index; monitoring is read-only and audited in `audit_logs` | Accepted 2026-12-18 (client brief) |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1728,6 +1731,58 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-127 — Chat messages are immutable and kept; the daily archive is an index; monitoring is read-only and audited
+
+**Status:** Accepted 2026-12-18 — client brief of 18 Dec §5–§7 ("No user should be able to delete a message",
+"Daily archiving is for organisation and retrieval, not deletion", "Admin monitoring must be read-only").
+**Context:** the brief requires permanent, unalterable messages, history by calendar day and an audited monitoring
+panel. The repository already has an append-only trigger pattern (`V22_26`) and one audit trail (`audit_logs`).
+**Decision:** there is no update or delete endpoint for a message, and triggers refuse `UPDATE` and `DELETE` on
+`chat_messages`, `chat_membership_history` and `chat_daily_archives` and `DELETE` on `chat_conversations`, for
+every database role including the migration owner. Each message stores its UTC instant and its `Europe/London`
+day. A nightly job (02:20 London) writes one `chat_daily_archives` row per conversation per finished day; it copies
+counts and ids, never content, and never moves, hides or deletes a message. Monitoring access is written to
+`audit_logs` (`CHAT_CONVERSATION_MONITORED`, `CHAT_MESSAGES_SEARCHED`) with ids only — no separate access-log
+table, so there is one audit trail. Removal from a group ends the participation (`left_at`); the row and an
+append-only history entry remain.
+**Alternatives:** soft-delete with a flag — rejected, the brief forbids deletion outright; moving old days to an
+archive table — rejected, it makes history harder to read and adds a failure mode; a `chat_admin_access_logs` table
+— rejected, it would duplicate `audit_logs` (§1a "extend, do not duplicate").
+**Consequences:** a mistaken message stays; correction is a future, separately approved feature that keeps the
+original (`OD-CHAT-4`). Retention is permanent until `OD-CHAT-1` is answered.
+
+### ADR-126 — Chat updates arrive by polling, not WebSockets
+
+**Status:** Accepted 2026-12-18 (§11.2 does not apply: no dependency, datastore or broker is added).
+**Context:** the brief asks for "instantly or near real-time" delivery "where technically feasible" and says not to
+introduce unnecessary infrastructure. The stack has no WebSocket or SSE endpoint; sessions are Spring Session JDBC
+behind Caddy; the app serves 5–30 staff on one VPS.
+**Options:** (A) poll with TanStack Query — the open conversation every 4 s, the list and badge every 15 s, pausing
+when the tab is hidden; (B) Server-Sent Events with Spring MVC `SseEmitter` — no new dependency, but a held
+connection per tab, a Caddy flush setting and reconnection logic; (C) WebSockets/STOMP — adds
+`spring-boot-starter-websocket` and a client library (a new dependency, `AGENTS.md` §2), plus CSRF and session
+handling on the socket.
+**Decision:** (A). At 30 users it is about 8 small requests a second at most, each an indexed query. A message
+appears for the other person within about 4 seconds while their conversation is open.
+**Consequences:** (B) can replace the polling of the open conversation later without changing any endpoint;
+(C) needs its own ADR and approval.
+
+### ADR-125 — Internal chat is its own `chat` module with three capabilities
+
+**Status:** Accepted 2026-12-18 — the client's brief of 18 Dec (09:04) names the module, the roles and the access
+table; that is the §11.2 approval for a new module and for these grants.
+**Context:** staff need private and group messaging inside CARGEM (`M-CHAT`). Nothing like it exists (`M-CHAT` §1.1).
+**Decision:** a new backend module `com.cargem.chat` (`api`, `internal.{service,web}`), depending only on
+`identity.api`, `audit.api` and `platform.api`. Three capabilities: `chat.use` (every role — the brief gives all
+authorised users chat), `chat.create_group` (`SYSTEM_ADMIN`, `SALES_MANAGER`, `SALES_CONTROLLER`) and
+`chat.monitor` (`SYSTEM_ADMIN`). Group management is decided per group (creator or a manager they appoint) and
+additionally needs `chat.create_group`. Every query is scoped to the caller's dealership; another dealership's
+conversation is `404`. Tables carry `dealership_id` with composite keys to `dealership_memberships` (`V22`).
+**Alternatives:** reuse `teams` for groups — rejected, teams decide lead credit; put chat in `crm` — rejected,
+chat is used by staff with no CRM access (finance, HR, reception).
+**Consequences:** the grants migration, the permission-matrix tests and the UI permission map change together. A
+role created later gets chat only if an administrator grants `chat.use`.
 
 ### ADR-124 — Customer uploads in the existing file store, with restricted and audited viewing
 

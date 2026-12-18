@@ -92,6 +92,9 @@
 | `RATE_LIMITED` / `EXPORT_CONCURRENCY_LIMIT` | 429 | Throttling |
 | `UNKNOWN_PERMISSION` | 422 | Role grant contains an unknown code |
 | `INVALID_DELIVERY_DATE` | 422 | Delivery before sale |
+| `CHAT_NOT_A_MEMBER` | 403 | A former participant tried to post in a conversation (`EP-CHAT-007`, 2026-12-18) |
+| `CHAT_PERSON_UNAVAILABLE` | 422 | The colleague is not an active member holding `chat.use` (`EP-CHAT-003/004/007/011`) |
+| `CHAT_LAST_MANAGER` | 422 | Removing this member would leave the group with no manager (`EP-CHAT-012`) |
 | `ADDRESS_LOOKUP_UNAVAILABLE` | 503 | Postcode lookup has no key set, or the provider failed or timed out (`ADR-114`); type the address instead |
 | `INTERNAL_ERROR` | 500 | Unexpected; `requestId` only |
 
@@ -774,6 +777,35 @@ inbound message on the lead (`INT-R-24`, `INT-R-39`, `INT-R-40`). Links in the m
 (`INT-R-37`). Where a parser's source has no active lead source of that code (today `CARWOW`, `CAZOO`), the lead
 uses `EMAIL` and the item keeps `parserSource`.
 
+### 2.7g Internal chat (`EP-CHAT`) — added 2026-12-18 (`ADR-125…127`, [M-CHAT](../product/modules/M-CHAT.md))
+
+Base `/api/v1/chat`. Every query names the caller's dealership; another dealership's conversation, group or person
+is `404`, and so is a conversation the caller was never in. There is **no** endpoint that edits or deletes a
+message (`ADR-127`): `PUT`, `PATCH` or `DELETE` on a message path is `405`.
+
+| ID | Method and path | Behaviour | Authorisation |
+|---|---|---|---|
+| EP-CHAT-001 | `GET /people?q=` | Colleagues in the caller's dealership who can chat (active, holding `chat.use`), excluding the caller, filtered by name | `chat.use` |
+| EP-CHAT-002 | `GET /conversations?filter=ALL\|PRIVATE\|GROUP\|UNREAD` | The caller's conversations, current and former, newest activity first: name, type, latest message preview and time, unread count, whether the caller has left | `chat.use` |
+| EP-CHAT-003 | `POST /conversations/private` | `{userId}`; opens the pair's one private conversation, creating it the first time. `422 CHAT_PERSON_UNAVAILABLE` if the colleague cannot chat | `chat.use` |
+| EP-CHAT-004 | `POST /groups` | `{name, description?, memberIds[]}`; the caller becomes its manager. Members must be colleagues who can chat | `chat.create_group` |
+| EP-CHAT-005 | `GET /conversations/{id}` | Name, type, description, created by and when, participants (current and former, with manager flag and dates), membership history for groups, and what the caller may do. `404` unless the caller is or was a participant | `chat.use` + participant |
+| EP-CHAT-006 | `GET /conversations/{id}/messages?before=&after=&day=&limit=` | At most 100 messages: older than `before`, newer than `after` (polling), or one London `day`; each with sender, time, day and read status. A former participant sees only what was sent before they left | `chat.use` + participant |
+| EP-CHAT-007 | `POST /conversations/{id}/messages` | `{body, clientId}`; 1–4000 characters; the same `clientId` twice stores one message. `403 CHAT_NOT_A_MEMBER` for a former participant; `422 CHAT_PERSON_UNAVAILABLE` if the other person of a private conversation can no longer chat | `chat.use` + current participant |
+| EP-CHAT-008 | `POST /conversations/{id}/read` | `{lastMessageId}`; moves the caller's read position forward, never back | `chat.use` + participant |
+| EP-CHAT-009 | `GET /conversations/{id}/days` | The London days that have messages the caller may see, newest first, with counts | `chat.use` + participant |
+| EP-CHAT-010 | `PATCH /groups/{id}` | `{name?, description?, version}`; optimistic lock | `chat.create_group` + group manager |
+| EP-CHAT-011 | `PUT /groups/{id}/members/{userId}` | Adds a colleague who can chat (or re-adds a former member) | `chat.create_group` + group manager |
+| EP-CHAT-012 | `DELETE /groups/{id}/members/{userId}` | Ends that member's participation (kept as history). The caller may always remove themselves (leave); removing anyone else needs a group manager. `422` if it would leave the group without a manager | `chat.use`; others: `chat.create_group` + group manager |
+| EP-CHAT-013 | `PUT /groups/{id}/managers/{userId}` | Makes a current participant who holds `chat.create_group` a manager | `chat.create_group` + group manager |
+| EP-CHAT-014 | `GET /unread` | `{total, conversations: [{id, unread}]}` for the sidebar badge and notices | `chat.use` |
+| EP-CHAT-020 | `GET /monitor/conversations?type=&person=&group=&day=&page=` | Every conversation of the dealership: type, name or the two people, participants, created, last activity, message count. Read-only | `chat.monitor` |
+| EP-CHAT-021 | `GET /monitor/conversations/{id}` | As EP-CHAT-005 for any conversation, including full membership history. Audited `CHAT_CONVERSATION_MONITORED` | `chat.monitor` |
+| EP-CHAT-022 | `GET /monitor/conversations/{id}/messages?day=&before=` | Messages in order, with sender and time. Audited `CHAT_CONVERSATION_MONITORED` | `chat.monitor` |
+| EP-CHAT-023 | `GET /monitor/search?q=&day=&page=` | Messages containing the words (at least 2 characters), with their conversation. Audited `CHAT_MESSAGES_SEARCHED` | `chat.monitor` |
+| EP-CHAT-025 | `GET /monitor/people` | Everyone who ever took part in a conversation of the dealership, by name, for the person filter | `chat.monitor` |
+| EP-CHAT-024 | `GET /monitor/archives?page=` | The daily archive: each finished day with its conversations and message counts | `chat.monitor` |
+
 ### 2.7 Suppliers and purchases
 
 | EP | Method & path | Purpose | Permission |
@@ -1090,8 +1122,9 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM sales reports (`EP-CRPT`)** | **5** |
 | **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
 | **Address lookup (`EP-ADDR`)** | **1** |
+| **Internal chat (`EP-CHAT`)** | **20** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **231** |
+| **Total** | **251** |
 
 **Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
 `EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a

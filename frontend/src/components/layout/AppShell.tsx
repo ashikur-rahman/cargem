@@ -5,6 +5,8 @@ import { useLogoutMutation } from "@/features/auth/hooks";
 import ReminderBanner from "@/components/layout/ReminderBanner";
 import AssignmentNotice from "@/components/layout/AssignmentNotice";
 import Icon, { type IconName } from "@/components/ui/Icon";
+import ChatNotice from "@/features/chat/components/ChatNotice";
+import { useChatUnread } from "@/features/chat/unread";
 
 /** localStorage key for the user's sidebar preference; survives navigation and reload. */
 const COLLAPSED_KEY = "cargem.sidebar.collapsed";
@@ -35,17 +37,26 @@ function SideLink({
   icon,
   collapsed,
   children,
+  badge = 0,
 }: {
   to: string;
   icon: IconName;
   collapsed: boolean;
   children: string;
+  /** An unread count shown beside the item. */
+  badge?: number | undefined;
 }) {
+  const label = badge > 0 ? `${children}, ${badge} unread` : children;
   return (
-    <NavLink to={to} className="nav-item" title={collapsed ? children : undefined}>
+    <NavLink to={to} className="nav-item" title={collapsed ? label : undefined}>
       <Icon name={icon} />
       {/* The label is always in the accessibility tree; collapsed, it is only visually hidden. */}
       <span className="nav-label">{children}</span>
+      {badge > 0 && (
+        <span className="nav-badge" aria-label={`${badge} unread`}>
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
     </NavLink>
   );
 }
@@ -72,6 +83,10 @@ export default function AppShell() {
   const canManageTemplates = useCan(P.documentsManageTemplates);
   const canReadTemplates = useCan(P.documentsReadTemplates);
   const canSeeTemplates = canManageTemplates || (canReadTemplates && canAssignLeads);
+  // Internal chat (ADR-125): everyone with chat.use; monitoring for chat.monitor only.
+  const canChat = useCan(P.chatUse);
+  const canMonitorChat = useCan(P.chatMonitor);
+  const unread = useChatUnread(canChat);
 
   const [collapsedPref, setCollapsedPref] = useState(readCollapsed);
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
@@ -119,6 +134,11 @@ export default function AppShell() {
         </div>
         <nav id="main-nav" aria-label="Main">
           {link("/dashboard", "layout-dashboard", "Dashboard")}
+          {canChat && (
+            <SideLink to="/chat" icon="message-circle" collapsed={collapsed} badge={unread.data?.total}>
+              Chat
+            </SideLink>
+          )}
           {canViewLeads && link("/crm/my-day", "sun", "My day")}
           {canViewLeads && link("/crm/leads", "workflow", "Leads")}
           {canManageActivity && link("/crm/activities", "calendar-check", "Activities")}
@@ -134,7 +154,7 @@ export default function AppShell() {
             !canViewIntegrations &&
             link("/settings/integrations/email", "mail", "Lead emails")}
 
-          {(canViewUsers || canViewRoles || canViewSettings || canViewIntegrations || canSeeTemplates) && (
+          {(canViewUsers || canViewRoles || canViewSettings || canViewIntegrations || canSeeTemplates || canMonitorChat) && (
             <p className="nav-section">
               <span className="nav-label">Administration</span>
             </p>
@@ -145,6 +165,7 @@ export default function AppShell() {
           {canViewRoles && link("/admin/roles", "shield", "Roles")}
           {canViewIntegrations && link("/settings/integrations/email", "mail", "Email intake")}
           {canSeeTemplates && link("/settings/documents", "file-text", "Document templates")}
+          {canMonitorChat && link("/admin/chat-monitor", "shield", "Chat monitoring")}
         </nav>
         <div className="sidebar-footer">
           <span className="text-subtle">Inventory platform</span>
@@ -174,6 +195,7 @@ export default function AppShell() {
 
         <div className="content">
           <AssignmentNotice />
+          <ChatNotice enabled={canChat} />
           <ReminderBanner />
           <Outlet />
         </div>

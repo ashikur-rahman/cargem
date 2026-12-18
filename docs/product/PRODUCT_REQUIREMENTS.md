@@ -667,6 +667,26 @@ a booking that may become stock. Full specification is owned by
 | FR-JOB-010 | Rainham is the only viewing location, held as configuration; a viewing recorded for a vehicle elsewhere creates a move job to it immediately. | Must | system | MS-R5 |
 | FR-NEWIN-090 | The parts purchase is initiated by a manager or supervisor, recorded with the initiator and timestamp; an order without one is refused. | Must | `workshop.parts.order` | MS-R5 |
 
+## 6e. Internal chat (2026-12-18)
+
+Specified in [M-CHAT](./modules/M-CHAT.md) from the client brief of 2026-12-18 (`ADR-125…127`).
+
+| ID | Requirement | Priority | Permissions | Milestone |
+|---|---|---|---|---|
+| FR-CHAT-001 | Every active member holding `chat.use` can open Chat, see the colleagues in their own dealership who can chat, and search them by name. | Must | `chat.use` | MS-R1 |
+| FR-CHAT-002 | A private conversation joins exactly two people; a pair has one, and starting it again reopens it with its history. | Must | `chat.use` | MS-R1 |
+| FR-CHAT-003 | Every message stores its sender, conversation, UTC timestamp and London calendar day; messages are ordered consistently and read in pages, never all at once. | Must | `chat.use` | MS-R1 |
+| FR-CHAT-004 | The conversation list shows the name or initials, the latest message, its time and the unread count, sorted by latest activity, filterable to private, groups or unread. | Must | `chat.use` | MS-R1 |
+| FR-CHAT-005 | Each participant has a read position; unread counts follow it; a private message shows Read once the other person has read it, and a group message shows how many have read it. | Must | `chat.use` | MS-R1 |
+| FR-CHAT-006 | Only holders of `chat.create_group` create a group, with a name, an optional description and members chosen by search. | Must | `chat.create_group` | MS-R1 |
+| FR-CHAT-007 | A group manager adds and removes members, renames the group, edits its description and may make another participant who holds `chat.create_group` a manager; every change is recorded and audited. | Must | `chat.create_group` | MS-R1 |
+| FR-CHAT-008 | A removed or leaving member receives and sends nothing new and keeps what was sent while they were a member; their participation stays on record. | Must | `chat.use` | MS-R1 |
+| FR-CHAT-009 | No message can be edited or deleted by anyone, through the API or directly in the database. | Must | Engineering | MS-R1 |
+| FR-CHAT-010 | History is organised by calendar day: a conversation can be opened at any earlier day, and a nightly archive indexes each finished day without removing anything. | Must | `chat.use` | MS-R1 |
+| FR-CHAT-011 | A System Admin holding `chat.monitor` has a separate, read-only monitoring panel to list and search all conversations by person, group, day and keyword, read them in order, and see participants and membership history and the daily archive; every access is audited. | Must | `chat.monitor` | MS-R1 |
+| FR-CHAT-012 | The navigation shows the unread total and a notice appears for new messages; both update within seconds without a page reload. | Must | `chat.use` | MS-R1 |
+| FR-CHAT-013 | Conversations, people and messages never cross dealerships. | Must | Engineering | MS-R1 |
+
 ## 7. Business rules
 
 Definitions here are normative. Reports, dashboard, API and UI must compute identically.

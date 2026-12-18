@@ -222,6 +222,12 @@
 | US-TEN-002 | Grant a named person temporary access to another dealership | Admin | FR-TEN-002 | 8 | Must | MS-R1 |
 | US-UAM-001 | Give a Controller the approved cross-team authority | Admin | FR-UAM-001 | 8 | Must | MS-R1 |
 | US-UAM-002 | Give Reception only the walk-in and viewing authority | Admin | FR-UAM-002 | 5 | Must | MS-R1 |
+| US-CHAT-001 | Message a colleague privately | All staff | FR-CHAT-001, FR-CHAT-002, FR-CHAT-013 | 5 | Must | MS-R1 |
+| US-CHAT-002 | See what is new and read a conversation | All staff | FR-CHAT-003, FR-CHAT-004, FR-CHAT-005, FR-CHAT-012 | 8 | Must | MS-R1 |
+| US-CHAT-003 | Create a group | Managers | FR-CHAT-006 | 3 | Must | MS-R1 |
+| US-CHAT-004 | Manage a group's members | Managers | FR-CHAT-007, FR-CHAT-008 | 5 | Must | MS-R1 |
+| US-CHAT-005 | Trust that nothing said is lost or altered | All staff | FR-CHAT-009, FR-CHAT-010 | 5 | Must | MS-R1 |
+| US-CHAT-006 | Monitor conversations as System Admin | System Admin | FR-CHAT-011 | 8 | Must | MS-R1 |
 | US-PAY-006 | Take a £99 reservation then a separate £401 | Sales, Finance | FR-PAY-014, FR-PAY-015, FR-PAY-019 | 8 | Must | MS-R3 |
 | US-PAY-007 | Have the £401 stay non-refundable while the £99 keeps its terms | Finance, Manager | FR-PAY-016 | 5 | Must | MS-R3 |
 | US-PAY-008 | Move to Deposit when the customer confirms | Sales | FR-PAY-017 | 8 | Must | MS-R3 |
@@ -4815,6 +4821,107 @@ AC-US-UAM-002-01
 Given the RECEPTIONIST role
 Then it can create a walk-in customer, book or move a viewing, and read authorised contact history
 And it cannot create or assign leads, or touch deals, invoices or payments
+```
+
+**US-CHAT-001 — Message a colleague privately** (5 pts, MS-R1)
+
+```gherkin
+AC-US-CHAT-001-01
+Given any active user holding chat.use, including a Sales Executive or a Controller
+When they search a colleague by name and start a conversation
+Then the conversation opens and their message is delivered to that colleague
+
+AC-US-CHAT-001-02
+Given a private conversation already exists between two people
+When either starts one again
+Then the same conversation opens with its history
+
+AC-US-CHAT-001-03
+Given a user of another dealership
+Then they cannot find, open, message or read any conversation of this dealership
+```
+
+**US-CHAT-002 — See what is new and read a conversation** (8 pts, MS-R1)
+
+```gherkin
+AC-US-CHAT-002-01
+Given new messages from others
+Then the sidebar and the conversation list show unread counts and the list is ordered by latest activity
+
+AC-US-CHAT-002-02
+Given the conversation is opened
+Then its unread count goes to zero and the sender sees Read on a private message
+
+AC-US-CHAT-002-03
+Given a long conversation
+Then it loads in pages, newest first, with date separators, sender and time on every message
+
+AC-US-CHAT-002-04
+Given two people send at the same moment, or a send is retried
+Then every message is stored once and both see the same order
+```
+
+**US-CHAT-003 — Create a group** (3 pts, MS-R1)
+
+```gherkin
+AC-US-CHAT-003-01
+Given a System Admin, Sales Manager or Controller
+When they create a group with a name, description and members
+Then the group exists and every member can see it and post in it
+
+AC-US-CHAT-003-02
+Given a Sales Executive or any role without chat.create_group
+When they try to create a group through the screen or the API
+Then it is refused
+```
+
+**US-CHAT-004 — Manage a group's members** (5 pts, MS-R1)
+
+```gherkin
+AC-US-CHAT-004-01
+Given a group manager
+Then they can add and remove members, rename the group and edit its description, and each change is in the group history and the audit log
+
+AC-US-CHAT-004-02
+Given a participant who is not a manager, or a user who is not in the group
+Then changing the group or its members is refused, and an uninvited user cannot read the group
+
+AC-US-CHAT-004-03
+Given a member is removed or leaves
+Then they receive nothing new and cannot post, and their earlier messages and membership history remain
+```
+
+**US-CHAT-005 — Trust that nothing said is lost or altered** (5 pts, MS-R1)
+
+```gherkin
+AC-US-CHAT-005-01
+Given any user, including the author, a manager, a controller or an administrator
+When they try to delete or change a message
+Then there is no way to do it and the message is unchanged
+
+AC-US-CHAT-005-02
+Given messages on earlier days
+Then the user can pick a day and read that day's messages
+
+AC-US-CHAT-005-03
+Given the nightly archive has run
+Then every message is still readable and each finished day is listed with its count
+```
+
+**US-CHAT-006 — Monitor conversations as System Admin** (8 pts, MS-R1)
+
+```gherkin
+AC-US-CHAT-006-01
+Given a System Admin holding chat.monitor
+Then the monitoring panel lists private and group conversations and finds them by person, group, day and keyword
+
+AC-US-CHAT-006-02
+Given the admin opens a private conversation or searches by keyword
+Then the access is recorded in the audit log with ids only, and nothing in the panel changes a message
+
+AC-US-CHAT-006-03
+Given a Sales Manager or Controller
+Then the monitoring panel and any private conversation they are not in are refused
 ```
 
 ## 6. Traceability rule

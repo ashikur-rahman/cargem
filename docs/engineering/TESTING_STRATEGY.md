@@ -367,6 +367,12 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-TEN-002 | Cross-dealership grant records reason/grantor/expiry and is audited; no grant means refusal | AC-US-TEN-002-01, AC-US-TEN-002-02 |
 | TST-UAM-001 | Controller grants match MD-02; cash, user creation and role changes are refused | AC-US-UAM-001-01 |
 | TST-UAM-002 | Receptionist can create a customer and book a viewing; lead creation and assignment are refused | AC-US-UAM-002-01 |
+| TST-CHAT-001 | `ChatTest`: private conversation found or created once per pair; people list and search; `ChatSecurityTest`: other dealership refused (404, empty lists) | AC-US-CHAT-001-01, AC-US-CHAT-001-02, AC-US-CHAT-001-03 |
+| TST-CHAT-002 | `ChatTest`: unread counts, read position and Read status, ordering by activity, paging with before/after, idempotent client id, concurrent sends | AC-US-CHAT-002-01, AC-US-CHAT-002-02, AC-US-CHAT-002-03, AC-US-CHAT-002-04 |
+| TST-CHAT-003 | `ChatSecurityTest`: the three roles create groups; Sales Executive and Receptionist refused | AC-US-CHAT-003-01, AC-US-CHAT-003-02 |
+| TST-CHAT-004 | `ChatTest`: managers add, remove, rename; non-managers and outsiders refused; removed member sends and receives nothing new; history and audit rows | AC-US-CHAT-004-01, AC-US-CHAT-004-02, AC-US-CHAT-004-03 |
+| TST-CHAT-005 | `ChatTest`: no delete or edit endpoint; database refuses UPDATE and DELETE; messages by day; nightly archive keeps every message | AC-US-CHAT-005-01, AC-US-CHAT-005-02, AC-US-CHAT-005-03 |
+| TST-CHAT-006 | `ChatSecurityTest`: monitoring for `chat.monitor` only, audited, read-only; Sales Manager and Controller refused; `chat.spec.ts` browser journey | AC-US-CHAT-006-01, AC-US-CHAT-006-02, AC-US-CHAT-006-03 |
 | TST-PAY-006 | £99 then a separate £401; total displays £500; transactions distinct; a second £401 refused | AC-US-PAY-006-01, AC-US-PAY-006-02, AC-US-PAY-006-03, AC-US-PAY-006-04 |
 | TST-PAY-007 | £401 not refunded on release; £99 per its own terms; £401 refund refused without override | AC-US-PAY-007-01, AC-US-PAY-007-02, AC-US-PAY-007-03 |
 | TST-PAY-008 | Settled £401 generates and emails the order form and moves to DEPOSIT; outstanding form on the worklist | AC-US-PAY-008-01, AC-US-PAY-008-02 |

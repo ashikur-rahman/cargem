@@ -105,6 +105,11 @@ public enum ErrorCode {
   IDEMPOTENCY_KEY_REUSED(409, "This idempotency key was already used with a different request."),
   DUPLICATE_CUSTOMER(409, "A customer with this email or mobile number already exists."),
 
+  // Internal chat (ADR-125)
+  CHAT_NOT_A_MEMBER(403, "You are no longer a member of this conversation."),
+  CHAT_PERSON_UNAVAILABLE(422, "This colleague cannot use chat."),
+  CHAT_LAST_MANAGER(422, "A group needs at least one manager."),
+
   // Server
   ADDRESS_LOOKUP_UNAVAILABLE(503, "Address lookup is not available. Type the address instead."),
   INTERNAL_ERROR(500, "Something went wrong. Please quote the request id.");

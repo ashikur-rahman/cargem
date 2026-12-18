@@ -54,6 +54,13 @@ public interface IdentityPort {
   Map<Long, String> displayNames(Collection<Long> userIds, long dealershipId);
 
   /**
+   * "First Last" for each of the given users who is or ever was a member of the dealership,
+   * including people who have left: history such as chat messages keeps its author's name
+   * (ADR-127). Anyone never in the dealership is left out.
+   */
+  Map<Long, String> historicalNames(Collection<Long> userIds, long dealershipId);
+
+  /**
    * The stored email of a live member of the dealership, read now rather than from the session, so
    * a lead email always goes from the sender's current address (ADR-085, CRM-R-102).
    */

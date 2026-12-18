@@ -8,6 +8,16 @@
 
 ## 0. Where to start, right now
 
+### 0.00000000000 Position 2026-12-18 09:45: internal chat built (`ADR-125…127`, `V22_30`), committed, not pushed
+
+Private and group chat at `/chat` for every role; groups created by System Admin, Sales Manager and Controller;
+messages permanent (database triggers); unread badge; history by day; nightly archive index; read-only, audited
+monitoring for the System Administrator at `/admin/chat-monitor`. Catalog 50 codes. Checks: backend 117/153/102 all
+passing; vitest 33/33; Playwright `chat.spec` and `chat-monitor.spec` passing (run one at a time; they wait for a new
+TOTP step between the two accounts). Local DB at **V22.30** (backup `C:\cargem-backups\cargem-before-chat-20261218.dump`).
+Test admin for local only: `node e2e/support/seed-e2e-admin.mjs` (e2e.admin). **Waiting on the owner:** `OD-CHAT-1…5`
+in [M-CHAT §7](../product/modules/M-CHAT.md), and an instruction to push. Journal: `docs/journal/2026-12-18-internal-chat.md`.
+
 ### 0.0000000000 Position 2026-12-17 end of day: everything pushed; tomorrow is CRM features and bug fixes
 
 **All of today's work is on `CRM` in both remotes** (owner's instruction 16:49). Four threads worked today: CRM fixes

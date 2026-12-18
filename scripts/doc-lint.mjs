@@ -70,7 +70,7 @@ const STATUSES = [
 const PERMISSION_MODULES = [
   "inventory", "purchases", "suppliers", "customers", "crm", "leads", "finance",
   "workshop", "documents", "integrations", "ai", "hr", "payroll", "reports",
-  "users", "roles", "audit", "dashboard", "settings", "sales",
+  "users", "roles", "audit", "dashboard", "settings", "sales", "chat",
 ];
 
 // Requirements that intentionally have no user story, with the reason.

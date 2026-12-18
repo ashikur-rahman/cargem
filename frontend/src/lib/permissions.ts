@@ -72,6 +72,10 @@ export const P = {
   settingsView: "settings.view",
   settingsManage: "settings.manage",
   integrationsView: "integrations.view",
+  // Internal chat (ADR-125)
+  chatUse: "chat.use",
+  chatCreateGroup: "chat.create_group",
+  chatMonitor: "chat.monitor",
   documentsReadTemplates: "documents.read_templates",
   documentsManageTemplates: "documents.manage_templates",
   documentsGenerate: "documents.generate",

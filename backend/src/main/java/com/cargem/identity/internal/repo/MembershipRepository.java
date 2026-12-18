@@ -97,6 +97,31 @@ public class MembershipRepository {
     return names;
   }
 
+  /** Display names of the given users who are or were members of the dealership (ADR-127). */
+  public java.util.Map<Long, String> historicalNames(
+      java.util.Collection<Long> userIds, long dealershipId) {
+    if (userIds.isEmpty()) {
+      return java.util.Map.of();
+    }
+    var params =
+        new org.springframework.jdbc.core.namedparam.MapSqlParameterSource()
+            .addValue("ids", userIds)
+            .addValue("dealershipId", dealershipId);
+    java.util.Map<Long, String> names = new java.util.HashMap<>();
+    new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc)
+        .query(
+            """
+            SELECT u.id, trim(u.first_name || ' ' || u.last_name) AS name
+            FROM users u JOIN dealership_memberships m ON m.user_id = u.id
+            WHERE u.id IN (:ids) AND m.dealership_id = :dealershipId
+            """,
+            params,
+            rs -> {
+              names.put(rs.getLong("id"), rs.getString("name"));
+            });
+    return names;
+  }
+
   /** Active members with an active account who hold the permission in the dealership. */
   public record StaffRow(long id, String name) {}
 
