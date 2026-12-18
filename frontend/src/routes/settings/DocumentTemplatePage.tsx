@@ -140,6 +140,17 @@ function Editor({ t }: { t: TemplateDetail }) {
     JSON.stringify({ ...draft, changeNote: null }) !==
     JSON.stringify(contentOf(t.current));
 
+  // Unsaved edits are not lost silently: the browser asks before the tab is closed or reloaded.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   const settledDraft = useSettled(draft);
   const settledValues = useSettled(values);
   const preview = useQuery({
@@ -462,6 +473,18 @@ function Editor({ t }: { t: TemplateDetail }) {
             {saved && !dirty && (
               <p className="form-notice" role="status">
                 {saved}
+              </p>
+            )}
+            {!saved && !dirty && !save.isPending && (
+              <p className="text-subtle">
+                No changes since version {t.current.versionNo}. Edit the
+                template above and this button becomes available.
+              </p>
+            )}
+            {dirty && (
+              <p className="text-subtle">
+                You have unsaved changes. They are used for sending only once
+                saved.
               </p>
             )}
             <div className="button-row">
