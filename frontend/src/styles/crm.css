@@ -2496,3 +2496,74 @@ button.legend-item:hover {
   background: var(--color-accent-soft);
   border-color: var(--color-border);
 }
+
+/* Board card, client's second example (18 Dec, 16:41): name beside the initials, tags below,
+   stage time and follow-up on one line. */
+.board-card-head {
+  align-items: center;
+}
+
+.board-card-initials {
+  width: 40px;
+  height: 40px;
+  font-size: var(--text-base);
+  border-radius: 12px;
+}
+
+.board-card-who .board-card-title {
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.board-card > .board-card-tags {
+  margin-top: 10px;
+}
+
+.board-copy {
+  width: 24px;
+  height: 24px;
+  background: var(--color-surface-muted);
+  border-color: var(--color-border);
+  border-radius: 7px;
+}
+
+.board-card .board-card-meta {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+
+/* The column is too narrow for both on one line, so the follow-up wraps beneath, aligned. */
+.board-card-meta .board-card-followup {
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+
+.board-card-age .badge-muted {
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  background: none;
+}
+
+.board-card .board-card-owner .board-avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.board-card-actions .board-card-lost {
+  height: 30px;
+  font-size: var(--text-xs);
+  border-radius: 9px;
+}
+
+.board-card-actions .board-arrow {
+  width: 34px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.board-card-actions .board-arrow-spacer {
+  width: 34px;
+}
