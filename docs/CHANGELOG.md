@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-18 — End of day: checks, hand-off, push (owner 16:52)
+
+- **Committed:** the Windows server deployment guide and scripts (`docs/deployment/`); end-of-day journal, HANDOFF §0, session journal row.
+- **Checks on the combined branch:** backend `spotlessCheck test integrationTest securityTest --rerun-tasks` 121/160/104, all passing; frontend tsc and eslint clean, vitest 37/37; doc-lint clean.
+- **Pushed:** `feat/m1-phase4` as `CRM` to `origin` and `office`. Open items for Monday in `docs/journal/2026-12-18-end-of-day.md`.
+
 ## 2026-12-18 — Chat attachments with compression (ADR-131, client 15:41)
 
 - **Added:** `V22_33` (`chat_attachments`, permanent by trigger; a message with files may have no text); `EP-CHAT-015` send a message with up to five JPEG, PNG or PDF files in one request; `EP-CHAT-016` and `EP-CHAT-026` open a file (participant or monitoring), audited `CHAT_ATTACHMENT_OPENED` / `CHAT_CONVERSATION_MONITORED`; EP-CHAT count 23, API total 258.

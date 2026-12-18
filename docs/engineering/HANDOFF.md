@@ -2,11 +2,24 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-17 (17:00) · branch `feat/m1-phase4`, pushed as `CRM` to both remotes · the script prints the exact commit.
+> **Last updated:** 2026-12-18 (17:00) · branch `feat/m1-phase4`, pushed as `CRM` to both remotes · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 0.0000000000000 Position 2026-12-18 end of day: everything pushed; Monday is catch-up and open items
+
+**All of today's work is on `CRM` in both remotes** (owner's instruction 16:52). Built today: internal chat with a
+formatted message box and photo/PDF attachments compressed in the browser (`ADR-125…127`, `ADR-131`, `V22_30`,
+`V22_33`); the Customers list (`ADR-128`, `V22_31`); board card and lead page restyles after the client's examples;
+registrations without a space; "New leads today" counts customers; IDD/finance markers on cards and signed PDFs kept
+with the customer (`ADR-130`, `V22_32`); staff email as their own Microsoft 365 mailbox (`ADR-129`); the Windows server
+deployment guide and scripts in `docs/deployment/`. Local DB at **V22.33**.
+
+**Monday:** run `node scripts/session-start.mjs`, then read `docs/journal/2026-12-18-end-of-day.md`; it lists the
+open items: Mail.Send (M365 §6b), ID retention, dealership phone, IDD wording, WhatsApp credentials, AA sample,
+chat decisions `OD-CHAT-1…5`, `V23` and merging `CRM` into `main` (each needs approval), and repository visibility.
 
 ### 0.000000000000 Position 2026-12-18: Customers list (`ADR-128`, `V22_31`), committed, not pushed
 
