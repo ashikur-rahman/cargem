@@ -404,7 +404,10 @@ function BoardCard({
             {lead.vehicleRegistration}
           </span>
         )}
-        <span className="chip board-card-chip">{lead.sourceCode}</span>
+        <span className="chip board-card-chip" title={lead.sourceCode}>
+          <span aria-hidden="true">{shortSource(lead.sourceCode)}</span>
+          <span className="visually-hidden">{lead.sourceCode}</span>
+        </span>
         {lead.siteName && (
           <span className="chip board-card-chip board-card-site" title={lead.siteName}>
             <Icon name="map-pin" size={11} />
@@ -495,6 +498,11 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
 }
 
 /** A site's first three letters, e.g. Rainham → Rai; the full name stays in the title and for screen readers. */
+/** Board cards only (client 18 Dec): AUTOTRADER shows as AUTOTR; the stored code and every other screen are unchanged. */
+function shortSource(code: string): string {
+  return code === "AUTOTRADER" ? "AUTOTR" : code;
+}
+
 function shortSite(name: string): string {
   return name.replace(/\s+/g, "").slice(0, 3);
 }
