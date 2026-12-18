@@ -2136,3 +2136,26 @@ button.legend-item:hover {
   text-align: right;
   white-space: nowrap;
 }
+
+/* Lead page header, client 18 Dec: name | enquiry | badges and actions. */
+.page-header.lead-head {
+  display: grid;
+  grid-template-columns: minmax(200px, auto) minmax(0, 1fr) auto;
+  gap: 16px 24px;
+  align-items: start;
+}
+
+.lead-head-enquiry > .card {
+  margin: 0;
+}
+
+@media (max-width: 1280px) {
+  .page-header.lead-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lead-head-enquiry {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

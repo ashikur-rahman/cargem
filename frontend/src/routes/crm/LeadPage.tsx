@@ -110,8 +110,9 @@ export default function LeadPage() {
       <Link to="/crm/leads" className="back-link">
         Back to leads
       </Link>
-      <header className="page-header">
-        <div>
+      {/* The enquiry sits beside the customer's name, the stage badges on the right (client 18 Dec). */}
+      <header className="page-header lead-head">
+        <div className="lead-head-who">
           <h1>{l.customerName}</h1>
           {(plates.length > 0 || sources.length > 0) && (
             <div className="lead-tags" aria-label="Registrations and sources">
@@ -133,6 +134,9 @@ export default function LeadPage() {
               ? `assigned to ${l.assignedUserName}`
               : "unassigned"}
           </p>
+        </div>
+        <div className="lead-head-enquiry">
+          <EnquiryCard lead={l} customer={customer.data} isOpen={isOpen} />
         </div>
         <div className="header-actions">
           {l.lostAt && (
@@ -188,9 +192,9 @@ export default function LeadPage() {
         />
       )}
 
-      {/* Enquiry and customer documents side by side, one column each (client 17 Dec). */}
+      {/* Communication and customer documents side by side, one column each (client 17 and 18 Dec). */}
       <div className="lead-grid lead-grid-halves lead-top">
-        <EnquiryCard lead={l} customer={customer.data} isOpen={isOpen} />
+        <LeadConversation lead={l} />
         <LeadDocumentsCard
           leadPublicId={l.publicId}
           customerPhone={l.customerPhone}
@@ -271,7 +275,7 @@ export default function LeadPage() {
         </section>
       </div>
 
-      <div className="lead-grid lead-grid-4-8">
+      <div className="lead-grid">
         <section className="card" aria-labelledby="history-title">
           <h2 id="history-title">History</h2>
           <ol className="history-list">
@@ -284,7 +288,6 @@ export default function LeadPage() {
             ))}
           </ol>
         </section>
-        <LeadConversation lead={l} />
       </div>
     </main>
   );
