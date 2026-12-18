@@ -3593,6 +3593,7 @@ export interface components {
             siteName?: string;
             /** Format: date-time */
             nextFollowUpAt?: string;
+            customerPublicId?: string;
         };
         AssignedToMe: {
             /** Format: int64 */

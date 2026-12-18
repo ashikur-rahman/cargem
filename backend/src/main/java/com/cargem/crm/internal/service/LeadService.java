@@ -559,7 +559,8 @@ public class LeadService {
         lead.getCreatedAt(),
         lead.getVehicleVrm(),
         lead.getSiteId() == null ? null : sites.get(lead.getSiteId()),
-        nextDue.get(lead.getId()));
+        nextDue.get(lead.getId()),
+        lead.getCustomer() == null ? null : lead.getCustomer().getPublicId().toString());
   }
 
   private String ageing(Lead lead, Instant now) {

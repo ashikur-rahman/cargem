@@ -29,7 +29,10 @@ public final class CrmDtos {
       Instant createdAt,
       String vehicleRegistration,
       String siteName,
-      Instant nextFollowUpAt) {}
+      Instant nextFollowUpAt,
+      // The customer profile, so the dashboard counts people rather than enquiries (client
+      // 2026-12-18).
+      String customerPublicId) {}
 
   /** A column: its configuration plus the cards in it. */
   public record BoardColumn(

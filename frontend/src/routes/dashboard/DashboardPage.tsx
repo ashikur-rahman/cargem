@@ -99,11 +99,15 @@ export default function DashboardPage() {
   );
   const unassigned = open.filter((l) => l.assignedUserId == null).length;
   const breached = open.filter((l) => l.ageing === "BREACHED").length;
-  // Leads that came in today, London time (client 17 Dec); the card opens them in the list.
+  // Leads that came in today, London time (client 17 Dec), counted once per customer profile
+  // (client 18 Dec): one person asking about three cars is one. A lead with no profile counts alone.
   const today = londonDay(new Date());
-  const newToday = b.columns
-    .flatMap((c) => c.leads)
-    .filter((l) => londonDay(l.createdAt) === today).length;
+  const newToday = new Set(
+    b.columns
+      .flatMap((c) => c.leads)
+      .filter((l) => londonDay(l.createdAt) === today)
+      .map((l) => l.customerPublicId ?? l.publicId),
+  ).size;
   const d = day.data;
 
   return (
@@ -129,8 +133,8 @@ export default function DashboardPage() {
           label="New leads today"
           help={
             canAssign
-              ? "Came in since midnight"
-              : "Yours, came in since midnight"
+              ? "Customers who enquired since midnight"
+              : "Your customers who enquired since midnight"
           }
           to="/crm/leads?received=today"
         />
