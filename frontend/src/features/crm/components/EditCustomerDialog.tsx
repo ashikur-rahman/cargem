@@ -84,6 +84,8 @@ export default function EditCustomerDialog({
     onSuccess: (updated) => {
       queryClient.setQueryData(["crm", "customer", customer.publicId], updated);
       void queryClient.invalidateQueries({ queryKey: ["crm"] });
+      // The documents card decides from the customer's email and mobile whether it can send.
+      void queryClient.invalidateQueries({ queryKey: ["documents"] });
       onClose();
     },
   });
