@@ -55,6 +55,10 @@ services:
       M365_FOLDER: ${M365_FOLDER:-inbox}
       M365_POLL_INTERVAL: ${M365_POLL_INTERVAL:-PT10M}
       M365_BACKFILL: ${M365_BACKFILL:-P1D}
+      # ADR-129: true sends staff email through Microsoft 365 instead of Mailpit.
+      M365_SEND_ENABLED: ${M365_SEND_ENABLED:-false}
+      M365_SEND_DOMAINS: ${M365_SEND_DOMAINS:-}
+      M365_SEND_FALLBACK: ${M365_SEND_FALLBACK:-}
       # DEBUG prints each mailbox step (sign-in, granted roles, HTTP status, Microsoft error code, counts).
       LOGGING_LEVEL_COM_CARGEM_INTEGRATION_INTERNAL_MAILBOX: ${M365_LOG_LEVEL:-INFO}
       # Outgoing mail of the local stack goes to the Mailpit container (http://localhost:8025).

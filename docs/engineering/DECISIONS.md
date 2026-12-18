@@ -127,6 +127,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-126 | Chat updates by polling (4 s open conversation, 15 s list and badge), no WebSocket or broker | Accepted 2026-12-18 |
 | ADR-127 | Chat messages are immutable and kept; the nightly daily archive is an index; monitoring is read-only and audited in `audit_logs` | Accepted 2026-12-18 (client brief) |
 | ADR-128 | A Customers list (`/crm/customers`, `EP-CUST-008/009`) behind a new capability `customers.directory`, granted to System Admin and Sales Manager; the customer page's enquiries show the assignee and outcome | Accepted 2026-12-18 (client, 09:40) |
+| ADR-129 | Staff email is sent as the person's own Microsoft 365 mailbox through Graph; others as the shared mailbox | Accepted 2026-12-18 (client, 12:06/12:09) — implements `ADR-085` delivery | M2 |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1732,6 +1733,24 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-129 — Staff email is sent as the person's own Microsoft 365 mailbox
+
+**Status:** Accepted 2026-12-18 (client, 12:06: the email *"will be delivered from their email address instead of
+the common sales@cargem.co.uk"*; 12:09: expects the customer to receive the IDD from their cargem.co.uk address).
+**Context:** `ADR-085` composes email from the salesperson's address, but delivery was SMTP (`OD-009`), locally
+Mailpit, so no customer received anything. The client already has an Entra app for reading `sales@` (`ADR-102`).
+Sending as a Gmail or other outside address from our server fails SPF/DMARC and is rejected or filed as spam.
+**Decision.**
+1. `platform.api.MailTransport`; `EmailPort.sendAs` uses it when switched on (`M365_SEND_ENABLED=true`), else SMTP.
+2. `integration` implements it with Graph `POST /users/{sender}/sendMail` (`saveToSentItems`), reusing the `ADR-102`
+   app and token. It sends as the profile address only when its domain is in `M365_SEND_DOMAINS` (default: the
+   domain of `M365_EMAIL`); otherwise as `M365_SEND_FALLBACK` (default `M365_EMAIL`) with Reply-To the person.
+3. Microsoft side: `Application Mail.Send` through Exchange RBAC for Applications, scoped to a group of sending
+   mailboxes — never tenant-wide consent (`M365_MAILBOX_SETUP` §6b).
+4. A refusal is the lead message's `FAILED` reason (403 names `Mail.Send`); logs carry status and codes only.
+**Consequences:** no new dependency (JDK `HttpClient`); no cost; per-person sign-in (Gmail or Outlook OAuth) is not
+built. Customer links still need a public `APP_BASE_URL` (`OD-009`).
 
 ### ADR-128 — A Customers list for System Admin and Sales Manager
 

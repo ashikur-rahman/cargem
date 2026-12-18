@@ -5,7 +5,8 @@
 
 The application reads new lead emails from **one** Microsoft 365 mailbox (`sales@cargem.co.uk`) every 10 minutes and
 puts each one through the same steps as an email uploaded by hand on **Settings → Email intake**. It only reads:
-it never sends, marks as read, moves or deletes mail.
+it never marks as read, moves or deletes mail. Since `ADR-129` the same app can also *send* staff email as
+the person's own mailbox (§6b).
 
 ## 1. What the application needs
 
@@ -127,6 +128,46 @@ The card and the summary line also carry the Graph error code, e.g. `(403, Error
 sign-in is right and the mail permission is not in force: finish §3 and run `Test-ServicePrincipalAuthorization`, or
 wait up to an hour after it. A grant made with Exchange RBAC for Applications never appears in the token roles; only
 the 403 turning into 200 proves it.
+
+## 6b. Sending staff email as their own mailbox (`ADR-129`, added 2026-12-18)
+
+Emails staff send from a lead (the IDD, documents, template messages) go out **as the signed-in person's own
+Microsoft 365 mailbox**, the address on their profile: the customer sees it from them, replies reach their inbox, and
+a copy is kept in their Sent Items. A person whose profile address is not on the dealership's domain (for example a
+Gmail address) is sent as the shared mailbox (`M365_EMAIL`, `sales@cargem.co.uk`) with replies going to them.
+Until this is switched on, staff email goes to Mailpit (`http://localhost:8025`) locally, and nobody receives it.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `M365_SEND_ENABLED` | `false` | `true` sends through Microsoft 365 instead of SMTP or Mailpit |
+| `M365_SEND_DOMAINS` | domain of `M365_EMAIL` | Comma-separated domains whose mailboxes may be sent as |
+| `M365_SEND_FALLBACK` | `M365_EMAIL` | Shared mailbox for staff without such an address |
+
+**Microsoft side.** Give the **same app** permission to send, limited to the staff who send to customers. Do not
+add `Mail.Send` under *API permissions* with admin consent: like `Mail.Read`, that is tenant-wide.
+
+```powershell
+Connect-ExchangeOnline
+# 1. A mail-enabled security group holding every salesperson's mailbox, plus sales@cargem.co.uk.
+New-DistributionGroup -Name "Cargem senders" -Type Security -PrimarySmtpAddress cargem-senders@cargem.co.uk
+Add-DistributionGroupMember -Identity "Cargem senders" -Member sales@cargem.co.uk
+Add-DistributionGroupMember -Identity "Cargem senders" -Member <salesperson>@cargem.co.uk
+# 2. A scope that matches only that group's members.
+$dn = (Get-DistributionGroup "Cargem senders").DistinguishedName
+New-ManagementScope -Name "Cargem senders" -RecipientRestrictionFilter "MemberOfGroup -eq '$dn'"
+# 3. Grant sending, within that scope only.
+New-ManagementRoleAssignment -App <client id> -Role "Application Mail.Send" -CustomResourceScope "Cargem senders"
+# 4. Prove it: allowed for a salesperson, refused for a mailbox outside the group.
+Test-ServicePrincipalAuthorization -Identity <client id> -Resource <salesperson>@cargem.co.uk
+Test-ServicePrincipalAuthorization -Identity <client id> -Resource <another mailbox>
+```
+
+Then set `M365_SEND_ENABLED=true` in `.env` and restart the backend. A new salesperson is added to the group
+(step 1), and their profile email set to that mailbox. A refused send shows on the lead as *Failed* with the reason,
+for example "the app needs Mail.Send for it" (403) — wait up to an hour after a change, as in §6a.
+
+**Links.** The email's link opens the customer page at `APP_BASE_URL`. Locally that is this computer, which a
+customer's phone cannot open: real customers can sign only once the server has a public address (`OD-009`).
 
 ## 7. Future work (not built)
 

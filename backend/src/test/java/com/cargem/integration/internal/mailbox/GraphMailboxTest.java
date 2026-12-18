@@ -45,7 +45,10 @@ class GraphMailboxTest {
         "CARGEM",
         fake.base() + "/graph/",
         fake.base() + "/login",
-        200);
+        200,
+        false,
+        "",
+        "");
   }
 
   @Test

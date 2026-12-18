@@ -21,14 +21,17 @@ public class EmailService implements EmailPort {
   private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
   private final ObjectProvider<JavaMailSender> mailSender;
+  private final ObjectProvider<com.cargem.platform.api.MailTransport> transport;
   private final String fromAddress;
 
   public EmailService(
       ObjectProvider<JavaMailSender> mailSender,
+      ObjectProvider<com.cargem.platform.api.MailTransport> transport,
       @org.springframework.beans.factory.annotation.Value(
               "${cargem.email.from:no-reply@cargem.local}")
           String fromAddress) {
     this.mailSender = mailSender;
+    this.transport = transport;
     this.fromAddress = fromAddress;
   }
 
@@ -68,7 +71,8 @@ public class EmailService implements EmailPort {
 
   @Override
   public boolean isConfigured() {
-    return mailSender.getIfAvailable() != null;
+    com.cargem.platform.api.MailTransport t = transport.getIfAvailable();
+    return (t != null && t.enabled()) || mailSender.getIfAvailable() != null;
   }
 
   @Override
@@ -79,6 +83,13 @@ public class EmailService implements EmailPort {
       String subject,
       String textBody,
       String htmlBody) {
+    com.cargem.platform.api.MailTransport t = transport.getIfAvailable();
+    if (t != null && t.enabled()) {
+      // ADR-129: as the person's own mailbox; otherwise as the shared one, with replies to them.
+      String as = t.sendsAs(fromAddress) ? fromAddress : t.fallbackSender();
+      t.send(as, fromAddress, to, subject, textBody, htmlBody);
+      return;
+    }
     JavaMailSender sender = mailSender.getIfAvailable();
     if (sender == null) {
       throw new IllegalStateException("Email is not set up on this server");

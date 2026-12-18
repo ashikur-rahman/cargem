@@ -24,6 +24,9 @@ public class M365Settings {
   private final String graphBaseUrl;
   private final String loginBaseUrl;
   private final int maxPerCheck;
+  private final boolean sendEnabled;
+  private final java.util.Set<String> sendDomains;
+  private final String sendFallback;
 
   public M365Settings(
       @Value("${cargem.integration.m365.mailbox:}") String mailbox,
@@ -39,7 +42,10 @@ public class M365Settings {
           String graphBaseUrl,
       @Value("${cargem.integration.m365.login-base-url:https://login.microsoftonline.com}")
           String loginBaseUrl,
-      @Value("${cargem.integration.m365.max-per-check:200}") int maxPerCheck) {
+      @Value("${cargem.integration.m365.max-per-check:200}") int maxPerCheck,
+      @Value("${cargem.integration.m365.send-enabled:false}") boolean sendEnabled,
+      @Value("${cargem.integration.m365.send-domains:}") String sendDomains,
+      @Value("${cargem.integration.m365.send-fallback:}") String sendFallback) {
     this.mailbox = trim(mailbox).toLowerCase(java.util.Locale.ROOT);
     this.tenantId = trim(tenantId);
     this.clientId = trim(clientId);
@@ -52,6 +58,32 @@ public class M365Settings {
     this.graphBaseUrl = stripSlash(graphBaseUrl);
     this.loginBaseUrl = stripSlash(loginBaseUrl);
     this.maxPerCheck = Math.max(1, maxPerCheck);
+    this.sendEnabled = sendEnabled;
+    java.util.Set<String> domains = new java.util.TreeSet<>();
+    for (String d : trim(sendDomains).split(",")) {
+      if (!d.isBlank()) domains.add(d.trim().toLowerCase(java.util.Locale.ROOT));
+    }
+    if (domains.isEmpty() && this.mailbox.contains("@")) {
+      domains.add(this.mailbox.substring(this.mailbox.indexOf('@') + 1));
+    }
+    this.sendDomains = java.util.Collections.unmodifiableSet(domains);
+    String fb = trim(sendFallback).toLowerCase(java.util.Locale.ROOT);
+    this.sendFallback = fb.isEmpty() ? this.mailbox : fb;
+  }
+
+  /** ADR-129: sending through Graph is switched on with {@code M365_SEND_ENABLED=true}. */
+  public boolean sendConfigured() {
+    return sendEnabled && configured();
+  }
+
+  /** The domains whose mailboxes may be sent as; by default the domain of {@code M365_EMAIL}. */
+  public java.util.Set<String> sendDomains() {
+    return sendDomains;
+  }
+
+  /** The shared mailbox used when a person has no mailbox of those domains. */
+  public String sendFallback() {
+    return sendFallback;
   }
 
   /** All four values present and not switched off with {@code M365_ENABLED=false}. */

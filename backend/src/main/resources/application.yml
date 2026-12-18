@@ -143,6 +143,12 @@ cargem:
       client-secret: ${M365_CLIENT_SECRET:}
       folder: ${M365_FOLDER:inbox}
       poll-interval: ${M365_POLL_INTERVAL:PT10M}
+      # ADR-129: send staff email as their own mailbox through Graph (needs Mail.Send). Off by default.
+      send-enabled: ${M365_SEND_ENABLED:false}
+      # Domains whose mailboxes may be sent as; blank = the domain of M365_EMAIL.
+      send-domains: ${M365_SEND_DOMAINS:}
+      # Shared mailbox for staff without one of those addresses; blank = M365_EMAIL.
+      send-fallback: ${M365_SEND_FALLBACK:}
       initial-delay: ${M365_INITIAL_DELAY:PT1M}
       backfill: ${M365_BACKFILL:P1D}
       dealership-code: ${M365_DEALERSHIP_CODE:CARGEM}

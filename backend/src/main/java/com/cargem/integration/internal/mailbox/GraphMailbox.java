@@ -23,9 +23,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Reads {@code M365_EMAIL} through Microsoft Graph with the client-credentials flow (ADR-102). Uses
- * only {@code GET} on {@code /users/{that mailbox}/...}: it can neither send nor change mail, and
- * the mailbox in every URL is the configured one, never a value from a request. Microsoft's side
- * must also restrict the app to this mailbox (RBAC for Applications); see the setup guide.
+ * only {@code GET} on {@code /users/{that mailbox}/...}: it never changes mail (sending is {@link
+ * GraphMailSender}, ADR-129), and the mailbox in every URL is the configured one, never a value
+ * from a request. Microsoft's side must also restrict the app to this mailbox (RBAC for
+ * Applications); see the setup guide.
  *
  * <p>Plain JDK {@link HttpClient}: no Microsoft SDK, so no new dependency (AGENTS §2).
  */
@@ -199,8 +200,16 @@ public class GraphMailbox implements MailboxSource {
     }
   }
 
-  /** A client-credentials token, reused until a minute before it expires. */
-  private synchronized String token() {
+  /** Drops the cached token, after Graph refused it. */
+  synchronized void forgetToken() {
+    token = null;
+  }
+
+  /**
+   * A client-credentials token, reused until a minute before it expires; shared with {@link
+   * GraphMailSender}.
+   */
+  synchronized String token() {
     if (token != null && clock.instant().isBefore(tokenExpires)) {
       return token;
     }
