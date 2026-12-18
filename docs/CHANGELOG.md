@@ -3,6 +3,11 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-18 — Registrations shown without a space (client 10:13)
+
+- `RegPlate` writes every registration in capitals with no space (`TY14MAZ`) on the lead page, board, Customers list
+  and customer page. UI_UX_SPECIFICATION row added; `e2e/crm.spec.ts` and `e2e/customers.spec.ts` updated.
+
 ## 2026-12-18 — Customers list for System Admin and Sales Manager (ADR-128)
 
 - **Added:** `customers.directory` (#51, System Admin and Sales Manager, `V22_31`), `EP-CUST-008/009` (total 253),

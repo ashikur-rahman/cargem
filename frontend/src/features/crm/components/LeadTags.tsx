@@ -12,9 +12,9 @@ function toneOf(code: string): (typeof SOURCE_TONES)[number] {
 }
 
 /** A UK registration with the customary gap before the last three characters. */
+/** A registration as the dealership writes it: capitals, no space (client 2026-12-18 10:13). */
 function formatPlate(vrm: string): string {
-  const v = vrm.replace(/\s+/g, "").toUpperCase();
-  return v.length > 4 ? `${v.slice(0, -3)} ${v.slice(-3)}` : v;
+  return vrm.replace(/\s+/g, "").toUpperCase();
 }
 
 export function RegPlate({ vrm, primary = false }: { vrm: string; primary?: boolean }) {

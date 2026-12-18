@@ -52,7 +52,7 @@ test("a sales manager lists customers, filters by source and opens one", async (
   await page.getByRole("button", { name: "Search", exact: true }).click();
   const row = page.getByRole("row", { name: new RegExp(`Dana List${run}`) });
   await expect(row).toBeVisible();
-  await expect(row.getByText("TY14 MAZ")).toBeVisible();
+  await expect(row.getByText("TY14MAZ")).toBeVisible();
   await expect(row.getByText(`dana.${run}@example.com`)).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/customers-filtered.png`, fullPage: false });
 
