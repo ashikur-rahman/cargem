@@ -111,6 +111,8 @@ test("a manager messages an executive privately and in a group; the executive re
   // The executive sees the unread count, reads the group and replies.
   const exec = await signIn(browser, "e2e.exec");
   await expect(exec.getByRole("link", { name: /^Chat/ })).toContainText(/\d/);
+  await expectNoAxeViolations(exec);
+  await shot(exec, "chat-0-unread-badge");
   await exec.getByRole("link", { name: /^Chat/ }).click();
   await expect(exec.getByRole("button", { name: "New group" })).toHaveCount(0);
   await exec.getByRole("button", { name: /Unread/ }).click();
