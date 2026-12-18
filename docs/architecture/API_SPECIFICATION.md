@@ -509,6 +509,7 @@ unknown, expired or revoked token gets one indistinguishable `404 LINK_NOT_VALID
 | EP-DOC-028 | `GET /generated-documents/{publicId}` | The staff copy of an issued document: the frozen text as blocks, the consent wording, status, deliveries and the evidence (typed name, signature, time, address, fingerprint). **Added and built 2026-12-17**; a salesperson only for their own leads (404 otherwise) | `customers.view` |
 | EP-DOC-029 | `GET /crm/customers/{publicId}/uploads` | Document requests and uploaded files for the customer. `files` is **absent** without `documents.view_customer_files` and `filesRestricted` is true, so the screen shows a 403 state (`PROF-R-3`); `canVerify` and the request types are included. **Added and built 2026-12-17** | `customers.view` |
 | EP-DOC-030 | `POST /document-requests/{publicId}/cancel` | Cancel an open request with a reason; its link stops working and items still waiting are cancelled. **Added and built 2026-12-17** | `documents.generate` + lead visibility |
+| EP-DOC-031 | `POST /crm/board/document-markers` | Body `{leads: [publicId…]}` (≤ 500). Returns, for each lead the member may see (a salesperson only their own; others left out), `idd` (the customer's IDD state, as the lead's card) with `iddAt`, and `finance` (the lead's latest application) with `financeAt`. Read-only; POST only because the board holds many ids. **Added and built 2026-12-18** | `crm.view_lead` + lead visibility |
 
 ### 2.7b CRM activities and pipeline (`EP-ACT`, `EP-PIPE`) — added 2026-12-06
 
@@ -1111,7 +1112,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Vehicles & lifecycle | 11 |
 | Inspections & preparation | 11 |
 | Media & files | 6 |
-| **Documents, templates & signature** | **30** |
+| **Documents, templates & signature** | **31** |
 | **CRM activities** | **5** |
 | **Pipeline & queue** | **7** |
 | **CRM configuration** | **12** |
@@ -1126,7 +1127,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Address lookup (`EP-ADDR`)** | **1** |
 | **Internal chat (`EP-CHAT`)** | **20** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **253** |
+| **Total** | **254** |
 
 **Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
 `EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a

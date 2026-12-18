@@ -133,6 +133,15 @@ public final class CustomerDocumentDtos {
       boolean signatureRequired,
       String unavailableReason) {}
 
+  /** EP-DOC-031: the IDD and finance markers of one board card. */
+  public record BoardMarker(
+      String leadPublicId, String idd, Instant iddAt, String finance, Instant financeAt) {}
+
+  /** EP-DOC-031 request: the board's lead ids (at most 500). */
+  public record BoardMarkersRequest(
+      @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Size(max = 500)
+          List<String> leads) {}
+
   /** EP-DOC-018 and the lead's documents card. */
   public record LeadDocuments(
       String customerPublicId,

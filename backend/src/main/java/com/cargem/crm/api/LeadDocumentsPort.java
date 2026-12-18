@@ -79,4 +79,13 @@ public interface LeadDocumentsPort {
    * (OD-CDOC-4).
    */
   boolean customerOnVisibleLead(long customerId);
+
+  /** A lead the signed-in member may see, for the board's document markers. */
+  record VisibleLead(String publicId, long leadId, Long customerId) {}
+
+  /**
+   * Of these leads, the ones the signed-in member may see (a salesperson only their own), in their
+   * dealership; any other id is left out without saying why.
+   */
+  java.util.List<VisibleLead> visibleLeads(java.util.Collection<String> leadPublicIds);
 }

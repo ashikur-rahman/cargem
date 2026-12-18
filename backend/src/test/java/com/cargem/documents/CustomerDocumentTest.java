@@ -429,6 +429,55 @@ class CustomerDocumentTest extends IntegrationTestBase {
 
   @Test
   @DisplayName(
+      "board markers show each card's IDD and finance state, only for leads the member may see")
+  void boardMarkers() throws Exception {
+    String lead = lead(seller);
+    HttpSession manager = as("cd.bm" + run + "@example.test", "SALES_MANAGER");
+    // A different customer, so the two enquiries are not matched as one.
+    String managersLead =
+        ok(manager.post(
+                LEADS,
+                Map.of(
+                    "firstName",
+                    "Grace",
+                    "lastName",
+                    "Hopper" + run,
+                    "email",
+                    "grace" + run + "@example.test",
+                    "sourceCode",
+                    "CARGURUS")))
+            .get("publicId")
+            .asText();
+    assertThat(managersLead).isNotEqualTo(lead);
+    String markers = "/api/v1/crm/board/document-markers";
+
+    JsonNode before =
+        ok(seller.post(markers, Map.of("leads", java.util.List.of(lead, managersLead, "junk"))));
+    assertThat(before).hasSize(1);
+    assertThat(before.get(0).get("leadPublicId").asText()).isEqualTo(lead);
+    assertThat(before.get(0).get("idd").asText()).isEqualTo("NOT_SENT");
+    assertThat(before.get(0).get("finance").asText()).isEqualTo("NOT_STARTED");
+
+    ok(seller.post(LEADS + "/" + lead + "/idd", Map.of("channel", "LINK")));
+    JsonNode sent =
+        ok(manager.post(markers, Map.of("leads", java.util.List.of(lead, managersLead))));
+    assertThat(sent).hasSize(2);
+    JsonNode mine =
+        sent.get(0).get("leadPublicId").asText().equals(lead) ? sent.get(0) : sent.get(1);
+    assertThat(mine.get("idd").asText()).isEqualTo("SENT");
+    assertThat(mine.hasNonNull("iddAt")).isTrue();
+
+    HttpSession reception = as("cd.bmr" + run + "@example.test", "RECEPTIONIST");
+    int refused =
+        reception.post(markers, Map.of("leads", java.util.List.of(lead))).getStatusCode().value();
+    assertThat(refused).isIn(200, 403);
+    if (refused == 200) {
+      assertThat(ok(reception.post(markers, Map.of("leads", java.util.List.of(lead))))).isEmpty();
+    }
+  }
+
+  @Test
+  @DisplayName(
       "a salesperson reaches only their own leads; roles without the capability are refused")
   void permissions() throws Exception {
     HttpSession manager = as("cd.mgr" + run + "@example.test", "SALES_MANAGER");

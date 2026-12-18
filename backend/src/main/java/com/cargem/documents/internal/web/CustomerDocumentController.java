@@ -29,11 +29,27 @@ public class CustomerDocumentController {
 
   private final CustomerDocumentService documents;
   private final FinanceApplicationService finance;
+  private final com.cargem.documents.internal.service.BoardMarkerService markers;
 
   public CustomerDocumentController(
-      CustomerDocumentService documents, FinanceApplicationService finance) {
+      CustomerDocumentService documents,
+      FinanceApplicationService finance,
+      com.cargem.documents.internal.service.BoardMarkerService markers) {
     this.documents = documents;
     this.finance = finance;
+    this.markers = markers;
+  }
+
+  /**
+   * EP-DOC-031: IDD and finance markers for the board's cards. A POST because the board can hold
+   * hundreds of ids; it reads only.
+   */
+  @org.springframework.web.bind.annotation.PostMapping("/crm/board/document-markers")
+  @PreAuthorize(VIEW_LEAD)
+  public java.util.List<CustomerDocumentDtos.BoardMarker> boardMarkers(
+      @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody
+          CustomerDocumentDtos.BoardMarkersRequest body) {
+    return markers.markers(body.leads());
   }
 
   /** EP-DOC-027. */

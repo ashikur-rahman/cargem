@@ -14,6 +14,12 @@ import { useCan, P } from "@/lib/permissions";
 import Icon from "@/components/ui/Icon";
 import { stageIcon } from "@/features/crm/stageIcons";
 import { formatShort } from "@/lib/format";
+import { DocMarkers } from "@/features/documents/BoardDocMarkers";
+import {
+  useBoardMarkers,
+  type BoardMarker,
+} from "@/features/documents/useBoardMarkers";
+import "@/styles/documents.css";
 
 /** Board sort orders; the board API returns newest first. */
 const SORTS = {
@@ -76,6 +82,16 @@ export default function LeadBoardPage() {
     queryKey: ["crm", "board"],
     queryFn: () => crmApi.board(),
   });
+  // IDD and finance markers for every card, in one request (EP-DOC-031).
+  const markers = useBoardMarkers(
+    useMemo(
+      () =>
+        (board.data?.columns ?? []).flatMap((c) =>
+          c.leads.map((l) => l.publicId),
+        ),
+      [board.data],
+    ),
+  );
   const move = useMutation({
     mutationFn: ({ lead, stage }: { lead: string; stage: string }) =>
       crmApi.moveStage(lead, stage),
@@ -313,6 +329,7 @@ export default function LeadBoardPage() {
                   <BoardCard
                     key={lead.publicId}
                     lead={lead}
+                    marker={markers.get(lead.publicId)}
                     columns={columns}
                     canMove={canMove && lead.open}
                     flagged={
@@ -354,6 +371,7 @@ export default function LeadBoardPage() {
 
 function BoardCard({
   lead,
+  marker,
   columns,
   canMove,
   flagged,
@@ -364,6 +382,7 @@ function BoardCard({
   onDragEnd,
 }: {
   lead: LeadCard;
+  marker: BoardMarker | undefined;
   columns: BoardColumn[];
   canMove: boolean;
   flagged: boolean;
@@ -415,6 +434,7 @@ function BoardCard({
             <span className="visually-hidden">{lead.siteName}</span>
           </span>
         )}
+        <DocMarkers m={marker} />
       </div>
       <div className="board-card-meta">
         {lead.open ? (

@@ -693,3 +693,53 @@
   margin-top: 16px;
   font-size: var(--text-sm);
 }
+
+/* ---------- Board card markers: IDD and finance (EP-DOC-031) ---------- */
+
+.doc-markers {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.doc-marker {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: var(--radius-chip);
+  cursor: default;
+}
+
+
+.doc-marker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.doc-marker.is-done {
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.doc-marker.is-waiting {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.doc-marker.is-problem {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.doc-marker.is-none {
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+}

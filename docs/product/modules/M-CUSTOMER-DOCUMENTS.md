@@ -452,6 +452,7 @@ Each phase ends with a browser demonstration and a guide in `docs/demos/` (`AGEN
 | Review | Opening a file by someone with `documents.verify` moves it to `UNDER_REVIEW`; *Accept* and *Reject* are refused before that. Rejection reopens the item on the same link. A request completes when every item is accepted or cancelled | `UPL-R-5..7`. A salesperson's opening is audited but does not start the review. |
 | Lead note | Each upload adds *The customer uploaded Driving licence (front). It is waiting to be checked.* to the lead's conversation | No My Day entry yet. |
 | Retention | Nothing is deleted automatically | `OD-CDOC-5` is open. |
+| Board markers (added 2026-12-18, client 12:38) | Each lead board card shows a small *IDD* marker once the IDD is sent and a *Finance* marker once an application has started: green when signed, acknowledged or approved; amber while sent, opened or in progress; red when expired or declined. Hovering shows the state and date. One request for the whole board (`EP-DOC-031`) | The client asked for status at a glance on the board. Not sent / not started shows nothing, to keep cards small. |
 
 ---
 

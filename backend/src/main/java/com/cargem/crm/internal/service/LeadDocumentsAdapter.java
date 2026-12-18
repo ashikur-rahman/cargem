@@ -175,6 +175,43 @@ public class LeadDocumentsAdapter implements LeadDocumentsPort {
   }
 
   @Override
+  @Transactional(readOnly = true, propagation = Propagation.SUPPORTS)
+  public java.util.List<VisibleLead> visibleLeads(java.util.Collection<String> leadPublicIds) {
+    IdentityPort.CurrentUser me =
+        identity.currentUser().orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED));
+    java.util.List<java.util.UUID> ids = new java.util.ArrayList<>();
+    for (String id : leadPublicIds) {
+      try {
+        ids.add(java.util.UUID.fromString(id));
+      } catch (IllegalArgumentException ignored) {
+        // Not a lead id: left out, like a lead the member may not see.
+      }
+    }
+    if (ids.isEmpty()) {
+      return java.util.List.of();
+    }
+    boolean all = me.permissions().contains(com.cargem.identity.api.Permissions.CRM_ASSIGN_LEAD);
+    String sql =
+        "SELECT public_id, id, customer_id FROM leads WHERE dealership_id = ? AND public_id = ANY(?)"
+            + (all ? "" : " AND assigned_user_id = ?");
+    org.springframework.jdbc.core.RowMapper<VisibleLead> row =
+        (rs, i) ->
+            new VisibleLead(
+                rs.getString("public_id"), rs.getLong("id"), (Long) rs.getObject("customer_id"));
+    return jdbc.query(
+        con -> {
+          var ps = con.prepareStatement(sql);
+          ps.setLong(1, me.dealershipId());
+          ps.setArray(2, con.createArrayOf("uuid", ids.toArray()));
+          if (!all) {
+            ps.setLong(3, me.id());
+          }
+          return ps;
+        },
+        row);
+  }
+
+  @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public void customerActivityNote(long dealershipId, long leadId, String body) {
     jdbc.update(

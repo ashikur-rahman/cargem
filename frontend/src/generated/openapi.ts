@@ -708,6 +708,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/board/document-markers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["boardMarkers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/assignment/run": {
         parameters: {
             query?: never;
@@ -2878,6 +2894,18 @@ export interface components {
             kind: string;
             value: string;
             label?: string;
+        };
+        BoardMarkersRequest: {
+            leads: string[];
+        };
+        BoardMarker: {
+            leadPublicId?: string;
+            idd?: string;
+            /** Format: date-time */
+            iddAt?: string;
+            finance?: string;
+            /** Format: date-time */
+            financeAt?: string;
         };
         ScheduleActivityRequest: {
             leadPublicId: string;
@@ -5075,6 +5103,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
+    boardMarkers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardMarkersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardMarker"][];
                 };
             };
         };
