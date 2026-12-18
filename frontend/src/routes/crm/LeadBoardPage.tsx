@@ -409,41 +409,59 @@ function BoardCard({
     >
       {/* The title link stretches over the whole card (crm.css), so a click anywhere opens the
           lead and the keyboard reaches it as one link; the arrows sit above it. */}
-      <Link
-        className="board-card-title"
-        to={`/crm/leads/${lead.publicId}`}
-        draggable={false}
-      >
-        {lead.customerName}
-      </Link>
-      {/* Plate, source and site on one row, the site shortened (client 18 Dec). */}
-      <div className="board-card-tags">
-        {lead.vehicleRegistration && (
-          <span className="reg-plate board-card-plate">
-            {lead.vehicleRegistration}
-          </span>
-        )}
-        <span className="chip board-card-chip" title={lead.sourceCode}>
-          <span aria-hidden="true">{shortSource(lead.sourceCode)}</span>
-          <span className="visually-hidden">{lead.sourceCode}</span>
+      {/* Layout after the client's example card (18 Dec, 16:27): initials, name and tags; the
+          documents; time in stage and follow-up; the salesperson; then the moves. */}
+      <div className="board-card-head">
+        <span className="board-card-initials" aria-hidden="true">
+          {initials(lead.customerName)}
         </span>
-        {lead.siteName && (
-          <span className="chip board-card-chip board-card-site" title={lead.siteName}>
-            <Icon name="map-pin" size={11} />
-            <span aria-hidden="true">{shortSite(lead.siteName)}</span>
-            <span className="visually-hidden">{lead.siteName}</span>
-          </span>
-        )}
-        <DocMarkers m={marker} />
+        <div className="board-card-who">
+          <Link
+            className="board-card-title"
+            to={`/crm/leads/${lead.publicId}`}
+            draggable={false}
+          >
+            {lead.customerName}
+          </Link>
+          {/* Plate, source and site on one row, the site shortened (client 18 Dec). */}
+          <div className="board-card-tags">
+            {lead.vehicleRegistration && (
+              <span className="reg-plate board-card-plate">
+                <Icon name="car" size={12} />
+                {lead.vehicleRegistration}
+              </span>
+            )}
+            <span className="chip board-card-chip" title={lead.sourceCode}>
+              <Icon name="globe" size={11} />
+              <span aria-hidden="true">{shortSource(lead.sourceCode)}</span>
+              <span className="visually-hidden">{lead.sourceCode}</span>
+            </span>
+            {lead.siteName && (
+              <span className="chip board-card-chip board-card-site" title={lead.siteName}>
+                <Icon name="map-pin" size={11} />
+                <span aria-hidden="true">{shortSite(lead.siteName)}</span>
+                <span className="visually-hidden">{lead.siteName}</span>
+              </span>
+            )}
+          </div>
+        </div>
       </div>
+      {marker && (
+        <div className="board-card-docs">
+          <DocMarkers m={marker} />
+        </div>
+      )}
       <div className="board-card-meta">
         {lead.open ? (
-          <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
+          <span className="board-card-age">
+            <Icon name="clock" size={13} />
+            <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
+          </span>
         ) : (
           <span className="badge badge-success">Won</span>
         )}
+        {lead.open && <FollowUp at={lead.nextFollowUpAt} />}
       </div>
-      {lead.open && <FollowUp at={lead.nextFollowUpAt} />}
       <p className="board-card-owner">
         <span className="board-avatar" aria-hidden="true">
           {initials(lead.assignedUserName)}
@@ -471,10 +489,11 @@ function BoardCard({
           )}
           <button
             type="button"
-            className="button-ghost board-card-lost"
+            className="board-card-lost"
             disabled={moving}
             onClick={onLost}
           >
+            <Icon name="x-circle" size={13} />
             Mark lost
           </button>
           {next ? (
@@ -502,7 +521,7 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
   if (!at) {
     return (
       <p className="board-card-followup">
-        <Icon name="alarm-clock" size={14} />
+        <Icon name="calendar-check" size={13} />
         <span className="text-subtle">No follow-up booked</span>
       </p>
     );
@@ -510,7 +529,7 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
   const overdue = Date.parse(at) < Date.now();
   return (
     <p className={`board-card-followup${overdue ? " is-overdue" : ""}`}>
-      <Icon name="alarm-clock" size={14} />
+      <Icon name="calendar-check" size={13} />
       {overdue ? "Overdue: " : "Follow-up "}
       <time dateTime={at}>{formatShort(at)}</time>
     </p>
