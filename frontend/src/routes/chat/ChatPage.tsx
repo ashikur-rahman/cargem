@@ -226,11 +226,13 @@ function ChatRow({
             <span className="inbox-row-snippet">
               {row.left
                 ? "You left this group"
-                : row.lastMessage
-                  ? `${row.lastSender ? `${row.lastSender}: ` : ""}${plainPreview(row.lastMessage)}`
-                  : row.kind === "GROUP"
-                    ? "Group created"
-                    : "No messages yet"}
+                : row.lastMessageAt && !row.lastMessage
+                  ? `${row.lastSender ? `${row.lastSender}: ` : ""}Sent a file`
+                  : row.lastMessage
+                    ? `${row.lastSender ? `${row.lastSender}: ` : ""}${plainPreview(row.lastMessage)}`
+                    : row.kind === "GROUP"
+                      ? "Group created"
+                      : "No messages yet"}
             </span>
             {row.unread > 0 && (
               <span className="chat-unread" aria-label={`${row.unread} unread`}>

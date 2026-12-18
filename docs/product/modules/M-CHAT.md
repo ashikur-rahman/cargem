@@ -85,6 +85,11 @@ capability.
   formatting; Enter sends, Shift+Enter starts a new line, Enter inside a list adds an item. Messages are stored as
   the same `ADR-100` markup (4,000 characters including marks) and rendered as React elements, never HTML; previews
   show the words without marks. No new library.
+- **Attachments** (`ADR-131`, client 2026-12-18 15:41) — a paperclip beside the toolbar adds up to five JPEG, PNG or
+  PDF files to a message, in private and group conversations. Photos are compressed in the browser before upload
+  (at most 2,000 pixels, JPEG) and the box shows each file's size before and after. Sent images show as thumbnails
+  in the message; a PDF shows as a card with its name and size. Opening a file is audited. Files are kept with
+  the message and can't be removed.
 - **Sidebar** — Chat with the unread total; a short notice when new messages arrive while elsewhere.
 - **Chat monitoring** `/admin/chat-monitor` — `chat.monitor` only: filter by type, person, group and day; keyword
   search; daily archive list; open a conversation read-only with participants and membership history.
@@ -105,5 +110,5 @@ and beside each conversation in the list with that conversation's count. It clea
 | OD-CHAT-1 | Is "permanent" literal, or is there a retention period (for example after a member of staff leaves, or for a data-protection erasure request)? | Kept forever; nothing deleted automatically |
 | OD-CHAT-2 | Should a member added later see messages sent before they joined, and should a removed member keep reading what was sent while they were in? | Yes to both |
 | OD-CHAT-3 | Should a manager be able to close a group (read-only, kept)? Not in the brief's list | Not built |
-| OD-CHAT-4 | Attachments, message corrections (with the original kept), email or push notifications | Not built; each needs its own approval |
+| OD-CHAT-4 | Message corrections (with the original kept), email or push notifications. Attachments were decided 2026-12-18 (`ADR-131`) | Not built; each needs its own approval |
 | OD-CHAT-5 | Wording of the notice that messages are kept and may be reviewed by an administrator | "Messages are kept permanently and may be reviewed by a system administrator." |

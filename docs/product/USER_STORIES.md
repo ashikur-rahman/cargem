@@ -228,6 +228,7 @@
 | US-CHAT-004 | Manage a group's members | Managers | FR-CHAT-007, FR-CHAT-008 | 5 | Must | MS-R1 |
 | US-CHAT-005 | Trust that nothing said is lost or altered | All staff | FR-CHAT-009, FR-CHAT-010 | 5 | Must | MS-R1 |
 | US-CHAT-006 | Monitor conversations as System Admin | System Admin | FR-CHAT-011 | 8 | Must | MS-R1 |
+| US-CHAT-007 | Send files in a conversation | Staff member | FR-CHAT-014 | 5 | Must | MS-R1 |
 | US-CDIR-001 | Find a customer and see their whole relationship | System Admin, Sales Manager | FR-CDIR-001, FR-CDIR-002, FR-CDIR-003, FR-CDIR-004 | 5 | Must | MS-R1 |
 | US-PAY-006 | Take a £99 reservation then a separate £401 | Sales, Finance | FR-PAY-014, FR-PAY-015, FR-PAY-019 | 8 | Must | MS-R3 |
 | US-PAY-007 | Have the £401 stay non-refundable while the £99 keeps its terms | Finance, Manager | FR-PAY-016 | 5 | Must | MS-R3 |
@@ -4923,6 +4924,22 @@ Then the access is recorded in the audit log with ids only, and nothing in the p
 AC-US-CHAT-006-03
 Given a Sales Manager or Controller
 Then the monitoring panel and any private conversation they are not in are refused
+```
+
+**US-CHAT-007 — Send files in a conversation** (5 pts, MS-R1)
+
+```gherkin
+AC-US-CHAT-007-01
+Given a participant attaches photos or PDFs to a message
+Then photos are compressed before upload, the message and its files are stored together, and the others see thumbnails or file cards
+
+AC-US-CHAT-007-02
+Given a file that is not JPEG, PNG or PDF, more than five files, or a file over the size limit
+Then the message is refused and nothing is stored
+
+AC-US-CHAT-007-03
+Given someone who is not in the conversation, or another dealership
+Then opening the file is refused; a participant's or the monitor's opening is recorded in the audit log
 ```
 
 ## 6. Traceability rule

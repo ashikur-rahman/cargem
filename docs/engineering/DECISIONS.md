@@ -128,6 +128,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-127 | Chat messages are immutable and kept; the nightly daily archive is an index; monitoring is read-only and audited in `audit_logs` | Accepted 2026-12-18 (client brief) |
 | ADR-128 | A Customers list (`/crm/customers`, `EP-CUST-008/009`) behind a new capability `customers.directory`, granted to System Admin and Sales Manager; the customer page's enquiries show the assignee and outcome | Accepted 2026-12-18 (client, 09:40) |
 | ADR-129 | Staff email is sent as the person's own Microsoft 365 mailbox through Graph; others as the shared mailbox | Accepted 2026-12-18 (client, 12:06/12:09) — implements `ADR-085` delivery | M2 |
+| ADR-131 | Chat messages carry up to five attachments (JPEG, PNG, PDF) sent in the same request as the message; images are compressed in the browser and re-encoded on the server; files are opened through the chat module, member- or monitor-checked and audited | Accepted 2026-12-18 (client, 15:41) | M-CHAT |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1734,6 +1735,34 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-131 — Chat attachments: sent with the message, compressed, opened through chat
+
+**Status:** Accepted 2026-12-18 (client, 15:41: *"In team/group chat add options to add attachment files while
+uploading use file compression methods"*). Answers the attachments part of `OD-CHAT-4`.
+**Context:** `FileStorage` (`ADR-031`, `ADR-124`) already stores JPEG, PNG and PDF checked by magic bytes, with
+images re-encoded to drop EXIF and GPS. Its read path `EP-FILE-005` is gated by `documents.view_customer_files`,
+which most chat users do not hold and which says nothing about conversation membership.
+**Options.** (A) Upload first, attach on send: leaves orphans and a mutable link. (B) **One multipart request
+carrying the text and the files**: a message and its files are written in one transaction, or not at all.
+(C) Widen `EP-FILE-005` with a per-module visibility hook: changes an existing security boundary.
+**Decision.** (B), plus a chat read path.
+1. `EP-CHAT-015` sends a message with up to **five** files (JPEG, PNG or PDF, at most 10 MB each after
+   compression, 20 MB together). Text is optional when files are attached. The same `clientId` twice stores one
+   message and its files once.
+2. **Compression.** The browser scales photos to at most 2,000 pixels on the long side and re-encodes them as JPEG
+   (quality 0.82; a PNG with transparency stays PNG) before upload, and shows the saving. The server re-encodes every
+   image again (`FileStorage`), which also strips EXIF and GPS. PDFs are sent as they are: the format is already
+   compressed, and rewriting it risks changing a document.
+3. `EP-CHAT-016` opens a file for anyone who may read its message (a current participant, or a former one for
+   messages sent before they left); `EP-CHAT-026` opens it for `chat.monitor`. Both send `Content-Disposition:
+   attachment` (images are also shown inline in the conversation by `<img>`), `nosniff` and `no-store`, and both are
+   audited (`CHAT_ATTACHMENT_OPENED`, `CHAT_CONVERSATION_MONITORED`), with ids only.
+4. Attachments are as permanent as messages (`ADR-127`): `chat_attachments` refuses UPDATE and DELETE.
+5. Allowed in **private and group** conversations alike: the rule for who may read a message is the same.
+**Consequences.** No new library and no new capability (`chat.use` sends, `chat.monitor` reads all). Other file
+types (Word, Excel) stay refused until `FileStorage` accepts them under its own decision. Chat files count towards
+the storage volume with no expiry (`OD-CHAT-1`).
 
 ### ADR-130 — The signed copy of a customer document is a PDF kept with the customer
 

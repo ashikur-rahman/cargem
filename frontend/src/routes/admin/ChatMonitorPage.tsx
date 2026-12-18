@@ -536,6 +536,7 @@ function MonitoredConversation({
                 messages={messages.data.messages}
                 kind={c.kind as ConversationKind}
                 readStatus={false}
+                monitor
               />
             )}
           </div>

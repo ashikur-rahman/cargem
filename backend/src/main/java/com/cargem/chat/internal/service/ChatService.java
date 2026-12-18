@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,8 +35,11 @@ public class ChatService {
   private final JdbcTemplate jdbc;
   private final ChatAccess access;
   private final Clock clock;
+  private final ChatAttachmentService attachments;
 
-  public ChatService(JdbcTemplate jdbc, ChatAccess access, Clock clock) {
+  public ChatService(
+      JdbcTemplate jdbc, ChatAccess access, ChatAttachmentService attachments, Clock clock) {
+    this.attachments = attachments;
     this.jdbc = jdbc;
     this.access = access;
     this.clock = clock;
@@ -420,6 +424,8 @@ public class ChatService {
     Set<Long> ids = new HashSet<>();
     rows.forEach(m -> ids.add(m.sender()));
     Map<Long, String> names = access.names(ids, d);
+    Map<Long, List<ChatDtos.Attachment>> files =
+        attachments.forMessages(rows.stream().map(M::id).toList());
     List<ChatDtos.Message> out = new ArrayList<>(rows.size());
     for (M m : rows) {
       int readBy = 0;
@@ -437,7 +443,8 @@ public class ChatService {
               m.at(),
               m.day(),
               m.sender() == viewerId,
-              readBy));
+              readBy,
+              files.getOrDefault(m.id(), List.of())));
     }
     return new ChatDtos.Messages(out, hasEarlier);
   }
@@ -446,16 +453,40 @@ public class ChatService {
 
   @Transactional
   public ChatDtos.Message send(long conversationId, ChatDtos.SendMessage body) {
+    return send(conversationId, body.body(), body.clientId(), List.of());
+  }
+
+  // --- EP-CHAT-015 (ADR-131)
+
+  /**
+   * Sends a message with files in one transaction: the message and every file are stored, or
+   * nothing is. Text is optional when files are attached. The same clientId twice stores the
+   * message and its files once.
+   */
+  @Transactional
+  public ChatDtos.Message send(
+      long conversationId,
+      String rawText,
+      UUID clientId,
+      List<ChatAttachmentService.Upload> files) {
     IdentityPort.CurrentUser me = access.me();
     long d = me.dealershipId();
     ChatAccess.Membership mine = access.requireMembership(conversationId, me.id(), d);
     if (!mine.current()) {
       throw new DomainException(ErrorCode.CHAT_NOT_A_MEMBER);
     }
-    String text = body.body().strip();
-    if (text.isEmpty()) {
+    String text = rawText == null ? "" : rawText.strip();
+    if (text.isEmpty() && files.isEmpty()) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "Type a message.");
     }
+    if (text.length() > 4000) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "A message can be at most 4,000 characters.");
+    }
+    if (clientId == null) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "clientId is required.");
+    }
+    attachments.check(files);
     if ("PRIVATE".equals(mine.kind())) {
       Long other =
           jdbc.queryForObject(
@@ -468,19 +499,20 @@ public class ChatService {
       }
     }
     Instant now = clock.instant();
-    jdbc.update(
-        """
+    int inserted =
+        jdbc.update(
+            """
         INSERT INTO chat_messages (dealership_id, conversation_id, sender_id, body, client_id, sent_at, sent_day)
         VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (conversation_id, sender_id, client_id) DO NOTHING
         """,
-        d,
-        conversationId,
-        me.id(),
-        text,
-        body.clientId(),
-        ChatAccess.ts(now),
-        ChatAccess.londonDay(now));
+            d,
+            conversationId,
+            me.id(),
+            text,
+            clientId,
+            ChatAccess.ts(now),
+            ChatAccess.londonDay(now));
     record Stored(long id, String body, Instant at, LocalDate day) {}
     Stored stored =
         jdbc.queryForObject(
@@ -494,7 +526,10 @@ public class ChatService {
                     rs.getObject(4, LocalDate.class)),
             conversationId,
             me.id(),
-            body.clientId());
+            clientId);
+    if (inserted == 1 && !files.isEmpty()) {
+      attachments.store(d, conversationId, stored.id(), me.id(), files);
+    }
     jdbc.update(
         "UPDATE chat_conversations SET last_message_at = GREATEST(COALESCE(last_message_at, ?), ?)"
             + " WHERE id = ? AND dealership_id = ?",
@@ -517,7 +552,8 @@ public class ChatService {
         stored.at(),
         stored.day(),
         true,
-        0);
+        0,
+        attachments.forMessages(List.of(stored.id())).getOrDefault(stored.id(), List.of()));
   }
 
   // --- EP-CHAT-008

@@ -116,6 +116,36 @@ public class HttpSession {
     return response;
   }
 
+  /**
+   * A multipart POST with any parts (several files, plain fields), CSRF and cookies as any request.
+   */
+  public ResponseEntity<String> multipart(
+      String path, org.springframework.util.MultiValueMap<String, Object> form) {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+    headers.setAccept(java.util.List.of(MediaType.APPLICATION_JSON));
+    if (!cookies.isEmpty()) {
+      headers.add(HttpHeaders.COOKIE, cookieHeader());
+    }
+    String xsrf = cookies.get("XSRF-TOKEN");
+    if (xsrf != null) {
+      headers.add("X-XSRF-TOKEN", xsrf);
+    }
+    ResponseEntity<String> response =
+        rest.exchange(path, HttpMethod.POST, new HttpEntity<>(form, headers), String.class);
+    captureCookies(response);
+    return response;
+  }
+
+  /** One file part for {@link #multipart}. */
+  public static HttpEntity<byte[]> filePart(
+      String field, String fileName, String type, byte[] content) {
+    HttpHeaders partHeaders = new HttpHeaders();
+    partHeaders.setContentType(MediaType.parseMediaType(type));
+    partHeaders.setContentDispositionFormData(field, fileName);
+    return new HttpEntity<>(content, partHeaders);
+  }
+
   /** A GET that returns the body as bytes, for file downloads. */
   public ResponseEntity<byte[]> download(String path) {
     HttpHeaders headers = new HttpHeaders();

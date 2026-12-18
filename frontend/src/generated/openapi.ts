@@ -829,7 +829,7 @@ export interface paths {
         };
         get: operations["messages_1"];
         put?: never;
-        post: operations["send"];
+        post: operations["sendWithFiles"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1876,6 +1876,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/monitor/attachments/{publicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["attachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chat/monitor/archives": {
         parameters: {
             query?: never;
@@ -1932,6 +1948,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["days"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/attachments/{publicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["attachment_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2987,6 +3019,17 @@ export interface components {
             total?: number;
             conversations?: components["schemas"]["ConversationUnread"][];
         };
+        Attachment: {
+            /** Format: uuid */
+            id?: string;
+            fileName?: string;
+            mimeType?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: int64 */
+            originalSizeBytes?: number;
+            image?: boolean;
+        };
         Message: {
             /** Format: int64 */
             id?: number;
@@ -3001,6 +3044,7 @@ export interface components {
             mine?: boolean;
             /** Format: int32 */
             readBy?: number;
+            attachments?: components["schemas"]["Attachment"][];
         };
         StartPrivate: {
             /** Format: int64 */
@@ -3716,8 +3760,8 @@ export interface components {
         };
         CsrfToken: {
             headerName?: string;
-            token?: string;
             parameterName?: string;
+            token?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -5347,9 +5391,12 @@ export interface operations {
             };
         };
     };
-    send: {
+    sendWithFiles: {
         parameters: {
-            query?: never;
+            query: {
+                body?: string;
+                clientId: string;
+            };
             header?: never;
             path: {
                 id: number;
@@ -5358,6 +5405,9 @@ export interface operations {
         };
         requestBody: {
             content: {
+                "multipart/form-data": {
+                    files?: string[];
+                };
                 "application/json": components["schemas"]["SendMessage"];
             };
         };
@@ -6928,6 +6978,28 @@ export interface operations {
             };
         };
     };
+    attachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     archives: {
         parameters: {
             query?: {
@@ -7012,6 +7084,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Days"];
+                };
+            };
+        };
+    };
+    attachment_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

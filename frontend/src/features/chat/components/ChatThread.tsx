@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { ErrorState } from "@/components/feedback/States";
 import Icon from "@/components/ui/Icon";
 import RichTextEditor from "@/features/crm/components/RichTextEditor";
+import { ACCEPT, MAX_FILES } from "@/features/chat/compress";
+import { usePendingFiles } from "@/features/chat/pending";
+import PendingFiles from "@/features/chat/components/PendingFiles";
 import {
   chatApi,
   initials,
@@ -95,9 +98,16 @@ export default function ChatThread({ id }: { id: number }) {
     },
   });
 
+  const pending = usePendingFiles();
+  const picker = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
   const send = useMutation({
-    mutationFn: (body: string) => chatApi.send(id, body, crypto.randomUUID()),
+    mutationFn: ({ body, files }: { body: string; files: File[] }) =>
+      files.length > 0
+        ? chatApi.sendWithFiles(id, body, crypto.randomUUID(), files)
+        : chatApi.send(id, body, crypto.randomUUID()),
     onSuccess: () => {
+      pending.clear();
       setText("");
       setEditorKey((k) => k + 1);
       nearBottom.current = true;
@@ -107,9 +117,15 @@ export default function ChatThread({ id }: { id: number }) {
     },
   });
 
+  const canSend =
+    (text.trim().length > 0 || pending.files.length > 0) &&
+    text.length <= 4000 &&
+    !pending.busy &&
+    !pending.tooLarge &&
+    !send.isPending;
+
   function submit() {
-    const body = text.trim();
-    if (body && body.length <= 4000 && !send.isPending) send.mutate(body);
+    if (canSend) send.mutate({ body: text.trim(), files: pending.files });
   }
 
   if (detail.isLoading)
@@ -230,16 +246,38 @@ export default function ChatThread({ id }: { id: number }) {
               No messages yet. Say hello.
             </p>
           )}
-        <MessageList messages={messages} kind={c.kind} readStatus />
+        <MessageList
+          messages={messages}
+          kind={c.kind}
+          readStatus
+          onImageLoad={() => {
+            const el = scroller.current;
+            if (el && nearBottom.current) el.scrollTop = el.scrollHeight;
+          }}
+        />
       </div>
 
       {c.canPost ? (
         <form
-          className={`chat-composer${text.trim() ? "" : " is-empty"}`}
+          className={`chat-composer${text.trim() ? "" : " is-empty"}${dragging ? " is-dragging" : ""}`}
           aria-label={`Message ${c.name}`}
           onSubmit={(e) => {
             e.preventDefault();
             submit();
+          }}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes("Files")) {
+              e.preventDefault();
+              setDragging(true);
+            }
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            if (e.dataTransfer.files.length > 0) {
+              e.preventDefault();
+              setDragging(false);
+              void pending.add([...e.dataTransfer.files]);
+            }
           }}
         >
           <span id="chat-input-label" className="visually-hidden">
@@ -253,7 +291,39 @@ export default function ChatThread({ id }: { id: number }) {
             onChange={setText}
             onEnter={submit}
           />
+          <PendingFiles items={pending.items} onRemove={pending.remove} />
+          {(pending.error || pending.tooLarge) && (
+            <p className="form-error chat-send-error" role="alert">
+              {pending.error ??
+                "The files of one message can be at most 20 MB together."}
+            </p>
+          )}
           <div className="chat-composer-foot">
+            <input
+              ref={picker}
+              id="chat-files"
+              aria-label="Attach files"
+              type="file"
+              multiple
+              accept={ACCEPT}
+              className="visually-hidden"
+              tabIndex={-1}
+              onChange={(e) => {
+                const chosen = e.target.files ? [...e.target.files] : [];
+                e.target.value = "";
+                void pending.add(chosen);
+              }}
+            />
+            <button
+              type="button"
+              className="button-secondary chat-attach"
+              onClick={() => picker.current?.click()}
+              disabled={pending.items.length >= MAX_FILES}
+              title="Attach photos or PDFs (up to 5; photos are compressed)"
+            >
+              <Icon name="paperclip" size={16} />
+              Attach
+            </button>
             <span className="chat-composer-hint">
               <kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for
               a new line
@@ -268,7 +338,7 @@ export default function ChatThread({ id }: { id: number }) {
             <button
               type="submit"
               className="button-primary chat-send"
-              disabled={!text.trim() || text.length > 4000 || send.isPending}
+              disabled={!canSend}
             >
               {send.isPending ? "Sending…" : "Send"}
               <Icon name="send" size={16} />

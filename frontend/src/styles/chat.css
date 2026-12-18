@@ -513,3 +513,160 @@
   text-transform: none;
   letter-spacing: normal;
 }
+
+/* Attachments (ADR-131): files waiting to be sent, and files on a message. */
+.chat-composer.is-dragging .rte {
+  border-color: var(--color-accent-hover);
+  border-style: dashed;
+}
+
+.chat-attach {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+}
+
+.chat-pending {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.chat-pending-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 260px;
+  padding: 6px 6px 6px 8px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+}
+
+.chat-pending-thumb {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: var(--radius-chip);
+}
+
+.chat-pending-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-chip);
+}
+
+.chat-pending-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chat-pending-name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-pending-size {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.chat-pending-remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+
+.chat-pending-remove:hover {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.chat-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 6px 0 0;
+  list-style: none;
+}
+
+.chat-file-thumb {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.chat-file-thumb img {
+  display: block;
+  max-width: 220px;
+  max-height: 160px;
+  object-fit: cover;
+}
+
+.chat-file-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  max-width: 260px;
+  padding: 8px 10px;
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.chat-file-card .icon {
+  grid-row: span 2;
+  color: var(--color-accent-text);
+}
+
+.chat-file-card:hover {
+  border-color: var(--color-border-strong);
+}
+
+.chat-file-name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-file-size {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.chat-file-full {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin: 0 auto;
+}

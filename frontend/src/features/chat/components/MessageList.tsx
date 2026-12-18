@@ -5,6 +5,7 @@ import {
 } from "@/features/chat/api";
 import { formatDayHeading, formatTime } from "@/lib/format";
 import { renderMarkup } from "@/lib/rich-text";
+import AttachmentList from "@/features/chat/components/AttachmentList";
 
 /**
  * Messages under date separators, oldest first, with sender and time on each (FR-CHAT-003). Shared by
@@ -15,11 +16,16 @@ export default function MessageList({
   messages,
   kind,
   readStatus,
+  monitor = false,
+  onImageLoad,
 }: {
   messages: ChatMessage[];
   kind: ConversationKind;
   /** Show Read / Read by N under the viewer's own messages. */
   readStatus: boolean;
+  /** Files are read through the monitoring endpoint. */
+  monitor?: boolean;
+  onImageLoad?: (() => void) | undefined;
 }) {
   return (
     <ol className="chat-messages" aria-label="Messages, oldest first">
@@ -40,9 +46,16 @@ export default function MessageList({
                   </span>
                   <time dateTime={m.sentAt}>{formatTime(m.sentAt)}</time>
                 </div>
-                <div className="chat-message-body message-rich">
-                  {renderMarkup(m.body)}
-                </div>
+                {m.body && (
+                  <div className="chat-message-body message-rich">
+                    {renderMarkup(m.body)}
+                  </div>
+                )}
+                <AttachmentList
+                  files={m.attachments ?? []}
+                  monitor={monitor}
+                  onImageLoad={onImageLoad}
+                />
                 {readStatus && m.mine && (
                   <span className="chat-message-read">
                     {kind === "PRIVATE"

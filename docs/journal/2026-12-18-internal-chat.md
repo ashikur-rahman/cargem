@@ -101,6 +101,20 @@ audited. Dealerships are isolated and updates arrive in near real time.
 - 10:10 the message box: the `ADR-100` rich-text editor (extended with `compact`, `placeholder` and `onEnter`),
   messages rendered from the same markup, `plainPreview` for list previews, a `send` icon. No new dependency.
 
+## Afternoon: attachments (client 15:41)
+
+- Asked: *"In team/group chat add options to add attachment files while uploading use file compression methods."*
+- Inspected: `FileStorage` (JPEG, PNG, PDF by magic bytes; images re-encoded without EXIF), its read path
+  `EP-FILE-005` (gated by `documents.view_customer_files`, so unsuitable for chat), multipart limits (20/25 MB).
+- Decided `ADR-131`: files go in the same request as the message; photos compressed in the browser (canvas, no
+  library) and re-encoded on the server; chat has its own audited read paths; private and group chats alike.
+- Files: `V22_33__chat_attachments.sql`; `ChatAttachmentService`, `ChatFileResponses`, `ChatService`,
+  `ChatController`, `ChatMonitorController`, `ChatDtos`, `AuditAction`; `ChatAttachmentTest`, `HttpSession.multipart`;
+  frontend `features/chat/compress.ts`, `pending.ts`, `AttachmentList`, `PendingFiles`, `ChatThread`, `MessageList`,
+  `ChatPage`, `ChatMonitorPage`, `Icon` (paperclip, x), `chat.css`; `e2e/support/png.ts`, `chat.spec.ts`; docs.
+- Local DB backed up to `C:\cargem-backups\cargem-before-chat-attachments-20261218.dump`, then at **V22.33**.
+- Not done: Word or Excel files (`FileStorage` refuses them; needs its own decision); pasting an image into the box.
+
 ## Open decisions (owner)
 
 - `OD-CHAT-1`: retention. The default is permanent; nothing is ever deleted.

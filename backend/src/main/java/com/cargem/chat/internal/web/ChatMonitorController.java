@@ -1,10 +1,14 @@
 package com.cargem.chat.internal.web;
 
 import com.cargem.chat.api.ChatDtos;
+import com.cargem.chat.internal.service.ChatAttachmentService;
 import com.cargem.chat.internal.service.ChatMonitorService;
 import com.cargem.identity.api.Permissions;
 import java.time.LocalDate;
+import java.util.UUID;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,8 +29,18 @@ public class ChatMonitorController {
 
   private final ChatMonitorService monitor;
 
-  public ChatMonitorController(ChatMonitorService monitor) {
+  private final ChatAttachmentService attachments;
+
+  public ChatMonitorController(ChatMonitorService monitor, ChatAttachmentService attachments) {
     this.monitor = monitor;
+    this.attachments = attachments;
+  }
+
+  /** EP-CHAT-026: any file of the dealership's conversations; audited. */
+  @GetMapping("/attachments/{publicId}")
+  @PreAuthorize(MONITOR)
+  public ResponseEntity<InputStreamResource> attachment(@PathVariable UUID publicId) {
+    return ChatFileResponses.of(attachments.openAsMonitor(publicId));
   }
 
   @GetMapping("/conversations")

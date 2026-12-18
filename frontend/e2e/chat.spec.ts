@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { photoLikePng } from "./support/png";
 import { totp } from "./support/totp";
 
 /**
@@ -120,6 +121,32 @@ test("a manager messages an executive privately and in a group; the executive re
   await expect(
     manager.getByRole("button", { name: /edit|delete/i }),
   ).toHaveCount(0);
+  // Attachments (ADR-131): a large photo is compressed in the browser before it is sent; a PDF goes as it is.
+  const photo = photoLikePng(2600, 1800);
+  await manager.getByLabel("Attach files").setInputFiles([
+    { name: "yard-photo.png", mimeType: "image/png", buffer: photo },
+    {
+      name: "handover.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"),
+    },
+  ]);
+  const pendingFiles = manager.getByRole("list", { name: "Files to send" });
+  await expect(pendingFiles.getByText("yard-photo.jpg")).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(pendingFiles.getByText(/MB → .*(KB|MB)/)).toBeVisible();
+  await expectNoAxeViolations(manager);
+  await shot(manager, "chat-2a-files-ready");
+  await manager.getByRole("button", { name: "Send" }).click();
+  const sentFiles = manager.getByRole("list", { name: "Attachments" }).last();
+  await expect(
+    sentFiles.getByRole("img", { name: "yard-photo.jpg" }),
+  ).toBeVisible();
+  await expect(
+    sentFiles.getByRole("link", { name: /handover\.pdf/ }),
+  ).toBeVisible();
+  await expect(pendingFiles).toHaveCount(0);
   await expectNoAxeViolations(manager);
   await shot(manager, "chat-2-group-conversation");
 

@@ -3,6 +3,13 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-18 — Chat attachments with compression (ADR-131, client 15:41)
+
+- **Added:** `V22_33` (`chat_attachments`, permanent by trigger; a message with files may have no text); `EP-CHAT-015` send a message with up to five JPEG, PNG or PDF files in one request; `EP-CHAT-016` and `EP-CHAT-026` open a file (participant or monitoring), audited `CHAT_ATTACHMENT_OPENED` / `CHAT_CONVERSATION_MONITORED`; EP-CHAT count 23, API total 258.
+- **Compression:** photos are scaled to at most 2,000 pixels and re-encoded as JPEG in the browser before upload (the test photo went from 10.7 MB to 202 KB); the server re-encodes again and strips EXIF; PDFs go as they are. Limits 10 MB a file, 20 MB a message.
+- **Screens:** Attach button and drag-and-drop in the message box, each file listed with its size before and after; sent photos as thumbnails that open larger, PDFs as download cards; "Sent a file" in the conversation list. Monitoring shows the same files.
+- **Checks:** `ChatAttachmentTest` 3/3, `ChatTest` 8/8, `ChatSecurityTest` + permission matrix 23/23, `ModuleBoundaryTest` 5/5; vitest 37/37; Playwright `chat.spec` (attaches a 10.7 MB photo and a PDF) and `chat-monitor.spec` 1/1 each, axe clean; doc-lint clean.
+
 ## 2026-12-18 — New leads today counts customers (client 15:44)
 
 - Dashboard **New leads today** counts distinct customer profiles; `EP-LBC-001` cards add `customerPublicId`.

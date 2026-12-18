@@ -82,7 +82,20 @@ public final class ChatDtos {
       Instant sentAt,
       LocalDate day,
       boolean mine,
-      int readBy) {}
+      int readBy,
+      List<Attachment> attachments) {}
+
+  /**
+   * A file sent with a message (ADR-131). {@code originalSizeBytes} is the size as uploaded, {@code
+   * sizeBytes} as stored after the server's re-encoding.
+   */
+  public record Attachment(
+      UUID id,
+      String fileName,
+      String mimeType,
+      long sizeBytes,
+      long originalSizeBytes,
+      boolean image) {}
 
   public record Messages(List<Message> messages, boolean hasEarlier) {}
 

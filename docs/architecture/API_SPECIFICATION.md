@@ -802,12 +802,15 @@ message (`ADR-127`): `PUT`, `PATCH` or `DELETE` on a message path is `405`.
 | EP-CHAT-011 | `PUT /groups/{id}/members/{userId}` | Adds a colleague who can chat (or re-adds a former member) | `chat.create_group` + group manager |
 | EP-CHAT-012 | `DELETE /groups/{id}/members/{userId}` | Ends that member's participation (kept as history). The caller may always remove themselves (leave); removing anyone else needs a group manager. `422` if it would leave the group without a manager | `chat.use`; others: `chat.create_group` + group manager |
 | EP-CHAT-013 | `PUT /groups/{id}/managers/{userId}` | Makes a current participant who holds `chat.create_group` a manager | `chat.create_group` + group manager |
+| EP-CHAT-015 | `POST /conversations/{id}/messages` (multipart) | Parts `body` (optional when files are attached), `clientId`, and `files` (1–5 JPEG, PNG or PDF; 10 MB each, 20 MB together). Message and files are stored in one transaction; images re-encoded. `400 UNSUPPORTED_FILE_TYPE`, `413 FILE_TOO_LARGE`, `422 VALIDATION_FAILED` for more than five (`ADR-131`) | `chat.use` + current participant |
+| EP-CHAT-016 | `GET /attachments/{publicId}` | The file, as an attachment with `nosniff` and `no-store`; `404` unless the caller may read its message. Audited `CHAT_ATTACHMENT_OPENED` | `chat.use` + participant |
 | EP-CHAT-014 | `GET /unread` | `{total, conversations: [{id, unread}]}` for the sidebar badge and notices | `chat.use` |
 | EP-CHAT-020 | `GET /monitor/conversations?type=&person=&group=&day=&page=` | Every conversation of the dealership: type, name or the two people, participants, created, last activity, message count. Read-only | `chat.monitor` |
 | EP-CHAT-021 | `GET /monitor/conversations/{id}` | As EP-CHAT-005 for any conversation, including full membership history. Audited `CHAT_CONVERSATION_MONITORED` | `chat.monitor` |
 | EP-CHAT-022 | `GET /monitor/conversations/{id}/messages?day=&before=` | Messages in order, with sender and time. Audited `CHAT_CONVERSATION_MONITORED` | `chat.monitor` |
 | EP-CHAT-023 | `GET /monitor/search?q=&day=&page=` | Messages containing the words (at least 2 characters), with their conversation. Audited `CHAT_MESSAGES_SEARCHED` | `chat.monitor` |
 | EP-CHAT-025 | `GET /monitor/people` | Everyone who ever took part in a conversation of the dealership, by name, for the person filter | `chat.monitor` |
+| EP-CHAT-026 | `GET /monitor/attachments/{publicId}` | Any file of the dealership's conversations, as EP-CHAT-016. Audited `CHAT_CONVERSATION_MONITORED` | `chat.monitor` |
 | EP-CHAT-024 | `GET /monitor/archives?page=` | The daily archive: each finished day with its conversations and message counts | `chat.monitor` |
 
 ### 2.7 Suppliers and purchases
@@ -1126,9 +1129,9 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM sales reports (`EP-CRPT`)** | **5** |
 | **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
 | **Address lookup (`EP-ADDR`)** | **1** |
-| **Internal chat (`EP-CHAT`)** | **20** |
+| **Internal chat (`EP-CHAT`)** | **23** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **255** |
+| **Total** | **258** |
 
 **Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
 `EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a

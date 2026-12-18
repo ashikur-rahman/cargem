@@ -59,6 +59,17 @@ export type ChatMessage = {
   day: string;
   mine: boolean;
   readBy: number;
+  attachments: Attachment[];
+};
+
+/** A file sent with a message (ADR-131). */
+export type Attachment = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  originalSizeBytes: number;
+  image: boolean;
 };
 
 export type Messages = { messages: ChatMessage[]; hasEarlier: boolean };
@@ -146,6 +157,19 @@ export const chatApi = {
       body,
       clientId,
     }),
+  /** EP-CHAT-015: text (optional) and up to five files in one request. */
+  sendWithFiles: (
+    id: number,
+    body: string,
+    clientId: string,
+    files: File[],
+  ) => {
+    const form = new FormData();
+    if (body) form.append("body", body);
+    form.append("clientId", clientId);
+    for (const f of files) form.append("files", f, f.name);
+    return api.upload<ChatMessage>(`/chat/conversations/${id}/messages`, form);
+  },
   markRead: (id: number, lastMessageId: number) =>
     api.post<Unread>(`/chat/conversations/${id}/read`, { lastMessageId }),
   days: (id: number) => api.get<Days>(`/chat/conversations/${id}/days`),
@@ -260,4 +284,9 @@ export function plainPreview(markup: string): string {
     .replace(/\uE000(\d+)\uE001/g, (_, i: string) => kept[Number(i)] ?? "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Where a chat file is read from: EP-CHAT-016 for participants, EP-CHAT-026 for monitoring. */
+export function attachmentUrl(id: string, monitor = false): string {
+  return `/api/v1/chat/${monitor ? "monitor/" : ""}attachments/${encodeURIComponent(id)}`;
 }

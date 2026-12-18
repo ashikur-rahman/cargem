@@ -686,6 +686,7 @@ Specified in [M-CHAT](./modules/M-CHAT.md) from the client brief of 2026-12-18 (
 | FR-CHAT-011 | A System Admin holding `chat.monitor` has a separate, read-only monitoring panel to list and search all conversations by person, group, day and keyword, read them in order, and see participants and membership history and the daily archive; every access is audited. | Must | `chat.monitor` | MS-R1 |
 | FR-CHAT-012 | The navigation shows the unread total and a notice appears for new messages; both update within seconds without a page reload. | Must | `chat.use` | MS-R1 |
 | FR-CHAT-013 | Conversations, people and messages never cross dealerships. | Must | Engineering | MS-R1 |
+| FR-CHAT-014 | A message carries up to five attachments (JPEG, PNG, PDF); photos are compressed before upload; only people who may read the message (and monitoring) can open them, and each opening is audited (`ADR-131`). | Must | Owner (2026-12-18 15:41) | MS-R1 |
 
 ## 6f. Customers list (2026-12-18)
 
