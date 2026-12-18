@@ -9,4 +9,8 @@ public interface LeadAssignmentRepository extends JpaRepository<LeadAssignment, 
   List<LeadAssignment> findByLeadIdOrderByAssignedAtDesc(Long leadId);
 
   List<LeadAssignment> findByLeadIdInOrderByAssignedAtDesc(java.util.Collection<Long> leadIds);
+
+  /** EP-LBC-024: the newest hand-offs to one person after a moment. */
+  List<LeadAssignment> findTop20ByToUserIdAndAssignedAtAfterOrderByAssignedAtDesc(
+      Long toUserId, java.time.Instant after);
 }

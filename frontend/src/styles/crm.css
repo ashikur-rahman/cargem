@@ -1952,3 +1952,159 @@ button.legend-item:hover {
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* Board cards, client 18 Dec: one row of tags, arrows at the bottom, flagged cards stand out. */
+.board-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.board-card-tags .board-card-plate {
+  margin-top: 0;
+}
+
+.board-card-chip {
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+.board-card {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.board-card.is-clickable:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.board-card.is-flagged {
+  border-color: var(--color-warning);
+  box-shadow: 0 0 0 1px var(--color-warning);
+}
+
+.board-card.is-flagged:hover {
+  border-color: var(--color-warning);
+  box-shadow:
+    0 0 0 2px var(--color-warning),
+    var(--shadow-md);
+}
+
+.board-card-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.board-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--color-on-accent);
+  cursor: pointer;
+  background: var(--color-accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+.board-arrow:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.board-arrow:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.board-arrow-spacer {
+  width: 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-card,
+  .board-card.is-clickable:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* "A lead was assigned to you" (client 18 Dec), above the reminders on every page. */
+.assigned-notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent-hover);
+  border-left: 4px solid var(--color-accent-hover);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-sm);
+  animation: assigned-in 0.25s ease-out;
+}
+
+.assigned-notice-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: 10px;
+}
+
+.assigned-notice-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.assigned-notice-body ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  margin: 6px 0 0;
+  list-style: none;
+}
+
+.assigned-notice-body li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+
+.assigned-notice .text-muted {
+  color: var(--color-text);
+}
+
+.assigned-notice-body p {
+  margin: 6px 0 0;
+}
+
+@keyframes assigned-in {
+  from {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assigned-notice {
+    animation: none;
+  }
+}

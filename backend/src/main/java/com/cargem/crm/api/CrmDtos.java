@@ -70,6 +70,19 @@ public final class CrmDtos {
       String actorName,
       long messageCount) {}
 
+  /**
+   * EP-LBC-024: a lead someone else handed to the caller, for the in-app "assigned to you" notice
+   * (client 18 Dec). Only leads the caller still holds and that are still open.
+   */
+  public record AssignedToMe(
+      long assignmentId,
+      String leadPublicId,
+      String leadName,
+      String vehicleRegistration,
+      String assignmentType,
+      Instant assignedAt,
+      String actorName) {}
+
   /** EP-LBC-010: a comment, an email, or a recorded SMS or WhatsApp message. */
   public record NewMessageRequest(
       @jakarta.validation.constraints.NotBlank String channel,

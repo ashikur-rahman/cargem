@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useCan, useSession, P } from "@/lib/permissions";
 import { useLogoutMutation } from "@/features/auth/hooks";
 import ReminderBanner from "@/components/layout/ReminderBanner";
+import AssignmentNotice from "@/components/layout/AssignmentNotice";
 import Icon, { type IconName } from "@/components/ui/Icon";
 
 /** localStorage key for the user's sidebar preference; survives navigation and reload. */
@@ -172,6 +173,7 @@ export default function AppShell() {
         </header>
 
         <div className="content">
+          <AssignmentNotice />
           <ReminderBanner />
           <Outlet />
         </div>

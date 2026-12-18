@@ -689,6 +689,54 @@ public class LeadService {
     }
   }
 
+  /** How far back the "assigned to you" notice looks (EP-LBC-024). */
+  static final java.time.Duration ASSIGNED_LOOKBACK = java.time.Duration.ofHours(48);
+
+  /**
+   * EP-LBC-024: leads handed to the caller by someone else after {@code since} (at most 48 hours
+   * back, newest first, at most 20), which the caller still holds and are still open. A lead the
+   * caller assigned to themselves, or created, is not news to them and is left out.
+   */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.AssignedToMe> assignedToMe(Instant since) {
+    Instant floor = clock.instant().minus(ASSIGNED_LOOKBACK);
+    Instant from = since == null || since.isBefore(floor) ? floor : since;
+    long me = actorId();
+    List<LeadAssignment> rows =
+        assignments.findTop20ByToUserIdAndAssignedAtAfterOrderByAssignedAtDesc(me, from).stream()
+            .filter(a -> a.getActorUserId() == null || a.getActorUserId() != me)
+            .toList();
+    if (rows.isEmpty()) {
+      return List.of();
+    }
+    Map<Long, Lead> byId =
+        leads.findAllById(rows.stream().map(LeadAssignment::getLeadId).distinct().toList()).stream()
+            .collect(Collectors.toMap(Lead::getId, l -> l));
+    Map<Long, String> names = namesOf(rows.stream().map(LeadAssignment::getActorUserId).toList());
+    return rows.stream()
+        .filter(
+            a -> {
+              Lead l = byId.get(a.getLeadId());
+              return l != null
+                  && l.isOpen()
+                  && l.getAssignedUserId() != null
+                  && l.getAssignedUserId() == me;
+            })
+        .map(
+            a -> {
+              Lead l = byId.get(a.getLeadId());
+              return new CrmDtos.AssignedToMe(
+                  a.getId(),
+                  l.getPublicId().toString(),
+                  l.displayName(),
+                  l.getVehicleVrm(),
+                  a.getAssignmentType(),
+                  a.getAssignedAt(),
+                  a.getActorUserId() == null ? null : names.get(a.getActorUserId()));
+            })
+        .toList();
+  }
+
   /** Null when the caller sees every lead; otherwise the caller, who sees only their own. */
   Long visibilityScope() {
     return canSeeAll() ? null : actorId();

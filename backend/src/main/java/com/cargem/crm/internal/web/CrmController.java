@@ -106,6 +106,17 @@ public class CrmController {
     return conversation.conversation(publicId);
   }
 
+  /** EP-LBC-024: leads someone else handed to the caller since a moment (in-app notice). */
+  @GetMapping("/assigned-to-me")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
+  public java.util.List<CrmDtos.AssignedToMe> assignedToMe(
+      @org.springframework.web.bind.annotation.RequestParam(required = false)
+          @org.springframework.format.annotation.DateTimeFormat(
+              iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME)
+          java.time.Instant since) {
+    return leads.assignedToMe(since);
+  }
+
   /** EP-LBC-023: the inbox, one row per lead with a conversation, newest first. */
   @GetMapping("/inbox")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")

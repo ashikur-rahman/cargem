@@ -3,6 +3,12 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-18 — Board cards and the assignment notice (client 09:19)
+
+- Board cards: plate, source and short site ("Rai") on one row in smaller type; ← and → arrows at the bottom replace the Move to list (no back arrow on New Lead, none on Won); a card lifts on hover; unassigned leads are flagged for those who assign, and New Lead cards for a salesperson.
+- `EP-LBC-024` `GET /crm/assigned-to-me`: leads someone else handed to the caller. A notice on every page tells the salesperson within about 15 seconds, with the count in the tab title. In-app only; no email or push.
+- Checks: `AssignedToMeTest` 2/2; vitest 30/30; tsc and eslint clean on the changed files; Playwright `crm.spec` 1/1 and `assignment-notice.spec` 1/1, axe clean.
+
 ## 2026-12-17 — Lead page and Email intake layout (client 15:54)
 
 - Lead page: the Enquiry card and the Customer documents and finance card sit side by side, one column each (single column below 1280px).

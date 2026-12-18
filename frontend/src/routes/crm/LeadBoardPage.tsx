@@ -54,6 +54,7 @@ export default function LeadBoardPage() {
   const queryClient = useQueryClient();
   const canCreate = useCan(P.crmViewLead);
   const canMove = useCan(P.crmMoveLead);
+  const canAssign = useCan(P.crmAssignLead);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [losing, setLosing] = useState<LeadCard | null>(null);
@@ -314,6 +315,12 @@ export default function LeadBoardPage() {
                     lead={lead}
                     columns={columns}
                     canMove={canMove && lead.open}
+                    flagged={
+                      lead.open &&
+                      (canAssign
+                        ? !lead.assignedUserName
+                        : lead.stageCode === columns[0]?.code)
+                    }
                     moving={
                       move.isPending && move.variables?.lead === lead.publicId
                     }
@@ -349,6 +356,7 @@ function BoardCard({
   lead,
   columns,
   canMove,
+  flagged,
   moving,
   onMove,
   onLost,
@@ -358,16 +366,20 @@ function BoardCard({
   lead: LeadCard;
   columns: BoardColumn[];
   canMove: boolean;
+  flagged: boolean;
   moving: boolean;
   onMove: (stage: string) => void;
   onLost: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
 }) {
-  const selectId = `move-${lead.publicId}`;
+  // The stage before and after this one; a won lead has neither (client 18 Dec).
+  const at = columns.findIndex((c) => c.code === lead.stageCode);
+  const prev = at > 0 ? columns[at - 1] : undefined;
+  const next = at >= 0 && at < columns.length - 1 ? columns[at + 1] : undefined;
   return (
     <li
-      className="board-card is-clickable"
+      className={`board-card is-clickable${flagged ? " is-flagged" : ""}`}
       draggable={canMove}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", lead.publicId);
@@ -377,7 +389,7 @@ function BoardCard({
       onDragEnd={onDragEnd}
     >
       {/* The title link stretches over the whole card (crm.css), so a click anywhere opens the
-          lead and the keyboard reaches it as one link; the Move to list sits above it. */}
+          lead and the keyboard reaches it as one link; the arrows sit above it. */}
       <Link
         className="board-card-title"
         to={`/crm/leads/${lead.publicId}`}
@@ -385,19 +397,23 @@ function BoardCard({
       >
         {lead.customerName}
       </Link>
-      {lead.vehicleRegistration && (
-        <span className="reg-plate board-card-plate">
-          {lead.vehicleRegistration}
-        </span>
-      )}
-      <div className="board-card-meta">
-        <span className="chip">{lead.sourceCode}</span>
-        {lead.siteName && (
-          <span className="chip board-card-site">
-            <Icon name="map-pin" size={12} />
-            {lead.siteName}
+      {/* Plate, source and site on one row, the site shortened (client 18 Dec). */}
+      <div className="board-card-tags">
+        {lead.vehicleRegistration && (
+          <span className="reg-plate board-card-plate">
+            {lead.vehicleRegistration}
           </span>
         )}
+        <span className="chip board-card-chip">{lead.sourceCode}</span>
+        {lead.siteName && (
+          <span className="chip board-card-chip board-card-site" title={lead.siteName}>
+            <Icon name="map-pin" size={11} />
+            <span aria-hidden="true">{shortSite(lead.siteName)}</span>
+            <span className="visually-hidden">{lead.siteName}</span>
+          </span>
+        )}
+      </div>
+      <div className="board-card-meta">
         {lead.open ? (
           <AgeingBadge ageing={lead.ageing} days={lead.daysInStage} />
         ) : (
@@ -413,25 +429,23 @@ function BoardCard({
           <span className="text-subtle">Unassigned</span>
         )}
       </p>
+      {/* Back and forward one stage; the server decides (EP-LBC-004). Won leads have no arrows. */}
       {canMove && (
-        <div className="board-card-move">
-          <label htmlFor={selectId}>Move to</label>
-          <select
-            id={selectId}
-            value={lead.stageCode}
-            disabled={moving}
-            onChange={(e) => onMove(e.target.value)}
-          >
-            {columns.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-      {canMove && (
-        <div className="board-card-lost-row">
+        <div className="board-card-actions">
+          {prev ? (
+            <button
+              type="button"
+              className="board-arrow"
+              disabled={moving}
+              aria-label={`Move back to ${prev.label}`}
+              title={`Back to ${prev.label}`}
+              onClick={() => onMove(prev.code)}
+            >
+              <Icon name="arrow-left" size={16} />
+            </button>
+          ) : (
+            <span className="board-arrow-spacer" />
+          )}
           <button
             type="button"
             className="button-ghost board-card-lost"
@@ -440,6 +454,20 @@ function BoardCard({
           >
             Mark lost
           </button>
+          {next ? (
+            <button
+              type="button"
+              className="board-arrow"
+              disabled={moving}
+              aria-label={`Move on to ${next.label}`}
+              title={`On to ${next.label}`}
+              onClick={() => onMove(next.code)}
+            >
+              <Icon name="arrow-right" size={16} />
+            </button>
+          ) : (
+            <span className="board-arrow-spacer" />
+          )}
         </div>
       )}
     </li>
@@ -464,6 +492,11 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
       <time dateTime={at}>{formatShort(at)}</time>
     </p>
   );
+}
+
+/** A site's first three letters, e.g. Rainham → Rai; the full name stays in the title and for screen readers. */
+function shortSite(name: string): string {
+  return name.replace(/\s+/g, "").slice(0, 3);
 }
 
 function initials(name?: string | null): string {

@@ -71,10 +71,13 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(card.getByText("E2E Sales")).toBeVisible();
   await expectNoAxeViolations(page);
 
-  // Move it on the board; it lands in the next column.
-  await card.getByLabel("Move to").selectOption("QUALIFIED");
+  // A New Lead card has only the forward arrow (client 18 Dec); it lands in the next column.
+  await expect(card.getByRole("button", { name: /^Move back/ })).toHaveCount(0);
+  await card.getByRole("button", { name: "Move on to Qualified — Communication Started" }).click();
   const qualified = page.getByRole("region", { name: "Qualified — Communication Started" });
   await expect(qualified.getByRole("link", { name })).toBeVisible();
+  const moved = qualified.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
+  await expect(moved.getByRole("button", { name: "Move back to New Lead" })).toBeVisible();
 
   // The customer made from the enquiry, with the enquiry on it.
   await page.goto(leadUrl);
