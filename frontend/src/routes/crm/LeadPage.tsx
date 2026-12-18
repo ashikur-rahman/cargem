@@ -5,8 +5,9 @@ import { type CustomerChange, crmApi } from "@/features/crm/api";
 import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDialog";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
+import LeadOverview from "@/features/crm/components/LeadOverview";
 import Dialog from "@/components/ui/Dialog";
-import Icon from "@/components/ui/Icon";
+import Icon, { type IconName } from "@/components/ui/Icon";
 import FollowUps from "@/features/crm/components/FollowUps";
 import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
 import LeadActions from "@/features/crm/components/LeadActions";
@@ -55,6 +56,7 @@ export default function LeadPage() {
   });
   const canSeeCustomer = useCan(P.customersView);
   const canFollowUp = useCan(P.crmManageActivity);
+  const [showHistory, setShowHistory] = useState(false);
   const customerId = lead.data?.customerPublicId;
   const customer = useQuery({
     queryKey: ["crm", "customer", customerId],
@@ -94,6 +96,7 @@ export default function LeadPage() {
   const lostLabel = (code?: string) =>
     options.data?.lostReasons.find((r) => r.code === code)?.label ?? code;
   const isOpen = !l.wonAt && !l.lostAt;
+  const history = historyOf(l, stageLabel, changes.data ?? []);
   const others = l.customerEnquiries.filter((e) => e.publicId !== l.publicId);
   const plates = [
     ...(l.vehicleRegistration ? [l.vehicleRegistration] : []),
@@ -142,7 +145,7 @@ export default function LeadPage() {
             lead={l}
             customer={customer.data}
             isOpen={isOpen}
-            history={historyOf(l, stageLabel, changes.data ?? [])}
+            onShowHistory={() => setShowHistory(true)}
           />
         </div>
         <div className="header-actions">
@@ -170,6 +173,28 @@ export default function LeadPage() {
           )}
         </div>
       </header>
+
+      <LeadOverview
+        lead={l}
+        historyCount={history.length}
+        onHistory={() => setShowHistory(true)}
+        showFollowUps={canFollowUp}
+      />
+      <Dialog
+        open={showHistory}
+        title="History"
+        onClose={() => setShowHistory(false)}
+      >
+        <ol className="history-list">
+          {history.map((row, i) => (
+            <li key={`${row.at}-${i}`}>
+              <span className="history-when">{formatDate(row.at)}</span>
+              {row.what}
+              {row.note && <span className="history-note">{row.note}</span>}
+            </li>
+          ))}
+        </ol>
+      </Dialog>
 
       {visibility.isError && (
         <p className="form-error" role="alert">
@@ -313,20 +338,57 @@ function historyOf(
   ].sort((x, y) => y.at.localeCompare(x.at));
 }
 
-type HistoryRow = ReturnType<typeof historyOf>[number];
+/** A phone, email or address with its icon and a copy button; "None" when blank. */
+function ContactLine({
+  icon,
+  label,
+  value,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string | null | undefined;
+}) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <li className="contact-line">
+      <Icon name={icon} size={15} />
+      <span className="visually-hidden">{label}: </span>
+      {value ? (
+        <>
+          <span className="contact-value">{value}</span>
+          <button
+            type="button"
+            className="contact-copy"
+            aria-label={copied ? `${label} copied` : `Copy ${label.toLowerCase()}`}
+            title={copied ? "Copied" : "Copy"}
+            onClick={() => {
+              void navigator.clipboard?.writeText(value).then(() => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+          >
+            <Icon name={copied ? "check" : "copy"} size={13} />
+          </button>
+        </>
+      ) : (
+        <span className="text-subtle">{label}: None</span>
+      )}
+    </li>
+  );
+}
 
 function EnquiryCard({
   lead: l,
   customer,
   isOpen,
-  history,
+  onShowHistory,
 }: {
   lead: LeadDetail;
   customer?: CustomerDetail | undefined;
   isOpen: boolean;
-  history: HistoryRow[];
+  onShowHistory: () => void;
 }) {
-  const [showHistory, setShowHistory] = useState(false);
   const canCorrect = useCan(P.customersEditDetails);
   // customers.manage alone (a Sales Executive) may fill in what is blank, not change it (ADR-115).
   const canManage = useCan(P.customersManage);
@@ -355,7 +417,7 @@ function EnquiryCard({
           className="icon-button card-heading-icon"
           aria-label="Show history"
           title="History"
-          onClick={() => setShowHistory(true)}
+          onClick={onShowHistory}
         >
           <Icon name="history" size={16} />
         </button>
@@ -378,21 +440,14 @@ function EnquiryCard({
           </button>
         )}
       </div>
-      <Dialog
-        open={showHistory}
-        title="History"
-        onClose={() => setShowHistory(false)}
-      >
-        <ol className="history-list">
-          {history.map((row, i) => (
-            <li key={`${row.at}-${i}`}>
-              <span className="history-when">{formatDate(row.at)}</span>
-              {row.what}
-              {row.note && <span className="history-note">{row.note}</span>}
-            </li>
-          ))}
-        </ol>
-      </Dialog>
+      {/* Phone, email and address first, each with its icon and a copy button (client 18 Dec). */}
+      <ul className="contact-lines">
+        <ContactLine icon="phone" label="Phone" value={l.customerPhone} />
+        <ContactLine icon="mail" label="Email" value={l.customerEmail} />
+        {customer && (
+          <ContactLine icon="map-pin" label="Address" value={address} />
+        )}
+      </ul>
       {canEdit && customer && editing && (
         <EditCustomerDialog
           customer={customer}
@@ -452,24 +507,8 @@ function EnquiryCard({
             )}
           </dd>
         </div>
-        <div>
-          <dt>Email</dt>
-          <dd>
-            {l.customerEmail ?? <span className="text-subtle">None</span>}
-          </dd>
-        </div>
-        <div>
-          <dt>Phone</dt>
-          <dd>
-            {l.customerPhone ?? <span className="text-subtle">None</span>}
-          </dd>
-        </div>
         {customer && (
           <>
-            <div>
-              <dt>Address</dt>
-              <dd>{address || <span className="text-subtle">None</span>}</dd>
-            </div>
             {customer.contacts.length > 0 && (
               <div>
                 <dt>Other phones and emails</dt>

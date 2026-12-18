@@ -25,6 +25,7 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 ## 2026-12-18 — Board cards and the assignment notice (client 09:19)
 
+- Client 15:18: a **lead overview bar** under the header (stage and days in it; Communication, Documents, Finance, Follow-ups with overdue, Sources and History, each opening its section or the history); Customer profile shows phone, email and address with icons and copy buttons; **Actions** compact, one row per action with an icon (labels kept for screen readers). The message list takes keyboard focus so it can be scrolled (axe `scrollable-region-focusable`).
 - Client 14:56: the lead **History** opens in a dialog from a history icon on the Customer profile card (no longer a card of its own); Follow-ups, Sources on this lead and Other enquiries stack under Communication, beside Customer documents and finance. `crm.spec` updated; 1/1 passed.
 - Client 14:07: on the lead page the **Enquiry** card moved into the header, beside the customer name, and is titled **Customer profile** (14:12); **Communication** took its place beside Customer documents and finance; History is full width below.
 - Client 11:02: **Customers**, **Lead assignment**, **Teams** and **Staff leave** moved under the Administration heading in the sidebar (same permissions; the heading shows for anyone who sees one of them).

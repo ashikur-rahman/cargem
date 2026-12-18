@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import Icon from "@/components/ui/Icon";
 import { crmApi } from "@/features/crm/api";
 import type { LeadDetail, LeadOptions } from "@/features/crm/types";
 import { useCan, P } from "@/lib/permissions";
@@ -42,7 +43,7 @@ export default function LeadActions({ lead, options }: { lead: LeadDetail; optio
   }
 
   return (
-    <section className="card" aria-labelledby="lead-actions-title">
+    <section className="card lead-actions-card" aria-labelledby="lead-actions-title">
       <h2 id="lead-actions-title">Actions</h2>
       {error && (
         <p className="form-error" role="alert">
@@ -52,67 +53,82 @@ export default function LeadActions({ lead, options }: { lead: LeadDetail; optio
       <div className="lead-actions">
         {canMove && (
           <form className="lead-action" onSubmit={(e) => submit(e, () => move.mutate())}>
-            <h3>Move stage</h3>
-            <label htmlFor="lead-stage">Stage</label>
-            <select id="lead-stage" value={stage} onChange={(e) => setStage(e.target.value)}>
-              {options.stages.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              className="button-secondary"
-              disabled={stage === lead.stageCode || move.isPending}
-            >
-              {move.isPending ? "Moving…" : "Move"}
-            </button>
+            <h3>
+              <Icon name="arrow-right" size={14} />
+              Move stage
+            </h3>
+            <div className="lead-action-row">
+              <label htmlFor="lead-stage" className="visually-hidden">Stage</label>
+              <select id="lead-stage" value={stage} onChange={(e) => setStage(e.target.value)}>
+                {options.stages.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                className="button-secondary"
+                disabled={stage === lead.stageCode || move.isPending}
+              >
+                {move.isPending ? "Moving…" : "Move"}
+              </button>
+            </div>
           </form>
         )}
 
         {canAssign && (
           <form className="lead-action" onSubmit={(e) => submit(e, () => assign.mutate())}>
-            <h3>Assign</h3>
-            <label htmlFor="lead-assignee">Salesperson</label>
-            <select id="lead-assignee" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-              <option value="">Unassigned</option>
-              {(options.assignees ?? []).map((a) => (
-                <option key={a.id} value={String(a.id)}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              className="button-secondary"
-              disabled={
-                assign.isPending ||
-                assignee === (lead.assignedUserId != null ? String(lead.assignedUserId) : "")
-              }
-            >
-              {assign.isPending ? "Assigning…" : "Assign"}
-            </button>
+            <h3>
+              <Icon name="user-check" size={14} />
+              Assign
+            </h3>
+            <div className="lead-action-row">
+              <label htmlFor="lead-assignee" className="visually-hidden">Salesperson</label>
+              <select id="lead-assignee" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+                <option value="">Unassigned</option>
+                {(options.assignees ?? []).map((a) => (
+                  <option key={a.id} value={String(a.id)}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                className="button-secondary"
+                disabled={
+                  assign.isPending ||
+                  assignee === (lead.assignedUserId != null ? String(lead.assignedUserId) : "")
+                }
+              >
+                {assign.isPending ? "Assigning…" : "Assign"}
+              </button>
+            </div>
           </form>
         )}
 
         {canMove && (
           <form className="lead-action" onSubmit={(e) => submit(e, () => lost.mutate())}>
-            <h3>Mark lost</h3>
-            <label htmlFor="lead-lost-reason">Reason</label>
-            <select id="lead-lost-reason" value={reason} onChange={(e) => setReason(e.target.value)}>
-              <option value="">Choose a reason</option>
-              {options.lostReasons.map((r) => (
-                <option key={r.code} value={r.code}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <label htmlFor="lead-lost-note">Note (optional)</label>
-            <input id="lead-lost-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
-            <button type="submit" className="button-secondary" disabled={!reason || lost.isPending}>
-              {lost.isPending ? "Saving…" : "Mark lost"}
-            </button>
+            <h3>
+              <Icon name="x-circle" size={14} />
+              Mark lost
+            </h3>
+            <div className="lead-action-row">
+              <label htmlFor="lead-lost-reason" className="visually-hidden">Reason</label>
+              <select id="lead-lost-reason" value={reason} onChange={(e) => setReason(e.target.value)}>
+                <option value="">Choose a reason</option>
+                {options.lostReasons.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor="lead-lost-note" className="visually-hidden">Note (optional)</label>
+              <input id="lead-lost-note" placeholder="Note (optional)" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+              <button type="submit" className="button-secondary" disabled={!reason || lost.isPending}>
+                {lost.isPending ? "Saving…" : "Mark lost"}
+              </button>
+            </div>
           </form>
         )}
       </div>

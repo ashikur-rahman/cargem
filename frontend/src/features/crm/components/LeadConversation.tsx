@@ -73,7 +73,9 @@ export default function LeadConversation({ lead }: { lead: LeadDetail }) {
         <p className="text-subtle">No messages yet.</p>
       )}
       {messages.data && messages.data.length > 0 && (
-        <ol className="timeline" aria-label="Messages, oldest first">
+        // The list scrolls, so it takes keyboard focus to be scrolled without a mouse (WCAG 2.1.1).
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        <ol className="timeline" aria-label="Messages, oldest first" tabIndex={0}>
           {messages.data.map((m) => (
             <li
               key={m.id}
