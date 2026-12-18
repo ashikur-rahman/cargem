@@ -427,12 +427,10 @@ function BoardCard({
           <div className="board-card-tags">
             {lead.vehicleRegistration && (
               <span className="reg-plate board-card-plate">
-                <Icon name="car" size={12} />
                 {lead.vehicleRegistration}
               </span>
             )}
             <span className="chip board-card-chip" title={lead.sourceCode}>
-              <Icon name="globe" size={11} />
               <span aria-hidden="true">{shortSource(lead.sourceCode)}</span>
               <span className="visually-hidden">{lead.sourceCode}</span>
             </span>
