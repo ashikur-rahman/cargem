@@ -63,7 +63,6 @@ describe("AppShell sidebar", () => {
       "Dashboard",
       "My day",
       "Leads",
-      "Activities",
       "Inbox",
       "Sales performance",
       "Lead assignment",
