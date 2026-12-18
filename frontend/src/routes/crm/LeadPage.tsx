@@ -5,6 +5,8 @@ import { type CustomerChange, crmApi } from "@/features/crm/api";
 import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDialog";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
+import Dialog from "@/components/ui/Dialog";
+import Icon from "@/components/ui/Icon";
 import FollowUps from "@/features/crm/components/FollowUps";
 import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
 import LeadActions from "@/features/crm/components/LeadActions";
@@ -136,7 +138,12 @@ export default function LeadPage() {
           </p>
         </div>
         <div className="lead-head-enquiry">
-          <EnquiryCard lead={l} customer={customer.data} isOpen={isOpen} />
+          <EnquiryCard
+            lead={l}
+            customer={customer.data}
+            isOpen={isOpen}
+            history={historyOf(l, stageLabel, changes.data ?? [])}
+          />
         </div>
         <div className="header-actions">
           {l.lostAt && (
@@ -193,101 +200,87 @@ export default function LeadPage() {
       )}
 
       {/* Communication and customer documents side by side, one column each (client 17 and 18 Dec). */}
+      {/* Left: communication, follow-ups, sources and other enquiries; right: documents (client 18 Dec). */}
       <div className="lead-grid lead-grid-halves lead-top">
-        <LeadConversation lead={l} />
-        <LeadDocumentsCard
-          leadPublicId={l.publicId}
-          customerPhone={l.customerPhone}
-        />
-      </div>
+        <div className="lead-stack">
+          <LeadConversation lead={l} />
 
-      {canFollowUp && <FollowUps leadPublicId={l.publicId} />}
+          {canFollowUp && <FollowUps leadPublicId={l.publicId} />}
 
-      <div className="lead-grid lead-grid-halves">
-        <section className="card" aria-labelledby="sources-title">
-          <h2 id="sources-title">Sources on this lead</h2>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Source</th>
-                  <th scope="col">Channel</th>
-                  <th scope="col">When</th>
-                </tr>
-              </thead>
-              <tbody>
-                {l.sourceTouches.map((t, i) => (
-                  <tr key={`${t.touchedAt}-${i}`}>
-                    <td>
-                      <SourceTag code={t.sourceCode} />
-                    </td>
-                    <td>{t.channel}</td>
-                    <td>{formatDate(t.touchedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="card" aria-labelledby="others-title">
-          <h2 id="others-title">Other enquiries</h2>
-          {others.length === 0 ? (
-            <p className="text-subtle">
-              No other enquiries from this customer.
-            </p>
-          ) : (
+          <section className="card" aria-labelledby="sources-title">
+            <h2 id="sources-title">Sources on this lead</h2>
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th scope="col">Registration</th>
                     <th scope="col">Source</th>
-                    <th scope="col">Stage</th>
-                    <th scope="col">Created</th>
+                    <th scope="col">Channel</th>
+                    <th scope="col">When</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {others.map((e) => (
-                    <tr key={e.publicId}>
+                  {l.sourceTouches.map((t, i) => (
+                    <tr key={`${t.touchedAt}-${i}`}>
                       <td>
-                        <Link
-                          className="row-link"
-                          to={`/crm/leads/${e.publicId}`}
-                        >
-                          {e.vehicleRegistration ?? "None"}
-                        </Link>
+                        <SourceTag code={t.sourceCode} />
                       </td>
-                      <td>{e.sourceCode}</td>
-                      <td>
-                        {stageLabel(e.stageCode)}
-                        {!e.open && (
-                          <span className="text-subtle"> (closed)</span>
-                        )}
-                      </td>
-                      <td>{formatDate(e.createdAt)}</td>
+                      <td>{t.channel}</td>
+                      <td>{formatDate(t.touchedAt)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
-        </section>
-      </div>
+          </section>
 
-      <div className="lead-grid">
-        <section className="card" aria-labelledby="history-title">
-          <h2 id="history-title">History</h2>
-          <ol className="history-list">
-            {historyOf(l, stageLabel, changes.data ?? []).map((row, i) => (
-              <li key={`${row.at}-${i}`}>
-                <span className="history-when">{formatDate(row.at)}</span>
-                {row.what}
-                {row.note && <span className="history-note">{row.note}</span>}
-              </li>
-            ))}
-          </ol>
-        </section>
+          <section className="card" aria-labelledby="others-title">
+            <h2 id="others-title">Other enquiries</h2>
+            {others.length === 0 ? (
+              <p className="text-subtle">
+                No other enquiries from this customer.
+              </p>
+            ) : (
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Registration</th>
+                      <th scope="col">Source</th>
+                      <th scope="col">Stage</th>
+                      <th scope="col">Created</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {others.map((e) => (
+                      <tr key={e.publicId}>
+                        <td>
+                          <Link
+                            className="row-link"
+                            to={`/crm/leads/${e.publicId}`}
+                          >
+                            {e.vehicleRegistration ?? "None"}
+                          </Link>
+                        </td>
+                        <td>{e.sourceCode}</td>
+                        <td>
+                          {stageLabel(e.stageCode)}
+                          {!e.open && (
+                            <span className="text-subtle"> (closed)</span>
+                          )}
+                        </td>
+                        <td>{formatDate(e.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+        <LeadDocumentsCard
+          leadPublicId={l.publicId}
+          customerPhone={l.customerPhone}
+        />
       </div>
     </main>
   );
@@ -320,15 +313,20 @@ function historyOf(
   ].sort((x, y) => y.at.localeCompare(x.at));
 }
 
+type HistoryRow = ReturnType<typeof historyOf>[number];
+
 function EnquiryCard({
   lead: l,
   customer,
   isOpen,
+  history,
 }: {
   lead: LeadDetail;
   customer?: CustomerDetail | undefined;
   isOpen: boolean;
+  history: HistoryRow[];
 }) {
+  const [showHistory, setShowHistory] = useState(false);
   const canCorrect = useCan(P.customersEditDetails);
   // customers.manage alone (a Sales Executive) may fill in what is blank, not change it (ADR-115).
   const canManage = useCan(P.customersManage);
@@ -351,6 +349,16 @@ function EnquiryCard({
     <section className="card" aria-labelledby="enquiry-title">
       <div className="card-heading">
         <h2 id="enquiry-title">Customer profile</h2>
+        {/* The lead's history opens in a dialog from here (client 18 Dec). */}
+        <button
+          type="button"
+          className="icon-button card-heading-icon"
+          aria-label="Show history"
+          title="History"
+          onClick={() => setShowHistory(true)}
+        >
+          <Icon name="history" size={16} />
+        </button>
         {canEdit && customer && (
           <button
             type="button"
@@ -370,6 +378,21 @@ function EnquiryCard({
           </button>
         )}
       </div>
+      <Dialog
+        open={showHistory}
+        title="History"
+        onClose={() => setShowHistory(false)}
+      >
+        <ol className="history-list">
+          {history.map((row, i) => (
+            <li key={`${row.at}-${i}`}>
+              <span className="history-when">{formatDate(row.at)}</span>
+              {row.what}
+              {row.note && <span className="history-note">{row.note}</span>}
+            </li>
+          ))}
+        </ol>
+      </Dialog>
       {canEdit && customer && editing && (
         <EditCustomerDialog
           customer={customer}

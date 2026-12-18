@@ -112,9 +112,13 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
 
   // Back on the lead page: the move is in the history; comment on it.
   await page.goto(leadUrl);
-  const history = page.getByRole("region", { name: "History" });
+  // The history opens from the icon on the Customer profile card (client 18 Dec).
+  const history = page.getByRole("dialog", { name: "History" });
+  await page.getByRole("button", { name: "Show history" }).click();
   await expect(history.getByText(/Moved from New Lead to Qualified/)).toBeVisible();
   await expect(history.getByText("Customer details: changed address")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await history.getByRole("button", { name: "Close" }).click();
   await page.getByLabel("Comment").fill("Called, will visit on Saturday");
   await page.getByRole("button", { name: "Add comment" }).click();
   const talk = page.getByRole("region", { name: "Communication" });
@@ -156,7 +160,9 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await page.getByLabel("Salesperson").selectOption("");
   await page.getByRole("button", { name: "Assign" }).click();
   await expect(page.getByText(/· unassigned/)).toBeVisible();
+  await page.getByRole("button", { name: "Show history" }).click();
   await expect(history.getByRole("listitem").filter({ hasText: "Unassigned" })).toBeVisible();
+  await history.getByRole("button", { name: "Close" }).click();
 
   // Won stays on the board until a manager hides it; hidden leads are found with the check box.
   await page.getByLabel("Stage", { exact: true }).selectOption("WON");
