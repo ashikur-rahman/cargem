@@ -350,7 +350,7 @@ function EnquiryCard({
   return (
     <section className="card" aria-labelledby="enquiry-title">
       <div className="card-heading">
-        <h2 id="enquiry-title">Enquiry</h2>
+        <h2 id="enquiry-title">Customer profile</h2>
         {canEdit && customer && (
           <button
             type="button"

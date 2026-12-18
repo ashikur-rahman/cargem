@@ -25,7 +25,7 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 ## 2026-12-18 — Board cards and the assignment notice (client 09:19)
 
-- Client 14:07: on the lead page the **Enquiry** card moved into the header, beside the customer name; **Communication** took its place beside Customer documents and finance; History is full width below.
+- Client 14:07: on the lead page the **Enquiry** card moved into the header, beside the customer name, and is titled **Customer profile** (14:12); **Communication** took its place beside Customer documents and finance; History is full width below.
 - Client 11:02: **Customers**, **Lead assignment**, **Teams** and **Staff leave** moved under the Administration heading in the sidebar (same permissions; the heading shows for anyone who sees one of them).
 - Client 10:59: the **Activities** sidebar item is hidden for everyone (not a needed feature). The page at `/crm/activities` and its route stay; follow-ups are still worked on My day and the lead.
 - Board cards: plate, source and short site ("Rai") on one row in smaller type; ← and → arrows at the bottom replace the Move to list (no back arrow on New Lead, none on Won); a card lifts on hover; unassigned leads are flagged for those who assign, and New Lead cards for a salesperson.
