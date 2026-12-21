@@ -103,6 +103,8 @@ export default function LeadPage() {
   const lostLabel = (code?: string) =>
     options.data?.lostReasons.find((r) => r.code === code)?.label ?? code;
   const isOpen = !l.wonAt && !l.lostAt;
+  // The Actions box shows for an open lead to someone who moves or assigns leads.
+  const actionsShown = (canAssign || canMove) && isOpen && !!options.data;
   const history = historyOf(l, stageLabel, changes.data ?? []);
   // The primary registration first, then the lead's others, then the customer's other cars (ADR-134).
   const plates = [
@@ -163,11 +165,17 @@ export default function LeadPage() {
           </p>
           {/* ADR-136: the customer paid a reservation (a reservation email said so); under the
               name, green, the amount only (user 14:02). */}
-          {l.reservation && (
+          {/* Time in stage beside the reservation markers (client 21 Dec, 15:45). */}
+          {((isOpen && l.daysInStage != null) || l.reservation) && (
             <div className="doc-markers lead-head-markers">
-              <ReservedMarker r={l.reservation} />
+              {l.reservation && <ReservedMarker r={l.reservation} />}
               {/* The other open leads on this car (user 21 Dec 15:29). */}
-              <OpenElsewhereMarker open={l.openElsewhere ?? []} />
+              {l.reservation && (
+                <OpenElsewhereMarker open={l.openElsewhere ?? []} />
+              )}
+              {isOpen && l.daysInStage != null && (
+                <AgeingBadge ageing={l.ageing ?? "OK"} days={l.daysInStage} />
+              )}
             </div>
           )}
         </div>
@@ -192,10 +200,8 @@ export default function LeadPage() {
           {l.boardHidden && (
             <span className="badge badge-muted">Hidden from board</span>
           )}
-          {isOpen && l.daysInStage != null && (
-            <AgeingBadge ageing={l.ageing ?? "OK"} days={l.daysInStage} />
-          )}
-          {canHide && !l.lostAt && (
+          {/* In the Actions box when it shows (client 21 Dec, 15:45); here otherwise. */}
+          {canHide && !l.lostAt && !actionsShown && (
             <button
               type="button"
               className="button-secondary"
@@ -277,11 +283,23 @@ export default function LeadPage() {
         </div>
       )}
 
-      {(canAssign || canMove) && isOpen && options.data && (
+      {actionsShown && options.data && (
         <LeadActions
           key={`${l.stageCode}-${l.assignedUserId ?? ""}`}
           lead={l}
           options={options.data}
+          extra={
+            canHide ? (
+              <button
+                type="button"
+                className="button-secondary button-small"
+                disabled={visibility.isPending}
+                onClick={() => visibility.mutate(!l.boardHidden)}
+              >
+                {l.boardHidden ? "Show on board" : "Hide from board"}
+              </button>
+            ) : undefined
+          }
         />
       )}
 

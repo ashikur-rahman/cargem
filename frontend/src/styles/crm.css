@@ -2814,3 +2814,15 @@ button.legend-item:hover {
   padding-top: 5px;
   margin-top: 5px;
 }
+
+/* Hide from board beside the Actions title (client 21 Dec, 15:45). */
+.lead-actions-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lead-actions-head h2 {
+  margin: 0;
+}

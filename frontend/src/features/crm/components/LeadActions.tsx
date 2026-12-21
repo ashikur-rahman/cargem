@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, type ReactNode } from "react";
 import Icon from "@/components/ui/Icon";
 import { crmApi } from "@/features/crm/api";
 import type { LeadDetail, LeadOptions } from "@/features/crm/types";
@@ -10,7 +10,16 @@ import { useCan, P } from "@/lib/permissions";
  * reason, or (with crm.assign_lead) give it to a colleague. Each control is shown only with its
  * permission; the server checks again and its refusal is shown as it comes.
  */
-export default function LeadActions({ lead, options }: { lead: LeadDetail; options: LeadOptions }) {
+export default function LeadActions({
+  lead,
+  options,
+  extra,
+}: {
+  lead: LeadDetail;
+  options: LeadOptions;
+  /** A control beside the title, such as Hide from board (client 21 Dec). */
+  extra?: ReactNode;
+}) {
   const queryClient = useQueryClient();
   const canMove = useCan(P.crmMoveLead);
   const canAssign = useCan(P.crmAssignLead) && options.assignees !== undefined;
@@ -44,7 +53,10 @@ export default function LeadActions({ lead, options }: { lead: LeadDetail; optio
 
   return (
     <section className="card lead-actions-card" aria-labelledby="lead-actions-title">
-      <h2 id="lead-actions-title">Actions</h2>
+      <div className="lead-actions-head">
+        <h2 id="lead-actions-title">Actions</h2>
+        {extra}
+      </div>
       {error && (
         <p className="form-error" role="alert">
           {error instanceof Error ? error.message : "That did not work."}
