@@ -14,7 +14,7 @@ until they press **Seen**.
 
 - The app running this branch. Local test accounts (password and authenticator secret in
   `frontend/e2e/support/seed-e2e-reception.mjs`): **e2e.exec** (Sales Executive), **e2e.reception** (Receptionist),
-  **e2e.sales** (Sales Manager). Create them with `node e2e/support/seed-e2e-reception.mjs` from `frontend/`.
+  **e2e.sales** (Sales Manager), **e2e.logistics** (Logistics). Create them with `node e2e/support/seed-e2e-reception.mjs` from `frontend/`.
 
 ## 1. Book a test drive from the lead (e2e.exec)
 
@@ -25,8 +25,7 @@ until they press **Seen**.
    to bring the driving licence.
 5. Tomorrow, start 10:00. Expected: the end becomes 10:30. Press **Book test drive**.
 6. Expected: the Schedule card lists the test drive with the times and the registration.
-7. Open **Schedule** again and choose **Task**: a required Task title and a single Time; **Note** writes a comment on
-   the lead's communication instead.
+7. Open **Schedule** again and choose **Task**: a required Task title and a single Time; **Note** is saved as a task in the diary (`ADR-138`).
 
 ## 2. The diary (e2e.reception)
 
@@ -44,7 +43,17 @@ until they press **Seen**.
 1. Sign in as the salesperson. Expected: a green banner "Customer arrived: John … is here for the test drive at 10:00".
 2. Press **Seen**. Expected: the banner goes.
 
+## 4. Walk-ins, notes and Logistics (`ADR-138`)
+
+1. As reception, **New booking**, search a name that is not a customer. Expected: "No customer found." and **New
+   walk-in customer**; the name is filled in. Add a mobile, **Add customer**.
+2. Choose **Note**, a date and time, write the note, **With** yourself, **Save note**. Expected: a Task "Note" in the
+   diary for the walk-in.
+3. Sign in as a Sales Controller after reception marks an arrival. Expected: the same green banner, naming who the
+   booking is with; their **Seen** hides it for them only.
+4. Sign in as **e2e.logistics**. Expected: Diary, Dashboard and Chat only; the bookings are there, the customer's name
+   is not a link.
+
 ## Not in this demo
 
-Logistics and Workshop roles (they do not exist yet), a chat message on arrival, and editing a booking's description
-after it is made (`OD-ACT-4…6`).
+A chat message on arrival (the user chose the banner only), and editing a booking's description after it is made.

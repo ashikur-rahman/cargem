@@ -261,6 +261,7 @@ users ──< user_roles >── roles ──< role_permissions >── permissi
 | 50 | `chat.monitor` | chat | Read every conversation of the dealership read-only in the monitoring panel; every access is audited (added 2026-12-18, `ADR-125`, `ADR-127`) |
 | 51 | `customers.directory` | sales | Open the Customers list: every customer of the dealership with contact details, registrations, lead sources and lead counts, filtered by source (added 2026-12-18, `ADR-128`) |
 | 52 | `diary.use` | crm | Open the shared diary of every booking (meetings, test drives, handovers, calls, tasks), book for a colleague on any customer, and mark a customer arrived (added 2026-12-21, `ADR-137`) |
+| 53 | `diary.arrival_alerts` | crm | Be told when any customer with a booking arrives, not only one's own customers (added 2026-12-21, `ADR-138`) |
 
 **Added 2026-12-06** (`ADR-065`/`066`/`064`): documents, pipeline, activities and queue reordering. The
 catalogue grows by explicit decision, and `ADR-042` still governs how these are **granted** — the catalog is
@@ -274,7 +275,7 @@ Each role lists its **complete** permission set. A code not listed is not grante
 
 | Role | Count | Granted permission codes |
 |---|---|---|
-| `SYSTEM_ADMIN` | 52 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `roles.manage`, `audit.view`, `dashboard.view`, `settings.view`, `settings.manage`, `documents.read_templates`, `documents.manage_templates`, `documents.generate`, `documents.acknowledge`, `crm.move_lead`, `sales.move_deal`, `crm.manage_activity`, `sales.reorder_queue`, `crm.configure`, `integrations.manage`, `integrations.view`, `crm.view_lead`, `crm.assign_lead`, `customers.edit_details`, `documents.view_customer_files`, `documents.verify`, `chat.use`, `chat.create_group`, `chat.monitor`, `customers.directory`, `diary.use` |
+| `SYSTEM_ADMIN` | 53 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `roles.manage`, `audit.view`, `dashboard.view`, `settings.view`, `settings.manage`, `documents.read_templates`, `documents.manage_templates`, `documents.generate`, `documents.acknowledge`, `crm.move_lead`, `sales.move_deal`, `crm.manage_activity`, `sales.reorder_queue`, `crm.configure`, `integrations.manage`, `integrations.view`, `crm.view_lead`, `crm.assign_lead`, `customers.edit_details`, `documents.view_customer_files`, `documents.verify`, `chat.use`, `chat.create_group`, `chat.monitor`, `customers.directory`, `diary.use`, `diary.arrival_alerts` |
 | `DIRECTOR` | 30 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `users.manage`, `roles.view`, `audit.view`, `dashboard.view`, `settings.view`, `chat.use` |
 | `INVENTORY_MANAGER` | 27 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.approve`, `inventory.publish`, `inventory.archive`, `inventory.view_cost`, `inventory.view_profit`, `inventory.update_pricing`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `inventory.reserve`, `inventory.sell`, `purchases.view`, `purchases.manage`, `purchases.approve`, `suppliers.view`, `suppliers.manage`, `customers.view`, `reports.view`, `reports.export`, `users.view`, `audit.view`, `dashboard.view`, `settings.view`, `chat.use` |
 | `STOCK_CONTROLLER` | 15 | `inventory.view`, `inventory.create`, `inventory.update`, `inventory.publish`, `inventory.view_cost`, `inventory.manage_documents`, `inventory.manage_inspection`, `inventory.manage_preparation`, `purchases.view`, `purchases.manage`, `suppliers.view`, `suppliers.manage`, `reports.view`, `dashboard.view`, `chat.use` |
@@ -283,10 +284,12 @@ Each role lists its **complete** permission set. A code not listed is not grante
 | `FINANCE_OFFICER` | 16 | `inventory.view`, `inventory.view_cost`, `inventory.view_profit`, `purchases.view`, `purchases.approve`, `customers.view`, `reports.view`, `reports.export`, `audit.view`, `dashboard.view`, `documents.generate`, `documents.read_templates`, `documents.acknowledge`, `documents.view_customer_files`, `documents.verify`, `chat.use` |
 | `HR_MANAGER` | 4 | `dashboard.view`, `users.view`, `settings.view`, `chat.use` |
 | `EMPLOYEE` | 3 | `dashboard.view`, `inventory.view`, `chat.use` |
-| `SALES_CONTROLLER` | 16 | `crm.view_lead`, `crm.move_lead`, `crm.assign_lead`, `crm.manage_activity`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `dashboard.view`, `customers.edit_details`, `documents.view_customer_files`, `documents.verify`, `chat.use`, `chat.create_group`, `diary.use` |
+| `SALES_CONTROLLER` | 17 | `crm.view_lead`, `crm.move_lead`, `crm.assign_lead`, `crm.manage_activity`, `customers.view`, `customers.manage`, `reports.view`, `reports.export`, `users.view`, `dashboard.view`, `customers.edit_details`, `documents.view_customer_files`, `documents.verify`, `chat.use`, `chat.create_group`, `diary.use`, `diary.arrival_alerts` |
 | `RECEPTIONIST` | 6 | `customers.view`, `customers.manage`, `dashboard.view`, `customers.edit_details`, `chat.use`, `diary.use` |
+| `LOGISTICS` | 4 | `dashboard.view`, `inventory.view`, `chat.use`, `diary.use` |
+| `WORKSHOP` | 4 | `dashboard.view`, `inventory.view`, `chat.use`, `diary.use` |
 
-Verify the sums against the catalog: `SYSTEM_ADMIN` holds all 52 (`diary.use` added 2026-12-21 to System Admin, Sales Manager, Sales Controller and Receptionist, `ADR-137`; `customers.directory` added 2026-12-18 to System Admin and Sales Manager, `ADR-128`; `chat.use` added 2026-12-18 to every role, `chat.create_group` to System Admin, Sales Manager and Sales Controller, `chat.monitor` to System Admin only, `ADR-125`; `documents.view_customer_files` and `documents.verify` added 2026-12-17 to System Admin, Sales Manager, Sales Controller and Finance Officer, and the first of them to Sales Executive, `ADR-124`; `customers.edit_details` added 2026-12-16 to System Admin, Sales Manager, Sales Controller and Receptionist, `ADR-104`); `DIRECTOR` is all 31 pre-2026-12-06 codes except `roles.manage` and `settings.manage`, so 29 — it deliberately does not take the CRM, documents or integration codes.
+Verify the sums against the catalog: `SYSTEM_ADMIN` holds all 53 (`diary.arrival_alerts` added 2026-12-21 to System Admin and Sales Controller, and the `LOGISTICS` and `WORKSHOP` roles with four codes each, `ADR-138`; `diary.use` added 2026-12-21 to System Admin, Sales Manager, Sales Controller and Receptionist, `ADR-137`; `customers.directory` added 2026-12-18 to System Admin and Sales Manager, `ADR-128`; `chat.use` added 2026-12-18 to every role, `chat.create_group` to System Admin, Sales Manager and Sales Controller, `chat.monitor` to System Admin only, `ADR-125`; `documents.view_customer_files` and `documents.verify` added 2026-12-17 to System Admin, Sales Manager, Sales Controller and Finance Officer, and the first of them to Sales Executive, `ADR-124`; `customers.edit_details` added 2026-12-16 to System Admin, Sales Manager, Sales Controller and Receptionist, `ADR-104`); `DIRECTOR` is all 31 pre-2026-12-06 codes except `roles.manage` and `settings.manage`, so 29 — it deliberately does not take the CRM, documents or integration codes.
 
 Deliberate asymmetries, each one a security decision:
 
@@ -606,6 +609,20 @@ Sales Controller and Sales Manager remain distinct roles; their grants are confi
 
 Every appointment change is attributed and audited. "Customer contact history" means contact details and event
 dates, not message bodies, until a separate communication permission is approved.
+
+### 14.2a Logistics (`LOGISTICS`) and Workshop (`WORKSHOP`)
+
+Added 2026-12-21 at the user's request (`ADR-138`): the people who move, prepare and hand over cars share the diary.
+
+| Capability | Grant |
+|---|---|
+| `diary.use` | Yes — the shared diary; book, be the person a booking is with, mark an arrival, be told when their customer arrives |
+| `inventory.view` | Yes — read-only stock, no cost or margin |
+| `dashboard.view`, `chat.use` | Yes |
+| `customers.view`, `customers.manage`, `crm.*` | **No** — the diary shows who is coming; the profile and the lead stay closed |
+| Costs, deals, invoices, payments | **No** |
+
+The grants are a starting set; an administrator may change them (`ADR-042`).
 
 ### 14.3 Separation of concerns
 

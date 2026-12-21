@@ -8,6 +8,46 @@
 
 ## 0. Where to start, right now
 
+### 0.00000000000000000000 Position 2026-12-21 end of day: everything committed, Schedule (`ADR-137`, `ADR-138`) in `CRM`, nothing new pushed — start here on 22 December
+
+The user closed the day at 16:57 (*"commit everything … update all the handoff docs for tomorrow"*). Start with
+`node scripts/session-start.mjs`, then this section, then the journal `docs/journal/2026-12-21-wrap-up.md`.
+
+**Branches, verified with git at the end of the day.**
+
+- `feat/m1-phase4` (`CRM`) is ahead of `office/CRM` and `origin/CRM` (both `793bec5`, pushed 14:2x) by `859a92e`
+  (CARGURUS shown as CARGUR on board cards, a smaller salesperson row) and the Schedule commits from `73bd6f5` to the
+  end-of-day documentation commit. **Not pushed.** Earlier today `f10b60e` (board card show/hide; New Lead cards start
+  collapsed, which the client is trialling) and `4336211` (Received-date filter, won/lost/today links, list Status filter,
+  `EP-LBC-025`) were reported as unpushed: they are in `793bec5`, so they are already on both remotes.
+- `crm-lead-flow` (tip `1f01f0e`) has three commits not in `CRM`: `72598df` several reservations on one car (`ADR-136`
+  amended, user 15:29), `37fda34` days in stage beside £99 and Hide from board in the Actions box (client 15:45), and
+  `1f01f0e` its own handoff. It was built on `e83642e`, before the `ADR-138` commits, so it now needs a merge (or a rebase),
+  not a fast-forward; the likely conflicts are only in the session documents (HANDOFF, CHANGELOG, SESSION_JOURNAL).
+  **Not merged; waits for the user's yes.**
+- `schedule` is wholly in `CRM`; its worktree `.worktrees/schedule` can be removed.
+
+**The shared local stack** (`localhost:8089`; backend 8080; database 55433) is at `V22_37`: it has neither Schedule
+migration. Rebuilding it from `CRM` applies `V22_38` and `V22_39`, both additive.
+
+**Schedule as built. Demonstrated (automated browser test `e2e/schedule.spec.ts`, on the branch's own backend and dev
+server); backend 131 unit, 190 integration and 108 security tests passing.** One **Schedule** dialog (Meeting, Test drive,
+Follow-up call, Vehicle handover, Task, Note) on the lead and the customer profile; bookings stay `crm_activities`. The
+**Diary** (`/crm/diary`, `diary.use`) is for System Admin, Sales Manager, Sales Controller, Receptionist, and the new
+**Logistics** and **Workshop** roles (no customer profile, no leads). **Customer arrived** alerts the person the booking is
+with, the lead's salesperson and holders of `diary.arrival_alerts` (System Admin, Sales Controller), each acknowledging
+their own. A note is a task in the diary; reception adds a walk-in customer while booking; a double-booked car warns.
+13 roles, catalogue 53. Demo guide `docs/demos/SCHEDULE-GUIDE.md`; journal `docs/journal/2026-12-21-schedule.md`.
+
+**Waiting on the user — ask these first:**
+
+1. Push `CRM` to `office` and `origin`.
+2. Rebuild the shared stack at `localhost:8089` from `CRM`.
+3. Merge `crm-lead-flow` into `CRM`.
+4. The board: keep "CARGUR" as the short name for CARGURUS, and keep New Lead cards collapsed?
+5. Carried over: dropping `leads.primary_source_id` needs approval; on the first server deploy with `ADR-136`, run the
+   reservation backfill once (the late-afternoon position below says how).
+
 ### 0.0000000000000000000 Position 2026-12-21 evening: Schedule and the shared Diary (`ADR-137`) on branch `schedule`
 
 **Demonstrated (automated browser test `e2e/schedule.spec.ts`)** against the branch's own backend and dev server, not the

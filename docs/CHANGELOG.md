@@ -5,6 +5,26 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-21 — End of day: everything committed, hand-off for 22 December (user 16:57)
+
+- **Committed:** the Schedule follow-ups (`ADR-138`) and the end-of-day documents: journal `2026-12-21-wrap-up.md`, HANDOFF
+  §0 rewritten as the start point for 22 December, session journal rows. `schedule` fast-forwarded into `feat/m1-phase4`.
+- **Checks on those commits:** backend `spotlessCheck test integrationTest securityTest` 131/190/108, all passing; frontend
+  `tsc -b`, `eslint . --max-warnings 0`, vitest 40/40, `vite build`; `e2e/schedule.spec.ts` passing on the branch's own
+  stack; doc-lint clean.
+- **Not pushed:** `CRM` is ahead of both remotes. Pushing, rebuilding the shared stack and merging `crm-lead-flow` wait for
+  the user (journal `2026-12-21-wrap-up.md` §3).
+
+## 2026-12-21 — Schedule: Logistics and Workshop, who is told of an arrival, notes as tasks, walk-ins (ADR-138)
+
+- The user's answers (16:55) on branch `schedule`. `V22_39`: roles `LOGISTICS` and `WORKSHOP` (diary, read-only stock,
+  dashboard, chat); capability `diary.arrival_alerts` (catalogue 53) for System Admin and Sales Controller;
+  `crm_arrival_seen` so each person's Seen is their own. A booking can be with any diary user; `EP-ACT-009/010` accept the
+  diary capabilities. The Note tab saves a task; **New walk-in customer** in the dialog; the banner names who the booking
+  is with. Also `vite.config.ts` no longer needs Node types (`tsc -b`). DECISIONS `ADR-138`; M-CRM-ACTIVITIES
+  `ACT-R-19…22` (`OD-ACT-4…6` closed); SECURITY_DESIGN §4.2, §4.3, §14.2a; API_SPECIFICATION; ERD; UI_UX; END_TO_END_FLOW
+  1.34; demo guide; journal `2026-12-21-schedule.md`.
+
 ## 2026-12-21 — Schedule, the shared Diary and "Customer arrived" (ADR-137)
 
 - Branch `schedule`. `V22_38`: test drive and vehicle handover types, "Follow-up call", `activity_types.on_premises`;

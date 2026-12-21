@@ -1023,6 +1023,10 @@ customer arrived; FKs to `users`, `ON DELETE SET NULL`), `arrival_seen_at` (the 
 marks the types where the customer comes in (`MEETING`, `TEST_DRIVE`, `HANDOVER`); `TEST_DRIVE` and `HANDOVER` are new, and
 `CALL` is labelled "Follow-up call".
 
+**Arrival acknowledgements (`V22_39`, 2026-12-21, `ADR-138`).** `crm_arrival_seen`: `activity_id` (FK → `crm_activities`,
+`ON DELETE CASCADE`), `user_id` (FK → `users`, `ON DELETE CASCADE`), `seen_at`; primary key `(activity_id, user_id)`. Each
+person told of an arrival acknowledges it for themselves. `crm_activities.arrival_seen_at` is no longer read and is kept.
+
 `pipeline_stages`: `id`, `dealership_id`, `board` (`LEAD`|`DEAL`), `code`, `label`, `position`,
 `required_capability`, `is_active`. Unique `(dealership_id, board, code)`.
 

@@ -524,8 +524,8 @@ unknown, expired or revoked token gets one indistinguishable `404 LINK_NOT_VALID
 | EP-ACT-006 | `GET /crm/diary` | The shared diary: every booking of the dealership in a window (`from`, `to`, at most 62 days), optionally one `type` (`ADR-137`) | `diary.use` |
 | EP-ACT-007 | `POST /crm/activities/{id}/arrived` | Mark the customer of an open on-premises booking arrived; once, audited (`ADR-137`) | `diary.use` |
 | EP-ACT-008 | `GET /crm/activities/vehicle-clashes` | Open on-premises bookings of a `registration` overlapping `from`–`to` (an hour when `to` is absent), excluding `excludeId`: type, times and person only, never the customer (`ADR-137`) | `crm.manage_activity` or `diary.use` |
-| EP-ACT-009 | `GET /crm/arrivals` | The caller's customers who arrived in the last 12 hours and whom they have not acknowledged: bookings they are responsible for or on a lead assigned to them (`ADR-137`) | `crm.manage_activity` |
-| EP-ACT-010 | `POST /crm/activities/{id}/arrival-seen` | The caller has seen the arrival; 204, 404 when it is not theirs (`ADR-137`) | `crm.manage_activity` |
+| EP-ACT-009 | `GET /crm/arrivals` | The caller's customers who arrived in the last 12 hours and whom they have not acknowledged: bookings they are responsible for, on a lead assigned to them, or every arrival for a holder of `diary.arrival_alerts`; each person acknowledges for themselves (`ADR-137`, `ADR-138`) | `crm.manage_activity` or `diary.use` or `diary.arrival_alerts` |
+| EP-ACT-010 | `POST /crm/activities/{id}/arrival-seen` | The caller has seen the arrival, for themselves only; 204 (also when already seen), 404 when it is not theirs to see (`ADR-137`, `ADR-138`) | `crm.manage_activity` or `diary.use` or `diary.arrival_alerts` |
 | EP-ACT-011 | `GET /crm/diary/customers` | Customers matching `q` (name, phone, email or registration; at least two characters, at most ten results) to book from the diary, each with their open lead's primary registration (`ADR-137`) | `diary.use` |
 
 **As built 2026-12-16 (`ADR-106`).** `EP-ACT-001…005` are served under `/api/v1/crm/activities` (the CRM prefix every

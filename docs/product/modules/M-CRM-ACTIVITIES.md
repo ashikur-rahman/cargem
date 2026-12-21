@@ -88,8 +88,14 @@ detail, not a second booking store.
 | ACT-R-17 | The person the booking is with and the lead's salesperson are alerted on every page until they acknowledge the arrival (12 hours at most). |
 | ACT-R-18 | The same car booked for an overlapping meeting, test drive or handover is a **warning**, never a refusal, and the warning never names the other customer. |
 
-Open (asked 2026-12-21, `OD-ACT-4…6`): Logistics and Workshop roles with diary access; whether reception only sees or
-also books; whether the arrival also sends a chat message.
+Answered by the user 2026-12-21 16:55 (`ADR-138`, closing `OD-ACT-4…6`):
+
+| ID | Rule |
+|---|---|
+| ACT-R-19 | **Logistics** and **Workshop** use the diary (`diary.use`): they see, book, are booked and mark arrivals, but do not open the customer profile or the lead. A booking can be with anyone who works follow-ups or uses the diary. |
+| ACT-R-20 | An arrival is also shown to every holder of `diary.arrival_alerts` (System Admin, Sales Controller). Each person acknowledges it for themselves. No chat message. Amends `ACT-R-17`. |
+| ACT-R-21 | A **Note** from the Schedule dialog is a task in the diary (title "Note" unless given, the note as its description, a date and a time), not a comment on the lead. Amends `ACT-R-9`. |
+| ACT-R-22 | Reception books for walk-ins: when the customer is not found, the dialog adds them (a name and a mobile or email, duplicates refused) and books on them. Confirms `ACT-R-15`. |
 
 ### 2.2 What is deliberately not built
 
@@ -189,9 +195,9 @@ one mechanism.
 | OD-ACT-1 | Which activity types does Cargem actually use today — call, email, meeting, task, other? | The picker must match practice |
 | OD-ACT-2 | What reminder lead time is typical — 10 minutes, or longer for calls? | Defaults |
 | OD-ACT-3 | Should an overdue activity escalate to a manager, or only show red? | Escalation design |
-| OD-ACT-4 | Should Logistics and Workshop roles be created now, with the diary and customer viewing? (`ADR-137`; proposed: yes) | Who shares the diary |
-| OD-ACT-5 | Should reception book appointments, or only see them and mark arrivals? (`ADR-137`; built: book for any salesperson) | `ACT-R-15` |
-| OD-ACT-6 | Should "customer arrived" also send a chat message, and to whom beyond the booking's person and the lead's salesperson? (`ADR-137`; built: the banner only) | `ACT-R-17` |
+| OD-ACT-4 | Should Logistics and Workshop roles be created now, with the diary and customer viewing? (`ADR-137`; proposed: yes) **Closed 2026-12-21:** yes, `ADR-138`, `ACT-R-19` (diary, no customer viewing) | Who shares the diary |
+| OD-ACT-5 | Should reception book appointments, or only see them and mark arrivals? (`ADR-137`; built: book for any salesperson) **Closed 2026-12-21:** reception books, for walk-ins too, `ADR-138`, `ACT-R-22` | `ACT-R-15` |
+| OD-ACT-6 | Should "customer arrived" also send a chat message, and to whom beyond the booking's person and the lead's salesperson? (`ADR-137`; built: the banner only) **Closed 2026-12-21:** no chat message; the banner also reaches the Sales Controller and System Admin, `ADR-138`, `ACT-R-20` | `ACT-R-17` |
 | OD-PIPE-1 | What are the actual lead stages and deal stages today? | The boards cannot be built from invented stages |
 | OD-PIPE-2 | Which deal stages require approval rather than a simple move? | `PIPE-R-16` |
 | OD-PIPE-3 | Are stage changes expected to trigger documents or messages, e.g. a sold stage sending a confirmation? | Coupling to `M-DOCUMENTS` |

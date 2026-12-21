@@ -135,6 +135,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-135 | The client's lead flow: one open lead per customer on every channel; a known customer's enquiry goes onto it (source, registration, message); a new lead on the same profile only after a win or a loss, which shows the earlier enquiries; the source a lead came in on is its primary source | Accepted 2026-12-21 (client review, 12:07 and 12:19) |
 | ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page); earlier emails applied once, approved 14:07 | MS-2 |
 | ADR-137 | Schedule: one booking dialog with a tab per kind (meeting, test drive, follow-up call, vehicle handover, task, note) on the lead and the customer; bookings stay in `crm_activities`; a shared Diary (`diary.use`) for reception and managers; reception marks a customer arrived and the salesperson is alerted | Accepted 2026-12-21 (user, 16:25) | MS-2 |
+| ADR-138 | Logistics and Workshop roles with the diary; the arrival alert also reaches holders of `diary.arrival_alerts` (System Admin, Sales Controller), each dismissing their own; a Schedule note is a task in the diary; reception adds a walk-in customer while booking | Accepted 2026-12-21 (user, 16:55) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1741,6 +1742,32 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-138 — Logistics and Workshop roles, the arrival alert to the Sales Controller and System Admin, notes as tasks, walk-ins
+
+**Status:** Accepted 2026-12-21 (the user, 16:55, answering the five questions `ADR-137` left open: *"5. warn 4. Make that
+as Tasks 3. booking's owner and the lead's salesperson, sale controller and system admin 2. yes, for walk in customers
+1. Yes"*). Two roles and a capability are a security change (AGENTS §11.2); this answer is its approval. Amends `ADR-137`
+points 2, 5 and 6 and its "not decided here"; adds `ACT-R-19…22`; closes `OD-ACT-4…6`.
+**Decision.**
+1. **Logistics and Workshop** (`LOGISTICS`, `WORKSHOP`, new roles, not system roles): `diary.use`, `inventory.view`,
+   `dashboard.view`, `chat.use`. They see, book and are booked in the diary and mark arrivals; they do not open the
+   customer's profile or the lead (no `customers.*`, no `crm.*`), so in the diary the customer's name is not a link for
+   them. A booking can be **with** anyone who works follow-ups or uses the diary, so a handover can be with Logistics.
+2. **Who is told a customer arrived:** the person the booking is with, the lead's salesperson, and every holder of the new
+   capability `diary.arrival_alerts` (System Admin and Sales Controller). Each person's **Seen** is their own
+   (`crm_arrival_seen`), so one person dismissing it does not hide it from the others. `crm_activities.arrival_seen_at`
+   (`V22_38`) is no longer read and is kept (additive only). The banner names who the booking is with. No chat message.
+3. **A note is a task.** The **Note** tab saves a task in the diary (type Task, title "Note" unless one is given, the note
+   as its description, a date and a time), on the lead or on the customer. It no longer writes a comment on the lead's
+   communication. A comment on a lead is still written from the lead's communication, as before.
+4. **Walk-ins.** Reception books as `ADR-137` point 5 said. When the customer is not found, **New walk-in customer** in the
+   dialog creates them (`EP-CUST-001` with first name, last name and a mobile or email; the usual duplicate refusal), then
+   the booking is made on them.
+5. **The same car twice** stays a warning, not a refusal (`ADR-137` point 8, confirmed).
+**Consequences.** `V22_39` (two roles with four grants each, `diary.arrival_alerts` to two roles, `crm_arrival_seen`).
+`EP-ACT-009` and `EP-ACT-010` accept `diary.use` and `diary.arrival_alerts` as well as `crm.manage_activity`. The
+permission catalogue is 53; there are 13 seeded roles.
 
 ### ADR-137 — Schedule: one booking dialog with a tab per kind, a shared diary, and "customer arrived"
 
