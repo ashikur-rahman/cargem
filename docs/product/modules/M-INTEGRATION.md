@@ -58,7 +58,7 @@ the sales mailbox, and Auto Trader also sends an email copy.
 |---|---|---|
 | **Auto Trader** | **API + email** | The only API source; also emails a copy. One lead per enquiry, deduped across channels (`INT-R-35`). |
 | **CarGurus** | **Email** | Delivered to `sales@cargem.co.uk`. |
-| **AA Cars** | **Email** | Delivered to `sales@cargem.co.uk`; the exact product is to confirm (`Q-065`). |
+| **AA Cars** | **Email** | Delivered to `sales@cargem.co.uk` from `noreply@theaacars.com`; parsed since 2026-12-21 (LEAD_EMAIL_FORMATS §2). The email's postcode fills in a customer the email itself created; a known customer is never changed. |
 | **Carwow** | **Email** | Delivered to `sales@cargem.co.uk`. |
 | **Cazoo** | **Email** | Delivered to `sales@cargem.co.uk`; confirm the programme is still active. |
 | **eBay Motors Group** | **Email** | Delivered to `sales@cargem.co.uk`. |
@@ -110,7 +110,7 @@ read through Graph**, and it is used **only to fetch leads** — not to send.
 |---|---|---|
 | **Auto Trader** | API + email | API documentation; one sample email |
 | **CarGurus** | Email | one sample message |
-| **AA** (AA Cars — product to confirm) | Email | one sample message |
+| **AA** (AA Cars) | Email | one sample message — **received 2026-12-21** |
 | **Carwow** | Email | one sample message |
 | **Cazoo** | Email | one sample message; confirm the programme is still active |
 | **eBay Motors Group** | Email | one sample message |

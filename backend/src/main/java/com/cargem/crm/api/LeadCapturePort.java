@@ -21,7 +21,8 @@ public interface LeadCapturePort {
       String message,
       long ingestionId,
       Instant receivedAt,
-      boolean holdKnownCustomer) {}
+      boolean holdKnownCustomer,
+      String postcode) {}
 
   /** The lead the enquiry landed on, and how. */
   record Captured(

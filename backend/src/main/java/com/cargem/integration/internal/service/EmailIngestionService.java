@@ -232,7 +232,8 @@ public class EmailIngestionService {
                 mail == null ? null : LeadEmailParsers.messageText(mail.text()),
                 item.getId(),
                 mail == null || mail.sentAt() == null ? now : mail.sentAt(),
-                false));
+                false,
+                null));
     if (!source.equals(captured.leadSourceCode())) {
       // The capture fell back to another source: refuse, and the transaction undoes the lead.
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown lead source");
@@ -398,7 +399,8 @@ public class EmailIngestionService {
                 e.message(),
                 item.getId(),
                 mail.sentAt() == null ? now : mail.sentAt(),
-                true));
+                true,
+                e.postcode()));
     if ("HELD".equals(captured.outcome())) {
       // ADR-111: the email or phone is already a customer's, so no new lead: a reviewer adds it as
       // a lead or deletes it.

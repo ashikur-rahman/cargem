@@ -32,7 +32,8 @@ public final class LeadEmailParsers {
       String phone,
       String vrm,
       String message,
-      String businessRef) {
+      String businessRef,
+      String postcode) {
 
     public boolean identifies() {
       return email != null || phone != null || firstName != null || vrm != null;
@@ -73,7 +74,32 @@ public final class LeadEmailParsers {
           cleanPhone(phone),
           cleanVrm(vrm),
           messageText(mail.text()),
-          clean(ref));
+          clean(ref),
+          null);
+    }
+
+    /** As {@link #enquiry}, with the parser's own message text and the customer's postcode. */
+    ParsedEnquiry enquiry(
+        String first,
+        String last,
+        String email,
+        String phone,
+        String vrm,
+        String message,
+        String postcode) {
+      ParsedEnquiry e = enquiry(first, last, email, phone, vrm, null);
+      return new ParsedEnquiry(
+          e.parserSource(),
+          e.formatKey(),
+          e.leadSourceCode(),
+          e.firstName(),
+          e.lastName(),
+          e.email(),
+          e.phone(),
+          e.vrm(),
+          message == null || message.isBlank() ? e.message() : message,
+          null,
+          cleanPostcode(postcode));
     }
   }
 
@@ -151,7 +177,8 @@ public final class LeadEmailParsers {
         first.phone() != null ? first.phone() : second.phone(),
         first.vrm() != null ? first.vrm() : second.vrm(),
         first.message(),
-        first.businessRef() != null ? first.businessRef() : second.businessRef());
+        first.businessRef() != null ? first.businessRef() : second.businessRef(),
+        first.postcode() != null ? first.postcode() : second.postcode());
   }
 
   // --- the sources ---------------------------------------------------------------------------
@@ -237,7 +264,18 @@ public final class LeadEmailParsers {
                     "CLICKDEALER_WEBSITE",
                     Pattern.compile("(?i)^New Enquiry$"),
                     LeadEmailParsers::clickWebsite)));
+    // Seen 2026-12-15 (client sample, 21 Dec): "Hiltop Motors, you've got a new lead".
+    Source aaCars =
+        new Source(
+            "AACARS",
+            "AACARS",
+            List.of(
+                new Format(
+                    "AACARS_LEAD",
+                    Pattern.compile("(?i)you(?:'|\u2019)?ve got a new lead"),
+                    LeadEmailParsers::aaCars)));
     return Map.of(
+        "noreply@theaacars.com", aaCars,
         "no-reply@autotrader.co.uk", autotrader,
         "dealer-leads@messages.cargurus.com", cargurus,
         "dealers@t.carwow.co.uk", carwow,
@@ -365,6 +403,146 @@ public final class LeadEmailParsers {
     }
     String[] parts = splitName(name);
     return c.enquiry(parts[0], parts[1], email, phone, label(text, "Registration", ":"), null);
+  }
+
+  private static final Pattern PRICE_LINE =
+      Pattern.compile("^\u00a3\\s?[0-9][0-9,]*(?:\\.[0-9]{2})?$");
+  private static final Pattern YEAR_LINE = Pattern.compile("^(?:19|20)[0-9]{2}$");
+  private static final Pattern MILEAGE_LINE = Pattern.compile("(?i)^[0-9][0-9,]* miles$");
+  private static final Pattern MESSAGE_LABEL = Pattern.compile("(?i)^Message\\s*:\\s*");
+  private static final Pattern REG_LINE = Pattern.compile("(?i)^Reg\\s*:.*");
+
+  /**
+   * AA Cars (LEAD_EMAIL_FORMATS §2): labelled customer fields, the customer's message, then the
+   * advert — title, price, year, mileage, fuel, gearbox and "Reg:". The lead's message keeps the
+   * customer's words and the advert, not the AA's promotional footer; the raw email stays archived.
+   */
+  private static ParsedEnquiry aaCars(Ctx c) {
+    String text = c.text();
+    String first = label(text, "First name", ":");
+    String last = label(text, "Last name", ":");
+    String phone = label(text, "Phone number", ":");
+    String email = label(text, "Email", ":");
+    if (first == null && phone == null && email == null) {
+      return null;
+    }
+    List<String> lines = new ArrayList<>();
+    String[] raw = text.split("\n");
+    for (int r = 0; r < raw.length; r++) {
+      String line = raw[r];
+      // A long title wraps: "==  MG MG" then "HS 1.5 … 5dr  ==" (seen 21 Dec); join it first.
+      String open = line.trim();
+      if (open.startsWith("==") && !(open.length() > 4 && open.endsWith("=="))) {
+        for (int k = r + 1; k < raw.length && k <= r + 3; k++) {
+          if (raw[k].trim().endsWith("==")) {
+            StringBuilder joined = new StringBuilder(open);
+            for (int j = r + 1; j <= k; j++) {
+              joined.append(' ').append(raw[j].trim());
+            }
+            line = joined.toString().replaceAll("\\s+", " ");
+            r = k;
+            break;
+          }
+        }
+      }
+      // The live plain-text part marks the title "== … ==" and the price "*£…*" (seen 15 Dec).
+      String t =
+          line.replaceAll("<(?:https?|tel|mailto):[^>]*>", "")
+              .replace('\u00a0', ' ')
+              .trim()
+              .replaceAll("^==\\s*(.*?)\\s*==$", "$1")
+              .replaceAll("^\\*\\s*(.*?)\\s*\\*$", "$1")
+              .trim();
+      if (!t.isEmpty()) {
+        lines.add(t);
+      }
+    }
+    int start = -1;
+    for (int i = 0; i < lines.size() && start < 0; i++) {
+      if (MESSAGE_LABEL.matcher(lines.get(i)).find()) {
+        start = i;
+      }
+    }
+    // The advert is the first price line after the message; its title is the line above it.
+    int price = -1;
+    for (int i = Math.max(start, 0); i < lines.size() && price < 0; i++) {
+      if (PRICE_LINE.matcher(lines.get(i)).matches()) {
+        price = i;
+      }
+    }
+    String title = null;
+    int advert = price >= 0 ? price : lines.size();
+    for (int i = price - 1; i > start && price >= 0; i--) {
+      if (!lines.get(i).startsWith("[")) {
+        title = lines.get(i);
+        advert = i;
+        break;
+      }
+    }
+    List<String> said = new ArrayList<>();
+    if (start >= 0) {
+      String inline = MESSAGE_LABEL.matcher(lines.get(start)).replaceFirst("");
+      if (!inline.isEmpty()) {
+        said.add(inline);
+      }
+      for (int i = start + 1; i < advert; i++) {
+        String t = lines.get(i);
+        if (t.startsWith("[") || REG_LINE.matcher(t).matches()) {
+          break;
+        }
+        said.add(t);
+      }
+    }
+    String year = null;
+    String mileage = null;
+    List<String> details = new ArrayList<>();
+    for (int i = price + 1; price >= 0 && i < lines.size() && i <= price + 6; i++) {
+      String t = lines.get(i);
+      if (REG_LINE.matcher(t).matches()) {
+        break;
+      }
+      if (year == null && YEAR_LINE.matcher(t).matches()) {
+        year = t;
+      } else if (mileage == null && MILEAGE_LINE.matcher(t).matches()) {
+        mileage = t;
+      } else if (details.size() < 2 && t.length() <= 30) {
+        details.add(t);
+      }
+    }
+    String reg = label(text, "Reg", ":");
+    String postcode = label(text, "Postcode", ":");
+    StringBuilder m = new StringBuilder();
+    if (!said.isEmpty()) {
+      m.append(String.join("\n", said)).append("\n\n");
+    }
+    field(m, "Vehicle", title);
+    field(m, "Price", price >= 0 ? lines.get(price) : null);
+    field(m, "Year", year);
+    field(m, "Mileage", mileage);
+    field(m, "Fuel", details.size() > 0 ? details.get(0) : null);
+    field(m, "Gearbox", details.size() > 1 ? details.get(1) : null);
+    field(m, "Reg", reg);
+    field(m, "Postcode", cleanPostcode(postcode) != null ? cleanPostcode(postcode) : postcode);
+    return c.enquiry(first, last, email, phone, reg, m.toString().trim(), postcode);
+  }
+
+  private static void field(StringBuilder m, String label, String value) {
+    if (value != null && !value.isBlank()) {
+      m.append(label).append(": ").append(value).append('\n');
+    }
+  }
+
+  private static final Pattern UK_POSTCODE =
+      Pattern.compile("(?i)^([A-Z]{1,2}[0-9][A-Z0-9]?) ?([0-9][A-Z]{2})$");
+
+  /** A UK postcode, upper-cased with one space; anything else is null. */
+  static String cleanPostcode(String value) {
+    String v = clean(value);
+    if (v == null) {
+      return null;
+    }
+    Matcher m = UK_POSTCODE.matcher(v.replaceAll("\\s+", " "));
+    return m.matches() ? (m.group(1) + " " + m.group(2)).toUpperCase(Locale.ROOT) : null;
   }
 
   private static final Pattern RESERVE_VRM = Pattern.compile("vehicle:\\s*([A-Z0-9]{2,8})\\b");

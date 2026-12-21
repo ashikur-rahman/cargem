@@ -17,7 +17,7 @@
 | Cazoo | 1 | Web enquiry | Format known |
 | eBay Motors Group | 1 | Web enquiry (dated 2023) | Format known; **no phone in the email** |
 | ClickDealer | 2 | ClickEngage enquiry; website "New Enquiry" form | Format known |
-| AA | 0 | — | **Still needed** (`Q-065`) |
+| AA Cars | 3 (client sample 21 Dec + 2 live, 15–21 Dec) | Customer enquiry (often an offer) | Format known (added 2026-12-21); direct and forwarded copies parsed |
 
 ## 2. Per-source format
 
@@ -34,6 +34,7 @@ Source is resolved from the **original sender address** (`INT-R-33`), never from
 | eBay Motors Group | `dealerleads@info.ebaymotorsgroup.co.uk` | `You have a sales lead from eBay Motors Group for [{VRM}]` | Yes/No purpose grid (test drive, reserve, finance…), Customer, Email, Customer comments, vehicle block (VRM, price, spec, mileage) | `CorrelationID` |
 | ClickDealer (ClickEngage) | `noreply@clickdealer.co.uk` | `A customer made an enquiry!` | `Label: value` table. Vehicle Title, Registration; Customer Name, Email, Telephone | Message-ID |
 | ClickDealer (website) | `enquiries@clickdealer.co.uk` | `New Enquiry` | `Key = value` lines. Subject (e.g. "Application to reserve vehicle: {VRM} {date} {make model}"), Vehicle id, Enquiry url, Enquiry form, Name, Telephone, Email, Question, Active status | Message-ID; `Vehicle id` is the website stock id |
+| AA Cars | `noreply@theaacars.com` (display name "AA Cars Used Car Enquiry", sent via Mandrill; `Reply-To` is the customer) | `{Dealer name}, you've got a new lead` | `Label: value` lines: First name, Last name, Phone number, Email, Postcode; `Message:` then the customer's text; then the advert: title (plain text `== … ==`, may wrap over two lines), price (`*£…*`), year, mileage ("50,374 miles"), fuel (AA truncates, e.g. "Petrol Plug-in Hybri"), gearbox, `Reg: {VRM}`. Promotional footer (breakdown cover, referral offer) follows | Message-ID (no business id) |
 
 ## 3. What the samples change or confirm
 

@@ -29,6 +29,85 @@ class LeadEmailParsersTest {
   }
 
   @Test
+  @DisplayName("AA Cars lead (client sample 21 Dec): customer, postcode, offer and the advert")
+  void aaCars() throws Exception {
+    ParsedEnquiry e = parsed("aacars-lead.eml");
+    assertAaCars(e);
+  }
+
+  @Test
+  @DisplayName("AA Cars lead forwarded twice through the sales mailbox is read from the original")
+  void aaCarsForwarded() throws Exception {
+    ParsedEnquiry e = parsed("aacars-forwarded.eml");
+    assertAaCars(e);
+    assertThat(e.message()).doesNotContain("Sent:").doesNotContain("breakdown");
+  }
+
+  @Test
+  @DisplayName("AA Cars: a long advert title wrapped over two lines is joined (live 21 Dec)")
+  void aaCarsWrappedTitle() {
+    String text =
+        String.join(
+            "\n",
+            "First name: Sam",
+            "Last name: Fixture",
+            "Phone number: 07700900707",
+            "Email: sam.fixture@example.com",
+            "Postcode: zz99zz",
+            "Message:",
+            " Is this car available? <https://example.invalid/a>",
+            "==  MG MG",
+            "HS 1.5 T-GDI 16.6kWh Exclusive Auto Euro 6 (s/s) 5dr  ==",
+            " *\u00a311,544* ",
+            " 2022 ",
+            " 64,012 miles ",
+            " Petrol Plug-in Hybri ",
+            " Automatic ",
+            "Reg: FX22AAC");
+    LeadEmailParsers.Result result =
+        LeadEmailParsers.parse(
+            new MailMessage(
+                "<fx-aacars-3@fixtures.example>",
+                "noreply@theaacars.com",
+                "Hiltop Motors, you've got a new lead",
+                null,
+                text));
+    ParsedEnquiry e = ((LeadEmailParsers.Parsed) result).enquiry();
+    assertThat(e.postcode()).isEqualTo("ZZ9 9ZZ");
+    assertThat(e.message())
+        .startsWith("Is this car available?\n\n")
+        .contains("Vehicle: MG MG HS 1.5 T-GDI 16.6kWh Exclusive Auto Euro 6 (s/s) 5dr\n")
+        .contains("Price: £11,544")
+        .contains("Fuel: Petrol Plug-in Hybri")
+        .contains("Postcode: ZZ9 9ZZ")
+        .doesNotContain("==");
+  }
+
+  private static void assertAaCars(ParsedEnquiry e) {
+    assertThat(e.parserSource()).isEqualTo("AACARS");
+    assertThat(e.leadSourceCode()).isEqualTo("AACARS");
+    assertThat(e.formatKey()).isEqualTo("AACARS_LEAD");
+    assertThat(e.firstName()).isEqualTo("Robin");
+    assertThat(e.lastName()).isEqualTo("Fixture");
+    assertThat(e.phone()).isEqualTo("07700900606");
+    assertThat(e.email()).isEqualTo("robin.fixture@example.com");
+    assertThat(e.postcode()).isEqualTo("AB1 2CD");
+    assertThat(e.vrm()).isEqualTo("FX69AAC");
+    assertThat(e.message())
+        .startsWith("I offer 12500 for this car.")
+        .contains("Vehicle: Mazda CX-5 2.2 SKYACTIV-D GT Sport Nav+ Auto 4WD Euro 6 (s/s) 5dr")
+        .contains("Price: £13,267")
+        .contains("Year: 2019")
+        .contains("Mileage: 50,374 miles")
+        .contains("Fuel: Diesel")
+        .contains("Gearbox: Automatic")
+        .contains("Reg: FX69AAC")
+        .contains("Postcode: AB1 2CD")
+        .doesNotContain("Image of")
+        .doesNotContain("Customer Services Manager");
+  }
+
+  @Test
   @DisplayName("CarGurus web lead: the customer's name, not the seller's; tracking links removed")
   void cargurusWeb() throws Exception {
     ParsedEnquiry e = parsed("cargurus-web.eml");

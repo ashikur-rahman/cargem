@@ -94,6 +94,14 @@ public class EmailLeadCapture implements LeadCapturePort {
     }
     Lead lead = result.lead();
     boolean created = result.outcome() == LeadCaptureService.Outcome.CREATED;
+    // The email's postcode fills in a customer this email created; a known customer's address is
+    // never changed by an email.
+    if (in.postcode() != null
+        && result.match() == Lead.CustomerMatch.CREATED
+        && lead.getCustomer() != null
+        && lead.getCustomer().getPostcode() == null) {
+      lead.getCustomer().setPostcode(in.postcode());
+    }
 
     if (created) {
       history.save(

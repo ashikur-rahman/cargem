@@ -3,6 +3,11 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-21 — AA Cars lead emails; lead API gateway plan
+
+- **AA Cars parser** (`LeadEmailParsers`, `AACARS_LEAD`): name, phone, email, postcode, message and an advert summary (vehicle, price, year, mileage, fuel, gearbox, reg); direct and forwarded copies. `LeadCapturePort.EmailEnquiry` gains `postcode`, set only on a customer the email created. LEAD_EMAIL_FORMATS §1–§2 and M-INTEGRATION updated. Backend unit 124/124, integration 160/160. Journal `2026-12-21-aa-cars-email-parser.md`.
+- **Lead API gateway:** plan for approval only, no code (`2026-12-21-lead-api-gateway-plan.md`).
+
 ## 2026-12-18 — End of day: checks, hand-off, push (owner 16:52)
 
 - **Committed:** the Windows server deployment guide and scripts (`docs/deployment/`); end-of-day journal, HANDOFF §0, session journal row.
