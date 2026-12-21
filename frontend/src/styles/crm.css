@@ -2669,7 +2669,6 @@ button.legend-item:hover {
   padding-right: 18px;
 }
 
-.board-card.is-collapsed .board-card-docs,
 .board-card.is-collapsed .board-card-meta,
 .board-card.is-collapsed .board-card-owner,
 .board-card.is-collapsed .board-card-actions {
@@ -2730,4 +2729,35 @@ button.legend-item:hover {
 .previous-heading {
   margin: 16px 0 8px;
   font-size: var(--text-sm);
+}
+
+/* ADR-136 (client 21 Dec): the reservation markers sit beside IDD and finance on a board card.
+   "£99 reserved" takes the palette's accent fill, "Reserved elsewhere" the info colours with an
+   outline, so neither reads as an IDD or finance state. */
+.board-card-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.doc-marker.reserved-marker {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.doc-marker.reserved-elsewhere-marker {
+  color: var(--color-info);
+  background: var(--color-info-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-info) 35%, transparent);
+}
+
+.lead-head-markers .doc-marker {
+  padding: 3px 9px;
+  font-size: 12.5px;
+}
+
+.reserved-notice ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
 }

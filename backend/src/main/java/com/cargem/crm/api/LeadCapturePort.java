@@ -40,6 +40,21 @@ public interface LeadCapturePort {
   Captured captureEmail(EmailEnquiry enquiry);
 
   /**
+   * ADR-136: a paid reservation an email reported, in pounds (two places); {@code reservedAt} is
+   * when the email says it was made.
+   */
+  record Reservation(java.math.BigDecimal amount, Instant reservedAt) {}
+
+  /**
+   * ADR-136: records the reservation an email reported on the lead the email landed on, once per
+   * email, and moves the lead forward to Reserved / Deposit when it is open and in an earlier
+   * stage. Never moves a lead backwards, never a won or lost one, and reserves no stock vehicle.
+   * False when this email's reservation was already recorded.
+   */
+  boolean recordReservation(
+      long leadId, String vehicleRegistration, Reservation reservation, long ingestionId);
+
+  /**
    * What a provider record said, normalised by a lead API gateway adapter (ADR-132). Any contact
    * field may be null; at least one identifies it. {@code siteId} null means the dealership's
    * default site for new records.

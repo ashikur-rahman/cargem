@@ -138,6 +138,10 @@ function Enquiry({ enquiry: p }: { enquiry: PreviousEnquiry }) {
                 <span className="history-when">{formatDate(c.at)}</span>
                 {c.fromStageLabel ? `${c.fromStageLabel} to ${c.toStageLabel ?? ""}` : `Created in ${c.toStageLabel ?? ""}`}
                 {c.actorName && <span className="text-subtle"> by {c.actorName}</span>}
+                {/* A move the system made says why, such as "Reservation email" (ADR-136). */}
+                {c.fromStageLabel && c.reason && (
+                  <span className="history-note">{c.reason}</span>
+                )}
               </li>
             ))}
           </ol>

@@ -62,6 +62,7 @@ public class LeadService {
   private final ActivityService activities;
   private final com.cargem.crm.internal.repo.LeadRegistrationRepository registrations;
   private final com.cargem.crm.internal.repo.CustomerVehicleInterestRepository interests;
+  private final LeadReservationService reservations;
 
   public LeadService(
       LeadRepository leads,
@@ -79,7 +80,9 @@ public class LeadService {
       StockMatchRepository stock,
       ActivityService activities,
       com.cargem.crm.internal.repo.LeadRegistrationRepository registrations,
-      com.cargem.crm.internal.repo.CustomerVehicleInterestRepository interests) {
+      com.cargem.crm.internal.repo.CustomerVehicleInterestRepository interests,
+      LeadReservationService reservations) {
+    this.reservations = reservations;
     this.registrations = registrations;
     this.interests = interests;
     this.leads = leads;
@@ -116,6 +119,12 @@ public class LeadService {
     // Registration, site and next follow-up on each card (client 17 Dec, board restyle).
     Map<Long, String> sites = identity.siteNames(dealershipId());
     Map<Long, Instant> nextDue = activities.nextDueByLead(open.stream().map(Lead::getId).toList());
+    // ADR-136: "£99 reserved" on a reserved lead, "Reserved elsewhere" on the others of that car.
+    List<Long> ids = open.stream().map(Lead::getId).toList();
+    Markers markers =
+        new Markers(
+            reservations.markers(dealershipId(), ids),
+            reservations.elsewhereMarkers(dealershipId(), ids));
     List<CrmDtos.BoardColumn> columns =
         configured.stream()
             .map(
@@ -128,7 +137,7 @@ public class LeadService {
                       stage.getMaxDays(),
                       inStage.size(),
                       inStage.stream()
-                          .map(lead -> card(lead, now, names, sites, nextDue))
+                          .map(lead -> card(lead, now, names, sites, nextDue, markers))
                           .toList());
                 })
             .toList();
@@ -146,7 +155,7 @@ public class LeadService {
     Map<Long, String> sites = identity.siteNames(dealershipId());
     return new CrmDtos.LostLeads(
         leads.countLost(scope),
-        lost.stream().map(lead -> card(lead, now, names, sites, Map.of())).toList());
+        lost.stream().map(lead -> card(lead, now, names, sites, Map.of(), Markers.NONE)).toList());
   }
 
   @Transactional(readOnly = true)
@@ -208,6 +217,11 @@ public class LeadService {
                         addedBy.get(r.addedBy())))
             .toList();
 
+    long dealership = dealershipId();
+    CrmDtos.ReservationItem reservation =
+        reservations.markers(dealership, List.of(lead.getId())).get(lead.getId());
+    List<CrmDtos.ReservedElsewhere> reservedElsewhere = reservedElsewhere(dealership, lead);
+
     return new CrmDtos.LeadDetail(
         lead.getPublicId().toString(),
         lead.displayName(),
@@ -242,7 +256,40 @@ public class LeadService {
         lead.isBoardHidden(),
         null,
         lead.getIntakeVehicleVrm(),
-        registrationItems);
+        registrationItems,
+        reservation,
+        reservedElsewhere);
+  }
+
+  /**
+   * ADR-136: the reservations on other open, reserved leads for one of this lead's registrations,
+   * at most five, newest first: who holds each (never its customer), and a link for a caller who
+   * may open that lead.
+   */
+  private List<CrmDtos.ReservedElsewhere> reservedElsewhere(long dealership, Lead lead) {
+    if (!lead.isOpen()) {
+      return List.of();
+    }
+    var rows = reservations.elsewhereOf(dealership, lead.getId());
+    Map<Long, String> holders =
+        namesOf(rows.stream().map(r -> r.reservingAssignedUserId()).toList());
+    Long scope = visibilityScope();
+    java.util.Set<String> seen = new java.util.HashSet<>();
+    List<CrmDtos.ReservedElsewhere> out = new java.util.ArrayList<>();
+    for (var r : rows) {
+      if (out.size() == 5 || !seen.add(r.reservingLeadId() + "/" + r.vrm())) {
+        continue;
+      }
+      boolean openable = scope == null || scope.equals(r.reservingAssignedUserId());
+      out.add(
+          new CrmDtos.ReservedElsewhere(
+              r.vrm(),
+              LeadReservationService.money(r.amount()),
+              r.reservedAt(),
+              openable ? r.reservingPublicId().toString() : null,
+              holders.get(r.reservingAssignedUserId())));
+    }
+    return out;
   }
 
   /**
@@ -662,12 +709,19 @@ public class LeadService {
         : new java.util.HashMap<>(identity.displayNames(ids, dealershipId()));
   }
 
+  /** ADR-136: the reservation markers of the cards on one board. */
+  private record Markers(
+      Map<Long, CrmDtos.ReservationItem> own, Map<Long, CrmDtos.ReservedElsewhere> elsewhere) {
+    static final Markers NONE = new Markers(Map.of(), Map.of());
+  }
+
   private CrmDtos.LeadCard card(
       Lead lead,
       Instant now,
       Map<Long, String> names,
       Map<Long, String> sites,
-      Map<Long, Instant> nextDue) {
+      Map<Long, Instant> nextDue,
+      Markers markers) {
     PipelineStage stage = lead.getStage();
     return new CrmDtos.LeadCard(
         lead.getPublicId().toString(),
@@ -689,7 +743,9 @@ public class LeadService {
         lead.getVehicleVrm(),
         lead.getSiteId() == null ? null : sites.get(lead.getSiteId()),
         nextDue.get(lead.getId()),
-        lead.getCustomer() == null ? null : lead.getCustomer().getPublicId().toString());
+        lead.getCustomer() == null ? null : lead.getCustomer().getPublicId().toString(),
+        markers.own().get(lead.getId()),
+        markers.elsewhere().get(lead.getId()));
   }
 
   private String ageing(Lead lead, Instant now) {

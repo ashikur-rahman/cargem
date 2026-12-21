@@ -15,6 +15,7 @@ import Icon from "@/components/ui/Icon";
 import { stageIcon } from "@/features/crm/stageIcons";
 import { formatShort, londonDay, receivedRange } from "@/lib/format";
 import { DocMarkers } from "@/features/documents/BoardDocMarkers";
+import { ReservationMarkers } from "@/features/crm/components/ReservationMarkers";
 import {
   useBoardMarkers,
   type BoardMarker,
@@ -490,9 +491,15 @@ function BoardCard({
           </div>
         </div>
       </div>
-      {marker && (
+      {/* IDD and finance, then the reservation markers beside them (ADR-136, client 21 Dec). A
+          collapsed card keeps the reservation markers: they warn about the car itself. */}
+      {((!collapsed && marker) || lead.reservation || lead.reservedElsewhere) && (
         <div className="board-card-docs">
-          <DocMarkers m={marker} />
+          {!collapsed && <DocMarkers m={marker} />}
+          <ReservationMarkers
+            reservation={lead.reservation}
+            elsewhere={lead.reservedElsewhere}
+          />
         </div>
       )}
       <div className="board-card-meta">

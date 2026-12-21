@@ -16,7 +16,7 @@
 | Carwow | 2 | Web enquiry; inbound call | Format known |
 | Cazoo | 1 | Web enquiry | Format known |
 | eBay Motors Group | 1 | Web enquiry (dated 2023) | Format known; **no phone in the email** |
-| ClickDealer | 2 | ClickEngage enquiry; website "New Enquiry" form | Format known |
+| ClickDealer | 2 (+ 37 live reservation emails, 14–21 Dec) | ClickEngage enquiry; ClickEngage reservation; website "New Enquiry" form | Format known; the reservation (amount and date) is read from 2026-12-21 (`ADR-136`) |
 | AA Cars | 3 (client sample 21 Dec + 2 live, 15–21 Dec) | Customer enquiry (often an offer) | Format known (added 2026-12-21); direct and forwarded copies parsed |
 
 ## 2. Per-source format
@@ -33,6 +33,7 @@ Source is resolved from the **original sender address** (`INT-R-33`), never from
 | Cazoo | `dealerleads@info.cazoo.co.uk` | `Enquiry - {Make Model} {VRM} - {First name}` | Model, VRM, "Listed at £…", Enquiry type, Customer message; phone and email **only inside** `tel:`/`mailto:` links | `CorrelationID` |
 | eBay Motors Group | `dealerleads@info.ebaymotorsgroup.co.uk` | `You have a sales lead from eBay Motors Group for [{VRM}]` | Yes/No purpose grid (test drive, reserve, finance…), Customer, Email, Customer comments, vehicle block (VRM, price, spec, mileage) | `CorrelationID` |
 | ClickDealer (ClickEngage) | `noreply@clickdealer.co.uk` | `A customer made an enquiry!` | `Label: value` table. Vehicle Title, Registration; Customer Name, Email, Telephone | Message-ID |
+| ClickDealer (ClickEngage reservation) | `noreply@clickdealer.co.uk` | `A customer made a reservation!` | The same `Label: value` table (Vehicle Title, Registration; Customer Name, Email; Telephone often absent), plus **Reservation Amount** (`£99` in every live email) and **Reservation Date** (`dd/mm/yyyy hh:mm am`, London time; the hour is often already 24-hour, as in `17:22 pm`). Format key `CLICKDEALER_RESERVATION` (`INT-R-49`, `ADR-136`): the customer paid a reservation online | Message-ID |
 | ClickDealer (website) | `enquiries@clickdealer.co.uk` | `New Enquiry` | `Key = value` lines. Subject (e.g. "Application to reserve vehicle: {VRM} {date} {make model}"), Vehicle id, Enquiry url, Enquiry form, Name, Telephone, Email, Question, Active status | Message-ID; `Vehicle id` is the website stock id |
 | AA Cars | `noreply@theaacars.com` (display name "AA Cars Used Car Enquiry", sent via Mandrill; `Reply-To` is the customer) | `{Dealer name}, you've got a new lead` | `Label: value` lines: First name, Last name, Phone number, Email, Postcode; `Message:` then the customer's text; then the advert: title (plain text `== … ==`, may wrap over two lines), price (`*£…*`), year, mileage ("50,374 miles"), fuel (AA truncates, e.g. "Petrol Plug-in Hybri"), gearbox, `Reg: {VRM}`. Promotional footer (breakdown cover, referral offer) follows | Message-ID (no business id) |
 
@@ -43,7 +44,10 @@ Source is resolved from the **original sender address** (`INT-R-33`), never from
    duplicate signal to be matched to the API record (`INT-R-35`).
 2. **Phone-only leads are normal** (CarGurus phone, Carwow call): a lead with a phone number and no name.
 3. **eBay Motors Group gives no phone** — email only.
-4. **ClickDealer has two different formats** from two senders; each needs its own rule.
+4. **ClickDealer has two different formats** from two senders; each needs its own rule. **Added 2026-12-21:** the
+   ClickEngage sender also sends *"A customer made a reservation!"* when a customer pays a reservation online. It is
+   the only email seen that means money was paid; Auto Trader's "Reservation request", the website's "Application to
+   reserve" and eBay's reserve box are requests, read as ordinary enquiries (`ADR-136`).
 5. **Encodings vary**: quoted-printable and base64; `utf-8`, `iso-8859-1`, `windows-1252`, `windows-1256`. `£` arrives
    as `=A3`. The parser must decode MIME properly and prefer the `text/plain` part, falling back to HTML text.
 6. **Phone formats vary**: `447…`, `07… …`, `+447…`. Normalise to E.164 (`+44…`) before matching customers.

@@ -1065,6 +1065,14 @@ changed; `vehicle_vrm` is the primary) and `primary_source_id` (FK → `lead_sou
 (`source_id`) is its primary source. The column stays nullable and unused until a contract migration removes it (approval
 needed, AGENTS §11.2). A known customer's enquiry put on their open lead adds its registration here as `ENQUIRY`.
 
+`lead_reservations` (`V22_37`, 2026-12-21, `ADR-136`): a reservation a lead email reported, one row per email. `id`,
+`dealership_id`, `lead_id` (FK, composite with dealership, `ON DELETE CASCADE`), `vrm` (nullable: the email named none;
+`ck_lres_vrm`), `amount` (`NUMERIC(12,2)`, `ck_lres_amount > 0`), `reserved_at` (when the customer reserved, London time
+read from the email), `ingestion_id` (FK → `integration_ingestion`, `ON DELETE RESTRICT`; `uq_lead_reservations_ingestion`, so
+one email is recorded once), `recorded_at`. Indexes `ix_lres_lead (dealership_id, lead_id)`, `ix_lres_vrm (dealership_id, vrm)`.
+A lead counts as reserved while it has a row here, is not lost and stands at Reserved / Deposit or later. **Not a stock
+reservation:** `vehicle_reservations` (§6.2) is a different thing and is not written.
+
 `lead_source_touches` (`V22_6`, 2026-12-15, `INT-R-47`, `MD-14`): `id`, `dealership_id`, `lead_id` (FK, composite with
 dealership), `customer_id` (FK, nullable until the customer is identified), `source_id` (FK → `lead_sources`),
 `channel` (`STAFF`, `API`, `EMAIL`, `MIGRATED`), `lead_intake_id` (FK → `lead_intake`, nullable), `touched_at`,

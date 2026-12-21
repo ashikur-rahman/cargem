@@ -94,3 +94,18 @@ export function receivedRange(
       return [null, null];
   }
 }
+
+/**
+ * `£99`, `£1,250`, `£99.50`: a money string from the API ("99.00", two places, AGENTS §6.3) in
+ * pounds; whole pounds drop the pence. Formatted from the digits, never through a float.
+ */
+export function formatMoney(amount: string): string {
+  const negative = amount.startsWith("-");
+  const [whole = "0", pence = ""] = amount.replace(/^[-+]/, "").split(".");
+  const pounds = (whole.replace(/^0+(?=\d)/, "") || "0").replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    ",",
+  );
+  const p = pence.padEnd(2, "0").slice(0, 2);
+  return `${negative ? "-" : ""}£${pounds}${p === "00" ? "" : `.${p}`}`;
+}

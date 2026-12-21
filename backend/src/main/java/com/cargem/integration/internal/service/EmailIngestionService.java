@@ -246,6 +246,9 @@ public class EmailIngestionService {
       // The capture fell back to another source: refuse, and the transaction undoes the lead.
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown lead source");
     }
+    if (mail != null) {
+      recordReservation(mail, captured, blankToNull(body.vehicleRegistration()), item.getId());
+    }
     item.imported(
         "MANUAL",
         null,
@@ -418,6 +421,7 @@ public class EmailIngestionService {
       log.info("Email ingestion item {}: held, matches several customers", item.getId());
       return view(item, replay);
     }
+    recordReservation(mail, captured, e.vrm(), item.getId());
     item.imported(
         e.parserSource(),
         e.formatKey(),
@@ -436,6 +440,24 @@ public class EmailIngestionService {
         captured.leadPublicId(),
         captured.outcome());
     return view(item, replay);
+  }
+
+  /**
+   * ADR-136: a reservation email's amount and date go onto the lead the email landed on, which then
+   * moves forward to Reserved / Deposit. Any other email changes nothing here.
+   */
+  private void recordReservation(
+      MailMessage mail, LeadCapturePort.Captured captured, String vrm, long itemId) {
+    LeadEmailParsers.Reservation r = LeadEmailParsers.reservation(mail);
+    if (r == null || captured.leadId() == null) {
+      return;
+    }
+    leads.recordReservation(
+        captured.leadId(),
+        vrm,
+        new LeadCapturePort.Reservation(
+            r.amount(), r.reservedAt() != null ? r.reservedAt() : mail.sentAt()),
+        itemId);
   }
 
   private IngestionItem find(long id) {

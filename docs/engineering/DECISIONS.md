@@ -133,6 +133,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-133 | Email intake: a known customer's enquiry about a new registration, or from a new source, opens a new lead on the same profile; amends `ADR-111` | Superseded by ADR-135 (2026-12-21, never released) |
 | ADR-134 | A lead carries several registrations (`lead_registrations`) and a primary source; the primary registration is the one it is won with, and the sales reports credit the primary source | Accepted 2026-12-21 (client, 11:16 and 11:27); §2 (choosing the source) and §4 (credit) superseded by ADR-135 |
 | ADR-135 | The client's lead flow: one open lead per customer on every channel; a known customer's enquiry goes onto it (source, registration, message); a new lead on the same profile only after a win or a loss, which shows the earlier enquiries; the source a lead came in on is its primary source | Accepted 2026-12-21 (client review, 12:07 and 12:19) |
+| ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1739,6 +1740,60 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-136 — A reservation email moves its lead to Reserved / Deposit; other leads on that car are told
+
+**Status:** Accepted 2026-12-21 (the user, 13:05, after reading the email intake: *"push that lead to reserve stage
+automatically and make a marker £99 reserved like >IDD marker"*, and for the other leads on that registration *"can see
+that a notification that one another lead have reservation for that registration"*). The automatic stage move is a
+workflow change (AGENTS §11.2); this request is its approval. Builds on `ADR-135` (where an email lands) and `ADR-118`
+(Reserved / Deposit is the stage that counts as a reservation secured). Adds `LEAD-R-35` and `INT-R-49`.
+**Context:** ClickDealer sends *"A customer made a reservation!"* when a customer pays a reservation online (£99 in every
+email seen). The intake read it as an ordinary enquiry (`CLICKDEALER_OTHER`): the email went onto the customer's open
+lead as a message, and the amount, the date and the fact of the reservation were lost. 37 such emails had been received
+on the local system by 21 Dec.
+**Decision.**
+1. **Which emails.** From `noreply@clickdealer.co.uk`, a subject beginning *"A customer made a reservation"* is the format
+   `CLICKDEALER_RESERVATION`: the customer and registration are read by label as before, plus **Reservation Amount**
+   (required, above £0) and **Reservation Date** (day/month/year and time, London time; the email's own time when it has
+   none). Without an amount it stays an ordinary enquiry. A *request* to reserve with nothing paid (Auto Trader's
+   "Reservation request" lead type, the ClickDealer website's "Application to reserve", eBay's reserve box) is an
+   ordinary enquiry.
+2. **Where it goes.** The email is captured exactly as any email (`ADR-135`): onto the customer's open lead, or a new
+   lead. The reservation is then recorded on that lead (`lead_reservations`: registration, amount, reserved at, the
+   email), once per email.
+3. **The stage.** An open lead in a stage before **Reserved / Deposit** moves there: a stage-history row with no actor
+   and the reason *"Reservation email"*, and a `STATUS_CHANGED` audit event (`by: "reservation email"`; its actor is
+   whoever put the email through by hand, none for the mailbox). A lead already at Reserved / Deposit or
+   further on (Handover) stays where it is. The system never moves a lead backwards and never touches a won or lost lead
+   (after a win or a loss the reservation opens a new lead, `ADR-135` rule 3, and that lead moves). A dealership that
+   switched the stage off keeps the reservation and nothing moves.
+4. **Reserved.** A lead counts as reserved while it has a recorded reservation, is not lost and stands at Reserved /
+   Deposit or later (Handover, Won). Staff who move it back (the customer cancelled) or mark it lost take it out of
+   reserved; the recorded reservation stays as history.
+5. **The marker.** A reserved lead shows **"£99 reserved"** (the amount, a pound icon, the palette's accent colour)
+   beside the IDD and finance markers on its board card, and in the lead page header; hover or focus gives the
+   registration and date. A collapsed board card still shows the reservation markers (its IDD and finance markers
+   only when opened).
+6. **The other leads.** Every other **open** lead that has the reserved registration among its registrations (primary
+   or not) shows **"Reserved elsewhere"** on its card and a notice on its lead page: the registration, amount and date,
+   and who holds the reserving lead. The reserving lead's customer is never named; a link to it is given only to whoever
+   may open it (its holder, or a caller with `crm.assign_lead`). It shows while the reserving lead is open and reserved:
+   once that lead is won, lost or moved back before Reserved / Deposit, the other leads no longer show it.
+7. **Not a stock reservation.** No vehicle is reserved and no vehicle status changes; no deposit is recorded as a
+   payment. `vehicle_reservations` and the reservation rules of `WORKFLOWS` (MS-4) are untouched.
+**Alternatives considered.** Move the lead without recording the reservation: the marker and the other leads' notice
+need the registration and amount. Reserve the stock vehicle as well: a sales-module decision with its own rules
+(`OD-003`), not asked for. An in-app pop-up for the other leads' salespeople, like the assignment notice: more than was
+asked; the card marker and the lead page notice are the notification.
+**Consequences.**
+- New table `lead_reservations` (`V22_37`), additive. `LeadCard` and `LeadDetail` gain `reservation` and
+  `reservedElsewhere` (`EP-LBC-001/002/025` amended); no new endpoint, capability or permission.
+- The 48-hour review (`ADR-118`) treats a lead moved by a reservation email like one moved by staff.
+- Only emails received after this change are read for a reservation. The emails already received stay as they were;
+  applying them to their leads is a separate, one-off step that needs approval (it moves existing leads).
+- A Sales Executive sees the name of the colleague who holds the reserving lead, as with `ATTACHED_ELSEWHERE`
+  (`ADR-135` rule 5), and nothing else about it.
 
 ### ADR-135 — The client's lead flow: one open lead per customer; a new lead only after a win or a loss
 

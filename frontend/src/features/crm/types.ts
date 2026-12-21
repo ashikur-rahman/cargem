@@ -16,19 +16,37 @@ type Present<T, K extends keyof T> = Omit<T, K> & {
 
 export type CustomerMatch = "CREATED" | "MATCHED" | "NONE" | "AMBIGUOUS";
 
-export type LeadCard = Present<
-  Schemas["LeadCard"],
-  | "publicId"
-  | "customerName"
-  | "sourceCode"
-  | "stageCode"
-  | "stageLabel"
-  | "daysInStage"
-  | "ageing"
-  | "open"
-  | "hidden"
-  | "createdAt"
+/** ADR-136: a paid reservation a lead email reported (amount as a money string, "99.00"). */
+export type ReservationItem = Present<
+  Schemas["ReservationItem"],
+  "amount" | "reservedAt"
 >;
+
+/** ADR-136: a reservation on another lead for one of this lead's registrations. */
+export type ReservedElsewhere = Present<
+  Schemas["ReservedElsewhere"],
+  "registration" | "amount" | "reservedAt"
+>;
+
+export type LeadCard = Omit<
+  Present<
+    Schemas["LeadCard"],
+    | "publicId"
+    | "customerName"
+    | "sourceCode"
+    | "stageCode"
+    | "stageLabel"
+    | "daysInStage"
+    | "ageing"
+    | "open"
+    | "hidden"
+    | "createdAt"
+  >,
+  "reservation" | "reservedElsewhere"
+> & {
+  reservation?: ReservationItem;
+  reservedElsewhere?: ReservedElsewhere;
+};
 
 export type BoardColumn = Omit<
   Present<Schemas["BoardColumn"], "code" | "label" | "count">,
@@ -124,8 +142,12 @@ export type LeadDetail = Omit<
   | "customerMatch"
   | "outcome"
   | "registrations"
+  | "reservation"
+  | "reservedElsewhere"
 > & {
   registrations?: RegistrationItem[];
+  reservation?: ReservationItem;
+  reservedElsewhere?: ReservedElsewhere[];
   customerMatch?: CustomerMatch;
   outcome?: "CREATED" | "ATTACHED" | "ATTACHED_ELSEWHERE";
   sourceTouches: SourceTouchItem[];

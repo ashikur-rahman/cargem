@@ -330,7 +330,62 @@ class CrmDealershipIsolationTest extends IntegrationTestBase {
         .isEqualTo(401);
   }
 
+  @Test
+  @DisplayName(
+      "a reservation in another dealership never reaches a lead with the same registration"
+          + " (ADR-136)")
+  void reservationsStayInTheirDealership() throws Exception {
+    // A registration of this test alone: other classes leave leads behind in Cargem.
+    String vrm = "IS" + (100000 + new java.util.Random().nextInt(900000));
+    String theirs = createLeadFor(otherAdmin, vrm);
+    jdbc.update(
+        "INSERT INTO lead_reservations (dealership_id, lead_id, vrm, amount, reserved_at)"
+            + " SELECT dealership_id, id, ?, 99.00, now() FROM leads WHERE public_id = ?::uuid",
+        vrm,
+        theirs);
+    assertThat(
+            otherAdmin
+                .post(
+                    LEADS + "/" + theirs + "/stage",
+                    java.util.Map.of("stageCode", "RESERVED_DEPOSIT"))
+                .getStatusCode()
+                .value())
+        .isEqualTo(200);
+    JsonNode reserved = mapper.readTree(otherAdmin.getRaw(LEADS + "/" + theirs).getBody());
+    assertThat(reserved.get("reservation").get("amount").asText()).isEqualTo("99.00");
+
+    String ours = createLeadFor(cargemAdmin, vrm);
+    JsonNode detail = mapper.readTree(cargemAdmin.getRaw(LEADS + "/" + ours).getBody());
+    assertThat(detail.get("reservedElsewhere")).isEmpty();
+    JsonNode board = mapper.readTree(cargemAdmin.getRaw("/api/v1/crm/board").getBody());
+    JsonNode card = null;
+    for (JsonNode column : board.get("columns")) {
+      for (JsonNode c : column.get("leads")) {
+        if (c.get("publicId").asText().equals(ours)) {
+          card = c;
+        }
+      }
+    }
+    assertThat(card).isNotNull();
+    assertThat(card.has("reservedElsewhere")).isFalse();
+    assertThat(card.has("reservation")).isFalse();
+  }
+
   // ---- helpers ------------------------------------------------------------------------------
+
+  private String createLeadFor(HttpSession session, String vrm) throws Exception {
+    String unique = UUID.randomUUID().toString().substring(0, 8);
+    ResponseEntity<String> created =
+        session.post(
+            LEADS,
+            """
+            {"firstName":"Lead","lastName":"%s","email":"lead-%s@example.test",\
+            "vehicleRegistration":"%s","sourceCode":"AUTOTRADER"}
+            """
+                .formatted(unique, unique, vrm));
+    assertThat(created.getStatusCode().value()).as(created.getBody()).isEqualTo(201);
+    return mapper.readTree(created.getBody()).get("publicId").asText();
+  }
 
   private String createLead(HttpSession session) throws Exception {
     String unique = UUID.randomUUID().toString().substring(0, 8);

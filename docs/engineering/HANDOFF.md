@@ -8,6 +8,16 @@
 
 ## 0. Where to start, right now
 
+### 0.00000000000000000 Position 2026-12-21 late afternoon: reservation emails (`ADR-136`, `V22_37`) on branch `crm-lead-flow`, committed, not pushed, not merged
+
+**Demonstrated (automated browser test `e2e/reservation.spec.ts`, local Docker stack with manual upload on).** A
+ClickDealer *"A customer made a reservation!"* email is recorded on the lead it lands on (`lead_reservations`), which
+moves forward to Reserved / Deposit and shows **£99 reserved** beside IDD; other open leads on that registration show
+**Reserved elsewhere** and a notice. Only emails received from now on: the **37 already received are not applied**
+(it would move existing leads; needs the user's approval). Local DB at **V22.37**, which only `crm-lead-flow` has.
+The local stack's `MAIL_MOCK_ENABLED` is back to the user's `.env` value. Journal:
+`docs/journal/2026-12-21-reservation-marker.md`; demo guide `docs/demos/RESERVATION-MARKER-GUIDE.md`.
+
 ### 0.0000000000000000 Position 2026-12-21 afternoon: the client's lead flow (`ADR-135`) on branch `crm-lead-flow`, committed, not pushed, not merged
 
 **Demonstrated (automated browser tests `e2e/lead-registrations.spec.ts`, `e2e/lead-flow.spec.ts`, local Docker stack).**

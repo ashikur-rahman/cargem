@@ -32,7 +32,30 @@ public final class CrmDtos {
       Instant nextFollowUpAt,
       // The customer profile, so the dashboard counts people rather than enquiries (client
       // 2026-12-18).
-      String customerPublicId) {}
+      String customerPublicId,
+      // ADR-136: the lead's own reservation while it is reserved, and a reservation on another
+      // lead for one of its registrations; absent when there is none.
+      ReservationItem reservation,
+      ReservedElsewhere reservedElsewhere) {}
+
+  /**
+   * ADR-136: a paid reservation a lead email reported: the registration it named (absent when it
+   * named none), the amount as a money string, and when the customer made it.
+   */
+  public record ReservationItem(String registration, String amount, Instant reservedAt) {}
+
+  /**
+   * ADR-136: another open, reserved lead holds a reservation for one of this lead's registrations.
+   * Its customer is never named. On the lead page {@code assignedUserName} says who holds it
+   * (absent when nobody does), and {@code leadPublicId} is there only for a caller who may open it;
+   * a board card carries neither.
+   */
+  public record ReservedElsewhere(
+      String registration,
+      String amount,
+      Instant reservedAt,
+      String leadPublicId,
+      String assignedUserName) {}
 
   /** A column: its configuration plus the cards in it. */
   public record BoardColumn(
@@ -202,7 +225,11 @@ public final class CrmDtos {
       // ADR-134: the registration as received and every registration; vehicleRegistration is the
       // primary. The source it came in on (sourceCode) is its primary source (ADR-135).
       String receivedRegistration,
-      List<RegistrationItem> registrations) {
+      List<RegistrationItem> registrations,
+      // ADR-136: the lead's reservation while it is reserved; reservations on other leads for one
+      // of its registrations (open leads only).
+      ReservationItem reservation,
+      List<ReservedElsewhere> reservedElsewhere) {
 
     /** ADR-135: the reply when a capture went onto an open lead the caller may not open. */
     public static LeadDetail attachedElsewhere(String publicId, String assignedUserName) {
@@ -239,6 +266,8 @@ public final class CrmDtos {
           assignedUserName,
           false,
           "ATTACHED_ELSEWHERE",
+          null,
+          List.of(),
           null,
           List.of());
     }
@@ -278,7 +307,9 @@ public final class CrmDtos {
           boardHidden,
           value,
           receivedRegistration,
-          registrations);
+          registrations,
+          reservation,
+          reservedElsewhere);
     }
   }
 

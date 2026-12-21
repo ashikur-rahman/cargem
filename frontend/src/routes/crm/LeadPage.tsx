@@ -7,6 +7,7 @@ import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
 import LeadVehiclesDialog from "@/features/crm/components/LeadVehiclesDialog";
 import PreviousEnquiries from "@/features/crm/components/PreviousEnquiries";
+import { ReservedMarker } from "@/features/crm/components/ReservationMarkers";
 import LeadOverview from "@/features/crm/components/LeadOverview";
 import Dialog from "@/components/ui/Dialog";
 import Icon, { type IconName } from "@/components/ui/Icon";
@@ -22,7 +23,7 @@ import type {
 } from "@/features/crm/types";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
@@ -158,6 +159,12 @@ export default function LeadPage() {
           />
         </div>
         <div className="header-actions">
+          {/* ADR-136: the customer paid a reservation (a reservation email said so). */}
+          {l.reservation && (
+            <span className="doc-markers lead-head-markers">
+              <ReservedMarker r={l.reservation} />
+            </span>
+          )}
           {l.lostAt && (
             <span className="badge badge-danger">
               Lost: {lostLabel(l.lostReasonCode)}
@@ -223,6 +230,32 @@ export default function LeadPage() {
       {outcome === "CREATED" && (
         <div className="notice" role="status">
           New lead created.
+        </div>
+      )}
+      {/* ADR-136: another lead holds a reservation for this lead's car; its customer is not named. */}
+      {isOpen && l.reservedElsewhere && l.reservedElsewhere.length > 0 && (
+        <div className="notice notice-warning reserved-notice" role="status">
+          <strong>Reserved on another lead</strong>
+          <ul>
+            {l.reservedElsewhere.map((r, i) => (
+              <li key={`${r.registration}-${r.reservedAt}-${i}`}>
+                {r.registration} has a {formatMoney(r.amount)} reservation from{" "}
+                {formatDate(r.reservedAt)}, on a lead{" "}
+                {r.assignedUserName
+                  ? `held by ${r.assignedUserName}`
+                  : "not assigned yet"}
+                .
+                {r.leadPublicId && (
+                  <>
+                    {" "}
+                    <Link to={`/crm/leads/${r.leadPublicId}`}>
+                      Open that lead
+                    </Link>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

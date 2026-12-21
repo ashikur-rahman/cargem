@@ -41,6 +41,7 @@ public class EmailLeadCapture implements LeadCapturePort {
   private final Clock clock;
   private final com.cargem.crm.internal.repo.CustomerRepository customers;
   private final com.cargem.crm.internal.repo.LeadRepository leads;
+  private final LeadReservationService reservations;
 
   public EmailLeadCapture(
       LeadCaptureService capture,
@@ -51,7 +52,9 @@ public class EmailLeadCapture implements LeadCapturePort {
       AuditPort audit,
       Clock clock,
       com.cargem.crm.internal.repo.CustomerRepository customers,
-      com.cargem.crm.internal.repo.LeadRepository leads) {
+      com.cargem.crm.internal.repo.LeadRepository leads,
+      LeadReservationService reservations) {
+    this.reservations = reservations;
     this.customers = customers;
     this.leads = leads;
     this.capture = capture;
@@ -187,6 +190,28 @@ public class EmailLeadCapture implements LeadCapturePort {
         result.outcome().name(),
         result.match().name(),
         source.getCode());
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean recordReservation(
+      long leadId, String vehicleRegistration, Reservation reservation, long ingestionId) {
+    if (reservation == null || reservation.amount() == null || reservation.amount().signum() <= 0) {
+      return false;
+    }
+    Lead lead =
+        leads
+            .findById(leadId)
+            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "No such lead"));
+    Instant now = clock.instant();
+    String vrm = safeVrm(vehicleRegistration);
+    return reservations.record(
+        lead,
+        vrm != null && vrm.matches("[A-Z0-9]{2,10}") ? vrm : null,
+        reservation.amount(),
+        reservation.reservedAt() == null ? now : reservation.reservedAt(),
+        ingestionId,
+        now);
   }
 
   @Override

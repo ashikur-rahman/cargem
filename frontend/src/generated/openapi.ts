@@ -2887,6 +2887,8 @@ export interface components {
             outcome?: string;
             receivedRegistration?: string;
             registrations?: components["schemas"]["RegistrationItem"][];
+            reservation?: components["schemas"]["ReservationItem"];
+            reservedElsewhere?: components["schemas"]["ReservedElsewhere"][];
         };
         RegistrationItem: {
             vrm?: string;
@@ -2895,6 +2897,20 @@ export interface components {
             /** Format: date-time */
             addedAt?: string;
             addedByName?: string;
+        };
+        ReservationItem: {
+            registration?: string;
+            amount?: string;
+            /** Format: date-time */
+            reservedAt?: string;
+        };
+        ReservedElsewhere: {
+            registration?: string;
+            amount?: string;
+            /** Format: date-time */
+            reservedAt?: string;
+            leadPublicId?: string;
+            assignedUserName?: string;
         };
         SourceTouchItem: {
             sourceCode?: string;
@@ -3734,6 +3750,8 @@ export interface components {
             /** Format: date-time */
             nextFollowUpAt?: string;
             customerPublicId?: string;
+            reservation?: components["schemas"]["ReservationItem"];
+            reservedElsewhere?: components["schemas"]["ReservedElsewhere"];
         };
         LostLeads: {
             /** Format: int64 */

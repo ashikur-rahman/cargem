@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.cargem.integration.internal.email.LeadEmailParsers.ParsedEnquiry;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -247,16 +249,50 @@ class LeadEmailParsersTest {
   }
 
   @Test
-  @DisplayName("ClickDealer reservation (no format of its own): labelled fields, website source")
+  @DisplayName("ClickDealer reservation: labelled fields, website source (ADR-136)")
   void clickdealerReservation() throws Exception {
     ParsedEnquiry e = parsed("clickdealer-reservation.eml");
-    assertThat(e.formatKey()).isEqualTo("CLICKDEALER_OTHER");
+    assertThat(e.formatKey()).isEqualTo("CLICKDEALER_RESERVATION");
     assertThat(e.leadSourceCode()).isEqualTo("WEBSITE");
     assertThat(e.firstName()).isEqualTo("Robin");
     assertThat(e.lastName()).isEqualTo("Fixture");
     assertThat(e.email()).isEqualTo("robin.fixture@example.com");
     assertThat(e.phone()).isEqualTo("447700900303");
     assertThat(e.vrm()).isEqualTo("FX19CDR");
+  }
+
+  @Test
+  @DisplayName("ClickDealer reservation: the amount paid and the date, London time (ADR-136)")
+  void clickdealerReservationAmountAndDate() throws Exception {
+    LeadEmailParsers.Reservation r =
+        LeadEmailParsers.reservation(read("clickdealer-reservation.eml"));
+    assertThat(r).isNotNull();
+    assertThat(r.amount()).isEqualByComparingTo(new BigDecimal("99.00"));
+    assertThat(r.amount().scale()).isEqualTo(2);
+    // "14/12/2026 17:22 pm": a 24-hour time with a stray suffix; December is GMT.
+    assertThat(r.reservedAt()).isEqualTo(Instant.parse("2026-12-14T17:22:00Z"));
+  }
+
+  @Test
+  @DisplayName("Only a reservation format reports a reservation; an enquiry email does not")
+  void onlyReservationEmailsReserve() throws Exception {
+    assertThat(LeadEmailParsers.reservation(read("clickdealer-engage.eml"))).isNull();
+    assertThat(LeadEmailParsers.reservation(read("clickdealer-credit-check.eml"))).isNull();
+  }
+
+  @Test
+  @DisplayName("Reservation dates: 12-hour and 24-hour times, British summer time, nonsense")
+  void reservationDates() {
+    assertThat(LeadEmailParsers.londonInstant("14/12/2026 5:22 pm"))
+        .isEqualTo(Instant.parse("2026-12-14T17:22:00Z"));
+    assertThat(LeadEmailParsers.londonInstant("01/07/2026 09:05"))
+        .isEqualTo(Instant.parse("2026-07-01T08:05:00Z"));
+    assertThat(LeadEmailParsers.londonInstant("14/12/2026 12:10 am"))
+        .isEqualTo(Instant.parse("2026-12-14T00:10:00Z"));
+    assertThat(LeadEmailParsers.londonInstant("14/12/2026"))
+        .isEqualTo(Instant.parse("2026-12-14T00:00:00Z"));
+    assertThat(LeadEmailParsers.londonInstant("31/02/2026 10:00")).isNull();
+    assertThat(LeadEmailParsers.londonInstant("tomorrow")).isNull();
   }
 
   @Test

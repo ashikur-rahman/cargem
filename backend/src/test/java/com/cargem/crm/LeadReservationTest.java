@@ -1,0 +1,267 @@
+package com.cargem.crm;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.cargem.support.HttpSession;
+import com.cargem.support.IntegrationTestBase;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
+
+/**
+ * A reservation email (ADR-136, client 2026-12-21): the ClickDealer "A customer made a
+ * reservation!" email moves the customer's open lead forward to Reserved / Deposit and marks it
+ * "£99 reserved"; every other open lead on that registration is told, without naming the customer.
+ * Forward only, never a closed lead, and no stock vehicle is reserved.
+ */
+@Tag("integration")
+class LeadReservationTest extends IntegrationTestBase {
+
+  private static final String LEADS = "/api/v1/crm/leads";
+  private static final String BOARD = "/api/v1/crm/board";
+  private static final String MOCK = "/api/v1/integrations/email/mock";
+  private static final AtomicInteger RUN = new AtomicInteger();
+
+  private int run;
+  private HttpSession admin;
+  private HttpSession manager;
+
+  @BeforeEach
+  void setUp() {
+    jdbc.execute(
+        "TRUNCATE TABLE integration_ingestion, integration_connectors, leads, customers"
+            + " RESTART IDENTITY CASCADE");
+    run = RUN.incrementAndGet();
+    admin = as("res.admin" + run + "@example.test", "SYSTEM_ADMIN");
+    manager = as("res.manager" + run + "@example.test", "SALES_MANAGER");
+  }
+
+  @Test
+  @DisplayName(
+      "a reservation email moves the customer's open lead to Reserved / Deposit as a system move"
+          + " and marks it with the amount; the same email again changes nothing")
+  void reservationMovesTheOpenLeadForward() throws Exception {
+    String lead = create("Robin", "robin.fixture@example.com", "FX19CDR");
+
+    JsonNode item = upload(reservationEmail("res-a" + run));
+    assertThat(item.get("state").asText()).isEqualTo("IMPORTED");
+    assertThat(item.get("leadOutcome").asText()).isEqualTo("ATTACHED");
+    assertThat(item.get("leadPublicId").asText()).isEqualTo(lead);
+
+    JsonNode detail = detail(manager, lead);
+    assertThat(detail.get("stageCode").asText()).isEqualTo("RESERVED_DEPOSIT");
+    JsonNode reservation = detail.get("reservation");
+    assertThat(reservation.get("registration").asText()).isEqualTo("FX19CDR");
+    // Money is a string with two places (AGENTS §6.3).
+    assertThat(reservation.get("amount").isTextual()).isTrue();
+    assertThat(reservation.get("amount").asText()).isEqualTo("99.00");
+    assertThat(reservation.get("reservedAt").asText()).isEqualTo("2026-12-14T17:22:00Z");
+    JsonNode move = detail.get("stageHistory").get(0);
+    assertThat(move.get("fromStageCode").asText()).isEqualTo("NEW_LEAD");
+    assertThat(move.get("toStageCode").asText()).isEqualTo("RESERVED_DEPOSIT");
+    assertThat(move.get("reason").asText()).isEqualTo("Reservation email");
+    assertThat(move.has("actorUserId")).as("a system move has no actor").isFalse();
+    assertThat(detail.get("reservedElsewhere")).isEmpty();
+    assertThat(card(manager, lead).get("reservation").get("amount").asText()).isEqualTo("99.00");
+    assertThat(statusChanges(lead)).isEqualTo(1);
+
+    // The same message again is the same item: nothing more is recorded or moved.
+    JsonNode again = upload(reservationEmail("res-a" + run));
+    assertThat(again.get("replayed").asBoolean()).isTrue();
+    assertThat(count("lead_reservations")).isEqualTo(1);
+    assertThat(statusChanges(lead)).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName(
+      "never backwards and never a closed lead: a lead at Handover stays there; after a loss the"
+          + " reservation opens a new lead, which moves")
+  void forwardOnlyAndNeverAClosedLead() throws Exception {
+    String lead = create("Robin", "robin.fixture@example.com", "FX19CDR");
+    ok(manager.post(LEADS + "/" + lead + "/stage", Map.of("stageCode", "HANDOVER")));
+
+    upload(reservationEmail("res-b" + run));
+    JsonNode atHandover = detail(manager, lead);
+    assertThat(atHandover.get("stageCode").asText()).isEqualTo("HANDOVER");
+    assertThat(atHandover.get("reservation").get("amount").asText()).isEqualTo("99.00");
+    assertThat(atHandover.get("stageHistory").findValuesAsText("reason"))
+        .doesNotContain("Reservation email");
+
+    ok(manager.post(LEADS + "/" + lead + "/lost", Map.of("reasonCode", anyLostReason())));
+    JsonNode item = upload(reservationEmail("res-c" + run));
+    assertThat(item.get("leadOutcome").asText()).isEqualTo("CREATED");
+    String later = item.get("leadPublicId").asText();
+    assertThat(later).isNotEqualTo(lead);
+    JsonNode newLead = detail(manager, later);
+    assertThat(newLead.get("stageCode").asText()).isEqualTo("RESERVED_DEPOSIT");
+    assertThat(newLead.get("stageHistory").findValuesAsText("reason"))
+        .containsExactlyInAnyOrder("Reservation email", "email");
+
+    JsonNode lost = detail(manager, lead);
+    assertThat(lost.get("stageCode").asText()).isEqualTo("HANDOVER");
+    assertThat(lost.has("lostAt")).isTrue();
+    assertThat(lost.has("reservation")).as("a lost lead is not reserved").isFalse();
+  }
+
+  @Test
+  @DisplayName(
+      "every other open lead on the registration is told, primary or not, without the customer's"
+          + " name; only those who may open the reserving lead get its link")
+  void otherLeadsOnTheRegistrationAreTold() throws Exception {
+    HttpSession samsExec = as("res.exec.a" + run + "@example.test", "SALES_EXECUTIVE");
+    as("res.exec.b" + run + "@example.test", "SALES_EXECUTIVE");
+    String sam = create("Sam", "sam" + run + "@example.com", "FX19CDR");
+    ok(manager.post(LEADS + "/" + sam + "/assign", Map.of("userId", userId("res.exec.a" + run))));
+    String kim = create("Kim", "kim" + run + "@example.com", "AB12CDE");
+    ok(manager.post(LEADS + "/" + kim + "/registrations", Map.of("vrm", "FX19CDR")));
+    String robin = create("Robin", "robin.fixture@example.com", "FX19CDR");
+    ok(manager.post(LEADS + "/" + robin + "/assign", Map.of("userId", userId("res.exec.b" + run))));
+    // Before any reservation nobody is told anything.
+    assertThat(detail(manager, sam).get("reservedElsewhere")).isEmpty();
+
+    upload(reservationEmail("res-d" + run));
+
+    // On the board: the registration, amount and date, nothing about the other lead.
+    JsonNode samsCard = card(samsExec, sam);
+    assertThat(samsCard.get("reservedElsewhere").get("registration").asText()).isEqualTo("FX19CDR");
+    assertThat(samsCard.get("reservedElsewhere").get("amount").asText()).isEqualTo("99.00");
+    assertThat(samsCard.get("reservedElsewhere").has("leadPublicId")).isFalse();
+    assertThat(samsCard.has("reservation")).isFalse();
+
+    // On the lead page: who holds it, but neither its customer nor, for this executive, a link.
+    JsonNode samsLead = detail(samsExec, sam);
+    JsonNode told = samsLead.get("reservedElsewhere").get(0);
+    assertThat(told.get("registration").asText()).isEqualTo("FX19CDR");
+    assertThat(told.get("assignedUserName").asText()).isNotBlank();
+    assertThat(told.has("leadPublicId")).isFalse();
+    assertThat(samsLead.get("reservedElsewhere").toString())
+        .doesNotContain("Robin")
+        .doesNotContain("robin.fixture");
+    assertThat(detail(manager, sam).get("reservedElsewhere").get(0).get("leadPublicId").asText())
+        .isEqualTo(robin);
+    // A registration that is not the primary one counts as well.
+    assertThat(detail(manager, kim).get("reservedElsewhere").get(0).get("registration").asText())
+        .isEqualTo("FX19CDR");
+    // The reserving lead is not told about itself.
+    assertThat(detail(manager, robin).get("reservedElsewhere")).isEmpty();
+
+    // Moved back before Reserved / Deposit, it is not reserved: the markers go.
+    ok(manager.post(LEADS + "/" + robin + "/stage", Map.of("stageCode", "QUALIFIED")));
+    assertThat(detail(manager, robin).has("reservation")).isFalse();
+    assertThat(detail(manager, sam).get("reservedElsewhere")).isEmpty();
+    // Reserved again, then lost: the other leads are no longer told.
+    ok(manager.post(LEADS + "/" + robin + "/stage", Map.of("stageCode", "RESERVED_DEPOSIT")));
+    assertThat(detail(manager, sam).get("reservedElsewhere")).hasSize(1);
+    ok(manager.post(LEADS + "/" + robin + "/lost", Map.of("reasonCode", anyLostReason())));
+    assertThat(detail(manager, sam).get("reservedElsewhere")).isEmpty();
+    assertThat(card(manager, sam).has("reservedElsewhere")).isFalse();
+  }
+
+  @Test
+  @DisplayName("an enquiry email with no reservation records none and moves nothing")
+  void anEnquiryIsNotAReservation() throws Exception {
+    String lead = create("Robin", "robin.fixture@example.com", "FX19CDR");
+    String enquiry =
+        reservationEmail("res-e" + run)
+            .replace(
+                "Subject: A customer made a reservation!", "Subject: A customer made an enquiry!")
+            .replace("A customer made a reservation!", "A customer made an enquiry!");
+    upload(enquiry);
+    assertThat(detail(manager, lead).get("stageCode").asText()).isEqualTo("NEW_LEAD");
+    assertThat(count("lead_reservations")).isZero();
+  }
+
+  // --- helpers ---------------------------------------------------------------
+
+  private String create(String firstName, String email, String vrm) throws Exception {
+    ResponseEntity<String> created =
+        manager.post(
+            LEADS,
+            Map.of(
+                "firstName",
+                firstName,
+                "email",
+                email,
+                "vehicleRegistration",
+                vrm,
+                "sourceCode",
+                "WEBSITE"));
+    assertThat(created.getStatusCode().value()).as(created.getBody()).isEqualTo(201);
+    return mapper.readTree(created.getBody()).get("publicId").asText();
+  }
+
+  private JsonNode detail(HttpSession who, String lead) throws Exception {
+    ResponseEntity<String> read = who.getRaw(LEADS + "/" + lead);
+    assertThat(read.getStatusCode().value()).as(read.getBody()).isEqualTo(200);
+    return mapper.readTree(read.getBody());
+  }
+
+  /** The lead's card on the caller's board. */
+  private JsonNode card(HttpSession who, String lead) throws Exception {
+    JsonNode board = mapper.readTree(who.getRaw(BOARD).getBody());
+    for (JsonNode column : board.get("columns")) {
+      for (JsonNode c : column.get("leads")) {
+        if (c.get("publicId").asText().equals(lead)) {
+          return c;
+        }
+      }
+    }
+    throw new AssertionError("no card for " + lead);
+  }
+
+  private JsonNode upload(String content) throws Exception {
+    ResponseEntity<String> response =
+        admin.post(
+            MOCK,
+            Map.of(
+                "fileName",
+                "reservation.eml",
+                "contentBase64",
+                Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.ISO_8859_1))));
+    assertThat(response.getStatusCode().value()).as(response.getBody()).isEqualTo(200);
+    return mapper.readTree(response.getBody());
+  }
+
+  /** The ClickDealer reservation fixture (Robin, FX19CDR, £99) with its own Message-ID. */
+  private static String reservationEmail(String messageId) throws Exception {
+    try (InputStream in =
+        LeadReservationTest.class.getResourceAsStream("/lead-emails/clickdealer-reservation.eml")) {
+      return new String(in.readAllBytes(), StandardCharsets.ISO_8859_1)
+          .replace("<fx-clickdealer-reservation@fixtures.example>", "<" + messageId + "@x.test>");
+    }
+  }
+
+  private void ok(ResponseEntity<String> response) {
+    assertThat(response.getStatusCode().is2xxSuccessful()).as(response.getBody()).isTrue();
+  }
+
+  private long userId(String username) {
+    return jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
+  }
+
+  private int count(String table) {
+    return jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class);
+  }
+
+  private int statusChanges(String lead) {
+    return jdbc.queryForObject(
+        "SELECT count(*) FROM audit_logs a JOIN leads l ON l.id = a.entity_id"
+            + " WHERE a.entity_type = 'LEAD' AND a.action = 'STATUS_CHANGED'"
+            + " AND l.public_id = ?::uuid",
+        Integer.class,
+        lead);
+  }
+
+  private String anyLostReason() {
+    return jdbc.queryForObject(
+        "SELECT code FROM lost_reasons WHERE is_active ORDER BY code LIMIT 1", String.class);
+  }
+}

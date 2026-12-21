@@ -1,9 +1,16 @@
 package com.cargem.integration.internal.email;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -46,6 +53,15 @@ public final class LeadEmailParsers {
   public record Parsed(ParsedEnquiry enquiry) implements Result {}
 
   public record Review(String reason, String parserSource, String formatKey) implements Result {}
+
+  /**
+   * ADR-136: a paid reservation an email reports: the amount in pounds (two places) and when it was
+   * made; {@code reservedAt} is null when the email gives no readable date.
+   */
+  public record Reservation(BigDecimal amount, Instant reservedAt) {}
+
+  /** The formats whose emails report a paid reservation (ADR-136). */
+  private static final Set<String> RESERVATION_FORMATS = Set.of("CLICKDEALER_RESERVATION");
 
   public static final String UNKNOWN_SENDER = "UNKNOWN_SENDER";
   public static final String FORWARDED = "FORWARDED";
@@ -160,6 +176,92 @@ public final class LeadEmailParsers {
     return labelled(new Ctx(mail, null, none, new Format("SUGGESTED", null, null)));
   }
 
+  /**
+   * ADR-136: the reservation a reservation email reports, or null. Only a reservation format counts
+   * (the first format whose subject matches decides, as in {@link #parse}), and only with an amount
+   * above zero; a request to reserve with nothing paid is an ordinary enquiry. The date is London
+   * time.
+   */
+  public static Reservation reservation(MailMessage mail) {
+    MailMessage original = mail;
+    if (looksForwarded(mail)) {
+      original = unwrapForward(mail);
+      if (original == null) {
+        return null;
+      }
+    }
+    Source source = BY_SENDER.get(original.fromAddress() == null ? "" : original.fromAddress());
+    if (source == null) {
+      return null;
+    }
+    String subject = original.subject() == null ? "" : original.subject().trim();
+    for (Format format : source.formats()) {
+      if (format.subject().matcher(subject).find()) {
+        return RESERVATION_FORMATS.contains(format.key()) ? readReservation(original) : null;
+      }
+    }
+    return null;
+  }
+
+  private static final ZoneId LONDON = ZoneId.of("Europe/London");
+
+  private static final Pattern MONEY_VALUE =
+      Pattern.compile("^(?:\u00a3|GBP)?\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)(?![0-9])");
+
+  /** "14/12/2026 17:22 pm": day, month, year, then an optional time; a stray am/pm is allowed. */
+  private static final Pattern DATE_VALUE =
+      Pattern.compile(
+          "^([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})"
+              + "(?:\\s+([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?\\s*([AaPp][Mm])?)?(?![0-9])");
+
+  private static Reservation readReservation(MailMessage mail) {
+    String flat = flatten(mail.text());
+    String amount = find(flat, "Reservation Amount", LeadEmailParsers::moneyValue);
+    if (amount == null) {
+      return null;
+    }
+    BigDecimal value = new BigDecimal(amount).setScale(2, RoundingMode.HALF_UP);
+    if (value.signum() <= 0) {
+      return null;
+    }
+    String date = find(flat, "Reservation Date", v -> DATE_VALUE.matcher(v).find() ? v : null);
+    return new Reservation(value, date == null ? null : londonInstant(date));
+  }
+
+  /** The digits of an amount ("£99", "£1,250.00"), without the thousands commas; else null. */
+  private static String moneyValue(String value) {
+    Matcher m = MONEY_VALUE.matcher(value);
+    return m.find() ? m.group(1).replace(",", "") : null;
+  }
+
+  /** A day/month/year date with an optional time, London time; null when it is not a real date. */
+  static Instant londonInstant(String value) {
+    Matcher m = DATE_VALUE.matcher(value);
+    if (!m.find()) {
+      return null;
+    }
+    try {
+      int hour = m.group(4) == null ? 0 : Integer.parseInt(m.group(4));
+      int minute = m.group(5) == null ? 0 : Integer.parseInt(m.group(5));
+      String half = m.group(6);
+      // "17:22 pm" is a 24-hour time with a stray suffix; "5:22 pm" is a 12-hour one.
+      if (half != null && hour <= 12) {
+        boolean pm = half.equalsIgnoreCase("pm");
+        hour = pm ? (hour == 12 ? 12 : hour + 12) : (hour == 12 ? 0 : hour);
+      }
+      LocalDateTime at =
+          LocalDateTime.of(
+              Integer.parseInt(m.group(3)),
+              Integer.parseInt(m.group(2)),
+              Integer.parseInt(m.group(1)),
+              hour,
+              minute);
+      return at.atZone(LONDON).toInstant();
+    } catch (DateTimeException ex) {
+      return null;
+    }
+  }
+
   /** The format parser's values, with any it left empty filled from the labelled-field reader. */
   private static ParsedEnquiry merge(ParsedEnquiry first, ParsedEnquiry second) {
     if (first == null || second == null) {
@@ -254,7 +356,14 @@ public final class LeadEmailParsers {
                 new Format(
                     "CLICKDEALER_ENGAGE",
                     Pattern.compile("(?i)^A customer made an enquiry"),
-                    LeadEmailParsers::clickEngage)));
+                    LeadEmailParsers::clickEngage),
+                // Seen live from 14 Dec 2026 (client 21 Dec): the customer paid a reservation
+                // online.
+                // The customer is read by label; the amount and date by reservation() (ADR-136).
+                new Format(
+                    "CLICKDEALER_RESERVATION",
+                    Pattern.compile("(?i)^A customer made a reservation"),
+                    LeadEmailParsers::labelled)));
     Source clickWebsite =
         new Source(
             "CLICKDEALER",
@@ -615,12 +724,7 @@ public final class LeadEmailParsers {
    * mailto:/tel: links for a missing email or phone. Null when none of them is found.
    */
   static ParsedEnquiry labelled(Ctx c) {
-    String flat =
-        c.text()
-            .replace("===", " ")
-            .replaceAll("<https?://[^>]*>", " ")
-            .replace("\n", " ")
-            .replace('\u00a0', ' ');
+    String flat = flatten(c.text());
     String name = find(flat, NAME_LABELS, LeadEmailParsers::nameValue);
     String first = find(flat, FIRST_LABELS, LeadEmailParsers::nameValue);
     String last = find(flat, LAST_LABELS, LeadEmailParsers::nameValue);
@@ -658,6 +762,17 @@ public final class LeadEmailParsers {
       return null;
     }
     return c.enquiry(first, last, email, phone, vrm, null);
+  }
+
+  /**
+   * The text on one line: "===" rules, link targets, line breaks and no-break spaces become spaces.
+   */
+  private static String flatten(String text) {
+    return (text == null ? "" : text)
+        .replace("===", " ")
+        .replaceAll("<https?://[^>]*>", " ")
+        .replace("\n", " ")
+        .replace('\u00a0', ' ');
   }
 
   /** The first value after one of {@code labels} that {@code accept} keeps (null to skip it). */
