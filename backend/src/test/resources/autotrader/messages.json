@@ -1,0 +1,9 @@
+{
+  "messagesId": "e00a1a0a-162d-459b-a23a-0f04adcbb111",
+  "messages": [
+    { "from": "Consumer", "at": "2026-12-20T10:40:00.000Z", "message": "Is the car still available? Could I view it on Wednesday?" },
+    { "from": "Advertiser", "at": "2026-12-20T10:45:00.000Z", "message": "Yes, it is. See you then." }
+  ],
+  "consumerLastReadStatus": "Read",
+  "advertiserLastReadStatus": "Read"
+}

@@ -166,6 +166,37 @@ into the same path, and the Email intake page shows its state with Check now (`E
 (§4 `INT-R-35`). Carwow and Cazoo have no lead source of their own, so their leads use `EMAIL` (open question to the
 client).
 
+## 4b. Lead API gateway (`ADR-132`, built 2026-12-21: G1 core, G2 Autotrader polling)
+
+Marketplace APIs, kept apart from §4 (own package `integration.internal.gateway`, own connectors, channel `API`, own
+screen) but finishing in CRM's one capture rule, so a provider record and its email copy give one lead (`ADR-091` §4).
+
+- **Adapter contract** (`LeadProvider`): `list()` what changed in the look-back window, `read()` one record (completed
+  and normalised), `describeChange()` between two stored versions. The gateway (`LeadGateway`) owns everything else.
+- **Archive and idempotency.** Every version of every record is kept as received in `integration_ingestion`
+  (`channel = API`), keyed `provider-key@version` (Autotrader: `autotrader:deal:{dealId}@{lastUpdated}`). A version
+  already held is skipped without calling the provider again.
+- **Capture.** The first version goes through `LeadCapturePort.captureApi`: the partner API's rules (never held as a
+  known customer, unlike the automatic email intake, `ADR-111`), channel `API`, the provider's lead source, the
+  customer's messages and a summary kept as a **Marketplace** message on the lead. A record with no name, email, phone
+  or registration is kept as `NEEDS_REVIEW` / `NO_CONTACT`.
+- **Updates (D2).** A later version of a record already on a lead adds one comment naming what changed (deal status,
+  reason, reservation, appointment, part exchange, finance, new customer messages) and is stored with outcome
+  `UPDATED`. It never moves a stage, an owner or a status.
+- **Sandbox.** The connector's environment decides: `AUTOTRADER_ENV=sandbox` calls `api-sandbox.autotrader.co.uk` and
+  every lead it makes is `sandbox = true`, kept off the board, reports, routing and notifications.
+- **Reliability.** Each record is its own transaction; provider calls are outside transactions. `429`, `5xx` and
+  outages back off 5, 10, 20, 40 then 60 minutes with up to 30 s of jitter (scheduled fetches only; Poll now still
+  runs). Token cached in memory for its lifetime less a minute; a `401` drops it and retries once.
+- **Settings** (environment only): `AUTOTRADER_ENV`, `AUTOTRADER_API_KEY`, `AUTOTRADER_API_SECRET`,
+  `AUTOTRADER_ADVERTISER_IDS` (comma-separated digits, each optionally `=SITECODE`), `AUTOTRADER_POLL_ENABLED`
+  (default `false`), `AUTOTRADER_POLL_INTERVAL` (`PT5M`), `AUTOTRADER_LOOKBACK` (`P30D`),
+  `AUTOTRADER_DEALERSHIP_CODE` (`CARGEM`). Connector `AUTOTRADER_DEALS`, `credential_ref` `env:AUTOTRADER_API_SECRET`.
+- **Screen and endpoints.** `/settings/integrations/gateway` (`integrations.view`; Poll now with `integrations.manage`),
+  `EP-GW-001…003`, audit `GATEWAY_CONNECTOR_POLLED` with counts only.
+- **Not built yet:** CarGurus ADF push (G3), Autotrader deal webhooks (G4), partner key issuance screen (G5), writing
+  back to Autotrader (G6).
+
 ## 5. The ingestion engine
 
 One service, every source.
@@ -272,14 +303,14 @@ One per provider, all outstanding. **No adapter is enabled until every line is c
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Official API documentation obtained | ☐ |
-| 2 | Authentication method and credential type confirmed | ☐ |
-| 3 | Lead/enquiry data availability confirmed | ☐ |
+| 1 | Official API documentation obtained | ☑ 2026-12-21 (developers.autotrader.co.uk; Deal Sync, Stock, Messages read) |
+| 2 | Authentication method and credential type confirmed | ☑ 2026-12-21 (key and secret for a 15-minute bearer token; proven against the sandbox) |
+| 3 | Lead/enquiry data availability confirmed | ☑ 2026-12-21 (deal: name, email, phone, reservation, price, appointment, buying signals; no postcode) |
 | 4 | Licensing and commercial access agreed | ☐ |
-| 5 | Sandbox or test environment available | ☐ |
-| 6 | Rate limits and polling/webhook model documented | ☐ |
+| 5 | Sandbox or test environment available | ☑ 2026-12-21 (api-sandbox.autotrader.co.uk, credentials in `.env`) |
+| 6 | Rate limits and polling/webhook model documented | ◐ polling built; webhook (HMAC) documented, not built; rate limits unstated, 429 backs off |
 | 7 | Field mapping agreed and reviewed | ☐ |
-| 8 | Adapter built and proven against a mock, then the sandbox | ☐ |
+| 8 | Adapter built and proven against a mock, then the sandbox | ◐ 2026-12-21: proven against a fake Autotrader (tests) and authenticated against the sandbox; no sandbox deal yet |
 | 9 | Go-live approved and connector enabled | ☐ |
 
 ### CarGurus

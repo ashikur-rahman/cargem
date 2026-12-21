@@ -28,6 +28,7 @@ import CustomerPage from "@/routes/crm/CustomerPage";
 import CustomersPage from "@/routes/crm/CustomersPage";
 import AssignmentPage from "@/routes/crm/AssignmentPage";
 import EmailIntakePage from "@/routes/integrations/EmailIntakePage";
+import LeadGatewayPage from "@/routes/integrations/LeadGatewayPage";
 import DocumentTemplatesPage from "@/routes/settings/DocumentTemplatesPage";
 import DocumentTemplatePage from "@/routes/settings/DocumentTemplatePage";
 import ChatPage from "@/routes/chat/ChatPage";
@@ -218,6 +219,16 @@ export default function App() {
             element={
               <RequirePermission permission={["integrations.view", "crm.assign_lead"]}>
                 <EmailIntakePage />
+              </RequirePermission>
+            }
+          />
+
+          {/* Lead API gateway (ADR-132): provider connectors and what they received. */}
+          <Route
+            path="/settings/integrations/gateway"
+            element={
+              <RequirePermission permission="integrations.view">
+                <LeadGatewayPage />
               </RequirePermission>
             }
           />

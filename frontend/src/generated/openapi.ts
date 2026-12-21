@@ -244,6 +244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/gateway/connectors/{code}/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["gatewayPoll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/email/mock": {
         parameters: {
             query?: never;
@@ -1276,6 +1292,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/gateway/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["gatewayItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/gateway/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["gatewayConnectors"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2346,6 +2394,40 @@ export interface components {
             filesRemaining?: number;
             items?: components["schemas"]["PublicItem"][];
         };
+        GatewayConnectorStatus: {
+            code?: string;
+            provider?: string;
+            mode?: string;
+            environment?: string;
+            configured?: boolean;
+            scheduled?: boolean;
+            missingSettings?: string[];
+            status?: string;
+            /** Format: int64 */
+            checkEveryMinutes?: number;
+            /** Format: date-time */
+            lastCheckedAt?: string;
+            /** Format: date-time */
+            lastSuccessfulAt?: string;
+            /** Format: date-time */
+            nextCheckAt?: string;
+            /** Format: date-time */
+            backoffUntil?: string;
+            lastError?: string;
+            lastCheck?: components["schemas"]["GatewayLastCheck"];
+            /** Format: int64 */
+            received?: number;
+        };
+        GatewayLastCheck: {
+            /** Format: int32 */
+            listed?: number;
+            /** Format: int32 */
+            added?: number;
+            /** Format: int32 */
+            alreadyHeld?: number;
+            /** Format: int32 */
+            failed?: number;
+        };
         MockEmailRequest: {
             fileName?: string;
             contentBase64: string;
@@ -3217,6 +3299,30 @@ export interface components {
             module?: string;
             description?: string;
             dangerous?: boolean;
+        };
+        GatewayItemList: {
+            items?: components["schemas"]["GatewayItemView"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        GatewayItemView: {
+            /** Format: int64 */
+            id?: number;
+            connector?: string;
+            externalRef?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            state?: string;
+            failureDetail?: string;
+            leadPublicId?: string;
+            leadOutcome?: string;
+            sandbox?: boolean;
+            /** Format: int32 */
+            attempts?: number;
         };
         IngestionList: {
             mockEnabled?: boolean;
@@ -4311,6 +4417,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicRequest"];
+                };
+            };
+        };
+    };
+    gatewayPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GatewayConnectorStatus"];
                 };
             };
         };
@@ -6164,6 +6292,49 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    gatewayItems: {
+        parameters: {
+            query: {
+                connector: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GatewayItemList"];
+                };
+            };
+        };
+    };
+    gatewayConnectors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GatewayConnectorStatus"][];
                 };
             };
         };

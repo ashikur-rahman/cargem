@@ -165,6 +165,7 @@ export default function AppShell() {
           {canViewUsers && link("/admin/users", "users", "Users")}
           {canViewRoles && link("/admin/roles", "shield", "Roles")}
           {canViewIntegrations && link("/settings/integrations/email", "mail", "Email intake")}
+          {canViewIntegrations && link("/settings/integrations/gateway", "plug", "Lead API gateway")}
           {canSeeTemplates && link("/settings/documents", "file-text", "Document templates")}
           {canMonitorChat && link("/admin/chat-monitor", "shield", "Chat monitoring")}
         </nav>

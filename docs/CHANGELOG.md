@@ -3,6 +3,11 @@
 Newest first. Every documentation change names the files it touched and the session that made it.
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
+## 2026-12-21 — Lead API gateway built: core and Autotrader sandbox polling (ADR-132)
+
+- **Added:** `ADR-132`; `EP-GW-001…003` (API total 261); `V22_34` (`integration_ingestion.channel`, `.sandbox`; `lead_messages` channel `PORTAL`) and `V22_35` (`UPDATED` outcome); audit `GATEWAY_CONNECTOR_POLLED`; `/settings/integrations/gateway`; `AUTOTRADER_*` settings in compose and `.env.example`.
+- **Docs:** M-INTEGRATION §4b and Autotrader readiness, ERD, UI_UX, SECURITY_DESIGN, END_TO_END_FLOW 1.29 (stage 19a-iv), HANDOFF. Journal `2026-12-21-lead-api-gateway-build.md`.
+
 ## 2026-12-21 — AA Cars lead emails; lead API gateway plan
 
 - **AA Cars parser** (`LeadEmailParsers`, `AACARS_LEAD`): name, phone, email, postcode, message and an advert summary (vehicle, price, year, mileage, fuel, gearbox, reg); direct and forwarded copies. `LeadCapturePort.EmailEnquiry` gains `postcode`, set only on a customer the email created. LEAD_EMAIL_FORMATS §1–§2 and M-INTEGRATION updated. Backend unit 124/124, integration 160/160. Journal `2026-12-21-aa-cars-email-parser.md`.

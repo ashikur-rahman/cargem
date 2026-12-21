@@ -2,11 +2,22 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-18 (17:00) · branch `feat/m1-phase4`, pushed as `CRM` to both remotes · the script prints the exact commit.
+> **Last updated:** 2026-12-21 · branch `feat/m1-phase4`, ahead of `CRM` (not pushed) · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 0.00000000000000 Position 2026-12-21: AA Cars emails and the lead API gateway (G1, G2), committed, not pushed
+
+**AA Cars** lead emails are read by the email intake (`AACARS_LEAD`, journal `2026-12-21-aa-cars-email-parser.md`).
+**Lead API gateway** (`ADR-132`, journal `2026-12-21-lead-api-gateway-build.md`): `/settings/integrations/gateway`
+pulls Autotrader deals (sandbox while `AUTOTRADER_ENV=sandbox`) into the same lead capture as every other channel; each
+deal once, later changes noted on its lead only. Scheduled fetching is off until `AUTOTRADER_POLL_ENABLED=true`; Poll
+now works. Authenticated against the real Autotrader sandbox, which has **no deals yet**. Local DB at **V22.35**.
+**Start the stack with `docker compose -f docker/compose.yml --env-file .env up -d`**: without `--env-file` every
+M365/Autotrader setting is blank. **Next:** sandbox test deals from Autotrader, then G3 CarGurus ADF push or G4 deal
+webhooks (owner's choice). Nothing pushed.
 
 ### 0.0000000000000 Position 2026-12-18 end of day: everything pushed; Monday is catch-up and open items
 

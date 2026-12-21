@@ -40,6 +40,7 @@ public class EmailLeadCapture implements LeadCapturePort {
   private final AuditPort audit;
   private final Clock clock;
   private final com.cargem.crm.internal.repo.CustomerRepository customers;
+  private final com.cargem.crm.internal.repo.LeadRepository leads;
 
   public EmailLeadCapture(
       LeadCaptureService capture,
@@ -49,8 +50,10 @@ public class EmailLeadCapture implements LeadCapturePort {
       IdentityPort identity,
       AuditPort audit,
       Clock clock,
-      com.cargem.crm.internal.repo.CustomerRepository customers) {
+      com.cargem.crm.internal.repo.CustomerRepository customers,
+      com.cargem.crm.internal.repo.LeadRepository leads) {
     this.customers = customers;
+    this.leads = leads;
     this.capture = capture;
     this.sources = sources;
     this.messages = messages;
@@ -129,6 +132,85 @@ public class EmailLeadCapture implements LeadCapturePort {
         result.outcome().name(),
         result.match().name(),
         source.getCode());
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Captured captureApi(ApiEnquiry in) {
+    long dealership = currentDealership();
+    LeadSource source = resolveSource(in.sourceCode());
+    Instant now = clock.instant();
+    // The partner API's rules (ADR-132 D1): never held, so a known customer's deal is a lead.
+    LeadCaptureService.Result result =
+        capture.capture(
+            new LeadCaptureService.Enquiry(
+                in.firstName(),
+                in.lastName(),
+                safeEmail(in.email()),
+                safePhone(in.phone()),
+                safeVrm(in.vehicleRegistration()),
+                source,
+                dealership,
+                in.siteId() != null ? in.siteId() : identity.siteForNewRecords(dealership, null),
+                in.sandbox(),
+                now));
+    Lead lead = result.lead();
+    boolean created = result.outcome() == LeadCaptureService.Outcome.CREATED;
+    if (in.postcode() != null
+        && result.match() == Lead.CustomerMatch.CREATED
+        && lead.getCustomer() != null
+        && lead.getCustomer().getPostcode() == null) {
+      lead.getCustomer().setPostcode(in.postcode());
+    }
+    if (created) {
+      history.save(
+          new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, null, "api"));
+    }
+    if (in.message() != null && !in.message().isBlank()) {
+      String subject =
+          in.subject() == null
+              ? null
+              : in.subject().substring(0, Math.min(200, in.subject().length()));
+      messages.save(new LeadMessage(lead, "PORTAL", "INBOUND", subject, in.message(), now));
+    }
+    capture.touch(lead, source, LeadSourceTouch.Channel.API, null, in.ingestionId(), null, now);
+    audit.record(
+        AuditAction.LEAD_CREATED,
+        "LEAD",
+        lead.getId(),
+        null,
+        created ? "lead created from provider API" : "repeat provider record attached",
+        null);
+    return new Captured(
+        lead.getId(),
+        lead.getPublicId().toString(),
+        result.outcome().name(),
+        result.match().name(),
+        source.getCode());
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void noteProviderUpdate(long leadId, String note) {
+    if (note == null || note.isBlank()) {
+      return;
+    }
+    Lead lead =
+        leads
+            .findById(leadId)
+            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "No such lead"));
+    // A comment only: the provider never moves a stage, an owner or a status (ADR-132 D2).
+    messages.save(new LeadMessage(lead, "NOTE", "INBOUND", null, note, clock.instant()));
+  }
+
+  private long currentDealership() {
+    return identity
+        .currentUser()
+        .map(IdentityPort.CurrentUser::dealershipId)
+        .orElseGet(
+            () ->
+                com.cargem.platform.api.tenancy.CurrentDealership.get()
+                    .orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED)));
   }
 
   @Override

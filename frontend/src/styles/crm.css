@@ -2675,3 +2675,14 @@ button.legend-item:hover {
 .board-card.is-collapsed .board-card-actions {
   display: none;
 }
+
+/* Lead API gateway (ADR-132): one provider card, then what it received. */
+.gateway-provider {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.gateway-sandbox {
+  margin-left: 8px;
+}

@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.28 · **Last updated:** 2026-12-18
+> **Version:** 1.29 · **Last updated:** 2026-12-21
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -82,7 +82,7 @@ flowchart TD
     ONSITE --> INSTOCK
 
     subgraph SCRM["CRM — leads and customers"]
-        LSRC["Lead arrives<br/>Email to sales@cargem.co.uk (6 sources)<br/>AutoTrader API + email, phone, walk-in"]
+        LSRC["Lead arrives<br/>Email to sales@cargem.co.uk (6 sources)<br/>AutoTrader deals via the lead API gateway + email, phone, walk-in"]
         LMATCH["Matched to vehicle and customer<br/>routed by source weight"]
         LMSG["Conversation stored<br/>AI summary and likelihood, advisory"]
         VIEWING["Viewing booking<br/>no hold, several per car"]
@@ -204,6 +204,7 @@ same four sites are involved at several stages — not that logistics happens on
 | 19a-i | **Email intake** *(ACQ)* | CRM / Integration | A provider email lands in `sales@cargem.co.uk` | Source resolved, message archived, parser applied | Intake item, raw message and attachments, **source ≠ channel**, parser result | unchanged |
 | 19a-ii | **Auto Trader dual channel** *(ACQ)* | CRM / Integration | The same enquiry arrives by API **and** email | One lead exists; the second is recorded as a duplicate | Duplicate link on the intake item | unchanged |
 | 19a-iii | **Third-party push** *(API)* | CRM / Integration | A partner posts to `/api/v1/integration/leads` | API key authenticated, idempotency checked, customer matched | Intake record, customer, lead, initial message; `cgk_test_` stays in sandbox | unchanged |
+| 19a-iv | **Marketplace API pull** *(API)* | CRM / Integration | The lead API gateway fetches a provider's records (Autotrader deals, every 5 minutes or on Poll now; `ADR-132`) | Each version archived once; the first becomes a lead by the same capture rule, later versions are noted on that lead only | Ingestion record (channel API), customer, lead, Marketplace message; sandbox records make sandbox leads | unchanged |
 | 19b | **Lost lead returns** *(CRM)* | CRM | A lost customer re-engages | A **new** lead is created against the same customer | New lead linked to the customer; the lost lead and its details remain in the timeline | unchanged |
 | 20 | Booking | CRM / Booking | Enquiry becomes an appointment | Date, time and kind chosen | **Viewing** (no hold) or **reservation** (deposit, 2-day hold) | `In Stock` or `Reserved` |
 | 20a | **Multiple reservations** *(RSV)* | CRM / Sales | Another customer wants to hold the same car | A **dated queue** forms; position 1 holds the car, the rest wait | `vehicle_reservations` with `queue_position`; deposit per position | unchanged |
@@ -305,6 +306,7 @@ labels staff use (`New In`, `Due In`, `On Stock`, `Reserve`, `Sold`, `Archived`)
 | **CRM, leads and routing** | [M-CRM](modules/M-CRM.md) | Walkthrough complete — booking amended to two kinds |
 | **Assignment history, 48-hour review, customer origin** | [DECISIONS](../engineering/DECISIONS.md) `ADR-116…118`, [MANAGEMENT_DECISIONS](../engineering/MANAGEMENT_DECISIONS.md) `MD-07`, `MD-15` | **Built 2026-12-17**, tested (automated, incl. browser); invoicing by customer and vehicle-based routing recorded, not built |
 | **Lead acquisition — email first** | [M-LEAD-ACQUISITION](modules/M-LEAD-ACQUISITION.md), [M-INTEGRATION](modules/M-INTEGRATION.md) §4 | Specified 2026-12-10 — only Auto Trader has an API; six sources email `sales@cargem.co.uk` (`ADR-091`). Parsers **blocked on one real message per source** (`Q-065`) |
+| **Lead API gateway (marketplace APIs)** | [M-INTEGRATION](modules/M-INTEGRATION.md) §4b, `ADR-132` | **Implemented and tested (automated) 2026-12-21** for G1 (core) and G2 (Autotrader polling); demonstrated against a fake Autotrader and authenticated against the Autotrader sandbox, which had no deals yet. CarGurus push, webhooks and write-back not built |
 | **Customer identity, timeline, follow-up, lost matching** | [M-CRM-ENGAGEMENT](modules/M-CRM-ENGAGEMENT.md) | Specified 2026-12-10 — not built |
 | **Workflow review — OCR, transport, WIP, reporting, AI** | [WORKFLOW_REVIEW_2026-12-10](../engineering/WORKFLOW_REVIEW_2026-12-10.md) | **Proposal — not approved.** WIP basis open (`Q-045`); no stage changed by it |
 | **Automatic jobs** | [M-JOBS](modules/M-JOBS.md) | Specified — triggers, de-duplication, escalation |
@@ -378,6 +380,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.29 | 2026-12-21 | **Stage 19a-iv added (`ADR-132`).** A lead API gateway pulls Autotrader deals into the same capture as every other channel: one lead per deal, later changes noted on it and never acted on, sandbox deals kept off the board. No stage renumbered or removed | Lead API gateway G1–G2 |
 | 1.28 | 2026-12-18 | **Customers list over stage 19a (`ADR-128`).** System Admin and Sales Manager list every customer with contact details, registrations, lead sources and lead counts, filter by source, and open the customer page, whose leads now show who has them and their outcome. Read-only; no stage added, renumbered or removed | Customers list |
 | 1.27 | 2026-12-17 | **Stage 27, Phases 3 and 4 built (`ADR-123`, `ADR-124`).** The salesperson issues a reservation confirmation, deposit receipt or collection confirmation from the lead and the customer signs it online; overdue links expire each night; the customer's profile gathers consent, documents, signed receipts, uploads and everything sent. The salesperson asks for a driving licence or proof of address, the customer uploads it from their phone, and a manager opens, accepts or rejects it, every view recorded. No stage renumbered | Customer documents, Phases 3 and 4 |
 | 1.26 | 2026-12-17 | **Stage 27, Phase 2 built (`ADR-120`, `ADR-122`).** From the lead the salesperson emails the IDD link, copies it or opens it in WhatsApp; the customer acknowledges with an explicit tick and the evidence is kept; only then can the finance application start; finance messages are sent from templates. The IDD is acknowledged or signed online (typed name, drawn signature, consent), whichever its template says. Uploads (Phase 4) not yet built. No stage added, renumbered or removed | Customer documents Phase 2 |

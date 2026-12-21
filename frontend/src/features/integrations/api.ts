@@ -5,6 +5,8 @@ import type {
   IngestionItem,
   IngestionList,
   MailboxStatus,
+  GatewayConnector,
+  GatewayItemList,
 } from "./types";
 
 export const emailIntakeApi = {
@@ -45,4 +47,19 @@ export const emailIntakeApi = {
       fileName,
       contentBase64,
     }),
+};
+
+/** The lead API gateway (EP-GW, ADR-132): providers, Poll now and the records received. */
+export const gatewayApi = {
+  connectors: () =>
+    api.get<GatewayConnector[]>("/integrations/gateway/connectors"),
+  poll: (code: string) =>
+    api.post<GatewayConnector>(
+      `/integrations/gateway/connectors/${encodeURIComponent(code)}/poll`,
+      {},
+    ),
+  items: (connector: string, page = 0) =>
+    api.get<GatewayItemList>(
+      `/integrations/gateway/items?connector=${encodeURIComponent(connector)}&page=${page}`,
+    ),
 };

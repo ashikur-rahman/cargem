@@ -16,6 +16,12 @@ type Shape =
 const p = (d: string): Shape => ({ el: "path", d });
 
 const ICONS = {
+  plug: [
+    p("M12 22v-5"),
+    p("M9 8V2"),
+    p("M15 8V2"),
+    p("M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"),
+  ],
   "layout-dashboard": [
     { el: "rect", x: 3, y: 3, width: 7, height: 9, rx: 1 },
     { el: "rect", x: 14, y: 3, width: 7, height: 5, rx: 1 },

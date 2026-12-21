@@ -129,6 +129,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-128 | A Customers list (`/crm/customers`, `EP-CUST-008/009`) behind a new capability `customers.directory`, granted to System Admin and Sales Manager; the customer page's enquiries show the assignee and outcome | Accepted 2026-12-18 (client, 09:40) |
 | ADR-129 | Staff email is sent as the person's own Microsoft 365 mailbox through Graph; others as the shared mailbox | Accepted 2026-12-18 (client, 12:06/12:09) — implements `ADR-085` delivery | M2 |
 | ADR-131 | Chat messages carry up to five attachments (JPEG, PNG, PDF) sent in the same request as the message; images are compressed in the browser and re-encoded on the server; files are opened through the chat module, member- or monitor-checked and audited | Accepted 2026-12-18 (client, 15:41) | M-CHAT |
+| ADR-132 | Lead API gateway: one adapter per provider in `integration`, separate from the email intake but through CRM's one capture rule; Autotrader deals pulled first (sandbox), deal updates noted never acted on; CarGurus ADF push next; inbound provider security model approved | Accepted 2026-12-21 (owner 09:50, D1–D5) | M-LEAD-INTAKE-API, M-INTEGRATION |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1735,6 +1736,39 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-132 — A lead API gateway: provider adapters, Autotrader deals pulled first
+
+**Status:** Accepted 2026-12-21 (owner, 09:50: *"I approve decisions D1–D5 in section 8"* of
+`docs/journal/2026-12-21-lead-api-gateway-plan.md`). Builds on `ADR-069`, `ADR-091` and `ADR-092`; supersedes none.
+**Context:** Autotrader's lead emails carry no customer contact (LEAD_EMAIL_FORMATS §2); its Deals API does (name,
+email, phone, reservation, appointment, buying signals). CarGurus offers to push leads as ADF XML. More providers
+will follow. The partner JSON API (`ADR-092`) exists; nothing pulls from a provider or accepts a provider's own format.
+**Decision.**
+1. **One gateway, one adapter per provider** in `integration` (`ADR-069`). An adapter authenticates, fetches or
+   receives, and maps one provider record to a normalised enquiry; the gateway owns the raw archive
+   (`integration_ingestion`), idempotency, sandbox, connector status and audit. A new provider is one adapter, one
+   connector row and its secrets in `.env`.
+2. **Separate from the email intake (D1):** own package, connectors, channel (`API`) and screen; the email parsers
+   are untouched. Both still finish in CRM's one capture rule (`LeadCapturePort`), so an Autotrader deal and its
+   email copy give one lead (`ADR-091` §4).
+3. **Autotrader first, by polling (D5):** every 5 minutes `GET /deals` per configured advertiser, then the deal,
+   its stock item (registration, make, model) and its messages; `dealId` is the idempotency key. Token cached for its
+   15 minutes and never logged; `429`/`5xx` back off. Secrets only from `AUTOTRADER_*` environment variables.
+   `AUTOTRADER_ENV=sandbox` selects `api-sandbox.autotrader.co.uk`, and every lead it creates is `sandbox = true`.
+4. **Deal updates are noted, never acted on (D2):** a later change to a deal is recorded on the lead; the gateway
+   never moves a stage, assigns or marks a lead lost.
+5. **CarGurus (D3):** ADF push at `/api/v1/gateway/cargurus/leads` is the next phase; CarGurus' email leads stay on
+   while it is tested.
+6. **Security (D4):** inbound provider paths sit on a stateless chain like `ADR-092` (no cookie, CSRF not
+   applicable), each with its provider's authentication (Autotrader HMAC with a 5-minute window; CarGurus' static
+   credential stored hashed, plus an IP allow-list), rate limits, body caps and hardened XML. Those inbound paths are
+   built with their phases; this decision approves them.
+7. The gateway screen uses the existing `integrations.view` (see) and `integrations.manage` (poll now). No new
+   capability.
+**Consequences.** `LeadCapturePort` gains an API capture beside `captureEmail`. Writing back to Autotrader (messages,
+deal outcome, response metrics) is not part of this decision; it waits for Autotrader's Go Live checks. A provider
+outage marks only its own connector as failing.
 
 ### ADR-131 — Chat attachments: sent with the message, compressed, opened through chat
 

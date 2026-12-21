@@ -16,6 +16,7 @@ const CHANNEL_LABEL: Record<MessageItem["channel"], string> = {
   SMS: "SMS",
   WHATSAPP: "WhatsApp",
   PHONE_NOTE: "Phone note",
+  PORTAL: "Marketplace",
 };
 
 const STATUS_LABEL: Record<MessageItem["sendStatus"], string> = {

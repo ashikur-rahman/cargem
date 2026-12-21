@@ -45,3 +45,34 @@ export interface IngestionList {
 
 /** EP-MAIL-008 (ADR-109). */
 export type AddLeadBody = Schemas["AddLeadRequest"];
+
+type GwStatus = Schemas["GatewayConnectorStatus"];
+type GwItem = Schemas["GatewayItemView"];
+
+/** EP-GW-001 (ADR-132): one lead API gateway provider; null fields are omitted by the server. */
+export type GatewayConnector = Omit<
+  GwStatus,
+  "code" | "provider" | "mode" | "configured" | "scheduled" | "received"
+> &
+  Required<
+    Pick<GwStatus, "code" | "provider" | "mode" | "configured" | "scheduled" | "received">
+  >;
+
+/** EP-GW-003. */
+export type GatewayItem = Omit<
+  GwItem,
+  "id" | "connector" | "externalRef" | "receivedAt" | "state" | "sandbox" | "attempts"
+> &
+  Required<
+    Pick<
+      GwItem,
+      "id" | "connector" | "externalRef" | "receivedAt" | "state" | "sandbox" | "attempts"
+    >
+  >;
+
+export interface GatewayItemList {
+  items: GatewayItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}

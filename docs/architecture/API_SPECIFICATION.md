@@ -736,6 +736,18 @@ when the match is `AMBIGUOUS`. Each push writes a source touch with channel `API
 **Source reporting (M1-8).** No endpoint yet: the read model is the view `v_lead_source_summary` (ERD), for the
 report screen that follows.
 
+### 2.7f Lead API gateway (`EP-GW`) — added 2026-12-21 (`ADR-132`)
+
+Paths under `/api/v1/integrations/gateway`: signed-in staff endpoints with a session and CSRF, for watching and
+driving the provider connectors. Providers themselves never call these. Bodies carry counts, states and ids only:
+never a key, a secret, a token or a customer's contact details.
+
+| ID | Method and path | Purpose | Permission |
+|---|---|---|---|
+| EP-GW-001 | `GET /connectors` | Each gateway provider for the caller's dealership: `code`, `provider`, `mode` (`PULL`/`PUSH`), `environment` (`sandbox`/`production`), `configured`, `missingSettings` (names of unset environment variables, never values), `status`, `lastCheckedAt`, `lastSuccessfulAt`, `nextCheckAt`, `lastError`, `lastCheck {listed, added, alreadyHeld, failed}`, `received` (items held) | `integrations.view` |
+| EP-GW-002 | `POST /connectors/{code}/poll` | Fetch from the provider now instead of waiting for the next scheduled check; returns the `EP-GW-001` row. `404` for an unknown code, `422 VALIDATION_FAILED` when the provider is not configured for the dealership or a fetch is already running. Audited `GATEWAY_CONNECTOR_POLLED` with counts only | `integrations.manage` |
+| EP-GW-003 | `GET /items?connector=&page=` | Provider records received, newest first, 30 per page: `id`, `connector`, `externalRef` (the provider's id, e.g. the Autotrader `dealId`), `receivedAt`, `state`, `failureDetail`, `leadPublicId`, `leadOutcome`, `sandbox`, `attempts` | `integrations.view` |
+
 ### 2.7e Email lead intake (`EP-MAIL`) — added 2026-12-15 (milestone M1 phase 4)
 
 Paths under `/api/v1/integrations/email`: plural, a signed-in staff endpoint with a session and CSRF. (The singular
@@ -1131,8 +1143,9 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`)** | **11** |
 | **Address lookup (`EP-ADDR`)** | **1** |
 | **Internal chat (`EP-CHAT`)** | **23** |
+| **Lead API gateway (`EP-GW`)** | **3** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **259** |
+| **Total** | **262** |
 
 **Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
 `EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a

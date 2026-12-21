@@ -1045,6 +1045,14 @@ subject and date. `external_ref` is the Message-ID, or `sha256:` and the hash of
 `lead_source_touches` gains `ingestion_id` (FK → `integration_ingestion`, `ON DELETE RESTRICT`), and `fk_lst_intake`
 becomes `ON DELETE RESTRICT` so the append-only trigger is never asked to clear a column.
 
+**Lead API gateway (`V22_34`, `V22_35`, 2026-12-21, `ADR-132`).** `integration_ingestion` gains `channel` (`EMAIL`|`API`,
+default `EMAIL`, `ck_integration_ingestion_channel`) and `sandbox` (boolean, default false), with
+`ix_integration_ingestion_channel (dealership_id, channel, received_at DESC)`; `lead_outcome` also allows `UPDATED` (a
+later version of a provider record noted on its lead). `lead_messages.channel` also allows `PORTAL` (what a customer
+wrote on a marketplace). Gateway rows: connector `AUTOTRADER_DEALS`, type `API`, `config` holds `lastCheck`
+`{at, listed, added, alreadyHeld, failed}` and, while backing off, `failures` and `backoffUntil`; `external_ref` is
+`provider-key@version`; `raw_payload` holds `{provider, environment, key, version, payload}`.
+
 `lead_vehicles`: `id`, `dealership_id`, `lead_id` (FK), `vehicle_id` (FK), `match_basis`
 (`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.
 Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).

@@ -39,6 +39,38 @@ public interface LeadCapturePort {
    */
   Captured captureEmail(EmailEnquiry enquiry);
 
+  /**
+   * What a provider record said, normalised by a lead API gateway adapter (ADR-132). Any contact
+   * field may be null; at least one identifies it. {@code siteId} null means the dealership's
+   * default site for new records.
+   */
+  record ApiEnquiry(
+      String firstName,
+      String lastName,
+      String email,
+      String phone,
+      String vehicleRegistration,
+      String postcode,
+      String sourceCode,
+      String subject,
+      String message,
+      long ingestionId,
+      Instant receivedAt,
+      boolean sandbox,
+      Long siteId) {}
+
+  /**
+   * Creates a lead from a provider record, or attaches it to the open lead it repeats, through the
+   * same capture rules as the partner API (ADR-132 D1): never held, channel API.
+   */
+  Captured captureApi(ApiEnquiry enquiry);
+
+  /**
+   * Notes a later change to a provider record on its lead (ADR-132 D2): a comment on the lead's
+   * conversation, never a stage, owner or status change.
+   */
+  void noteProviderUpdate(long leadId, String note);
+
   /** A customer an email's address or phone already belongs to (ADR-111). */
   record KnownCustomer(String publicId, String name) {}
 

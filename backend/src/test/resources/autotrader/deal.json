@@ -1,0 +1,27 @@
+{
+  "dealId": "fa5c31fe-9aaf-4a98-9a0a-043693b3581b",
+  "advertiserId": "526502",
+  "created": "2026-12-20T10:37:07.873Z",
+  "lastUpdated": "2026-12-20T10:53:39.886Z",
+  "advertiserDealStatus": "In Progress",
+  "consumerDealStatus": "In Progress",
+  "consumer": {
+    "consumerId": "059E03B3-4999-44E6-XXX9-C5D3A18A8442",
+    "firstName": "Robin",
+    "lastName": "Fixture",
+    "type": "Private",
+    "email": "robin.fixture@example.com",
+    "phone": "07700900123"
+  },
+  "stock": { "stockId": "8a469644896f654201898761027e0aa9", "searchId": "202307248307210" },
+  "reservation": { "status": "Reserved", "fee": { "amountGBP": 99, "status": "Held" } },
+  "price": {
+    "suppliedPrice": { "amountGBP": 12345 },
+    "adminFee": { "amountGBP": 0 },
+    "totalPrice": { "amountGBP": 12345 }
+  },
+  "buyingSignals": { "dealIntentScore": 50, "intent": "High", "localConsumer": true },
+  "partExchange": { "id": "72894212-522f-4b92-9238-3366c0deeac1", "lastUpdated": "2026-12-20T10:50:15Z" },
+  "messages": { "id": "e00a1a0a-162d-459b-a23a-0f04adcbb111", "lastUpdated": "2026-12-20T10:54:04Z" },
+  "appointment": { "type": "In Person", "preferredDateTime": "2026-12-23T14:00:00Z" }
+}

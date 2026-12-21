@@ -153,6 +153,19 @@ cargem:
       backfill: ${M365_BACKFILL:P1D}
       dealership-code: ${M365_DEALERSHIP_CODE:CARGEM}
       max-per-check: ${M365_MAX_PER_CHECK:200}
+    # ADR-132: the lead API gateway. Autotrader Deal Sync is fetched when AUTOTRADER_ENV (sandbox or
+    # production), AUTOTRADER_API_KEY, AUTOTRADER_API_SECRET and AUTOTRADER_ADVERTISER_IDS are set.
+    # Scheduled fetching is off until AUTOTRADER_POLL_ENABLED=true; "Poll now" works either way.
+    autotrader:
+      environment: ${AUTOTRADER_ENV:}
+      api-key: ${AUTOTRADER_API_KEY:}
+      api-secret: ${AUTOTRADER_API_SECRET:}
+      advertiser-ids: ${AUTOTRADER_ADVERTISER_IDS:}
+      poll-enabled: ${AUTOTRADER_POLL_ENABLED:false}
+      poll-interval: ${AUTOTRADER_POLL_INTERVAL:PT5M}
+      lookback: ${AUTOTRADER_LOOKBACK:P30D}
+      dealership-code: ${AUTOTRADER_DEALERSHIP_CODE:CARGEM}
+      base-url: ${AUTOTRADER_BASE_URL:}
   bootstrap:
     # Sign-in identity first; the address is optional contact data. When the username is blank it is
     # derived from the email local part, so an existing deployment keeps bootstrapping unchanged.

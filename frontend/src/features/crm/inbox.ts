@@ -36,6 +36,7 @@ export const CHANNEL_NAMES: Record<string, string> = {
   SMS: "SMS",
   NOTE: "Comment",
   PHONE_NOTE: "Phone note",
+  PORTAL: "Marketplace",
 };
 
 export const inboxApi = {

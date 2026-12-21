@@ -1,0 +1,16 @@
+{
+  "results": [
+    {
+      "vehicle": {
+        "registration": "WT17TZH",
+        "vin": "WMWWG320203E14481",
+        "make": "MINI",
+        "model": "Convertible",
+        "derivative": "1.5 Cooper Convertible 2dr Petrol Manual (s/s) (136 ps)",
+        "fuelType": "Petrol",
+        "transmissionType": "Manual"
+      },
+      "media": { "images": [ { "href": "https://example.invalid/not-kept.jpg" } ] }
+    }
+  ]
+}

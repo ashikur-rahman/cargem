@@ -33,16 +33,34 @@ public interface IngestionItemRepository extends JpaRepository<IngestionItem, Lo
 
   /** EP-MAIL-001 by tab, from a moment on (the Received today choice). */
   org.springframework.data.domain.Page<IngestionItem>
-      findPageByStateAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
-          String state, boolean finance, java.time.Instant since, Pageable page);
+      findPageByChannelAndStateAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+          String channel, String state, boolean finance, java.time.Instant since, Pageable page);
 
   org.springframework.data.domain.Page<IngestionItem>
-      findPageByStateNotAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
-          String state, boolean finance, java.time.Instant since, Pageable page);
+      findPageByChannelAndStateNotAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+          String channel, String state, boolean finance, java.time.Instant since, Pageable page);
 
   boolean existsByExternalRef(String externalRef);
 
   java.util.Optional<IngestionItem> findFirstByExternalRefOrderByIdAsc(String externalRef);
 
   long countByConnectorIdAndReceivedAtAfter(Long connectorId, java.time.Instant after);
+
+  /** EP-GW-003: one connector's provider records, newest first (ADR-132). */
+  org.springframework.data.domain.Page<IngestionItem>
+      findPageByChannelAndConnectorIdOrderByReceivedAtDescIdDesc(
+          String channel, Long connectorId, Pageable page);
+
+  long countByConnectorId(Long connectorId);
+
+  boolean existsByConnectorIdAndExternalRef(Long connectorId, String externalRef);
+
+  /** The newest stored version of a provider record (ADR-132). */
+  Optional<IngestionItem> findFirstByConnectorIdAndExternalRefStartingWithOrderByIdDesc(
+      Long connectorId, String prefix);
+
+  /** The version of a provider record that made or found its lead. */
+  Optional<IngestionItem>
+      findFirstByConnectorIdAndExternalRefStartingWithAndLeadIdIsNotNullOrderByIdAsc(
+          Long connectorId, String prefix);
 }

@@ -81,6 +81,17 @@ public class IngestionItem {
   @Column(nullable = false)
   private int attempts = 1;
 
+  /** {@code EMAIL} (the email intake) or {@code API} (the lead API gateway, ADR-132). */
+  @Column(nullable = false, length = 8, updatable = false)
+  private String channel = CHANNEL_EMAIL;
+
+  /** From a provider's sandbox: its lead is a sandbox lead (LI-R-23). */
+  @Column(nullable = false, updatable = false)
+  private boolean sandbox;
+
+  public static final String CHANNEL_EMAIL = "EMAIL";
+  public static final String CHANNEL_API = "API";
+
   protected IngestionItem() {
     // for JPA
   }
@@ -91,6 +102,23 @@ public class IngestionItem {
     this.rawPayload = rawPayload;
     this.receivedAt = now;
     this.state = State.NEEDS_REVIEW.name();
+  }
+
+  /** A provider record received through the lead API gateway (ADR-132). */
+  public static IngestionItem fromProvider(
+      Long connectorId, String externalRef, String rawPayload, boolean sandbox, Instant now) {
+    IngestionItem item = new IngestionItem(connectorId, externalRef, rawPayload, now);
+    item.channel = CHANNEL_API;
+    item.sandbox = sandbox;
+    return item;
+  }
+
+  public String getChannel() {
+    return channel;
+  }
+
+  public boolean isSandbox() {
+    return sandbox;
   }
 
   /** ADR-113: a sender address containing "finance", in the name or the domain. */
@@ -156,6 +184,10 @@ public class IngestionItem {
 
   public Long getId() {
     return id;
+  }
+
+  public String getExternalRef() {
+    return externalRef;
   }
 
   public Long getConnectorId() {

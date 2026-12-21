@@ -163,11 +163,19 @@ public class EmailIngestionService {
     org.springframework.data.domain.Page<IngestionItem> found =
         state == null || state.isBlank()
             ? items
-                .findPageByStateNotAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
-                    IngestionItem.State.IGNORED.name(), finance, since, request)
+                .findPageByChannelAndStateNotAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+                    IngestionItem.CHANNEL_EMAIL,
+                    IngestionItem.State.IGNORED.name(),
+                    finance,
+                    since,
+                    request)
             : items
-                .findPageByStateAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
-                    state.trim().toUpperCase(Locale.ROOT), finance, since, request);
+                .findPageByChannelAndStateAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+                    IngestionItem.CHANNEL_EMAIL,
+                    state.trim().toUpperCase(Locale.ROOT),
+                    finance,
+                    since,
+                    request);
     return new EmailIntakeDtos.IngestionList(
         mockEnabled,
         found.getContent().stream().map(this::listView).toList(),
@@ -430,8 +438,10 @@ public class EmailIngestionService {
   }
 
   private IngestionItem find(long id) {
+    // A provider record of the lead API gateway is not an email (ADR-132, D1).
     return items
         .findById(id)
+        .filter(i -> IngestionItem.CHANNEL_EMAIL.equals(i.getChannel()))
         .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "No such email"));
   }
 
