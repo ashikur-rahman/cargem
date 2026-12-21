@@ -62,7 +62,7 @@ export default function LeadOverview({
       {showFollowUps && (
         <Item
           icon="calendar-check"
-          label="Follow-ups"
+          label="Schedule"
           count={followUps.data ? open.length : undefined}
           alert={overdue > 0 ? `${overdue} overdue` : undefined}
           target="followups-title"

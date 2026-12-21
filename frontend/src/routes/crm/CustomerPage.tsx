@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import FollowUps from "@/features/crm/components/FollowUps";
 import CustomerContacts from "@/features/crm/components/CustomerContacts";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
 import CustomerDocumentsSection from "@/features/documents/CustomerDocumentsSection";
@@ -26,6 +27,11 @@ export default function CustomerPage() {
   // customers.manage alone (a Sales Executive) may fill in what is blank, not change it (ADR-115).
   const canManage = useCan(P.customersManage);
   const canEdit = canCorrect || canManage;
+  // ADR-137: bookings on this customer, for those who book (a salesperson sees their own).
+  const canFollowUp = useCan(P.crmManageActivity);
+  const canDiary = useCan(P.diaryUse);
+  const canBook = canFollowUp || canDiary;
+  const canViewLeads = useCan(P.crmViewLead);
   const [editing, setEditing] = useState(false);
   const customer = useQuery({
     queryKey: ["crm", "customer", publicId],
@@ -69,9 +75,15 @@ export default function CustomerPage() {
 
   return (
     <main className="page">
-      <Link to="/crm/leads" className="back-link">
-        Back to leads
-      </Link>
+      {canViewLeads ? (
+        <Link to="/crm/leads" className="back-link">
+          Back to leads
+        </Link>
+      ) : (
+        <Link to="/crm/diary" className="back-link">
+          Back to diary
+        </Link>
+      )}
       <header className="page-header">
         <div>
           <h1>{name}</h1>
@@ -131,6 +143,17 @@ export default function CustomerPage() {
           </div>
         </dl>
       </section>
+
+      {canBook && (
+        <FollowUps
+          target={{
+            customerPublicId: publicId,
+            name,
+            vehicleRegistration: c.vrms[0],
+            registrations: c.vrms,
+          }}
+        />
+      )}
 
       <CustomerContacts customer={c} canEdit={canCorrect} canAdd={canEdit} />
 

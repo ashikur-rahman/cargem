@@ -507,6 +507,13 @@ public final class CrmDtos {
    * EP-ACT-008 (ADR-137): another open booking of the same car that overlaps the times asked about.
    * Only the type, the times and the person it is with: never the other customer.
    */
+  /**
+   * EP-ACT-011 (ADR-137): a customer reception may book, with their open lead's primary car when
+   * they have one.
+   */
+  public record DiaryCustomer(
+      String publicId, String name, String phone, String email, String vehicleRegistration) {}
+
   public record VehicleClash(
       long id,
       String typeLabel,

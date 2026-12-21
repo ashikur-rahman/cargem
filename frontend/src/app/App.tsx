@@ -26,6 +26,7 @@ import TeamsPage from "@/routes/crm/TeamsPage";
 import LeavePage from "@/routes/crm/LeavePage";
 import CustomerPage from "@/routes/crm/CustomerPage";
 import CustomersPage from "@/routes/crm/CustomersPage";
+import DiaryPage from "@/routes/crm/DiaryPage";
 import AssignmentPage from "@/routes/crm/AssignmentPage";
 import EmailIntakePage from "@/routes/integrations/EmailIntakePage";
 import LeadGatewayPage from "@/routes/integrations/LeadGatewayPage";
@@ -129,6 +130,14 @@ export default function App() {
             element={
               <RequirePermission permission="crm.view_lead">
                 <MyDayPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/crm/diary"
+            element={
+              <RequirePermission permission="diary.use">
+                <DiaryPage />
               </RequirePermission>
             }
           />

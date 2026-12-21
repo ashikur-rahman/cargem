@@ -401,6 +401,51 @@ public class ActivityService {
     return jdbc.query(sql.toString(), (rs, i) -> item(rs, now), args.toArray());
   }
 
+  /**
+   * EP-ACT-011: customers of the dealership matching a name, phone, email or registration, for
+   * booking from the diary. At most ten; at least two characters.
+   */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.DiaryCustomer> findCustomers(String q) {
+    IdentityPort.CurrentUser me = me();
+    String term = q == null ? "" : q.trim();
+    if (term.length() < 2) {
+      return List.of();
+    }
+    String like = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    String digits = term.replaceAll("\\D", "");
+    String vrm = term.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+    return jdbc.query(
+        "SELECT c.public_id::text AS public_id,"
+            + " COALESCE(NULLIF(TRIM(CONCAT(c.first_name, ' ', c.last_name)), ''), c.email,"
+            + "   c.mobile, c.phone, 'Unknown') AS name,"
+            + " COALESCE(c.mobile, c.phone) AS phone, c.email::text AS email,"
+            + " (SELECT l.vehicle_vrm FROM leads l WHERE l.customer_id = c.id"
+            + "   AND l.dealership_id = c.dealership_id AND l.won_at IS NULL AND l.lost_at IS NULL"
+            + "   AND NOT l.sandbox ORDER BY l.created_at DESC LIMIT 1) AS vrm"
+            + " FROM customers c WHERE c.dealership_id = ?"
+            + " AND (CONCAT(c.first_name, ' ', c.last_name) ILIKE ? OR c.email::text ILIKE ?"
+            + "   OR (? <> '' AND (regexp_replace(COALESCE(c.mobile, ''), '\\D', '', 'g') LIKE ?"
+            + "     OR regexp_replace(COALESCE(c.phone, ''), '\\D', '', 'g') LIKE ?))"
+            + "   OR EXISTS (SELECT 1 FROM leads l WHERE l.customer_id = c.id"
+            + "     AND l.dealership_id = c.dealership_id AND l.vehicle_vrm = ?))"
+            + " ORDER BY c.last_name NULLS LAST, c.first_name NULLS LAST, c.id LIMIT 10",
+        (rs, i) ->
+            new CrmDtos.DiaryCustomer(
+                rs.getString("public_id"),
+                rs.getString("name"),
+                rs.getString("phone"),
+                rs.getString("email"),
+                rs.getString("vrm")),
+        me.dealershipId(),
+        like,
+        like,
+        digits,
+        "%" + digits + "%",
+        "%" + digits + "%",
+        vrm);
+  }
+
   /** EP-ACT-007: reception marks the customer arrived. Marking twice keeps the first arrival. */
   @Transactional
   public CrmDtos.ActivityItem arrived(long id) {

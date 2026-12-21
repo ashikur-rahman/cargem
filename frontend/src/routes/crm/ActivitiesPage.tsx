@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import Icon, { type IconName } from "@/components/ui/Icon";
-import { type ActivityItem, activitiesApi } from "@/features/crm/activities";
+import { type ActivityItem, activitiesApi, bookingLink } from "@/features/crm/activities";
 import { ApiError } from "@/lib/api-client";
 import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
@@ -24,6 +24,8 @@ const TYPE_ICON: Record<string, IconName> = {
   MEETING: "users",
   EMAIL: "mail",
   TASK: "calendar-check",
+  TEST_DRIVE: "car",
+  HANDOVER: "key-round",
 };
 
 /**
@@ -231,7 +233,7 @@ function ActivityRow({ a }: { a: ActivityItem }) {
           <span className={state.cls}>{state.label}</span>
         </p>
         <p className="activity-meta">
-          <Link to={`/crm/leads/${a.leadPublicId}`}>{a.leadName}</Link>
+          <Link to={bookingLink(a) ?? "/crm/my-day"}>{a.leadName}</Link>
           {a.vehicleRegistration && (
             <span className="reg-plate inbox-plate">
               {a.vehicleRegistration}

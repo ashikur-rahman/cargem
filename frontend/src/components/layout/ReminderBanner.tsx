@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { activitiesApi } from "@/features/crm/activities";
+import { activitiesApi, bookingLink } from "@/features/crm/activities";
 import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 
@@ -50,7 +50,7 @@ export default function ReminderBanner() {
           <span>
             {a.typeLabel} · {a.subject} · {formatDate(a.dueAt)}
           </span>
-          <Link to={`/crm/leads/${a.leadPublicId}`}>{a.leadName}</Link>
+          {bookingLink(a) ? <Link to={bookingLink(a)!}>{a.leadName}</Link> : <span>{a.leadName}</span>}
           <button type="button" className="button-ghost" onClick={() => dismiss(a.id)} aria-label={`Hide reminder: ${a.subject}`}>
             Hide
           </button>

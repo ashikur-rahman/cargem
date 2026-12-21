@@ -12,6 +12,7 @@ import LeadOverview from "@/features/crm/components/LeadOverview";
 import Dialog from "@/components/ui/Dialog";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import FollowUps from "@/features/crm/components/FollowUps";
+import ScheduleButton from "@/features/crm/components/ScheduleButton";
 import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
 import LeadActions from "@/features/crm/components/LeadActions";
 import LeadConversation from "@/features/crm/components/LeadConversation";
@@ -111,6 +112,14 @@ export default function LeadPage() {
   );
   // ADR-135: the source the lead came in on is its primary source, first; then the others.
   const primarySource = l.sourceCode;
+  // ADR-137: Schedule books on this lead, its customer and its primary car.
+  const scheduleTarget = {
+    leadPublicId: l.publicId,
+    customerPublicId: l.customerPublicId ?? undefined,
+    name: l.customerName ?? "This customer",
+    vehicleRegistration: l.vehicleRegistration ?? undefined,
+    registrations: plates,
+  };
   const sources = [
     primarySource,
     ...l.sourceTouches.map((t) => t.sourceCode),
@@ -166,6 +175,9 @@ export default function LeadPage() {
           />
         </div>
         <div className="header-actions">
+          {canFollowUp && isOpen && (
+            <ScheduleButton target={scheduleTarget} className="button-primary" />
+          )}
           {l.lostAt && (
             <span className="badge badge-danger">
               Lost: {lostLabel(l.lostReasonCode)}
@@ -274,7 +286,7 @@ export default function LeadPage() {
         <div className="lead-stack">
           <LeadConversation lead={l} />
 
-          {canFollowUp && <FollowUps leadPublicId={l.publicId} />}
+          {canFollowUp && <FollowUps target={scheduleTarget} />}
 
           <section className="card" aria-labelledby="sources-title">
             <h2 id="sources-title">Sources on this lead</h2>

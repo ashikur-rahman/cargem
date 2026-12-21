@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useCan, useSession, P } from "@/lib/permissions";
 import { useLogoutMutation } from "@/features/auth/hooks";
+import ArrivalBanner from "@/components/layout/ArrivalBanner";
 import ReminderBanner from "@/components/layout/ReminderBanner";
 import AssignmentNotice from "@/components/layout/AssignmentNotice";
 import Icon, { type IconName } from "@/components/ui/Icon";
@@ -77,6 +78,7 @@ export default function AppShell() {
   const canViewLeads = useCan(P.crmViewLead);
   const canAssignLeads = useCan(P.crmAssignLead);
   const canListCustomers = useCan(P.customersDirectory);
+  const canUseDiary = useCan(P.diaryUse);
   const canViewReports = useCan(P.reportsView);
   const canViewIntegrations = useCan(P.integrationsView);
   // Document templates (ADR-121): for those who edit them, and managers who read them.
@@ -140,6 +142,7 @@ export default function AppShell() {
             </SideLink>
           )}
           {canViewLeads && link("/crm/my-day", "sun", "My day")}
+          {canUseDiary && link("/crm/diary", "calendar-check", "Diary")}
           {canViewLeads && link("/crm/leads", "workflow", "Leads")}
           {canViewLeads && link("/crm/inbox", "inbox", "Inbox")}
           {canAssignLeads &&
@@ -198,6 +201,7 @@ export default function AppShell() {
         <div className="content">
           <AssignmentNotice />
           <ChatNotice enabled={canChat} />
+          <ArrivalBanner />
           <ReminderBanner />
           <Outlet />
         </div>

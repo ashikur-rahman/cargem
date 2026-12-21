@@ -1,34 +1,81 @@
 import { api } from "@/lib/api-client";
+import { formatDate, formatTime } from "@/lib/format";
 import type { components } from "@/generated/openapi";
 
 type Schemas = components["schemas"];
 
-/** A follow-up (EP-ACT-001, ADR-106); overdue and remindAt are the server's. */
+/**
+ * A follow-up or booking (EP-ACT-001, ADR-106, ADR-137); overdue and remindAt are the server's.
+ * A booking on a customer with no open lead has no leadPublicId.
+ */
 export type ActivityItem = Required<
   Omit<
     Schemas["ActivityItem"],
-    "status" | "vehicleRegistration" | "completedAt" | "outcome" | "cancelReason"
+    | "status"
+    | "leadPublicId"
+    | "vehicleRegistration"
+    | "completedAt"
+    | "outcome"
+    | "cancelReason"
+    | "customerPublicId"
+    | "endsAt"
+    | "description"
+    | "vehicleDescription"
+    | "arrivedAt"
+    | "arrivedByName"
+    | "createdByName"
   >
 > & {
   status: "OPEN" | "COMPLETED" | "CANCELLED";
+  leadPublicId?: string;
   vehicleRegistration?: string;
   completedAt?: string;
   outcome?: string;
   cancelReason?: string;
+  customerPublicId?: string;
+  endsAt?: string;
+  description?: string;
+  vehicleDescription?: string;
+  arrivedAt?: string;
+  arrivedByName?: string;
+  createdByName?: string;
 };
 
 export type ActivityOptions = {
   types: { code: string; label: string }[];
   responsible: { id: number; name: string }[];
+  /** The types where the customer comes in, so an arrival can be marked (ADR-137). */
+  onPremisesTypes: string[];
 };
 
 export type ScheduleBody = {
-  leadPublicId: string;
+  leadPublicId?: string;
+  customerPublicId?: string;
   typeCode: string;
-  subject: string;
+  subject?: string;
   dueAt: string;
+  endsAt?: string;
+  description?: string;
+  vehicleRegistration?: string;
+  vehicleDescription?: string;
   reminderMinutes?: number;
   responsibleUserId?: number;
+};
+
+export type VehicleClash = {
+  id: number;
+  typeLabel: string;
+  dueAt: string;
+  endsAt?: string;
+  responsibleName: string;
+};
+
+export type DiaryCustomer = {
+  publicId: string;
+  name: string;
+  phone?: string;
+  email?: string;
+  vehicleRegistration?: string;
 };
 
 export type MyDay = Required<
@@ -42,6 +89,11 @@ export type MyDay = Required<
 export const activitiesApi = {
   forLead: (leadPublicId: string) =>
     api.get<ActivityItem[]>(`/crm/activities?leadPublicId=${encodeURIComponent(leadPublicId)}`),
+  /** A customer's bookings, for the customer profile (ADR-137). */
+  forCustomer: (customerPublicId: string) =>
+    api.get<ActivityItem[]>(
+      `/crm/activities?customerPublicId=${encodeURIComponent(customerPublicId)}`,
+    ),
   /** The caller's open follow-ups due before `to`, for the reminder banner. */
   openBefore: (to: string) =>
     api.get<ActivityItem[]>(`/crm/activities?status=OPEN&to=${encodeURIComponent(to)}`),
@@ -67,7 +119,36 @@ export const activitiesApi = {
     api.post<ActivityItem>(`/crm/activities/${id}/cancel`, { reason }),
   myDay: (userId?: number) =>
     api.get<MyDay>(userId ? `/crm/my-day?userId=${userId}` : "/crm/my-day"),
+  /** EP-ACT-006: the shared diary over a window (diary.use). */
+  diary: (from: string, to: string, type?: string) => {
+    const q = new URLSearchParams({ from, to });
+    if (type) q.set("type", type);
+    return api.get<ActivityItem[]>(`/crm/diary?${q.toString()}`);
+  },
+  /** EP-ACT-011: customers to book from the diary. */
+  findCustomers: (q: string) =>
+    api.get<DiaryCustomer[]>(`/crm/diary/customers?q=${encodeURIComponent(q)}`),
+  /** EP-ACT-007: reception marks the customer arrived. */
+  arrived: (id: number) => api.post<ActivityItem>(`/crm/activities/${id}/arrived`, {}),
+  /** EP-ACT-008: other bookings of the same car at overlapping times. */
+  clashes: (registration: string, from: string, to?: string, excludeId?: number) => {
+    const q = new URLSearchParams({ registration, from });
+    if (to) q.set("to", to);
+    if (excludeId) q.set("excludeId", String(excludeId));
+    return api.get<VehicleClash[]>(`/crm/activities/vehicle-clashes?${q.toString()}`);
+  },
+  /** EP-ACT-009: the caller's customers who have arrived. */
+  arrivals: () => api.get<ActivityItem[]>("/crm/arrivals"),
+  /** EP-ACT-010. */
+  arrivalSeen: (id: number) => api.post<void>(`/crm/activities/${id}/arrival-seen`, {}),
 };
+
+/** Where a booking is opened from: its lead when it has one, otherwise its customer. */
+export function bookingLink(a: ActivityItem): string | undefined {
+  if (a.leadPublicId) return `/crm/leads/${a.leadPublicId}`;
+  if (a.customerPublicId) return `/crm/customers/${a.customerPublicId}`;
+  return undefined;
+}
 
 /** A datetime-local value (the browser's time, which is London for staff) as an ISO instant. */
 export function localInputToIso(value: string): string {
@@ -79,4 +160,9 @@ export function isoToLocalInput(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** When a booking happens: its start, and its end when it has one (London time). */
+export function bookingWhen(a: ActivityItem): string {
+  return a.endsAt ? `${formatDate(a.dueAt)}–${formatTime(a.endsAt)}` : formatDate(a.dueAt);
 }

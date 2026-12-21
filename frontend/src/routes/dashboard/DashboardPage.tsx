@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { activitiesApi } from "@/features/crm/activities";
+import { activitiesApi, bookingLink } from "@/features/crm/activities";
 import { crmApi } from "@/features/crm/api";
 import { ReviewDueCard } from "@/features/crm/components/LeadReview";
 import { useReviewDue } from "@/features/crm/reviews";
@@ -207,7 +207,7 @@ export default function DashboardPage() {
                     {a.overdue ? "Overdue" : "Today"}
                   </span>
                   <span className="dash-list-main">
-                    <Link to={`/crm/leads/${a.leadPublicId}`}>
+                    <Link to={bookingLink(a) ?? "/crm/my-day"}>
                       {a.leadName}
                     </Link>
                     <span className="text-muted">

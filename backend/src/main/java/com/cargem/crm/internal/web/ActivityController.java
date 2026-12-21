@@ -132,6 +132,13 @@ public class ActivityController {
     return activities.diary(from, to, type);
   }
 
+  /** EP-ACT-011 (ADR-137): find a customer to book from the diary. */
+  @GetMapping("/diary/customers")
+  @PreAuthorize(DIARY)
+  public List<CrmDtos.DiaryCustomer> diaryCustomers(@RequestParam(required = false) String q) {
+    return activities.findCustomers(q);
+  }
+
   /** EP-ACT-007 (ADR-137): reception marks the customer arrived. */
   @PostMapping("/activities/{id}/arrived")
   @PreAuthorize(DIARY)

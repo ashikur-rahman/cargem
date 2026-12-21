@@ -8,6 +8,7 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/admin.css";
 import "./styles/crm.css";
+import "./styles/schedule.css";
 import "./styles/dashboard.css";
 import "./styles/chat.css";
 

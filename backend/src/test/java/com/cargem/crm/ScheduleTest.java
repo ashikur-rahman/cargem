@@ -133,6 +133,14 @@ class ScheduleTest extends IntegrationTestBase {
                 + " VALUES (?, 'Walk', 'In', '07700 902101') RETURNING public_id::text",
             String.class,
             dealership);
+    // Reception finds the customer by name or phone (EP-ACT-011); a salesperson has no diary.
+    JsonNode found = mapper.readTree(reception.getRaw(DIARY + "/customers?q=walk").getBody());
+    assertThat(found).hasSize(1);
+    assertThat(found.get(0).get("publicId").asText()).isEqualTo(customer);
+    assertThat(mapper.readTree(reception.getRaw(DIARY + "/customers?q=902101").getBody()))
+        .hasSize(1);
+    assertThat(exec.getRaw(DIARY + "/customers?q=walk").getStatusCode().value()).isEqualTo(403);
+
     Map<String, Object> body = new HashMap<>();
     body.put("customerPublicId", customer);
     body.put("typeCode", "MEETING");

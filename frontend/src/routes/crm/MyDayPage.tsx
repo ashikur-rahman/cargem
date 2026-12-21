@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { type ActivityItem, activitiesApi } from "@/features/crm/activities";
+import { type ActivityItem, activitiesApi, bookingLink } from "@/features/crm/activities";
 import { crmApi } from "@/features/crm/api";
 import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
 import { ReviewDueCard, ReviewDueNotice } from "@/features/crm/components/LeadReview";
@@ -153,7 +153,7 @@ function FollowUpTable({
                 <span className="chip">{a.typeLabel}</span> {a.subject}
               </td>
               <td>
-                <Link to={`/crm/leads/${a.leadPublicId}`}>{a.leadName}</Link>
+                <Link to={bookingLink(a) ?? "/crm/my-day"}>{a.leadName}</Link>
                 {a.vehicleRegistration && <span className="text-muted"> · {a.vehicleRegistration}</span>}
               </td>
               {onDone && (

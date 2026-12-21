@@ -836,6 +836,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/activities/{id}/arrived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["arrived"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/activities/{id}/arrival-seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["arrivalSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chat/groups": {
         parameters: {
             query?: never;
@@ -1748,6 +1780,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/diary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["diary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/diary/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["diaryCustomers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/customers/{publicId}/uploads": {
         parameters: {
             query?: never;
@@ -1852,6 +1916,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["assignedToMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["arrivals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/activities/vehicle-clashes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["vehicleClashes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3136,11 +3232,17 @@ export interface components {
             financeAt?: string;
         };
         ScheduleActivityRequest: {
-            leadPublicId: string;
+            leadPublicId?: string;
+            customerPublicId?: string;
             typeCode: string;
-            subject: string;
+            subject?: string;
             /** Format: date-time */
             dueAt: string;
+            /** Format: date-time */
+            endsAt?: string;
+            description?: string;
+            vehicleRegistration?: string;
+            vehicleDescription?: string;
             /** Format: int32 */
             reminderMinutes?: number;
             /** Format: int64 */
@@ -3172,6 +3274,16 @@ export interface components {
             cancelReason?: string;
             /** Format: int64 */
             version?: number;
+            customerPublicId?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            description?: string;
+            vehicleDescription?: string;
+            onPremises?: boolean;
+            /** Format: date-time */
+            arrivedAt?: string;
+            arrivedByName?: string;
+            createdByName?: string;
         };
         CompleteActivityRequest: {
             outcome?: string;
@@ -3344,6 +3456,8 @@ export interface components {
             reminderMinutes: number;
             /** Format: int64 */
             version: number;
+            /** Format: date-time */
+            endsAt?: string;
         };
         UpdateGroup: {
             name?: string;
@@ -3804,6 +3918,13 @@ export interface components {
             /** Format: int64 */
             messageCount?: number;
         };
+        DiaryCustomer: {
+            publicId?: string;
+            name?: string;
+            phone?: string;
+            email?: string;
+            vehicleRegistration?: string;
+        };
         DirectoryItem: {
             publicId?: string;
             name?: string;
@@ -3889,9 +4010,20 @@ export interface components {
             assignedAt?: string;
             actorName?: string;
         };
+        VehicleClash: {
+            /** Format: int64 */
+            id?: number;
+            typeLabel?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            responsibleName?: string;
+        };
         ActivityOptions: {
             types?: components["schemas"]["Option"][];
             responsible?: components["schemas"]["Assignee"][];
+            onPremisesTypes?: string[];
         };
         People: {
             people?: components["schemas"]["Person"][];
@@ -3998,9 +4130,9 @@ export interface components {
             days?: components["schemas"]["Day"][];
         };
         CsrfToken: {
-            headerName?: string;
-            token?: string;
             parameterName?: string;
+            token?: string;
+            headerName?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -5529,6 +5661,7 @@ export interface operations {
         parameters: {
             query?: {
                 leadPublicId?: string;
+                customerPublicId?: string;
                 status?: string;
                 from?: string;
                 to?: string;
@@ -5624,6 +5757,48 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ActivityItem"];
                 };
+            };
+        };
+    };
+    arrived: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityItem"];
+                };
+            };
+        };
+    };
+    arrivalSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7045,6 +7220,52 @@ export interface operations {
             };
         };
     };
+    diary: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityItem"][];
+                };
+            };
+        };
+    };
+    diaryCustomers: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiaryCustomer"][];
+                };
+            };
+        };
+    };
     uploads: {
         parameters: {
             query?: never;
@@ -7193,6 +7414,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AssignedToMe"][];
+                };
+            };
+        };
+    };
+    arrivals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityItem"][];
+                };
+            };
+        };
+    };
+    vehicleClashes: {
+        parameters: {
+            query: {
+                registration: string;
+                from: string;
+                to?: string;
+                excludeId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VehicleClash"][];
                 };
             };
         };
