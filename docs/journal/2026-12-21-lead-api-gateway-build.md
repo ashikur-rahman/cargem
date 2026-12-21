@@ -50,7 +50,7 @@ screen were **absent** and are now built.
   `components/layout/AppShell.tsx` (+ test), `components/ui/Icon.tsx` (plug), `features/crm/{types,inbox}.ts`,
   `LeadConversation.tsx` (Marketplace label), `styles/crm.css`, `generated/openapi.ts`, `e2e/lead-gateway.spec.ts`.
 - Config: `docker/compose.yml`, `.env.example` (`AUTOTRADER_*`).
-- Docs: `DECISIONS.md` (`ADR-132`), `API_SPECIFICATION.md` (`EP-GW-001…003`, total 261), `SECURITY_DESIGN.md` (audit
+- Docs: `DECISIONS.md` (`ADR-132`), `API_SPECIFICATION.md` (`EP-GW-001…003`, +3; total 262 with `EP-LBC-025` committed alongside), `SECURITY_DESIGN.md` (audit
   catalogue), `ERD.md`, `UI_UX_SPECIFICATION.md`, `M-INTEGRATION.md` (§4b, Autotrader readiness), `END_TO_END_FLOW.md`
   (stage 19a-iv, v1.29), this entry, `SESSION_JOURNAL.md`, `CHANGELOG.md`, `HANDOFF.md`.
 
@@ -66,7 +66,9 @@ screen were **absent** and are now built.
 - Frontend: `tsc --noEmit` clean, eslint clean on the changed files, vitest 37/37.
 - Browser (automated, `E2E_GATEWAY_POLL=1 playwright test e2e/lead-gateway.spec.ts`): the menu item, the page, Poll now
   and axe (WCAG 2 A/AA) pass. **Against the real Autotrader sandbox** Poll now authenticated and listed deals for the
-  advertiser: 0 deals in the last 30 days, no error (backend log, counts only).
+  advertiser: 0 deals in the last 30 days, no error (backend log, counts only). A second fetch with a 1,200-day
+  look-back (local restart with `AUTOTRADER_LOOKBACK=P1200D`, then restored) also listed 0: the sandbox advertiser has
+  no deals at all.
 - The local backend had been started without `.env` this morning (by this thread's AA Cars rebuild), which blanked the
   Microsoft 365 settings; restarted with `--env-file .env` and checked by variable length only.
 
@@ -85,7 +87,8 @@ screen were **absent** and are now built.
 1. **Requested:** gateway core and Autotrader sandbox polling (approved D1–D5).
 2. **Inspected:** listed above.
 3. **Changed:** listed above; one local commit on `feat/m1-phase4`.
-4. **Tested:** backend 128/167/104 passing; `LeadGatewayTest` 5/5 after the last two edits; frontend tsc, eslint
+4. **Tested:** backend 128/167/104 passing, re-run with `--rerun-tasks` on the branch as committed (on top of the
+   leads-by-date commit `4336211`, whose `LostLeadsTest` is included); `LeadGatewayTest` 5/5 after the last two edits; frontend tsc, eslint
    (`--max-warnings 0`), vitest 37/37; Playwright `lead-gateway.spec.ts` with a real sandbox Poll now; doc-lint passing.
 5. **Incomplete:** no sandbox deal has been fetched (none exist); G3–G6 not started.
 6. **Risks:** deal updates older than the look-back window are missed until webhooks (G4); Autotrader states no rate

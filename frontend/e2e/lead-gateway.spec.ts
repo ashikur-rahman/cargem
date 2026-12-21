@@ -33,8 +33,12 @@ test("an administrator sees the gateway providers, their state and what was rece
   await shot(page, "gateway-1-before");
 
   if (POLL) {
+    const polled = page.waitForResponse(
+      (r) => r.url().includes("/poll") && r.request().method() === "POST",
+      { timeout: 60_000 },
+    );
     await page.getByRole("button", { name: "Poll now" }).click();
-    await expect(page.getByRole("button", { name: "Fetching…" })).toHaveCount(0, { timeout: 60_000 });
+    expect((await polled).status()).toBe(200);
     await expect(page.getByRole("button", { name: "Poll now" })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(/\d+ listed, \d+ new or changed/)).toBeVisible();
     await shot(page, "gateway-2-after-poll");
