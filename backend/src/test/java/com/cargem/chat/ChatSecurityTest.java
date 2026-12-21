@@ -41,7 +41,9 @@ class ChatSecurityTest extends IntegrationTestBase {
     "HR_MANAGER",
     "EMPLOYEE",
     "SALES_CONTROLLER",
-    "RECEPTIONIST"
+    "RECEPTIONIST",
+    "LOGISTICS",
+    "WORKSHOP"
   };
 
   @Autowired private SecondDealership dealerships;

@@ -45,10 +45,11 @@ const sql = [
   account("e2e.sales", "E2E", "Sales", "SALES_MANAGER"),
   account("e2e.exec", "E2E", "Executive", "SALES_EXECUTIVE"),
   account("e2e.reception", "E2E", "Reception", "RECEPTIONIST"),
+  account("e2e.logistics", "E2E", "Logistics", "LOGISTICS"),
 ].join("\n");
 
 execFileSync("docker", ["exec", "-i", CONTAINER, "psql", "-U", "cargem", "-d", DB, "-v", "ON_ERROR_STOP=1"], {
   input: sql,
   stdio: ["pipe", "inherit", "inherit"],
 });
-console.log(`e2e.sales, e2e.exec and e2e.reception are ready in ${CONTAINER}/${DB}.`);
+console.log(`e2e.sales, e2e.exec, e2e.reception and e2e.logistics are ready in ${CONTAINER}/${DB}.`);

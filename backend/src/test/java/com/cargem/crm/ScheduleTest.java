@@ -263,4 +263,73 @@ class ScheduleTest extends IntegrationTestBase {
     assertThat(theirs.post(ACTIVITIES + "/" + id + "/arrived", Map.of()).getStatusCode().value())
         .isEqualTo(404);
   }
+
+  @Test
+  @DisplayName(
+      "an arrival alerts the booking's owner and the Sales Controller; each dismisses their own"
+          + " (ADR-138)")
+  void arrivalAlertsTheControllerToo() throws Exception {
+    HttpSession controller = as("sch.ctl" + run + "@example.test", "SALES_CONTROLLER");
+    HttpSession manager = as("sch.mgr" + run + "@example.test", "SALES_MANAGER");
+    String leadId = lead(exec, "07700 902501", "GH78 JKL").get("publicId").asText();
+    Map<String, Object> body = new HashMap<>();
+    body.put("leadPublicId", leadId);
+    body.put("typeCode", "TEST_DRIVE");
+    body.put("dueAt", at(1).toString());
+    long id = mapper.readTree(exec.post(ACTIVITIES, body).getBody()).get("id").asLong();
+    reception.post(ACTIVITIES + "/" + id + "/arrived", Map.of());
+
+    assertThat(mapper.readTree(exec.getRaw(ARRIVALS).getBody())).hasSize(1);
+    assertThat(mapper.readTree(controller.getRaw(ARRIVALS).getBody())).hasSize(1);
+    // A Sales Manager is not told of a colleague's arrival, and cannot dismiss it.
+    assertThat(mapper.readTree(manager.getRaw(ARRIVALS).getBody())).isEmpty();
+    assertThat(
+            manager.post(ACTIVITIES + "/" + id + "/arrival-seen", Map.of()).getStatusCode().value())
+        .isEqualTo(404);
+
+    assertThat(
+            controller
+                .post(ACTIVITIES + "/" + id + "/arrival-seen", Map.of())
+                .getStatusCode()
+                .value())
+        .isEqualTo(204);
+    assertThat(mapper.readTree(controller.getRaw(ARRIVALS).getBody())).isEmpty();
+    assertThat(mapper.readTree(exec.getRaw(ARRIVALS).getBody())).hasSize(1);
+    // Seen twice is still seen.
+    assertThat(
+            controller
+                .post(ACTIVITIES + "/" + id + "/arrival-seen", Map.of())
+                .getStatusCode()
+                .value())
+        .isEqualTo(204);
+  }
+
+  @Test
+  @DisplayName(
+      "Logistics uses the diary and can be given a handover, but not a lead or a customer profile"
+          + " (ADR-138)")
+  void logisticsUsesTheDiary() throws Exception {
+    String logisticsEmail = "sch.log" + run + "@example.test";
+    HttpSession logistics = as(logisticsEmail, "LOGISTICS");
+    String leadId = lead(exec, "07700 902601", "JK90 LMN").get("publicId").asText();
+    String window = "?from=" + at(-24) + "&to=" + at(24);
+
+    Map<String, Object> body = new HashMap<>();
+    body.put("customerPublicId", customerOf(leadId));
+    body.put("typeCode", "HANDOVER");
+    body.put("dueAt", at(3).toString());
+    body.put("responsibleUserId", userId(logisticsEmail));
+    var booked = reception.post(ACTIVITIES, body);
+    assertThat(booked.getStatusCode().value()).as(booked.getBody()).isEqualTo(201);
+    long id = mapper.readTree(booked.getBody()).get("id").asLong();
+
+    assertThat(mapper.readTree(logistics.getRaw(DIARY + window).getBody())).hasSize(1);
+    assertThat(logistics.getRaw(LEADS + "/" + leadId).getStatusCode().value()).isEqualTo(403);
+    assertThat(
+            logistics.getRaw("/api/v1/crm/customers/" + customerOf(leadId)).getStatusCode().value())
+        .isEqualTo(403);
+
+    reception.post(ACTIVITIES + "/" + id + "/arrived", Map.of());
+    assertThat(mapper.readTree(logistics.getRaw(ARRIVALS).getBody())).hasSize(1);
+  }
 }

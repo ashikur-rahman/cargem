@@ -10,7 +10,11 @@ import { useCan, P } from "@/lib/permissions";
  * they press Seen. Checked every 30 seconds.
  */
 export default function ArrivalBanner() {
-  const canAct = useCan(P.crmManageActivity);
+  // The booking's owner, the lead's salesperson, and whoever is told of every arrival (ADR-138).
+  const worksBookings = useCan(P.crmManageActivity);
+  const usesDiary = useCan(P.diaryUse);
+  const toldOfAll = useCan(P.diaryArrivalAlerts);
+  const canAct = worksBookings || usesDiary || toldOfAll;
   const queryClient = useQueryClient();
   const arrivals = useQuery({
     queryKey: ["crm", "arrivals"],
@@ -20,7 +24,8 @@ export default function ArrivalBanner() {
   });
   const seen = useMutation({
     mutationFn: (id: number) => activitiesApi.arrivalSeen(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["crm", "arrivals"] }),
+    onSuccess: () =>
+      void queryClient.invalidateQueries({ queryKey: ["crm", "arrivals"] }),
   });
 
   if (!canAct || !arrivals.data || arrivals.data.length === 0) return null;
@@ -32,8 +37,9 @@ export default function ArrivalBanner() {
           <div key={a.id} className="reminder-banner arrival-banner">
             <strong>Customer arrived:</strong>
             <span>
-              {link ? <Link to={link}>{a.leadName}</Link> : a.leadName} is here for the{" "}
-              {a.typeLabel.toLowerCase()} at {formatTime(a.dueAt)}
+              {link ? <Link to={link}>{a.leadName}</Link> : a.leadName} is here
+              for the {a.typeLabel.toLowerCase()} at {formatTime(a.dueAt)}
+              {a.responsibleName ? ` with ${a.responsibleName}` : ""}
               {a.vehicleRegistration ? ` (${a.vehicleRegistration})` : ""}
               {a.arrivedAt ? `, arrived ${formatTime(a.arrivedAt)}` : ""}
               {a.arrivedByName ? `, told by ${a.arrivedByName}` : ""}.

@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -166,11 +167,7 @@ public class ActivityService {
         });
     List<CrmDtos.Assignee> responsible =
         canSeeAll(me)
-            ? identity
-                .staffWithPermission(me.dealershipId(), Permissions.CRM_MANAGE_ACTIVITY)
-                .stream()
-                .map(s -> new CrmDtos.Assignee(s.id(), s.name()))
-                .toList()
+            ? bookableStaff(me).stream().map(s -> new CrmDtos.Assignee(s.id(), s.name())).toList()
             : List.of();
     return new CrmDtos.ActivityOptions(types, responsible, onPremises);
   }
@@ -460,7 +457,7 @@ public class ActivityService {
       return item;
     }
     jdbc.update(
-        "UPDATE crm_activities SET arrived_at = ?, arrived_by = ?, arrival_seen_at = NULL,"
+        "UPDATE crm_activities SET arrived_at = ?, arrived_by = ?,"
             + " version = version + 1, updated_at = ?"
             + " WHERE id = ? AND dealership_id = ? AND arrived_at IS NULL",
         Timestamp.from(clock.instant()),
@@ -517,8 +514,9 @@ public class ActivityService {
   }
 
   /**
-   * EP-ACT-009: the caller's customers who have arrived and whom they have not acknowledged yet:
-   * bookings they are responsible for, or on a lead assigned to them.
+   * EP-ACT-009: customers who have arrived and whom the caller has not acknowledged yet: bookings
+   * they are with, on a lead assigned to them, or every arrival for a holder of
+   * diary.arrival_alerts (ADR-138). Each person's "Seen" is their own.
    */
   @Transactional(readOnly = true)
   public List<CrmDtos.ActivityItem> arrivals() {
@@ -526,34 +524,49 @@ public class ActivityService {
     Instant now = clock.instant();
     return jdbc.query(
         SELECT
-            + " AND a.status = 'OPEN' AND a.arrived_at >= ? AND a.arrival_seen_at IS NULL"
-            + " AND (a.responsible_user_id = ? OR l.assigned_user_id = ?)"
+            + " AND a.status = 'OPEN' AND a.arrived_at >= ?"
+            + " AND (? OR a.responsible_user_id = ? OR l.assigned_user_id = ?)"
+            + " AND NOT EXISTS (SELECT 1 FROM crm_arrival_seen s"
+            + "   WHERE s.activity_id = a.id AND s.user_id = ?)"
             + " ORDER BY a.arrived_at, a.id LIMIT 50",
         (rs, i) -> item(rs, now),
         me.dealershipId(),
         Timestamp.from(now.minus(ARRIVAL_WINDOW)),
+        alertedOfEveryArrival(me),
+        me.id(),
         me.id(),
         me.id());
   }
 
-  /** EP-ACT-010: the person the customer came for has seen the arrival. */
+  /** EP-ACT-010: the caller has seen the arrival; the others who were told still see it. */
   @Transactional
   public void arrivalSeen(long id) {
     IdentityPort.CurrentUser me = me();
-    int rows =
-        jdbc.update(
-            "UPDATE crm_activities a SET arrival_seen_at = ?"
+    Integer visible =
+        jdbc.queryForObject(
+            "SELECT count(*) FROM crm_activities a"
                 + " WHERE a.id = ? AND a.dealership_id = ? AND a.arrived_at IS NOT NULL"
-                + " AND (a.responsible_user_id = ? OR EXISTS (SELECT 1 FROM leads l"
+                + " AND (? OR a.responsible_user_id = ? OR EXISTS (SELECT 1 FROM leads l"
                 + "   WHERE l.id = a.lead_id AND l.assigned_user_id = ?))",
-            Timestamp.from(clock.instant()),
+            Integer.class,
             id,
             me.dealershipId(),
+            alertedOfEveryArrival(me),
             me.id(),
             me.id());
-    if (rows == 0) {
+    if (visible == null || visible == 0) {
       throw new DomainException(ErrorCode.NOT_FOUND, "Booking not found");
     }
+    jdbc.update(
+        "INSERT INTO crm_arrival_seen (activity_id, user_id, seen_at) VALUES (?, ?, ?)"
+            + " ON CONFLICT (activity_id, user_id) DO NOTHING",
+        id,
+        me.id(),
+        Timestamp.from(clock.instant()));
+  }
+
+  private static boolean alertedOfEveryArrival(IdentityPort.CurrentUser me) {
+    return me.permissions().contains(Permissions.DIARY_ARRIVAL_ALERTS);
   }
 
   // ---------- EP-LBC-016 ----------
@@ -764,14 +777,28 @@ public class ActivityService {
       throw new DomainException(
           ErrorCode.VALIDATION_FAILED, "You can only schedule follow-ups for yourself");
     }
-    boolean eligible =
-        identity.staffWithPermission(me.dealershipId(), Permissions.CRM_MANAGE_ACTIVITY).stream()
-            .anyMatch(s -> s.id() == requested);
+    boolean eligible = bookableStaff(me).stream().anyMatch(s -> s.id() == requested);
     if (!eligible) {
       throw new DomainException(
           ErrorCode.VALIDATION_FAILED, "That person cannot be given follow-ups");
     }
     return requested;
+  }
+
+  /**
+   * Who a booking can be with: salespeople who work follow-ups and the diary's users, so a handover
+   * can be with Logistics (ADR-138).
+   */
+  private List<IdentityPort.StaffMember> bookableStaff(IdentityPort.CurrentUser me) {
+    Map<Long, IdentityPort.StaffMember> staff = new LinkedHashMap<>();
+    for (String permission : List.of(Permissions.CRM_MANAGE_ACTIVITY, Permissions.DIARY_USE)) {
+      identity
+          .staffWithPermission(me.dealershipId(), permission)
+          .forEach(m -> staff.putIfAbsent(m.id(), m));
+    }
+    return staff.values().stream()
+        .sorted(Comparator.comparing(IdentityPort.StaffMember::name))
+        .toList();
   }
 
   private static boolean canSeeAll(IdentityPort.CurrentUser me) {

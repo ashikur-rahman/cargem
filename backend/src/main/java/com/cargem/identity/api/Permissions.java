@@ -86,6 +86,7 @@ public final class Permissions {
 
   // Schedule and the shared diary (ADR-137, 2026-12-21)
   public static final String DIARY_USE = "diary.use";
+  public static final String DIARY_ARRIVAL_ALERTS = "diary.arrival_alerts";
 
   private Permissions() {}
 }

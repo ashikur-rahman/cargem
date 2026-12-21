@@ -107,6 +107,25 @@
   text-align: left;
 }
 
+.schedule-walkin {
+  margin: 8px 0 0;
+  padding: 12px 14px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.schedule-walkin legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.schedule-walkin-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
 .schedule-form .notice ul {
   margin: 6px 0;
   padding-left: 18px;

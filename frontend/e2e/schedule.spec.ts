@@ -127,7 +127,34 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await shot(page, "6-diary-new-booking");
   await booking.getByRole("button", { name: "Create event" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator("li.diary-entry", { hasText: "Finance chat" })).toContainText("14:00–15:00");
+  await expect(page.locator("li.diary-entry", { hasText: "Finance chat" }).filter({ hasText: last })).toContainText("14:00–15:00");
+
+  // A walk-in who is not a customer yet: reception adds them while booking, and a note is a task in
+  // the diary (user 21 Dec 16:55, ADR-138).
+  const walkIn = `Walkin${run}`;
+  await page.getByRole("button", { name: "New booking" }).click();
+  const note = page.getByRole("dialog");
+  await note.getByLabel("Customer *").fill(`Mary ${walkIn}`);
+  await expect(note.getByText("No customer found.")).toBeVisible();
+  await note.getByRole("button", { name: "New walk-in customer" }).click();
+  await expect(note.getByLabel("First name")).toHaveValue("Mary");
+  await expect(note.getByLabel("Last name")).toHaveValue(walkIn);
+  await note.getByLabel("Mobile").fill(`07700 9${String(run).slice(-5).padStart(5, "0")}`);
+  await note.getByRole("button", { name: "Add customer" }).click();
+  await expect(note.getByText(`Mary ${walkIn}`)).toBeVisible();
+  await note.getByRole("radio", { name: "Note" }).check();
+  await note.getByLabel("Date *").fill(tomorrow);
+  await note.getByLabel("Time *").selectOption("11:00");
+  await note.getByLabel("Note *").fill("Wants a call about part exchange");
+  // A walk-in has no salesperson yet, so reception says who the note is for: anyone who uses the diary.
+  await note.getByLabel("With").selectOption({ label: "E2E Reception" });
+  await shot(page, "6b-walk-in-note");
+  await expectNoAxeViolations(page, "dialog");
+  await note.getByRole("button", { name: "Save note" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const noteEntry = page.locator("li.diary-entry", { hasText: `Mary ${walkIn}` });
+  await expect(noteEntry).toContainText("Task");
+  await expect(noteEntry).toContainText("Note");
 
   // The salesperson is told the customer is here until they press Seen.
   await signIn(page, "e2e.exec");
@@ -136,4 +163,14 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await shot(page, "7-arrival-alert");
   await alert.getByRole("button", { name: "Seen" }).click();
   await expect(alert).toHaveCount(0);
+
+  // Logistics shares the diary but not the customer's profile (ADR-138).
+  await signIn(page, "e2e.logistics");
+  await page.getByRole("link", { name: "Diary" }).click();
+  await page.goto(`/crm/diary?date=${tomorrow}`);
+  const seenByLogistics = page.locator("li.diary-entry", { hasText: `John ${last}` });
+  await expect(seenByLogistics.first()).toBeVisible();
+  await expect(seenByLogistics.getByRole("link", { name: `John ${last}` })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Leads" })).toHaveCount(0);
+  await shot(page, "8-logistics-diary");
 });

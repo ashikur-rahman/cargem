@@ -1,12 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { EmptyState, ErrorState, TableSkeleton } from "@/components/feedback/States";
+import {
+  EmptyState,
+  ErrorState,
+  TableSkeleton,
+} from "@/components/feedback/States";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { type ActivityItem, activitiesApi } from "@/features/crm/activities";
 import ScheduleButton from "@/features/crm/components/ScheduleButton";
 import { ApiError } from "@/lib/api-client";
 import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
+import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 
 /** The diary's type filters; each is a filter over one list, not a screen (M-BOOKING §1). */
@@ -18,7 +23,9 @@ const TYPES: { code: string; label: string; icon: IconName }[] = [
   { code: "TASK", label: "Tasks", icon: "calendar-check" },
 ];
 
-const ICON: Record<string, IconName> = Object.fromEntries(TYPES.map((t) => [t.code, t.icon]));
+const ICON: Record<string, IconName> = Object.fromEntries(
+  TYPES.map((t) => [t.code, t.icon]),
+);
 
 /** yyyy-mm-dd plus n days. */
 function shift(day: string, n: number): string {
@@ -53,7 +60,9 @@ export default function DiaryPage() {
   const [params, setParams] = useSearchParams();
   const today = londonDay(new Date());
   const view = params.get("view") === "day" ? "day" : "week";
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : today;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "")
+    ? params.get("date")!
+    : today;
   const type = params.get("type") ?? "";
   const showCancelled = params.get("cancelled") === "1";
 
@@ -72,7 +81,9 @@ export default function DiaryPage() {
     return Array.from({ length: 7 }, (_, i) => shift(first, i));
   }, [view, day]);
   const from = new Date(`${days[0]}T00:00`).toISOString();
-  const to = new Date(`${shift(days[days.length - 1]!, 1)}T00:00`).toISOString();
+  const to = new Date(
+    `${shift(days[days.length - 1]!, 1)}T00:00`,
+  ).toISOString();
 
   const diary = useQuery({
     queryKey: ["crm", "diary", from, to, type],
@@ -84,9 +95,12 @@ export default function DiaryPage() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
   });
 
-  if (diary.error instanceof ApiError && diary.error.isForbidden) return <ForbiddenPage />;
+  if (diary.error instanceof ApiError && diary.error.isForbidden)
+    return <ForbiddenPage />;
 
-  const items = (diary.data ?? []).filter((a) => showCancelled || a.status !== "CANCELLED");
+  const items = (diary.data ?? []).filter(
+    (a) => showCancelled || a.status !== "CANCELLED",
+  );
   const byDay = new Map<string, ActivityItem[]>(days.map((d) => [d, []]));
   for (const a of items) byDay.get(londonDay(a.dueAt))?.push(a);
 
@@ -102,12 +116,16 @@ export default function DiaryPage() {
         <div>
           <h1>Diary</h1>
           <p className="page-subtitle">
-            Everyone's meetings, test drives, handovers, calls and tasks. Mark a customer arrived to
-            tell the person they came for.
+            Everyone's meetings, test drives, handovers, calls and tasks. Mark a
+            customer arrived to tell the person they came for.
           </p>
         </div>
         <div className="header-actions">
-          <ScheduleButton label="New booking" className="button-primary" initialDate={day} />
+          <ScheduleButton
+            label="New booking"
+            className="button-primary"
+            initialDate={day}
+          />
         </div>
       </header>
 
@@ -116,7 +134,9 @@ export default function DiaryPage() {
           <button
             type="button"
             aria-pressed={view === "day"}
-            className={view === "day" ? "view-switch-item active" : "view-switch-item"}
+            className={
+              view === "day" ? "view-switch-item active" : "view-switch-item"
+            }
             onClick={() => set({ view: "day" })}
           >
             Day
@@ -124,7 +144,9 @@ export default function DiaryPage() {
           <button
             type="button"
             aria-pressed={view === "week"}
-            className={view === "week" ? "view-switch-item active" : "view-switch-item"}
+            className={
+              view === "week" ? "view-switch-item active" : "view-switch-item"
+            }
             onClick={() => set({ view: "" })}
           >
             Week
@@ -139,7 +161,11 @@ export default function DiaryPage() {
           >
             <Icon name="arrow-left" size={15} />
           </button>
-          <button type="button" className="button-secondary" onClick={() => set({ date: "" })}>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => set({ date: "" })}
+          >
             Today
           </button>
           <button
@@ -185,24 +211,36 @@ export default function DiaryPage() {
 
       {arrived.isError && (
         <p className="form-error" role="alert">
-          {arrived.error instanceof Error ? arrived.error.message : "Not recorded."}
+          {arrived.error instanceof Error
+            ? arrived.error.message
+            : "Not recorded."}
         </p>
       )}
 
       {diary.isLoading && <TableSkeleton rows={6} columns={3} />}
-      {diary.isError && !(diary.error instanceof ApiError && diary.error.isForbidden) && (
-        <ErrorState message="Could not load the diary." onRetry={() => void diary.refetch()} />
-      )}
+      {diary.isError &&
+        !(diary.error instanceof ApiError && diary.error.isForbidden) && (
+          <ErrorState
+            message="Could not load the diary."
+            onRetry={() => void diary.refetch()}
+          />
+        )}
       {diary.isSuccess && items.length === 0 && (
         <EmptyState
           title="Nothing booked"
           description={
-            view === "day" ? "There are no bookings on this day." : "There are no bookings this week."
+            view === "day"
+              ? "There are no bookings on this day."
+              : "There are no bookings this week."
           }
         />
       )}
       {diary.isSuccess && items.length > 0 && (
-        <div className={view === "day" ? "diary-grid diary-grid-day" : "diary-grid"}>
+        <div
+          className={
+            view === "day" ? "diary-grid diary-grid-day" : "diary-grid"
+          }
+        >
           {days.map((d) => (
             <section
               key={d}
@@ -211,7 +249,11 @@ export default function DiaryPage() {
             >
               <h2 id={`diary-${d}`} className="diary-day-heading">
                 {view === "week" ? (
-                  <button type="button" className="button-ghost" onClick={() => set({ view: "day", date: d })}>
+                  <button
+                    type="button"
+                    className="button-ghost"
+                    onClick={() => set({ view: "day", date: d })}
+                  >
                     {shortDay(d)}
                   </button>
                 ) : (
@@ -249,6 +291,8 @@ function DiaryEntry({
   busy: boolean;
   onArrived: () => void;
 }) {
+  // Logistics and Workshop see who is coming, not the customer's profile (ADR-138).
+  const canOpenCustomer = useCan(P.customersView);
   const classes = ["diary-entry", `diary-${a.typeCode.toLowerCase()}`];
   if (a.status !== "OPEN") classes.push("is-closed");
   if (a.arrivedAt) classes.push("is-arrived");
@@ -260,23 +304,36 @@ function DiaryEntry({
         {a.endsAt ? `–${formatTime(a.endsAt)}` : ""}
       </div>
       <div className="diary-entry-what">
-        <Icon name={ICON[a.typeCode] ?? "calendar-check"} size={14} /> {a.typeLabel}
-        {a.subject !== a.typeLabel && <span className="text-muted"> · {a.subject}</span>}
+        <Icon name={ICON[a.typeCode] ?? "calendar-check"} size={14} />{" "}
+        {a.typeLabel}
+        {a.subject !== a.typeLabel && (
+          <span className="text-muted"> · {a.subject}</span>
+        )}
       </div>
       <div className="diary-entry-who">
-        {a.customerPublicId ? (
+        {a.customerPublicId && canOpenCustomer ? (
           <Link to={`/crm/customers/${a.customerPublicId}`}>{a.leadName}</Link>
         ) : (
           <span>{a.leadName}</span>
         )}
-        {a.vehicleRegistration && a.typeCode !== "CALL" && a.typeCode !== "TASK" && (
-          <span className="chip chip-sm">{a.vehicleRegistration}</span>
-        )}
+        {a.vehicleRegistration &&
+          a.typeCode !== "CALL" &&
+          a.typeCode !== "TASK" && (
+            <span className="chip chip-sm">{a.vehicleRegistration}</span>
+          )}
       </div>
-      <div className="text-muted diary-entry-with">With {a.responsibleName}</div>
-      {a.description && <p className="diary-entry-description">{a.description}</p>}
-      {a.status === "CANCELLED" && <span className="badge badge-muted">Cancelled</span>}
-      {a.status === "COMPLETED" && <span className="badge badge-muted">Done</span>}
+      <div className="text-muted diary-entry-with">
+        With {a.responsibleName}
+      </div>
+      {a.description && (
+        <p className="diary-entry-description">{a.description}</p>
+      )}
+      {a.status === "CANCELLED" && (
+        <span className="badge badge-muted">Cancelled</span>
+      )}
+      {a.status === "COMPLETED" && (
+        <span className="badge badge-muted">Done</span>
+      )}
       {a.arrivedAt && (
         <span className="badge badge-success">
           Arrived {formatTime(a.arrivedAt)}
@@ -284,7 +341,12 @@ function DiaryEntry({
         </span>
       )}
       {canArrive && (
-        <button type="button" className="button-secondary diary-arrived" disabled={busy} onClick={onArrived}>
+        <button
+          type="button"
+          className="button-secondary diary-arrived"
+          disabled={busy}
+          onClick={onArrived}
+        >
           <Icon name="user-check" size={14} /> Customer arrived
         </button>
       )}

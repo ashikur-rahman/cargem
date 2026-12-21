@@ -80,6 +80,7 @@ export const P = {
   customersDirectory: "customers.directory",
   // Schedule and the shared diary (ADR-137)
   diaryUse: "diary.use",
+  diaryArrivalAlerts: "diary.arrival_alerts",
   documentsReadTemplates: "documents.read_templates",
   documentsManageTemplates: "documents.manage_templates",
   documentsGenerate: "documents.generate",

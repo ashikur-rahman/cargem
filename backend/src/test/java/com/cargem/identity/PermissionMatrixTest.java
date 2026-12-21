@@ -132,7 +132,8 @@ class PermissionMatrixTest extends IntegrationTestBase {
             "documents.verify",
             "chat.use",
             "chat.create_group",
-            "diary.use");
+            "diary.use",
+            "diary.arrival_alerts");
     assertThat(grantsOf("RECEPTIONIST"))
         .containsExactlyInAnyOrder(
             "customers.view",
@@ -200,7 +201,36 @@ class PermissionMatrixTest extends IntegrationTestBase {
                     + " WHERE p.code = 'diary.use'",
                 String.class))
         .containsExactlyInAnyOrder(
-            "SYSTEM_ADMIN", "SALES_MANAGER", "SALES_CONTROLLER", "RECEPTIONIST");
+            "SYSTEM_ADMIN",
+            "SALES_MANAGER",
+            "SALES_CONTROLLER",
+            "RECEPTIONIST",
+            "LOGISTICS",
+            "WORKSHOP");
+  }
+
+  @Test
+  @DisplayName(
+      "Logistics and Workshop hold the diary, stock, chat and the dashboard, nothing else (ADR-138)")
+  void logisticsAndWorkshopGrants() {
+    for (String role : new String[] {"LOGISTICS", "WORKSHOP"}) {
+      assertThat(grantsOf(role))
+          .as(role)
+          .containsExactlyInAnyOrder("dashboard.view", "inventory.view", "chat.use", "diary.use");
+    }
+  }
+
+  @Test
+  @DisplayName(
+      "diary.arrival_alerts is held by exactly System Admin and Sales Controller (ADR-138)")
+  void arrivalAlertHolders() {
+    assertThat(
+            jdbc.queryForList(
+                "SELECT r.code FROM roles r JOIN role_permissions rp ON rp.role_id = r.id"
+                    + " JOIN permissions p ON p.id = rp.permission_id"
+                    + " WHERE p.code = 'diary.arrival_alerts'",
+                String.class))
+        .containsExactlyInAnyOrder("SYSTEM_ADMIN", "SALES_CONTROLLER");
   }
 
   @Test

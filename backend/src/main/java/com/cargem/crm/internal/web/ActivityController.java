@@ -33,7 +33,18 @@ public class ActivityController {
 
   private static final String DIARY = "hasAuthority('" + Permissions.DIARY_USE + "')";
 
-  private static final String OWN = "hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')";
+  /**
+   * Told of arrivals: anyone a booking can be with, or every arrival (diary.arrival_alerts),
+   * ADR-138.
+   */
+  private static final String ALERTED =
+      "hasAnyAuthority('"
+          + Permissions.CRM_MANAGE_ACTIVITY
+          + "', '"
+          + Permissions.DIARY_USE
+          + "', '"
+          + Permissions.DIARY_ARRIVAL_ALERTS
+          + "')";
 
   private final ActivityService activities;
   private final com.cargem.crm.internal.service.SourceHealthService sources;
@@ -160,7 +171,7 @@ public class ActivityController {
 
   /** EP-ACT-009 (ADR-137): the caller's customers who have arrived, not yet acknowledged. */
   @GetMapping("/arrivals")
-  @PreAuthorize(OWN)
+  @PreAuthorize(ALERTED)
   public List<CrmDtos.ActivityItem> arrivals() {
     return activities.arrivals();
   }
@@ -168,7 +179,7 @@ public class ActivityController {
   /** EP-ACT-010 (ADR-137): the caller has seen the arrival. */
   @PostMapping("/activities/{id}/arrival-seen")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  @PreAuthorize(OWN)
+  @PreAuthorize(ALERTED)
   public void arrivalSeen(@PathVariable long id) {
     activities.arrivalSeen(id);
   }
