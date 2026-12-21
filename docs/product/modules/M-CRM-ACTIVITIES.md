@@ -69,6 +69,28 @@ The client's wording, kept verbatim as the requirement:
 Because `entered_at` is stored per stage, the **stuck-lead report is a query, not a feature**: leads where
 `now − entered_at > max_days`, ordered by the longest wait, filterable by salesperson and stage.
 
+### 2.1a Schedule and the shared diary (`ADR-137`, 2026-12-21)
+
+The user's request (16:25): *"Schedule … Meeting, Test drive, follow up call, Vehicle Handover, Notes or Tasks. on each tab
+interface will be different … this will create diary that will be shared"*. Schedule is these activities with more
+detail, not a second booking store.
+
+| ID | Rule |
+|---|---|
+| ACT-R-9 | The booking types are Meeting, Test drive, Follow-up call, Vehicle handover and Task (plus Email from `ADR-106`); a Note is a comment on the lead's communication, not a booking. |
+| ACT-R-10 | One **Schedule** dialog, with a tab per type, books from the lead page, the customer profile and the diary; each tab asks only for what its type needs (title, start and end, or a single time; the vehicle where a car is involved). |
+| ACT-R-11 | A booking belongs to a lead or, when the customer has no open lead, to the customer. A booking on a customer with an open lead goes onto that lead. |
+| ACT-R-12 | The vehicle of a booking defaults to the lead's primary registration; a test drive and a handover require one. |
+| ACT-R-13 | A booking with an end keeps its length when it is moved. |
+| ACT-R-14 | The **Diary** shows every booking of the dealership by day or week, filtered by type, to holders of `diary.use` (reception and managers); a salesperson sees their own on My day and the lead. |
+| ACT-R-15 | A `diary.use` holder may book for any colleague who works follow-ups; booking does not let them open the lead. |
+| ACT-R-16 | For an open meeting, test drive or handover, reception marks the **customer arrived** once; it is attributed, timestamped and audited. |
+| ACT-R-17 | The person the booking is with and the lead's salesperson are alerted on every page until they acknowledge the arrival (12 hours at most). |
+| ACT-R-18 | The same car booked for an overlapping meeting, test drive or handover is a **warning**, never a refusal, and the warning never names the other customer. |
+
+Open (asked 2026-12-21, `OD-ACT-4…6`): Logistics and Workshop roles with diary access; whether reception only sees or
+also books; whether the arrival also sends a chat message.
+
 ### 2.2 What is deliberately not built
 
 | Not in this phase | Why |
@@ -167,6 +189,9 @@ one mechanism.
 | OD-ACT-1 | Which activity types does Cargem actually use today — call, email, meeting, task, other? | The picker must match practice |
 | OD-ACT-2 | What reminder lead time is typical — 10 minutes, or longer for calls? | Defaults |
 | OD-ACT-3 | Should an overdue activity escalate to a manager, or only show red? | Escalation design |
+| OD-ACT-4 | Should Logistics and Workshop roles be created now, with the diary and customer viewing? (`ADR-137`; proposed: yes) | Who shares the diary |
+| OD-ACT-5 | Should reception book appointments, or only see them and mark arrivals? (`ADR-137`; built: book for any salesperson) | `ACT-R-15` |
+| OD-ACT-6 | Should "customer arrived" also send a chat message, and to whom beyond the booking's person and the lead's salesperson? (`ADR-137`; built: the banner only) | `ACT-R-17` |
 | OD-PIPE-1 | What are the actual lead stages and deal stages today? | The boards cannot be built from invented stages |
 | OD-PIPE-2 | Which deal stages require approval rather than a simple move? | `PIPE-R-16` |
 | OD-PIPE-3 | Are stage changes expected to trigger documents or messages, e.g. a sold stage sending a confirmation? | Coupling to `M-DOCUMENTS` |

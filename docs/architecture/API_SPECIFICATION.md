@@ -521,6 +521,12 @@ unknown, expired or revoked token gets one indistinguishable `404 LINK_NOT_VALID
 | EP-ACT-003 | `PATCH /crm-activities/{id}` | Edit, or set the reminder lead time | `crm.manage_activity` |
 | EP-ACT-004 | `POST /crm-activities/{id}/complete` | Complete, with outcome | `crm.manage_activity` |
 | EP-ACT-005 | `POST /crm-activities/{id}/cancel` | Cancel, with a reason | `crm.manage_activity` |
+| EP-ACT-006 | `GET /crm/diary` | The shared diary: every booking of the dealership in a window (`from`, `to`, at most 62 days), optionally one `type` (`ADR-137`) | `diary.use` |
+| EP-ACT-007 | `POST /crm/activities/{id}/arrived` | Mark the customer of an open on-premises booking arrived; once, audited (`ADR-137`) | `diary.use` |
+| EP-ACT-008 | `GET /crm/activities/vehicle-clashes` | Open on-premises bookings of a `registration` overlapping `from`–`to` (an hour when `to` is absent), excluding `excludeId`: type, times and person only, never the customer (`ADR-137`) | `crm.manage_activity` or `diary.use` |
+| EP-ACT-009 | `GET /crm/arrivals` | The caller's customers who arrived in the last 12 hours and whom they have not acknowledged: bookings they are responsible for or on a lead assigned to them (`ADR-137`) | `crm.manage_activity` |
+| EP-ACT-010 | `POST /crm/activities/{id}/arrival-seen` | The caller has seen the arrival; 204, 404 when it is not theirs (`ADR-137`) | `crm.manage_activity` |
+| EP-ACT-011 | `GET /crm/diary/customers` | Customers matching `q` (name, phone, email or registration; at least two characters, at most ten results) to book from the diary, each with their open lead's primary registration (`ADR-137`) | `diary.use` |
 
 **As built 2026-12-16 (`ADR-106`).** `EP-ACT-001…005` are served under `/api/v1/crm/activities` (the CRM prefix every
 other CRM endpoint uses), each activity belongs to a lead (`leadPublicId`), and `EP-ACT-003` changes the subject, time
@@ -529,6 +535,16 @@ and reminder. A salesperson sees and schedules only on leads assigned to them an
 `404`. `EP-ACT-001` filters: `leadPublicId`, `status` (`OPEN`|`COMPLETED`|`CANCELLED`), `from`, `to`, and `userId`
 (assigners only). Each item carries `overdue` and `remindAt`, computed by the server. `GET /api/v1/crm/activities/options`
 (the types, and for an assigner who may be made responsible) is part of `EP-ACT-002`, as `EP-LBC-007` is for leads.
+
+**Amended 2026-12-21 (`ADR-137`, Schedule).** `EP-ACT-001…005` also accept `diary.use`, whose holder sees every booking as
+an assigner does. A booking belongs to a lead or, when the customer has no open lead, to the customer: `EP-ACT-002` takes
+`leadPublicId` or `customerPublicId` (a booking on a customer with an open lead goes onto it), optional `endsAt` (after
+`dueAt`), `description`, `vehicleRegistration` (defaults to the lead's primary registration) and `vehicleDescription`;
+`subject` is optional (the type's label). Without `crm.manage_activity` of their own the caller must name
+`responsibleUserId` unless the lead has a salesperson. `EP-ACT-001` takes `customerPublicId`. `EP-ACT-003` takes `endsAt`;
+without it a booking keeps its length. Items add `customerPublicId`, `endsAt`, `description`, `vehicleDescription`,
+`onPremises`, `arrivedAt`, `arrivedByName`, `createdByName`; a booking with no lead has no `leadPublicId`. The options
+add `onPremisesTypes`. Types: `CALL` (Follow-up call), `MEETING`, `EMAIL`, `TASK`, `TEST_DRIVE`, `HANDOVER`.
 | EP-PIPE-001 | `GET /pipeline-stages` | Stage configuration for both boards | `crm.move_lead` |
 | EP-PIPE-002 | `POST /leads/{publicId}/stage` | Move a lead to a stage | `crm.move_lead` |
 | EP-PIPE-003 | `POST /deals/{publicId}/stage` | Move a deal to a stage | `sales.move_deal` |
@@ -1144,7 +1160,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | Inspections & preparation | 11 |
 | Media & files | 6 |
 | **Documents, templates & signature** | **32** |
-| **CRM activities** | **5** |
+| **CRM activities** | **11** |
 | **Pipeline & queue** | **7** |
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **17** |
@@ -1159,7 +1175,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Internal chat (`EP-CHAT`)** | **23** |
 | **Lead API gateway (`EP-GW`)** | **3** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **265** |
+| **Total** | **271** |
 
 **Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
 `EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a
@@ -1177,7 +1193,7 @@ customer links, document requests and uploads — M-CUSTOMER-DOCUMENTS), **211 �
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Then `EP-ADDR-001` (postcode lookup, `ADR-114`), **206 → 207**. Then `EP-LBC-020` (a customer for a lead without one, `ADR-115`), **207 → 208**. Then `EP-LBC-021/022` (48-hour review, `ADR-118`) and `EP-CUST-007` (customer assignment history, `ADR-116`), **208 → 211**. Then `EP-LBC-023` (the inbox, client 17 Dec), **+1**. Then `EP-LBC-024` (the assignment notice, client 18 Dec), **+1**. Then `EP-LBC-025` (lost leads for the list, client 21 Dec), **+1**. Then `EP-GW-001…003` (the lead API gateway, `ADR-132`), **+3**, total **262**. Then `EP-LBC-026/027` (registrations on a lead, `ADR-134`), **+2**, and `EP-LBC-028` (a customer's earlier enquiries, `ADR-135`), **+1**, total **265**. `EP-MAIL-001` gained `category=FINANCE|OTHER` (`ADR-113`). Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Then `EP-ADDR-001` (postcode lookup, `ADR-114`), **206 → 207**. Then `EP-LBC-020` (a customer for a lead without one, `ADR-115`), **207 → 208**. Then `EP-LBC-021/022` (48-hour review, `ADR-118`) and `EP-CUST-007` (customer assignment history, `ADR-116`), **208 → 211**. Then `EP-LBC-023` (the inbox, client 17 Dec), **+1**. Then `EP-LBC-024` (the assignment notice, client 18 Dec), **+1**. Then `EP-LBC-025` (lost leads for the list, client 21 Dec), **+1**. Then `EP-GW-001…003` (the lead API gateway, `ADR-132`), **+3**, total **262**. Then `EP-LBC-026/027` (registrations on a lead, `ADR-134`), **+2**, and `EP-LBC-028` (a customer's earlier enquiries, `ADR-135`), **+1**, total **265**. Then `EP-ACT-006…011` (Schedule and the diary, `ADR-137`), **+6**, total **271**. `EP-MAIL-001` gained `category=FINANCE|OTHER` (`ADR-113`). Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

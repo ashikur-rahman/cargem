@@ -8,6 +8,15 @@
 
 ## 0. Where to start, right now
 
+### 0.0000000000000000000 Position 2026-12-21 evening: Schedule and the shared Diary (`ADR-137`) on branch `schedule`
+
+**Demonstrated (automated browser test `e2e/schedule.spec.ts`)** against the branch's own backend and dev server, not the
+shared stack. One **Schedule** dialog (Meeting, Test drive, Follow-up call, Vehicle handover, Task, Note) on the lead and
+the customer profile; bookings stay `crm_activities`; **Diary** (`/crm/diary`, `diary.use`) for reception and managers;
+**Customer arrived** alerts the salesperson. `V22_38` (not yet applied to the shared local DB), `EP-ACT-006…011`,
+catalogue 52. Open questions to the user: `OD-ACT-4…6`. Journal `docs/journal/2026-12-21-schedule.md`; demo guide
+`docs/demos/SCHEDULE-GUIDE.md`.
+
 ### 0.00000000000000000 Position 2026-12-21 late afternoon: reservation emails (`ADR-136`, `V22_37`); `crm-lead-flow` merged into `CRM` and pushed to both remotes
 
 **Demonstrated (automated browser test `e2e/reservation.spec.ts`, local Docker stack with manual upload on).** A

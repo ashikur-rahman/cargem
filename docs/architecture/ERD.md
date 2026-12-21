@@ -1013,6 +1013,16 @@ Unique `(template_id, version_no)`. **Versions are immutable** (`DOC-R-22`).
 `responsible_user_id`, `lead_id`, `sale_id`, `status` (`OPEN`,`COMPLETED`,`CANCELLED`), `completed_at`,
 `completed_by`, `outcome`, `cancel_reason`, timestamps.
 
+**Schedule (`V22_38`, 2026-12-21, `ADR-137`).** `crm_activities.lead_id` is optional, and a booking names its customer:
+`customer_id` (FK → `customers`, `ON DELETE CASCADE`; set from the lead when there is one; `ck_crm_activities_subject_owner`:
+a lead or a customer), `ends_at` (`ck_crm_activities_ends`: after `due_at`), `description` (2000), `vehicle_registration` (12,
+normalised, no spaces), `vehicle_description` (160), `created_by`, `arrived_at` and `arrived_by` (reception marked the
+customer arrived; FKs to `users`, `ON DELETE SET NULL`), `arrival_seen_at` (the person it was for pressed Seen). Indexes
+`ix_crm_activities_diary (dealership_id, due_at)`, `ix_crm_activities_customer (customer_id, due_at)`, and
+`ix_crm_activities_vehicle (dealership_id, vehicle_registration, due_at)` on open bookings. `activity_types.on_premises`
+marks the types where the customer comes in (`MEETING`, `TEST_DRIVE`, `HANDOVER`); `TEST_DRIVE` and `HANDOVER` are new, and
+`CALL` is labelled "Follow-up call".
+
 `pipeline_stages`: `id`, `dealership_id`, `board` (`LEAD`|`DEAL`), `code`, `label`, `position`,
 `required_capability`, `is_active`. Unique `(dealership_id, board, code)`.
 

@@ -5,6 +5,16 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-21 — Schedule, the shared Diary and "Customer arrived" (ADR-137)
+
+- Branch `schedule`. `V22_38`: test drive and vehicle handover types, "Follow-up call", `activity_types.on_premises`;
+  `crm_activities` gains the customer (a lead is optional), end time, description, vehicle, who booked it and the arrival;
+  capability `diary.use` (catalogue 52) for System Admin, Sales Manager, Sales Controller and Receptionist.
+  `EP-ACT-006…011` (endpoints 271); `EP-ACT-001…003` amended. DECISIONS `ADR-137`, M-CRM-ACTIVITIES `ACT-R-9…18` and
+  `OD-ACT-4…6`, API_SPECIFICATION, SECURITY_DESIGN (catalogue, grants, `ACTIVITY_ARRIVAL_RECORDED`), ERD,
+  UI_UX_SPECIFICATION (`ROUTE-34`), END_TO_END_FLOW 1.33, HANDOFF, SESSION_JOURNAL, `scripts/doc-lint.mjs` (the `diary`
+  permission module); demo guide `docs/demos/SCHEDULE-GUIDE.md`. Journal `2026-12-21-schedule.md`.
+
 ## 2026-12-21 — Reservation emails move the lead to Reserved / Deposit; "£99 reserved" and "Reserved elsewhere" (ADR-136)
 
 - Branch `crm-lead-flow`. `V22_37` (`lead_reservations`); email format `CLICKDEALER_RESERVATION` (amount and date read);

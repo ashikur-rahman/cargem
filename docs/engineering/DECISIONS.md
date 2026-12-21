@@ -134,6 +134,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-134 | A lead carries several registrations (`lead_registrations`) and a primary source; the primary registration is the one it is won with, and the sales reports credit the primary source | Accepted 2026-12-21 (client, 11:16 and 11:27); §2 (choosing the source) and §4 (credit) superseded by ADR-135 |
 | ADR-135 | The client's lead flow: one open lead per customer on every channel; a known customer's enquiry goes onto it (source, registration, message); a new lead on the same profile only after a win or a loss, which shows the earlier enquiries; the source a lead came in on is its primary source | Accepted 2026-12-21 (client review, 12:07 and 12:19) |
 | ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page); earlier emails applied once, approved 14:07 | MS-2 |
+| ADR-137 | Schedule: one booking dialog with a tab per kind (meeting, test drive, follow-up call, vehicle handover, task, note) on the lead and the customer; bookings stay in `crm_activities`; a shared Diary (`diary.use`) for reception and managers; reception marks a customer arrived and the salesperson is alerted | Accepted 2026-12-21 (user, 16:25) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1740,6 +1741,54 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-137 — Schedule: one booking dialog with a tab per kind, a shared diary, and "customer arrived"
+
+**Status:** Accepted 2026-12-21 (the user, 16:25, with three screenshots of a *Create Event* dialog: *"create a new
+functionality and called Schedule … Meeting, Test drive, follow up call, Vehicle Handover, Notes or Tasks. on each tab
+interface will be different … associated with customer profile and with leads … bring [the follow-up card] on here …
+this will create diary that will be shared among the Receptionist, Logistic, Workshop and other users … when the
+customer arrive on premisses, she can notify through the system that customer arrived … Receptionist can see the customer
+profile, and if some data missing she can fill that up"*). The grant of a new capability to four roles is a security
+change (AGENTS §11.2); this request is its approval for the Receptionist and the managers. Extends `ADR-106` (follow-ups)
+and `M-BOOKING` §1 (the diary is one list with filters). Adds `ACT-R-9…18`.
+**Context:** follow-ups (`crm_activities`, `ADR-106`) already held calls, meetings, emails and tasks on a lead, with a
+reminder, My day and the reminder banner. There was no test drive or handover, no end time, no booking without a lead,
+no view of everyone's bookings, and reception (no `crm.*` capability, `ADR-093`) saw none of it.
+**Decision.**
+1. **One store.** A booking is a `crm_activities` row; nothing is duplicated. Two types are added, **Test drive** and
+   **Vehicle handover**, and **Call** is labelled **Follow-up call**. `activity_types.on_premises` marks the types where the
+   customer comes in (meeting, test drive, handover).
+2. **The dialog.** A **Schedule** button on the lead page (header and the Schedule card, which replaces the inline
+   follow-up form), on the customer profile, and **New booking** in the diary open one dialog with a tab per kind. Meeting:
+   title, date, start, end, description, vehicle (optional). Test drive and handover: date, start, end, description,
+   vehicle (required; a hint to bring the driving licence on a test drive). Follow-up call: what it is about, date, time.
+   Task: title (required), date, time, description. Every kind: who it is with, the reminder. **Note** writes a comment on
+   the lead's communication (`EP-LBC` messages, channel `NOTE`) and is not in the diary.
+3. **Customer and car.** A booking belongs to a lead or, when the customer has no open lead, to the customer
+   (`crm_activities.customer_id`; `lead_id` becomes optional). Booked on a customer who has an open lead, it goes onto that
+   lead (`ADR-135`: one open lead per customer). The vehicle defaults to the lead's primary registration (`ADR-134`).
+4. **The diary.** `diary.use` (new) opens **Diary** (`/crm/diary`): every booking of the dealership by day or week,
+   filtered by type, with the customer, the car, who it is with and any arrival. Granted to System Admin, Sales Manager,
+   Sales Controller and Receptionist. A Sales Executive keeps their own bookings (My day, the lead page).
+5. **Reception books.** A `diary.use` holder may book on any customer and choose who the booking is with (any colleague
+   who works follow-ups); without `crm.manage_activity` of their own, the booking defaults to the lead's salesperson and
+   otherwise must name someone. Booking does not open the lead to them: the lead stays `404` (`ADR-093`).
+6. **Customer arrived.** For an open on-premises booking, reception presses **Customer arrived**: `arrived_at` and
+   `arrived_by` are recorded once, audited `ACTIVITY_ARRIVAL_RECORDED`. The person the booking is with and the lead's
+   salesperson see a green **Customer arrived** banner on every page (checked every 30 seconds, for 12 hours) until they
+   press **Seen**.
+7. **The profile.** The customer's name in the diary opens the customer profile, where reception fills in what is missing
+   (`customers.manage`, `customers.edit_details`, `ADR-104`, `ADR-115`; unchanged).
+8. **The same car twice.** When a test drive, handover or meeting names a car already booked at an overlapping time, the
+   dialog warns (the other booking's type, times and person, never its customer) and still allows it.
+**Not decided here (the user was asked, 16:2x):** Logistics and Workshop roles do not exist yet; whether to create them
+with diary access; whether reception should only see, not book; who else the arrival reaches (a chat message as well).
+Until answered the defaults above apply.
+**Consequences.** `V22_38` (additive: two types, nine columns, `lead_id` optional, the capability and four grants).
+`EP-ACT-001` takes `customerPublicId`; `EP-ACT-002` takes `customerPublicId`, `endsAt`, `description`, `vehicleRegistration`,
+`vehicleDescription`, and `subject` becomes optional; `EP-ACT-003` takes `endsAt`; `EP-ACT-001…005` accept `diary.use`.
+New `EP-ACT-006…011`. The permission catalogue is 52.
 
 ### ADR-136 — A reservation email moves its lead to Reserved / Deposit; other leads on that car are told
 
