@@ -28,6 +28,42 @@ const STATUS_LABEL: Record<MessageItem["sendStatus"], string> = {
 
 type Composer = null | "EMAIL" | "SMS" | "WHATSAPP";
 
+/** A conversation's messages, oldest first: this lead's, or an earlier enquiry's (ADR-135). */
+export function MessageTimeline({ messages, label }: { messages: MessageItem[]; label: string }) {
+  return (
+    // The list scrolls, so it takes keyboard focus to be scrolled without a mouse (WCAG 2.1.1).
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <ol className="timeline" aria-label={label} tabIndex={0}>
+      {messages.map((m) => (
+        <li
+          key={m.id}
+          className={`message ${m.direction === "INBOUND" ? "message-inbound" : "message-outbound"}`}
+        >
+          <div className="message-meta">
+            <span className="chip">{CHANNEL_LABEL[m.channel] ?? m.channel}</span>
+            <span>{m.direction === "INBOUND" ? "From the customer" : (m.actorName ?? "Staff")}</span>
+            <span>· {formatDate(m.occurredAt)}</span>
+            {m.channel !== "NOTE" && m.direction === "OUTBOUND" && (
+              <span
+                className={`badge ${m.sendStatus === "FAILED" ? "badge-danger" : m.sendStatus === "SENT" ? "badge-success" : "badge-muted"}`}
+              >
+                {STATUS_LABEL[m.sendStatus]}
+                {m.failureReason ? `: ${m.failureReason}` : ""}
+              </span>
+            )}
+          </div>
+          {m.subject && <p className="message-subject">{m.subject}</p>}
+          {m.channel === "EMAIL" ? (
+            <div className="message-body message-rich">{renderMarkup(m.body)}</div>
+          ) : (
+            <p className="message-body">{m.body}</p>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /**
  * The lead's conversation (EP-LBC-009/010, M-CRM §8.1): every message oldest first, a comment box,
  * and Send SMS / Send email / Send WhatsApp. Email goes from the salesperson's own address
@@ -74,36 +110,7 @@ export default function LeadConversation({ lead }: { lead: LeadDetail }) {
         <p className="text-subtle">No messages yet.</p>
       )}
       {messages.data && messages.data.length > 0 && (
-        // The list scrolls, so it takes keyboard focus to be scrolled without a mouse (WCAG 2.1.1).
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        <ol className="timeline" aria-label="Messages, oldest first" tabIndex={0}>
-          {messages.data.map((m) => (
-            <li
-              key={m.id}
-              className={`message ${m.direction === "INBOUND" ? "message-inbound" : "message-outbound"}`}
-            >
-              <div className="message-meta">
-                <span className="chip">{CHANNEL_LABEL[m.channel] ?? m.channel}</span>
-                <span>{m.direction === "INBOUND" ? "From the customer" : (m.actorName ?? "Staff")}</span>
-                <span>· {formatDate(m.occurredAt)}</span>
-                {m.channel !== "NOTE" && m.direction === "OUTBOUND" && (
-                  <span
-                    className={`badge ${m.sendStatus === "FAILED" ? "badge-danger" : m.sendStatus === "SENT" ? "badge-success" : "badge-muted"}`}
-                  >
-                    {STATUS_LABEL[m.sendStatus]}
-                    {m.failureReason ? `: ${m.failureReason}` : ""}
-                  </span>
-                )}
-              </div>
-              {m.subject && <p className="message-subject">{m.subject}</p>}
-              {m.channel === "EMAIL" ? (
-                <div className="message-body message-rich">{renderMarkup(m.body)}</div>
-              ) : (
-                <p className="message-body">{m.body}</p>
-              )}
-            </li>
-          ))}
-        </ol>
+        <MessageTimeline messages={messages.data} label="Messages, oldest first" />
       )}
 
       {canWrite && (

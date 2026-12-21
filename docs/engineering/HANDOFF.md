@@ -8,6 +8,16 @@
 
 ## 0. Where to start, right now
 
+### 0.0000000000000000 Position 2026-12-21 afternoon: the client's lead flow (`ADR-135`) on branch `crm-lead-flow`, committed, not pushed, not merged
+
+**Demonstrated (automated browser tests `e2e/lead-registrations.spec.ts`, `e2e/lead-flow.spec.ts`, local Docker stack).**
+The work is on branch `crm-lead-flow` (worktree `.worktrees/crm-lead-flow`), which also carries `ADR-133`/`ADR-134`
+from the morning; `feat/m1-phase4` (remote `CRM`) does not have them. Merge into `CRM` only when the user says so.
+`ADR-135` supersedes `ADR-133`: a known customer's enquiry joins their open lead on every channel; a new lead opens on
+the same profile only after a win or a loss, and the earlier enquiries are read from it (`EP-LBC-028`); the source a
+lead came in on is its primary source. `leads.primary_source_id` is unused (dropping it needs approval). Local DB at
+**V22.36**; `V22_37` is reserved for this branch. Journal: `docs/journal/2026-12-21-lead-flow.md`.
+
 ### 0.000000000000000 Position 2026-12-21: returning customers and several registrations (`ADR-133`, `ADR-134`, `V22_36`), committed, not pushed
 
 **Demonstrated (automated browser test `e2e/lead-registrations.spec.ts`):** a known customer's email about a new car or

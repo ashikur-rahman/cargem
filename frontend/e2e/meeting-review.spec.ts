@@ -71,8 +71,12 @@ test("dashboard, sidebar, 48-hour review and the customer's assignment history",
   await page.getByLabel("Source", { exact: true }).selectOption("AUTOTRADER");
   await page.getByRole("button", { name: "Save enquiry" }).click();
   await expect(page.getByRole("heading", { name: `Review${run}`, level: 1 })).toBeVisible();
-  await expect(page.getByText(/who took the enquiry/).first()).toBeVisible();
-  await expect(page.getByText(/\(Sales Manager\) · at Rainham/).first()).toBeVisible();
+  // The lead history opens in a dialog from the Customer profile card (client 18 Dec).
+  await page.getByRole("button", { name: "Show history" }).click();
+  const leadHistory = page.getByRole("dialog", { name: "History" });
+  await expect(leadHistory.getByText(/who took the enquiry/).first()).toBeVisible();
+  await expect(leadHistory.getByText(/\(Sales Manager\) · at Rainham/).first()).toBeVisible();
+  await leadHistory.getByRole("button", { name: "Close" }).click();
   const leadId = /\/crm\/leads\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? "";
 
   // Held 49 hours with no reservation: it appears for review on My day.

@@ -3,13 +3,12 @@ import { type FormEvent, useState } from "react";
 import { crmApi } from "@/features/crm/api";
 import type { LeadDetail } from "@/features/crm/types";
 import Dialog from "@/components/ui/Dialog";
-import { RegPlate, SourceTag } from "./LeadTags";
+import { RegPlate } from "./LeadTags";
 
 /**
- * ADR-134 (client 21 Dec): the registrations and sources of an open lead. Add another registration
- * the customer is now asking about, and choose which registration and which source is primary. The
- * lead is won with its primary registration, and the sale is credited to its primary source; every
- * other one stays on the record.
+ * ADR-134, ADR-135 (client 21 Dec): the registrations of an open lead. Add another registration the
+ * customer is now asking about, and choose which one is primary: the lead is won with it. The source
+ * is not chosen here: the one the lead came in on stays primary and gets the credit.
  */
 export default function LeadVehiclesDialog({
   lead,
@@ -26,18 +25,11 @@ export default function LeadVehiclesDialog({
   ) {
     registrations.unshift(lead.vehicleRegistration);
   }
-  const sources = [
-    lead.sourceCode,
-    ...lead.sourceTouches.map((t) => t.sourceCode),
-  ].filter((s, i, all) => all.indexOf(s) === i);
-  const primarySource = lead.primarySourceCode ?? lead.sourceCode;
-
   const [newVrm, setNewVrm] = useState("");
   const [makePrimary, setMakePrimary] = useState(true);
   const [registration, setRegistration] = useState(
     lead.vehicleRegistration ?? "",
   );
-  const [source, setSource] = useState(primarySource);
 
   const done = (updated: LeadDetail) => {
     queryClient.setQueryData(["crm", "lead", lead.publicId], updated);
@@ -56,14 +48,7 @@ export default function LeadVehiclesDialog({
   });
 
   const choose = useMutation({
-    mutationFn: () =>
-      crmApi.choosePrimary(lead.publicId, {
-        registration:
-          registration && registration !== lead.vehicleRegistration
-            ? registration
-            : undefined,
-        sourceCode: source !== primarySource ? source : undefined,
-      }),
+    mutationFn: () => crmApi.choosePrimary(lead.publicId, registration),
     onSuccess: (updated) => {
       done(updated);
       onClose();
@@ -71,8 +56,7 @@ export default function LeadVehiclesDialog({
   });
 
   const changed =
-    (registration !== "" && registration !== lead.vehicleRegistration) ||
-    source !== primarySource;
+    registration !== "" && registration !== lead.vehicleRegistration;
 
   function onAdd(e: FormEvent) {
     e.preventDefault();
@@ -82,10 +66,10 @@ export default function LeadVehiclesDialog({
   const error = add.error ?? choose.error;
 
   return (
-    <Dialog open title="Registrations and sources" onClose={onClose}>
+    <Dialog open title="Registrations" onClose={onClose}>
       <p className="text-subtle">
-        The lead is won with its primary registration, and the sale is credited
-        to its primary source. The others stay on the record.
+        The lead is won with its primary registration; the others stay on the
+        record. The source it came in on stays its primary source.
       </p>
 
       <form onSubmit={onAdd} noValidate className="toolbar-search">
@@ -133,25 +117,6 @@ export default function LeadVehiclesDialog({
             <RegPlate vrm={v} primary={v === lead.vehicleRegistration} />
             {v === lead.receivedRegistration && (
               <span className="text-subtle">as received</span>
-            )}
-          </label>
-        ))}
-      </fieldset>
-
-      <fieldset className="choice-list">
-        <legend>Primary source</legend>
-        {sources.map((s) => (
-          <label key={s}>
-            <input
-              type="radio"
-              name="primary-source"
-              value={s}
-              checked={source === s}
-              onChange={() => setSource(s)}
-            />
-            <SourceTag code={s} primary={s === primarySource} />
-            {s === lead.sourceCode && (
-              <span className="text-subtle">came in on</span>
             )}
           </label>
         ))}

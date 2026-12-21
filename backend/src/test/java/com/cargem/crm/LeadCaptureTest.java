@@ -68,21 +68,70 @@ class LeadCaptureTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("a new email creates a customer; the same email again is matched to that customer")
-  void secondEnquiryIsMatchedNotDuplicated() throws Exception {
+  @DisplayName(
+      "a new email creates a customer; the same email again, about another car from another"
+          + " source, goes onto that customer's open lead: no second profile, no second lead"
+          + " (ADR-135 rule 2)")
+  void secondEnquiryGoesOntoTheOpenLead() throws Exception {
     JsonNode first = create("Alex", email(), null, "AB12CDE", "AUTOTRADER");
-    JsonNode second = create("Alex", email().toUpperCase(), null, "XY34ZZZ", "CARGURUS");
+    ResponseEntity<String> again =
+        staff.post(LEADS, body("Alex", email().toUpperCase(), null, "XY34ZZZ", "CARGURUS"));
+    assertThat(again.getStatusCode().value()).as(again.getBody()).isEqualTo(200);
+    JsonNode second = mapper.readTree(again.getBody());
 
     assertThat(first.get("customerMatch").asText()).isEqualTo("CREATED");
-    assertThat(second.get("customerMatch").asText()).isEqualTo("MATCHED");
+    assertThat(second.get("outcome").asText()).isEqualTo("ATTACHED");
+    assertThat(second.get("publicId").asText()).isEqualTo(first.get("publicId").asText());
     assertThat(second.get("customerPublicId").asText())
         .isEqualTo(first.get("customerPublicId").asText());
+    // 2a: the first source and registration stay primary; the new ones are on the lead too.
+    assertThat(second.get("sourceCode").asText()).isEqualTo("AUTOTRADER");
+    assertThat(second.get("vehicleRegistration").asText()).isEqualTo("AB12CDE");
+    assertThat(second.get("registrations").findValuesAsText("vrm"))
+        .containsExactly("AB12CDE", "XY34ZZZ");
+    assertThat(second.get("sourceTouches").findValuesAsText("sourceCode"))
+        .containsExactly("AUTOTRADER", "CARGURUS");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(1);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM customers", Integer.class)).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName(
+      "after a lead is lost or won, the customer's next enquiry is a new lead on the same profile,"
+          + " its own source and registration primary, even for the same car (ADR-135 rule 3)")
+  void afterALeadClosesTheNextEnquiryIsANewLead() throws Exception {
+    JsonNode first = create("Sam", email(), null, "AB12CDE", "AUTOTRADER");
+    ResponseEntity<String> lost =
+        staff.post(
+            LEADS + "/" + first.get("publicId").asText() + "/lost",
+            "{\"reasonCode\":\"" + anyLostReason() + "\"}");
+    assertThat(lost.getStatusCode().value()).as(lost.getBody()).isEqualTo(200);
+
+    JsonNode second = create("Sam", email(), null, "AB12CDE", "CARGURUS");
+    assertThat(second.get("outcome").asText()).isEqualTo("CREATED");
+    assertThat(second.get("customerMatch").asText()).isEqualTo("MATCHED");
     assertThat(second.get("publicId").asText()).isNotEqualTo(first.get("publicId").asText());
+    assertThat(second.get("customerPublicId").asText())
+        .isEqualTo(first.get("customerPublicId").asText());
+    assertThat(second.get("sourceCode").asText()).isEqualTo("CARGURUS");
+    assertThat(second.get("vehicleRegistration").asText()).isEqualTo("AB12CDE");
+
+    // Won is the same: the customer may want another car.
+    jdbc.update(
+        "UPDATE leads SET won_at = now() WHERE public_id = ?::uuid",
+        second.get("publicId").asText());
+    JsonNode third = create("Sam", email(), null, "XY34ZZZ", "WEBSITE");
+    assertThat(third.get("outcome").asText()).isEqualTo("CREATED");
+    assertThat(third.get("sourceCode").asText()).isEqualTo("WEBSITE");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(DISTINCT customer_id) || '/' || count(*) FROM leads", String.class))
+        .isEqualTo("1/3");
 
     // LEAD-R-27: the salesperson sees every vehicle the customer has asked about.
-    assertThat(second.get("customerEnquiries")).hasSize(2);
-    assertThat(second.get("customerEnquiries").findValuesAsText("vehicleRegistration"))
-        .containsExactlyInAnyOrder("AB12CDE", "XY34ZZZ");
+    assertThat(third.get("customerEnquiries")).hasSize(3);
+    assertThat(third.get("customerEnquiries").findValuesAsText("vehicleRegistration"))
+        .containsExactlyInAnyOrder("AB12CDE", "AB12CDE", "XY34ZZZ");
   }
 
   @Test
@@ -185,6 +234,10 @@ class LeadCaptureTest extends IntegrationTestBase {
   void customer360ShowsEnquiriesAndSources() throws Exception {
     JsonNode first = create("Pat", email(), null, "AB12CDE", "AUTOTRADER");
     staff.post(LEADS, body("Pat", email(), null, "AB12CDE", "WEBSITE"));
+    // The first lead is lost, so the next enquiry is a lead of its own (ADR-135).
+    jdbc.update(
+        "UPDATE leads SET lost_at = now(),"
+            + " lost_reason_id = (SELECT min(id) FROM lost_reasons WHERE is_active)");
     create("Pat", email(), null, "XY34ZZZ", "CARGURUS");
 
     JsonNode customer =
@@ -231,6 +284,11 @@ class LeadCaptureTest extends IntegrationTestBase {
   }
 
   // --- helpers ---------------------------------------------------------------
+
+  private String anyLostReason() {
+    return jdbc.queryForObject(
+        "SELECT code FROM lost_reasons WHERE is_active ORDER BY code LIMIT 1", String.class);
+  }
 
   private String email() {
     return "lead-" + tag + "@example.test";

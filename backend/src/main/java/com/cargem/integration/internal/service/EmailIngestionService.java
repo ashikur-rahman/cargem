@@ -410,11 +410,12 @@ public class EmailIngestionService {
                 true,
                 e.postcode()));
     if ("HELD".equals(captured.outcome())) {
-      // ADR-111: the email or phone is already a customer's, so no new lead: a reviewer adds it as
-      // a lead or deletes it.
-      item.review("EXISTING_CUSTOMER", e.parserSource(), e.formatKey());
+      // ADR-135: the email or phone belongs to more than one customer, so the enquiry cannot be put
+      // on one of them: a reviewer adds it as a lead or deletes it. A single known customer is
+      // never held: the enquiry goes onto their open lead, or opens a new one on their profile.
+      item.review("SEVERAL_CUSTOMERS", e.parserSource(), e.formatKey());
       connector.attempted(true, now);
-      log.info("Email ingestion item {}: held, existing customer", item.getId());
+      log.info("Email ingestion item {}: held, matches several customers", item.getId());
       return view(item, replay);
     }
     item.imported(

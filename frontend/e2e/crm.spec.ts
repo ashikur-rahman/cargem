@@ -31,6 +31,8 @@ async function expectNoAxeViolations(page: Page) {
 test("capture an enquiry, work it on the board and lead page, email it, win it and hide it", async ({
   page,
 }) => {
+  // The whole CRM path with an axe check on every screen takes about 40 seconds.
+  test.setTimeout(90_000);
   // One sign-in per run: the server refuses a code that was already used in its 30-second window.
   await signIn(page);
   const run = Date.now().toString().slice(-6);

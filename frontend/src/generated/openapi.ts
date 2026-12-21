@@ -1652,6 +1652,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/leads/{publicId}/previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previous"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/leads/{publicId}/finance-application": {
         parameters: {
             query?: never;
@@ -2827,6 +2843,7 @@ export interface components {
             createdAt?: string;
             assignedUserName?: string;
             outcome?: string;
+            openable?: boolean;
         };
         LeadDetail: {
             publicId?: string;
@@ -2868,7 +2885,6 @@ export interface components {
             assignedUserName?: string;
             boardHidden?: boolean;
             outcome?: string;
-            primarySourceCode?: string;
             receivedRegistration?: string;
             registrations?: components["schemas"]["RegistrationItem"][];
         };
@@ -2912,8 +2928,7 @@ export interface components {
             primary?: boolean;
         };
         PrimaryBody: {
-            registration?: string;
-            sourceCode?: string;
+            registration: string;
         };
         NewMessageRequest: {
             channel: string;
@@ -3628,6 +3643,34 @@ export interface components {
             label?: string;
             /** Format: int64 */
             count?: number;
+        };
+        PreviousEnquiry: {
+            publicId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            sourceCode?: string;
+            vehicleRegistration?: string;
+            registrations?: string[];
+            sourceTouches?: components["schemas"]["SourceTouchItem"][];
+            stageLabel?: string;
+            outcome?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            lostReason?: string;
+            lostNote?: string;
+            assignedUserName?: string;
+            openable?: boolean;
+            statusChanges?: components["schemas"]["StatusChange"][];
+            assignments?: components["schemas"]["AssignmentItem"][];
+            messages?: components["schemas"]["MessageItem"][];
+        };
+        StatusChange: {
+            fromStageLabel?: string;
+            toStageLabel?: string;
+            /** Format: date-time */
+            at?: string;
+            actorName?: string;
+            reason?: string;
         };
         DocumentOption: {
             code?: string;
@@ -6854,6 +6897,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LeadDetail"];
+                };
+            };
+        };
+    };
+    previous: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviousEnquiry"][];
                 };
             };
         };

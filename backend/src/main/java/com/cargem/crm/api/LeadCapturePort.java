@@ -33,9 +33,9 @@ public interface LeadCapturePort {
       String leadSourceCode) {}
 
   /**
-   * Creates a lead, or attaches the enquiry to the open lead it repeats. With {@code
-   * holdKnownCustomer} (automatic intake, ADR-111) an existing customer's enquiry is {@code HELD}:
-   * no lead, {@code leadId} and {@code leadPublicId} null.
+   * Creates a lead, or puts the enquiry on the customer's open lead (ADR-135). With {@code
+   * holdKnownCustomer} (automatic intake) an enquiry whose email or phone belongs to more than one
+   * customer is {@code HELD}: no lead, {@code leadId} and {@code leadPublicId} null.
    */
   Captured captureEmail(EmailEnquiry enquiry);
 

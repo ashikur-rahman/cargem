@@ -1061,7 +1061,9 @@ Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).
 `ON DELETE CASCADE`), `vrm` (`ck_lreg_vrm`), `origin` (`ENQUIRY`, `STAFF`), `added_at`, `added_by` (FK → `users`, `ON DELETE SET
 NULL`); `uq_lead_registrations_lead_vrm (lead_id, vrm)`. `leads` gains `intake_vehicle_vrm` (the registration received, never
 changed; `vehicle_vrm` is the primary) and `primary_source_id` (FK → `lead_sources`, composite, `ON DELETE RESTRICT`; null means
-`source_id`).
+`source_id`). **Amended 2026-12-21 (`ADR-135`):** `primary_source_id` is no longer read or written: the source a lead came in on
+(`source_id`) is its primary source. The column stays nullable and unused until a contract migration removes it (approval
+needed, AGENTS §11.2). A known customer's enquiry put on their open lead adds its registration here as `ENQUIRY`.
 
 `lead_source_touches` (`V22_6`, 2026-12-15, `INT-R-47`, `MD-14`): `id`, `dealership_id`, `lead_id` (FK, composite with
 dealership), `customer_id` (FK, nullable until the customer is identified), `source_id` (FK → `lead_sources`),

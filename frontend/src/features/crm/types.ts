@@ -57,8 +57,30 @@ export type SourceTouchItem = Present<
 
 export type EnquiryItem = Present<
   Schemas["EnquiryItem"],
-  "publicId" | "sourceCode" | "stageCode" | "open" | "createdAt"
+  "publicId" | "sourceCode" | "stageCode" | "open" | "createdAt" | "openable"
 >;
+
+/** EP-LBC-028 (ADR-135): a stage change of an earlier enquiry. */
+export type StatusChange = Present<Schemas["StatusChange"], "at">;
+
+/** EP-LBC-028 (ADR-135): an earlier enquiry of the same customer, read from a later lead. */
+export type PreviousEnquiry = Omit<
+  Present<
+    Schemas["PreviousEnquiry"],
+    | "publicId"
+    | "createdAt"
+    | "sourceCode"
+    | "registrations"
+    | "stageLabel"
+    | "openable"
+  >,
+  "sourceTouches" | "statusChanges" | "assignments" | "messages"
+> & {
+  sourceTouches: SourceTouchItem[];
+  statusChanges: StatusChange[];
+  assignments: AssignmentItem[];
+  messages: MessageItem[];
+};
 
 /** EP-CUST-008 (ADR-128): one row of the Customers list. */
 export type DirectoryItem = Present<
@@ -105,7 +127,7 @@ export type LeadDetail = Omit<
 > & {
   registrations?: RegistrationItem[];
   customerMatch?: CustomerMatch;
-  outcome?: "CREATED" | "ATTACHED";
+  outcome?: "CREATED" | "ATTACHED" | "ATTACHED_ELSEWHERE";
   sourceTouches: SourceTouchItem[];
   customerEnquiries: EnquiryItem[];
   stageHistory: StageHistoryItem[];

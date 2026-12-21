@@ -28,6 +28,7 @@ import type {
   LeadOptions,
   MessageItem,
   NewMessageBody,
+  PreviousEnquiry,
   UpdateCustomerBody,
   CrmPreferences,
   LeadView,
@@ -58,14 +59,12 @@ export const crmApi = {
       vrm,
       primary,
     }),
-  /** EP-LBC-027 (ADR-134). */
-  choosePrimary: (
-    publicId: string,
-    body: {
-      registration?: string | undefined;
-      sourceCode?: string | undefined;
-    },
-  ) => api.post<LeadDetail>(`/crm/leads/${publicId}/primary`, body),
+  /** EP-LBC-027 (ADR-134): the primary registration; the source is never chosen (ADR-135). */
+  choosePrimary: (publicId: string, registration: string) =>
+    api.post<LeadDetail>(`/crm/leads/${publicId}/primary`, { registration }),
+  /** EP-LBC-028 (ADR-135): the customer's earlier enquiries, readable from this lead. */
+  previousEnquiries: (publicId: string) =>
+    api.get<PreviousEnquiry[]>(`/crm/leads/${publicId}/previous`),
   markLost: (publicId: string, reasonCode: string, note?: string) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/lost`, { reasonCode, note }),
   /** EP-LBC-020: give a lead that arrived without a phone or email its customer. */

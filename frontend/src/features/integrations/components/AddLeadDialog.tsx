@@ -54,7 +54,9 @@ export default function AddLeadDialog({
       void queryClient.invalidateQueries({ queryKey: ["integrations", "email"] });
       void queryClient.invalidateQueries({ queryKey: ["crm"] });
       onClose();
-      if (item.leadPublicId) navigate(`/crm/leads/${item.leadPublicId}`);
+      // ADR-135: a known customer's email may join their open lead; the lead page then says so.
+      if (item.leadPublicId)
+        navigate(`/crm/leads/${item.leadPublicId}?outcome=${item.leadOutcome ?? "CREATED"}`);
     },
   });
 

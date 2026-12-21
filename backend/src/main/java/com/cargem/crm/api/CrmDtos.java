@@ -153,14 +153,18 @@ public final class CrmDtos {
       Instant createdAt,
       // ADR-128: who works the lead now, and how it ended. Null when unassigned or still open.
       String assignedUserName,
-      String outcome) {}
+      String outcome,
+      // ADR-135: whether the caller may open this lead (a Sales Executive only their own).
+      boolean openable) {}
 
   /**
    * The lead screen: customer, vehicle interest, communication and activity are separate endpoints.
    *
    * <p>{@code customerPublicId} is null when the enquiry had no phone or email ({@code
    * customerMatch} NONE) or matched more than one customer (AMBIGUOUS). {@code outcome} is set only
-   * in the response to {@code POST /leads}: CREATED or ATTACHED.
+   * in the response to {@code POST /leads}: CREATED, ATTACHED, or ATTACHED_ELSEWHERE when the
+   * enquiry went onto a colleague's open lead the caller may not open (ADR-135); that reply carries
+   * only {@code publicId}, {@code assignedUserName} and {@code outcome}.
    */
   public record LeadDetail(
       String publicId,
@@ -195,10 +199,49 @@ public final class CrmDtos {
       String assignedUserName,
       boolean boardHidden,
       String outcome,
-      // ADR-134: the source the reports credit, the registration as received, every registration.
-      String primarySourceCode,
+      // ADR-134: the registration as received and every registration; vehicleRegistration is the
+      // primary. The source it came in on (sourceCode) is its primary source (ADR-135).
       String receivedRegistration,
       List<RegistrationItem> registrations) {
+
+    /** ADR-135: the reply when a capture went onto an open lead the caller may not open. */
+    public static LeadDetail attachedElsewhere(String publicId, String assignedUserName) {
+      return new LeadDetail(
+          publicId,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          false,
+          null,
+          null,
+          null,
+          null,
+          null,
+          List.of(),
+          List.of(),
+          null,
+          null,
+          null,
+          null,
+          null,
+          false,
+          List.of(),
+          List.of(),
+          assignedUserName,
+          false,
+          "ATTACHED_ELSEWHERE",
+          null,
+          List.of());
+    }
 
     public LeadDetail withOutcome(String value) {
       return new LeadDetail(
@@ -234,7 +277,6 @@ public final class CrmDtos {
           assignedUserName,
           boardHidden,
           value,
-          primarySourceCode,
           receivedRegistration,
           registrations);
     }
@@ -246,8 +288,34 @@ public final class CrmDtos {
 
   public record AddRegistrationRequest(String vrm, boolean primary) {}
 
-  /** Either or both; each must already be on the lead. */
-  public record ChoosePrimaryRequest(String registration, String sourceCode) {}
+  /** EP-LBC-027: the registration, already on the lead, that becomes its primary. */
+  public record ChoosePrimaryRequest(String registration) {}
+
+  /**
+   * EP-LBC-028 (ADR-135): an earlier enquiry of the same customer, readable from a later lead by
+   * whoever may see that lead. {@code openable} says whether the caller may open it as a lead.
+   */
+  public record PreviousEnquiry(
+      String publicId,
+      Instant createdAt,
+      String sourceCode,
+      String vehicleRegistration,
+      List<String> registrations,
+      List<SourceTouchItem> sourceTouches,
+      String stageLabel,
+      String outcome,
+      Instant closedAt,
+      String lostReason,
+      String lostNote,
+      String assignedUserName,
+      boolean openable,
+      List<StatusChange> statusChanges,
+      List<AssignmentItem> assignments,
+      List<MessageItem> messages) {}
+
+  /** A stage change of an earlier enquiry, with its labels and who made it. */
+  public record StatusChange(
+      String fromStageLabel, String toStageLabel, Instant at, String actorName, String reason) {}
 
   public record CreateLeadRequest(
       String firstName,

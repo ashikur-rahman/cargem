@@ -5,6 +5,18 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-21 — The client's lead flow: one open lead per customer; earlier enquiries on the new lead (ADR-135)
+
+- Branch `crm-lead-flow`. `ADR-135` supersedes `ADR-133`, `ADR-111` §1 and `ADR-134` §2 and §4: a known customer's
+  enquiry joins their open lead on every channel (source touch, registration, message; the partner API now keeps the
+  message); after a win or a loss a new lead opens on the same profile; the source a lead came in on is its primary
+  source (the source choice is removed; reports credit `source_id` again). `EP-LBC-027` takes a registration only;
+  `EP-LBC-028` (earlier enquiries, total 265); `EP-LBC-003` outcome `ATTACHED_ELSEWHERE`; email reason
+  `SEVERAL_CUSTOMERS`. DECISIONS, API_SPECIFICATION, ERD (`primary_source_id` unused), SECURITY_DESIGN §4.4,
+  M-LEAD-LIFECYCLE `LEAD-R-11`, `LEAD-R-33`, `LEAD-R-34`, M-INTEGRATION `INT-R-28`, UI_UX_SPECIFICATION,
+  END_TO_END_FLOW 1.31, HANDOFF, SESSION_JOURNAL; demo guide `docs/demos/LEAD-FLOW-GUIDE.md`. Journal
+  `2026-12-21-lead-flow.md`.
+
 ## 2026-12-21 — Several registrations on a lead; primary registration and source (ADR-134)
 
 - `V22_36` (`lead_registrations`, `leads.intake_vehicle_vrm`, `leads.primary_source_id`), `EP-LBC-026/027` (total 264),

@@ -40,7 +40,7 @@ class EmailIngestionTest extends IntegrationTestBase {
   @Test
   @DisplayName(
       "each known format becomes a lead; review cases create none; a second email from the same"
-          + " person waits for review (ADR-111)")
+          + " person goes onto their open lead (ADR-135)")
   void everyFixtureLandsInTheRightState() throws Exception {
     Map<String, String> expected =
         Map.ofEntries(
@@ -60,15 +60,16 @@ class EmailIngestionTest extends IntegrationTestBase {
       JsonNode item = upload(entry.getKey(), fixture(entry.getKey()));
       assertThat(item.get("state").asText()).as(entry.getKey()).isEqualTo(entry.getValue());
     }
-    // A forwarded copy of the CarGurus enquiry is the same customer: held, not a second lead.
+    // A forwarded copy of the CarGurus enquiry is the same customer: onto their open lead, not a
+    // second one (ADR-135).
     JsonNode forwarded = upload("forwarded-cargurus.eml", fixture("forwarded-cargurus.eml"));
-    assertThat(forwarded.get("state").asText()).isEqualTo("NEEDS_REVIEW");
-    assertThat(forwarded.get("reason").asText()).isEqualTo("EXISTING_CUSTOMER");
+    assertThat(forwarded.get("state").asText()).isEqualTo("IMPORTED");
+    assertThat(forwarded.get("leadOutcome").asText()).isEqualTo("ATTACHED");
     assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(9);
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM lead_source_touches WHERE channel = 'EMAIL'", Integer.class))
-        .isEqualTo(9);
+        .isEqualTo(10);
     assertThat(mapper.readTree(admin.getRaw(ITEMS).getBody()).get("items")).hasSize(13);
   }
 
@@ -163,28 +164,35 @@ class EmailIngestionTest extends IntegrationTestBase {
   @DisplayName("a phone written three ways is one customer (INT-R-45)")
   void phoneFormsMatchOneCustomer() throws Exception {
     // ClickEngage gives 447700900106; a later email from another source gives 07700 900106.
-    upload("clickdealer-engage.eml", fixture("clickdealer-engage.eml"));
+    JsonNode first = upload("clickdealer-engage.eml", fixture("clickdealer-engage.eml"));
     String samePerson =
         fixture("carwow-call.eml")
             .replace("+447700900104", "07700 900106")
             .replace("fx-carwow-call-1@", "fx-carwow-call-2@");
     JsonNode second = upload("carwow-call-2.eml", samePerson);
 
-    // The same person: one customer. A new source is a new enquiry, so a second lead on the same
-    // profile (ADR-133).
+    // The same person: one customer, and the Carwow enquiry goes onto their open ClickEngage lead,
+    // which keeps the source it came in on (ADR-135).
     assertThat(second.get("state").asText()).isEqualTo("IMPORTED");
+    assertThat(second.get("leadOutcome").asText()).isEqualTo("ATTACHED");
     assertThat(jdbc.queryForObject("SELECT count(*) FROM customers", Integer.class)).isEqualTo(1);
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(DISTINCT customer_id) || '/' || count(*) FROM leads", String.class))
-        .isEqualTo("1/2");
+        .isEqualTo("1/1");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT s.code FROM leads l JOIN lead_sources s ON s.id = l.source_id",
+                String.class))
+        .isEqualTo(first.get("leadSourceCode").asText());
   }
 
   @Test
   @DisplayName(
-      "a known customer asking about another car from the same source gets a new lead on the same"
-          + " profile; the same car again is attached (ADR-133)")
-  void newRegistrationIsANewLeadOnTheSameProfile() throws Exception {
+      "a known customer's email about another car goes onto their open lead as an extra"
+          + " registration, with its message; the first registration and source stay primary"
+          + " (ADR-135 rule 2)")
+  void anotherCarGoesOntoTheOpenLead() throws Exception {
     JsonNode first = upload("cargurus-web.eml", fixture("cargurus-web.eml"));
     assertThat(first.get("leadOutcome").asText()).isEqualTo("CREATED");
     String vrm = jdbc.queryForObject("SELECT vehicle_vrm FROM leads", String.class);
@@ -196,25 +204,65 @@ class EmailIngestionTest extends IntegrationTestBase {
             .replace(vrm, "ZZ99ZZZ");
     JsonNode second = upload("cargurus-web-2.eml", otherCar);
     assertThat(second.get("state").asText()).as(second.toString()).isEqualTo("IMPORTED");
-    assertThat(second.get("leadOutcome").asText()).isEqualTo("CREATED");
+    assertThat(second.get("leadOutcome").asText()).isEqualTo("ATTACHED");
+    assertThat(second.get("leadPublicId").asText()).isEqualTo(first.get("leadPublicId").asText());
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(DISTINCT customer_id) || '/' || count(*) FROM leads", String.class))
-        .isEqualTo("1/2");
+        .isEqualTo("1/1");
 
-    JsonNode again =
-        upload(
-            "cargurus-web-3.eml",
-            fixture("cargurus-web.eml").replace("fx-cargurus-web-1@", "fx-cargurus-web-3@"));
-    assertThat(again.get("leadOutcome").asText()).isEqualTo("ATTACHED");
-    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(2);
+    JsonNode lead =
+        mapper.readTree(
+            admin.getRaw("/api/v1/crm/leads/" + first.get("leadPublicId").asText()).getBody());
+    assertThat(lead.get("vehicleRegistration").asText()).isEqualTo(vrm);
+    assertThat(lead.get("sourceCode").asText()).isEqualTo("CARGURUS");
+    assertThat(lead.get("registrations").findValuesAsText("vrm")).containsExactly(vrm, "ZZ99ZZZ");
+    assertThat(lead.get("sourceTouches")).hasSize(2);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM lead_messages", Integer.class))
+        .isEqualTo(2);
   }
 
   @Test
   @DisplayName(
-      "an email from an existing customer makes no new lead; it waits for review, and Add as lead"
-          + " still can (ADR-111)")
-  void existingCustomerIsHeldForReview() throws Exception {
+      "after the lead is lost, the next email opens a new lead on the same profile with its own"
+          + " source and registration as primary, even for the same car (ADR-135 rule 3)")
+  void afterALostLeadTheNextEmailIsANewLead() throws Exception {
+    JsonNode first = upload("cargurus-web.eml", fixture("cargurus-web.eml"));
+    jdbc.update(
+        "UPDATE leads SET lost_at = now(),"
+            + " lost_reason_id = (SELECT min(id) FROM lost_reasons WHERE is_active)");
+
+    JsonNode again =
+        upload(
+            "cargurus-web-2.eml",
+            fixture("cargurus-web.eml").replace("fx-cargurus-web-1@", "fx-cargurus-web-2@"));
+    assertThat(again.get("leadOutcome").asText()).isEqualTo("CREATED");
+    assertThat(again.get("customerMatch").asText()).isEqualTo("MATCHED");
+    assertThat(again.get("leadPublicId").asText()).isNotEqualTo(first.get("leadPublicId").asText());
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(DISTINCT customer_id) || '/' || count(*) FROM leads", String.class))
+        .isEqualTo("1/2");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM customers", Integer.class)).isEqualTo(1);
+
+    // The new lead shows the earlier one, with its message (EP-LBC-028).
+    JsonNode previous =
+        mapper.readTree(
+            admin
+                .getRaw("/api/v1/crm/leads/" + again.get("leadPublicId").asText() + "/previous")
+                .getBody());
+    assertThat(previous).hasSize(1);
+    assertThat(previous.get(0).get("publicId").asText())
+        .isEqualTo(first.get("leadPublicId").asText());
+    assertThat(previous.get(0).get("outcome").asText()).isEqualTo("LOST");
+    assertThat(previous.get(0).get("messages")).hasSize(1);
+  }
+
+  @Test
+  @DisplayName(
+      "repeated emails from a customer with an open lead all go onto it: no review, no second"
+          + " lead (ADR-135 rule 2b)")
+  void repeatedEmailsGoOntoTheOpenLead() throws Exception {
     JsonNode first = upload("carwow-call.eml", fixture("carwow-call.eml"));
     assertThat(first.get("leadOutcome").asText()).isEqualTo("CREATED");
     for (int i = 2; i <= 4; i++) {
@@ -222,23 +270,45 @@ class EmailIngestionTest extends IntegrationTestBase {
           upload(
               "carwow-call-" + i + ".eml",
               fixture("carwow-call.eml").replace("fx-carwow-call-1@", "fx-carwow-call-" + i + "@"));
-      assertThat(again.get("state").asText()).isEqualTo("NEEDS_REVIEW");
-      assertThat(again.get("reason").asText()).isEqualTo("EXISTING_CUSTOMER");
+      assertThat(again.get("state").asText()).isEqualTo("IMPORTED");
+      assertThat(again.get("leadOutcome").asText()).isEqualTo("ATTACHED");
     }
     assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(1);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM lead_messages", Integer.class))
+        .isEqualTo(4);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM lead_source_touches", Integer.class))
+        .isEqualTo(4);
+  }
 
-    long held =
-        jdbc.queryForObject(
-            "SELECT max(id) FROM integration_ingestion WHERE failure_detail = 'EXISTING_CUSTOMER'",
-            Long.class);
+  @Test
+  @DisplayName(
+      "an email whose address is one customer's and phone another's waits for review; Add as lead"
+          + " still can (LEAD-R-12, ADR-135)")
+  void severalCustomersAreHeldForReview() throws Exception {
+    upload("cargurus-web.eml", fixture("cargurus-web.eml"));
+    upload("carwow-call.eml", fixture("carwow-call.eml"));
+    // Alex's email with the Carwow caller's phone: two customers, so neither is chosen.
+    JsonNode mixed =
+        upload(
+            "cargurus-web-2.eml",
+            fixture("cargurus-web.eml")
+                .replace("fx-cargurus-web-1@", "fx-cargurus-web-2@")
+                .replace("07700 900101", "07700 900104")
+                .replace("07700%20900101", "07700%20900104"));
+    assertThat(mixed.get("state").asText()).as(mixed.toString()).isEqualTo("NEEDS_REVIEW");
+    assertThat(mixed.get("reason").asText()).isEqualTo("SEVERAL_CUSTOMERS");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(2);
+    JsonNode detail =
+        mapper.readTree(admin.getRaw(ITEMS + "/" + mixed.get("id").asLong()).getBody());
+    assertThat(detail.get("existingCustomers")).hasSize(2);
+
     var added =
         admin.post(
-            ITEMS + "/" + held + "/lead",
-            Map.of("firstName", "Again", "phone", "+447700900104", "sourceCode", "CARWOW"));
+            ITEMS + "/" + mixed.get("id").asLong() + "/lead",
+            Map.of(
+                "firstName", "Again", "email", "new.person@example.com", "sourceCode", "CARGURUS"));
     assertThat(added.getStatusCode().value()).as(added.getBody()).isEqualTo(200);
-    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(2);
-    assertThat(admin.post(ITEMS + "/" + (held - 1) + "/dismiss", Map.of()).getStatusCode().value())
-        .isEqualTo(200);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(3);
   }
 
   @Test

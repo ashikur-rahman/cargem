@@ -34,8 +34,9 @@ const KEYS: Key[] = [
 /**
  * Staff capture of an enquiry (EP-LBC-003), shared by the New enquiry dialog and the
  * `/crm/leads/new` page. Every field is optional, but at least one of phone, email, first name or
- * registration is needed. The server decides whether it is a new lead or a repeat of an open one,
- * and whether it belongs to a known customer.
+ * registration is needed. The server decides whether it belongs to a known customer, and then
+ * whether it goes onto that customer's open lead or opens a new one (ADR-135). When the open lead is
+ * a colleague's, the form says whose and stays open: the lead itself is not the caller's to open.
  */
 export default function NewEnquiryForm({
   onSaved,
@@ -51,6 +52,7 @@ export default function NewEnquiryForm({
     return out;
   });
   const [localError, setLocalError] = useState<string | null>(null);
+  const [elsewhere, setElsewhere] = useState<string | null>(null);
 
   const create = useMutation({
     mutationFn: () => {
@@ -62,6 +64,10 @@ export default function NewEnquiryForm({
     },
     onSuccess: (lead) => {
       void queryClient.invalidateQueries({ queryKey: ["crm"] });
+      if (lead.outcome === "ATTACHED_ELSEWHERE") {
+        setElsewhere(lead.assignedUserName ?? "");
+        return;
+      }
       onSaved(lead);
     },
   });
@@ -78,6 +84,7 @@ export default function NewEnquiryForm({
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     setLocalError(null);
+    setElsewhere(null);
     if (
       !form.phone.trim() &&
       !form.email.trim() &&
@@ -153,6 +160,15 @@ export default function NewEnquiryForm({
           />
         </div>
       </div>
+
+      {elsewhere !== null && (
+        <div className="notice" role="status">
+          This customer already has an open lead
+          {elsewhere ? `, held by ${elsewhere}` : ", not yet assigned"}. Your
+          enquiry was added to it, with its source and registration, instead of
+          opening a second lead.
+        </div>
+      )}
 
       {(localError || apiError) && (
         <div className="form-error" role="alert">

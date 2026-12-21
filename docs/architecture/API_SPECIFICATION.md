@@ -627,7 +627,7 @@ marked. Paths are under `/api/v1/crm`.
 |---|---|---|---|
 | EP-LBC-001 | `GET /board` | Open leads by stage; each card carries `vehicleRegistration`, `siteName` and `nextFollowUpAt` (earliest open activity), added 2026-12-17; and `customerPublicId` (null without a profile), added 2026-12-18 so the dashboard counts customers | `crm.view_lead` |
 | EP-LBC-002 | `GET /leads/{publicId}` | The lead screen (below) | `crm.view_lead` |
-| EP-LBC-003 | `POST /leads` | Staff capture of an enquiry (below). **Amended 2026-12-17 (client 12:04):** optional `title`, `middleName`, `companyName`, `telephone`, `addressLine1`, `addressLine2`, `city`, `county`, `postcode` fill only the customer fields not yet recorded, never overwriting one; the audit row names the fields filled | `crm.view_lead` (as built; recorded) |
+| EP-LBC-003 | `POST /leads` | Staff capture of an enquiry (below). **Amended 2026-12-17 (client 12:04):** optional `title`, `middleName`, `companyName`, `telephone`, `addressLine1`, `addressLine2`, `city`, `county`, `postcode` fill only the customer fields not yet recorded, never overwriting one; the audit row names the fields filled. **Amended 2026-12-21 (`ADR-135`):** a known customer's enquiry goes onto their open lead (`200`, `outcome` `ATTACHED`); when that lead is a colleague's the caller may not open, `200` with `outcome` `ATTACHED_ELSEWHERE` and only `publicId` and `assignedUserName` | `crm.view_lead` (as built; recorded) |
 | EP-LBC-004 | `POST /leads/{publicId}/stage` | Move stage (= `EP-PIPE-002`) | `crm.move_lead` |
 | EP-LBC-005 | `POST /leads/{publicId}/lost` | Mark lost with a reason | `crm.move_lead` |
 | EP-LBC-006 | `POST /leads/{publicId}/assign` | Manual assignment | `crm.assign_lead` |
@@ -649,7 +649,8 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-024 | `GET /api/v1/crm/assigned-to-me?since` | **Added 2026-12-18 (client, assignment notice).** Leads someone else handed to the caller after `since` (ISO instant; never more than 48 hours back; omitted = 48 hours), newest first, at most 20: `assignmentId`, `leadPublicId`, `leadName`, `vehicleRegistration`, `assignmentType`, `assignedAt`, `actorName`. Only leads the caller still holds and that are still open; a lead the caller created or took themselves is left out. Read-only; the app asks every 15 seconds and on focus | `crm.view_lead` |
 | EP-LBC-025 | `GET /api/v1/crm/leads/lost` | **Added 2026-12-21 (client, quick links and the Lost list).** Lost leads, which the board leaves out: `total` (all of them) and `leads`, the most recently lost first, at most 500, as board cards (`LeadCard`, `open: false`, in the stage they were lost from; no follow-up date). Scoped like the board: a salesperson without `crm.assign_lead` sees only leads they hold. Read-only | `crm.view_lead` |
 | EP-LBC-026 | `POST /api/v1/crm/leads/{publicId}/registrations` | **Added 2026-12-21 (`ADR-134`).** `{vrm, primary?}`: another registration on an open lead (spaces ignored, capitals); `primary: true` makes it the lead's registration. Also a vehicle of interest of the customer; linked to stock on a single match. Returns the lead. `422` on a closed lead or an empty registration. Audited `LEAD_REGISTRATION_ADDED` | `crm.move_lead` |
-| EP-LBC-027 | `POST /api/v1/crm/leads/{publicId}/primary` | **Added 2026-12-21 (`ADR-134`).** `{registration?, sourceCode?}`: the primary registration (one already on the lead) and/or the primary source (the one it came in on or one that touched it). `422` on a closed lead or a value not on the lead. Audited `LEAD_PRIMARY_CHANGED`. The lead detail (`EP-LBC-002`) adds `primarySourceCode`, `receivedRegistration` and `registrations[]` (`vrm`, `primary`, `origin`, `addedAt`, `addedByName`) | `crm.move_lead` |
+| EP-LBC-027 | `POST /api/v1/crm/leads/{publicId}/primary` | **Added 2026-12-21 (`ADR-134`); amended the same day (`ADR-135`).** `{registration}`: the primary registration, one already on the lead. The source is not chosen: the one the lead came in on stays primary (`sourceCode` and `primarySourceCode` removed). `400` without a registration; `422` on a closed lead or a registration not on the lead. Audited `LEAD_PRIMARY_CHANGED`. The lead detail (`EP-LBC-002`) adds `receivedRegistration` and `registrations[]` (`vrm`, `primary`, `origin`, `addedAt`, `addedByName`) | `crm.move_lead` |
+| EP-LBC-028 | `GET /api/v1/crm/leads/{publicId}/previous` | **Added 2026-12-21 (`ADR-135`).** The same customer's earlier enquiries (leads created before this one, live or sandbox like it), newest first, at most 20: `publicId`, `createdAt`, `sourceCode`, `vehicleRegistration`, `registrations[]`, `sourceTouches[]`, `stageLabel`, `outcome` (`WON`/`LOST`, absent while open), `closedAt`, `lostReason`, `lostNote`, `assignedUserName`, `openable` (whether the caller may open it), `statusChanges[]` (`fromStageLabel`, `toStageLabel`, `at`, `actorName`, `reason`; a lost lead ends with a step to `Lost: <reason>` at `closedAt`, with no `actorName`, because lost is an outcome and not a stage, `ADR-082`), `assignments[]` (as `EP-LBC-002`) and `messages[]` (as `EP-LBC-009`). `404` when the caller may not see this lead (a Sales Executive sees only their own), exactly as `EP-LBC-002`; reading it opens no earlier lead. `[]` for a lead without a customer | `crm.view_lead` |
 | EP-LBC-019 | `PUT /lead-sources/{code}/weight` | **Added 2026-12-16 (client 10:52, `ADR-053`).** `{weight}` `1…5`, the source's weight band for automatic assignment (`ADR-103`); the source-health list returns `weight` for each source. Takes effect at the next run. Audited `SETTING_CHANGED` (`LEAD_SOURCE`, before and after) | `crm.configure` |
 
 ### 2.7e Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`) — added 2026-12-16 (`ADR-110`)
@@ -702,12 +703,17 @@ parameters: `from`, `to` (London dates, inclusive; default this month; `from` af
 3. Otherwise customers of the caller's dealership are looked up by email, phone and mobile. **None** → a customer is
    created (`CREATED`). **Exactly one** → linked (`MATCHED`). **More than one** → no customer is linked and nothing is
    merged (`AMBIGUOUS`, `LEAD-R-12`); a person decides later.
-4. `MATCHED` with an **open lead for the same registration** → no new lead; a source touch is added to that lead and
-   the response is `200` with `outcome: ATTACHED` (`INT-R-39`, `INT-R-47`). Otherwise `201`, `outcome: CREATED`.
+4. **Amended 2026-12-21 (`ADR-135`).** `MATCHED` with an **open lead** → no new lead: the enquiry goes onto that lead
+   (the one already about this registration, else the newest open one). A source touch is added, the registration joins
+   the lead's registrations without changing its primary one, the message joins its conversation, and the response is
+   `200` with `outcome: ATTACHED` (`INT-R-39`, `INT-R-47`), or `ATTACHED_ELSEWHERE` when the lead is a colleague's
+   the caller may not open. `MATCHED` with **no open lead** (every lead won or lost) → a new lead on the same profile,
+   its own source and registration primary. Otherwise `201`, `outcome: CREATED`.
 5. A known customer with a registration gains a vehicle of interest (`customer_vehicle_interests`).
 6. The registration is linked to stock (`lead_vehicles`) **only** when exactly one vehicle of the dealership has that
    registration (`INT-R-48`).
-7. Every capture writes one `lead_source_touches` row. The lead's own `sourceCode` is its first source, never changed.
+7. Every capture writes one `lead_source_touches` row. The lead's own `sourceCode` is its first source, never changed,
+   and is its primary source (`ADR-135`).
 
 **Board after the phase 5 test (2026-12-15).** `GET /board` returns open leads **and won leads that are not hidden**
 (a won lead stays in the Won column, as the client asked); lost leads still leave it (`CRM-R-107`). Hidden leads are
@@ -721,7 +727,8 @@ dealerships; other user fields stay ids.
 **`GET /leads/{publicId}` (M1 additions).** `customerPublicId` (nullable), `customerMatch`, `intakeFirstName`,
 `intakeLastName`, `vehicleRegistration` (as captured), `stockVehicleLinked` (boolean), `sourceTouches[]`
 (`sourceCode`, `touchedAt`) for this lead, and `customerEnquiries[]`: every lead of the same customer, including this
-one (`publicId`, `vehicleRegistration`, `sourceCode`, `stageCode`, `open`, `createdAt`), so the salesperson sees every
+one (`publicId`, `vehicleRegistration`, `sourceCode`, `stageCode`, `open`, `createdAt`, and from 2026-12-21
+`openable`: whether the caller may open it, `ADR-135`), so the salesperson sees every
 vehicle the customer has asked about (`LEAD-R-27`). No cost or margin field appears. `outcome` appears only in the
 `POST` response. As everywhere in this API, a null field is **absent** from the JSON (`default-property-inclusion:
 non_null`), so a lead without a customer has no `customerPublicId` key.
@@ -732,8 +739,9 @@ caller also holds `crm.view_lead`: `customers.view` alone (for example `FINANCE_
 the enquiry history.
 
 **Partner intake (`POST /api/v1/integration/leads`, M1).** Uses the same capture rules. The wire contract is
-unchanged: `status` is `CREATED` or `DUPLICATE` (a repeat attached to an open lead), and `customerPublicId` is absent
-when the match is `AMBIGUOUS`. Each push writes a source touch with channel `API` and its intake row.
+unchanged: `status` is `CREATED` or `DUPLICATE` (an enquiry put on the customer's open lead, `ADR-135`), and
+`customerPublicId` is absent when the match is `AMBIGUOUS`. Each push writes a source touch with channel `API` and its
+intake row, and **from 2026-12-21** its `message` is stored on the lead in both cases (it was dropped on `DUPLICATE`).
 
 **Source reporting (M1-8).** No endpoint yet: the read model is the view `v_lead_source_summary` (ERD), for the
 report screen that follows.
@@ -779,7 +787,7 @@ message the dealership already holds through the **other** connector (read from 
 by hand) returns that item with `replayed: true`, so one message is one lead whichever way it arrived.
 
 **Item.** `id`, `state` (`IMPORTED`, `NEEDS_REVIEW`, `FAILED`), `reason` (for review or failure: `UNKNOWN_SENDER`,
-`FORWARDED`, `FORMAT_MISMATCH`, `EXISTING_CUSTOMER` (the email or phone is already a customer's and the enquiry is not new to them — same source, and no registration or one they already asked about — so no lead was made; `ADR-111`, `ADR-133`), `NOTHING_TO_IDENTIFY`, `UNREADABLE`, `TOO_LARGE` (a mailbox message over 15 MB, recorded but not stored, `ADR-102`)), `parserSource` (for example `CARWOW`),
+`FORWARDED`, `FORMAT_MISMATCH`, `SEVERAL_CUSTOMERS` (the email or phone belongs to more than one customer, so no lead was made and a person adds it or deletes it; `ADR-135`), `EXISTING_CUSTOMER` (no longer set from 2026-12-21, `ADR-135`; on items held before: the email or phone was already a customer's; `ADR-111`, `ADR-133`), `NOTHING_TO_IDENTIFY`, `UNREADABLE`, `TOO_LARGE` (a mailbox message over 15 MB, recorded but not stored, `ADR-102`)), `parserSource` (for example `CARWOW`),
 `formatKey` (for example `CARWOW_WEB`), `leadSourceCode` (the lead source used), `leadPublicId`, `leadOutcome`
 (`CREATED` or `ATTACHED`), `customerMatch`, `receivedAt`, `replayed`. The list response is
 `{"mockEnabled": bool, "items": [...]}`. No item carries the sender's address, the subject or the body: those are
@@ -791,7 +799,7 @@ original it quotes (the innermost `From:` … `Subject:` block) when that origin
 of anything else is `NEEDS_REVIEW` `FORWARDED`. A message from an
 unknown sender, or one whose layout does not match its sender's format becomes `NEEDS_REVIEW`
 and creates no lead (`INT-R-34`, `INT-R-42`). A recognised message goes through the lead capture of `EP-LBC-003`
-with channel `EMAIL`: same matching, same repeat-enquiry attach, same source touch, and its text is stored as an
+with channel `EMAIL`: same matching, the same attach to the customer's open lead (`ADR-135`), same source touch, and its text is stored as an
 inbound message on the lead (`INT-R-24`, `INT-R-39`, `INT-R-40`). Links in the message are never followed
 (`INT-R-37`). Where a parser's source has no active lead source of that code (today `CARWOW`, `CAZOO`), the lead
 uses `EMAIL` and the item keeps `parserSource`.
@@ -1137,7 +1145,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **17** |
 | **Lead lifecycle & conversion** | **7** |
-| **Lead board and capture, as built (`EP-LBC`)** | **27** |
+| **Lead board and capture, as built (`EP-LBC`)** | **28** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 21 |
 | Reports | 3 |
@@ -1147,7 +1155,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Internal chat (`EP-CHAT`)** | **23** |
 | **Lead API gateway (`EP-GW`)** | **3** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **264** |
+| **Total** | **265** |
 
 **Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
 `EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a
@@ -1165,7 +1173,7 @@ customer links, document requests and uploads — M-CUSTOMER-DOCUMENTS), **211 �
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Then `EP-ADDR-001` (postcode lookup, `ADR-114`), **206 → 207**. Then `EP-LBC-020` (a customer for a lead without one, `ADR-115`), **207 → 208**. Then `EP-LBC-021/022` (48-hour review, `ADR-118`) and `EP-CUST-007` (customer assignment history, `ADR-116`), **208 → 211**. Then `EP-LBC-023` (the inbox, client 17 Dec), **+1**. Then `EP-LBC-024` (the assignment notice, client 18 Dec), **+1**. Then `EP-LBC-025` (lost leads for the list, client 21 Dec), **+1**. Then `EP-GW-001…003` (the lead API gateway, `ADR-132`), **+3**, total **262**. `EP-MAIL-001` gained `category=FINANCE|OTHER` (`ADR-113`). Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Then `EP-ADDR-001` (postcode lookup, `ADR-114`), **206 → 207**. Then `EP-LBC-020` (a customer for a lead without one, `ADR-115`), **207 → 208**. Then `EP-LBC-021/022` (48-hour review, `ADR-118`) and `EP-CUST-007` (customer assignment history, `ADR-116`), **208 → 211**. Then `EP-LBC-023` (the inbox, client 17 Dec), **+1**. Then `EP-LBC-024` (the assignment notice, client 18 Dec), **+1**. Then `EP-LBC-025` (lost leads for the list, client 21 Dec), **+1**. Then `EP-GW-001…003` (the lead API gateway, `ADR-132`), **+3**, total **262**. Then `EP-LBC-026/027` (registrations on a lead, `ADR-134`), **+2**, and `EP-LBC-028` (a customer's earlier enquiries, `ADR-135`), **+1**, total **265**. `EP-MAIL-001` gained `category=FINANCE|OTHER` (`ADR-113`). Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

@@ -130,13 +130,14 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-129 | Staff email is sent as the person's own Microsoft 365 mailbox through Graph; others as the shared mailbox | Accepted 2026-12-18 (client, 12:06/12:09) — implements `ADR-085` delivery | M2 |
 | ADR-131 | Chat messages carry up to five attachments (JPEG, PNG, PDF) sent in the same request as the message; images are compressed in the browser and re-encoded on the server; files are opened through the chat module, member- or monitor-checked and audited | Accepted 2026-12-18 (client, 15:41) | M-CHAT |
 | ADR-132 | Lead API gateway: one adapter per provider in `integration`, separate from the email intake but through CRM's one capture rule; Autotrader deals pulled first (sandbox), deal updates noted never acted on; CarGurus ADF push next; inbound provider security model approved | Accepted 2026-12-21 (owner 09:50, D1–D5) | M-LEAD-INTAKE-API, M-INTEGRATION |
-| ADR-133 | Email intake: a known customer's enquiry about a new registration, or from a new source, opens a new lead on the same profile; amends `ADR-111` | Accepted 2026-12-21 (client, 11:16) |
-| ADR-134 | A lead carries several registrations (`lead_registrations`) and a primary source; the primary registration is the one it is won with, and the sales reports credit the primary source | Accepted 2026-12-21 (client, 11:16 and 11:27) |
+| ADR-133 | Email intake: a known customer's enquiry about a new registration, or from a new source, opens a new lead on the same profile; amends `ADR-111` | Superseded by ADR-135 (2026-12-21, never released) |
+| ADR-134 | A lead carries several registrations (`lead_registrations`) and a primary source; the primary registration is the one it is won with, and the sales reports credit the primary source | Accepted 2026-12-21 (client, 11:16 and 11:27); §2 (choosing the source) and §4 (credit) superseded by ADR-135 |
+| ADR-135 | The client's lead flow: one open lead per customer on every channel; a known customer's enquiry goes onto it (source, registration, message); a new lead on the same profile only after a win or a loss, which shows the earlier enquiries; the source a lead came in on is its primary source | Accepted 2026-12-21 (client review, 12:07 and 12:19) |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
-| ADR-111 | Automatic email intake: an enquiry whose phone or email is already on a customer makes no new lead; it waits for review (Duplicate), where it is added as a lead or deleted. Amends `LEAD-R-11`/`INT-R-28` for automatic email intake only | Accepted 2026-12-16 (client, 16:36) | M2 |
+| ADR-111 | Automatic email intake: an enquiry whose phone or email is already on a customer makes no new lead; it waits for review (Duplicate), where it is added as a lead or deleted. Amends `LEAD-R-11`/`INT-R-28` for automatic email intake only | Accepted 2026-12-16 (client, 16:36); §1 superseded by ADR-135 (only an email matching several customers waits) | M2 |
 | ADR-110 | Sales teams and staff leave: managers create teams of sales executives (one team each), a team bar chart in Sales performance, and leave (a day or a range) that stops automatic assignment; interim until HR | Accepted 2026-12-16 (client, 16:12) | M2 |
 | ADR-109 | Email intake review: labelled-field reading for known lead senders, Cazoo and Carwow as sources, Delete (`IGNORED`) and Add as lead for System Admin, Sales Manager and Sales Controller, 30 per page | Accepted 2026-12-16 (client, 14:36) | M2 |
 | ADR-108 | Sales performance and analytics: six read-only report sections with one counting definition each, outcomes credited to the owner at the time | Accepted 2026-12-16 (client brief, 10:19) | M2 |
@@ -1739,9 +1740,56 @@ in the product.
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
 
+### ADR-135 — The client's lead flow: one open lead per customer; a new lead only after a win or a loss
+
+**Status:** Accepted 2026-12-21 (client review, relayed by the user at 12:07: *"If a lead came in form same customer
+matching email address or phone number system will not open a new profile or no new leads"*; answers at 12:19:
+*"remove the "choose primary source" option"*, *"any enquiry after a lost lead open a new lead straight away"*, and for a
+won lead *"a new enquiry also open a new lead … system must not open a new profile"*). Supersedes `ADR-133`, `ADR-111`
+§1, and `ADR-134` §2 (choosing the source) and §4 (credit). Amends `LEAD-R-11`, `LEAD-R-33` and `INT-R-28`.
+**Context:** the client reviewed `ADR-133` and `ADR-134` (built that morning, never released) and restated the workflow
+as four rules. `ADR-133` opened a second lead for a known customer's new source or registration, and `ADR-111` held
+the rest of a known customer's emails for review; the client wants neither while the customer has an open lead.
+**Decision.** On every channel (automatic email, the lead API gateway, the partner API, staff **New enquiry**), through the
+one capture rule (`LeadCaptureService`, `MD-14`):
+1. **A new email or phone** (no customer holds it): a new profile and a new lead. Unchanged.
+2. **One customer matches and has an open lead:** no new profile and **no new lead**. The enquiry goes onto that lead
+   (the one already about this registration, else the newest open one):
+   - a. its **source** is recorded as a source touch (`INT-R-47`); the lead keeps the source it came in on as its
+     **primary source**, which nobody chooses (the choice built under `ADR-134` is removed: `EP-LBC-027` takes a
+     registration only), and the sales reports credit it (`leads.source_id`) as before `ADR-134`;
+   - b. its **registration** joins the lead's registrations (`lead_registrations`, origin `ENQUIRY`) without changing
+     the primary one, and becomes a vehicle of interest of the customer; staff with `crm.move_lead` add a registration
+     or make another one primary (`EP-LBC-026/027`, `ADR-134` §1 and §3, unchanged);
+   - c. its **message** is added to the lead's conversation, on every channel; the partner API now does this as well.
+3. **One customer matches and none of their leads is open** (each was won or lost, at any point, with no waiting
+   period): a **new lead on the same profile**, the incoming source and registration its primary ones, assigned and
+   announced like any new lead; rule 2 then applies to it. From the new lead, whoever may open it (the Sales Executive it
+   is assigned to, a Sales Manager, an administrator) reads the customer's **earlier enquiries** (`EP-LBC-028`): their
+   messages, status changes, sources, registrations, who had each and how it ended. This is a read through a lead the
+   caller may already open; it opens nothing else: an earlier lead that was a colleague's still answers `404` to a Sales
+   Executive and cannot be changed by them.
+4. **Two or more customers match:** automatic email waits for review with reason `SEVERAL_CUSTOMERS` (was
+   `EXISTING_CUSTOMER`, which is no longer set); on the other channels the lead is made without a customer, as before
+   (`LEAD-R-12`).
+5. **Staff capture onto a colleague's lead:** when the open lead belongs to someone the caller may not see, the reply is
+   `200` with `outcome: ATTACHED_ELSEWHERE`, carrying only the lead's `publicId` and `assignedUserName`; the
+   enquiry is on that lead. The form says whose lead it is and does not open it.
+**Alternatives considered.** Keep `ADR-133` (a second lead for a new source or registration): rejected by the client,
+one open lead per customer. A waiting period after a lost lead before a new one opens: the client said none. Letting a
+Sales Executive open the earlier leads themselves: more than was asked; the read through the current lead is enough.
+**Consequences.**
+- `leads.primary_source_id` (`V22_36`) is no longer read or written. It stays a nullable, unused column; removing it is
+  a contract migration for a later release, which needs approval (AGENTS §11.2). It was never released.
+- Items already held as `EXISTING_CUSTOMER` become a lead under these rules with **Try again** or **Add as lead**.
+- The partner API keeps `status: DUPLICATE` for an enquiry put on an open lead: the partner contract is unchanged.
+- A Sales Executive now reads a colleague's earlier conversation with a returning customer. The client asked for exactly
+  this; it is recorded here as the access decision (`SECURITY_DESIGN`, `EP-LBC-028`).
+
 ### ADR-134 — Several registrations on a lead; the primary registration and source
 
-**Status:** Accepted 2026-12-21 (client, 11:16: "there should be a way to integrate a new vehicle registration number while
+**Status:** §2 (choosing the source) and §4 (credit) **superseded by ADR-135**: the source a lead came in on is its
+primary source, and the reports credit it. §1 and §3 stand. Accepted 2026-12-21 (client, 11:16: "there should be a way to integrate a new vehicle registration number while
 the lead is open … then the leads will complete with that registration … select any registration number or source primary
 if multiple are there otherwise the incoming one will be primary"; 11:27: "Credit goes only the winning source but till then
 system should keep records of all the existing sources").
@@ -1764,7 +1812,8 @@ recorded as touches (`INT-R-47`) but the reports credited `source_id` only.
 
 ### ADR-133 — A returning customer's new enquiry is a new lead on the same profile
 
-**Status:** Accepted 2026-12-21 (client, 11:16). Amends `ADR-111` §1; does not supersede it.
+**Status: Superseded by ADR-135** (2026-12-21, the client's review; never released). Was: Accepted 2026-12-21 (client,
+11:16). Amends `ADR-111` §1; does not supersede it.
 **Context:** a ClickDealer email for LY19GZN from a customer first captured from Carwow for BW69JGX was held as
 Duplicate. The client: the match is right, but "system should open a new lead with same profile instead as the source and
 the vehicle registrations are different". `ADR-111` was made for CarGurus phone calls, one email per call, same source
@@ -2158,7 +2207,9 @@ makes the split a query rather than a scan.
 
 ### ADR-111 — Automatic email intake holds existing customers for review
 
-**Status:** Accepted 2026-12-16 (client, 16:36). **Context:** CarGurus sends one "Phone Lead" email per call. A caller who
+**Status:** Accepted 2026-12-16 (client, 16:36); **§1 superseded by ADR-135** (2026-12-21): a known customer's email now
+goes onto their open lead, or opens a new lead when they have none open; only an email matching several customers
+waits for review. **Context:** CarGurus sends one "Phone Lead" email per call. A caller who
 rang four times became four open leads for one customer: `LEAD-R-11` and `INT-R-28` say a match reuses the customer
 and **creates a new lead**, and the only exception was a repeat of an open lead for the same registration (attached),
 which phone leads never have. The client asked that a number already on a customer profile create no new lead, and

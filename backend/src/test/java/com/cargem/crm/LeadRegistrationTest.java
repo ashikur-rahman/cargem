@@ -15,7 +15,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** EP-LBC-026/027 (ADR-134): several registrations on a lead; primary registration and source. */
+/**
+ * EP-LBC-026/027 (ADR-134, ADR-135): several registrations on a lead and its primary registration.
+ * The source it came in on stays its primary source and gets the credit.
+ */
 @Tag("integration")
 class LeadRegistrationTest extends IntegrationTestBase {
 
@@ -98,16 +101,26 @@ class LeadRegistrationTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("the primary source is one that brought the lead in, and the sale is credited to it")
-  void creditsThePrimarySource() throws Exception {
+  @DisplayName(
+      "the source a lead came in on stays primary: another source is recorded on it, cannot be"
+          + " chosen, and the sale is credited to the first (ADR-135)")
+  void theFirstSourceStaysPrimary() throws Exception {
     String id = enquiry("CARWOW").get("publicId").asText();
-    // The same customer and car from another source is attached, and touches the lead.
-    assertThat(enquiry("AUTOTRADER").get("publicId").asText()).isEqualTo(id);
+    // The same customer from another source goes onto the open lead, and touches it.
+    JsonNode again = enquiry("AUTOTRADER");
+    assertThat(again.get("publicId").asText()).isEqualTo(id);
+    assertThat(again.get("sourceCode").asText()).isEqualTo("CARWOW");
+    assertThat(again.get("sourceTouches").findValuesAsText("sourceCode"))
+        .containsExactly("CARWOW", "AUTOTRADER");
+    assertThat(again.has("primarySourceCode")).isFalse();
 
-    post(LEADS + "/" + id + "/primary", Map.of("sourceCode", "CAZOO"), 422);
-    JsonNode chosen = post(LEADS + "/" + id + "/primary", Map.of("sourceCode", "AUTOTRADER"), 200);
-    assertThat(chosen.get("primarySourceCode").asText()).isEqualTo("AUTOTRADER");
-    assertThat(chosen.get("sourceCode").asText()).isEqualTo("CARWOW");
+    // Only a registration can be chosen; a source is refused and changes nothing.
+    post(LEADS + "/" + id + "/primary", Map.of("sourceCode", "AUTOTRADER"), 400);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT s.code FROM leads l JOIN lead_sources s ON s.id = l.source_id",
+                String.class))
+        .isEqualTo("CARWOW");
 
     post(LEADS + "/" + id + "/stage", Map.of("stageCode", "WON"), 200);
     JsonNode overview = mapper.readTree(manager.getRaw("/api/v1/crm/reports/overview").getBody());
@@ -120,8 +133,8 @@ class LeadRegistrationTest extends IntegrationTestBase {
         autotrader += src.get("sold").asLong();
       }
     }
-    assertThat(autotrader).isEqualTo(1);
-    assertThat(carwow).isZero();
+    assertThat(carwow).isEqualTo(1);
+    assertThat(autotrader).isZero();
   }
 
   @Test
@@ -137,7 +150,7 @@ class LeadRegistrationTest extends IntegrationTestBase {
         .isEqualTo(403);
     assertThat(
             reception
-                .post(LEADS + "/" + id + "/primary", Map.of("sourceCode", "CARWOW"))
+                .post(LEADS + "/" + id + "/primary", Map.of("registration", "BW69JGX"))
                 .getStatusCode()
                 .value())
         .isEqualTo(403);

@@ -258,7 +258,7 @@ public class LeadConversationService {
     }
   }
 
-  private static CrmDtos.MessageItem item(LeadMessage m, Map<Long, String> names) {
+  static CrmDtos.MessageItem item(LeadMessage m, Map<Long, String> names) {
     return new CrmDtos.MessageItem(
         m.getId(),
         m.getChannel(),

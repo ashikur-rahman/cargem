@@ -122,7 +122,9 @@ class CrmDealershipIsolationTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("another dealership's lead is not found: detail, stage move, lost, assignment")
+  @DisplayName(
+      "another dealership's lead is not found: detail, earlier enquiries, stage move, lost,"
+          + " assignment, registrations")
   void anotherDealershipsLeadIsNotFound() throws Exception {
     String lead = createLead(cargemAdmin);
     String before = leadState(lead);
@@ -130,6 +132,20 @@ class CrmDealershipIsolationTest extends IntegrationTestBase {
         jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, otherAdminName);
 
     assertThat(otherAdmin.getRaw(LEADS + "/" + lead).getStatusCode().value()).isEqualTo(404);
+    assertThat(otherAdmin.getRaw(LEADS + "/" + lead + "/previous").getStatusCode().value())
+        .isEqualTo(404);
+    assertThat(
+            otherAdmin
+                .post(LEADS + "/" + lead + "/registrations", "{\"vrm\":\"XY34ZZZ\"}")
+                .getStatusCode()
+                .value())
+        .isEqualTo(404);
+    assertThat(
+            otherAdmin
+                .post(LEADS + "/" + lead + "/primary", "{\"registration\":\"XY34ZZZ\"}")
+                .getStatusCode()
+                .value())
+        .isEqualTo(404);
     assertThat(
             otherAdmin
                 .post(LEADS + "/" + lead + "/stage", "{\"stageCode\":\"QUALIFIED\"}")

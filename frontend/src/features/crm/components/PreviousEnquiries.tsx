@@ -1,0 +1,180 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { ErrorState } from "@/components/feedback/States";
+import { crmApi } from "@/features/crm/api";
+import type { LeadDetail, PreviousEnquiry } from "@/features/crm/types";
+import { formatDate } from "@/lib/format";
+import { MessageTimeline } from "./LeadConversation";
+import { RegPlate, SourceTag } from "./LeadTags";
+
+/**
+ * EP-LBC-028 (ADR-135, client 21 Dec): the customer's earlier enquiries, newest first, each opening
+ * to its sources, registrations, status changes, who had it and its messages. Whoever may open this
+ * lead reads them, a Sales Executive included; an earlier lead that was a colleague's still cannot
+ * be opened, so it has no link. A later enquiry, when this one is closed, is listed above them.
+ */
+export default function PreviousEnquiries({ lead }: { lead: LeadDetail }) {
+  const previous = useQuery({
+    queryKey: ["crm", "lead", lead.publicId, "previous"],
+    queryFn: () => crmApi.previousEnquiries(lead.publicId),
+    enabled: !!lead.customerPublicId,
+  });
+  const later = lead.customerEnquiries.filter(
+    (e) => e.publicId !== lead.publicId && e.createdAt > lead.createdAt,
+  );
+
+  return (
+    <section className="card" aria-labelledby="previous-title">
+      <h2 id="previous-title">Previous enquiries</h2>
+      {later.length > 0 && (
+        <ul className="previous-later">
+          {later.map((e) => (
+            <li key={e.publicId} className="notice">
+              Newer enquiry from this customer, {formatDate(e.createdAt)}:{" "}
+              {e.vehicleRegistration ?? "no registration"} from{" "}
+              <SourceTag code={e.sourceCode} />
+              {e.openable && (
+                <>
+                  {" "}
+                  <Link className="row-link" to={`/crm/leads/${e.publicId}`}>
+                    Open it
+                  </Link>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!lead.customerPublicId ? (
+        <p className="text-subtle">
+          Without a customer, earlier enquiries cannot be found.
+        </p>
+      ) : previous.isLoading ? (
+        <p className="text-subtle">Loading earlier enquiries…</p>
+      ) : previous.isError ? (
+        <ErrorState
+          message="Could not load the earlier enquiries."
+          onRetry={() => void previous.refetch()}
+        />
+      ) : !previous.data || previous.data.length === 0 ? (
+        <p className="text-subtle">No earlier enquiries from this customer.</p>
+      ) : (
+        <ol className="previous-list">
+          {previous.data.map((p) => (
+            <li key={p.publicId}>
+              <Enquiry enquiry={p} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function outcomeOf(p: PreviousEnquiry): [string, string] {
+  if (p.outcome === "WON") return ["badge-success", "Won"];
+  if (p.outcome === "LOST")
+    return ["badge-danger", p.lostReason ? `Lost: ${p.lostReason}` : "Lost"];
+  return ["badge-muted", `Open: ${p.stageLabel}`];
+}
+
+function Enquiry({ enquiry: p }: { enquiry: PreviousEnquiry }) {
+  const [badge, outcome] = outcomeOf(p);
+  const sources = [
+    p.sourceCode,
+    ...p.sourceTouches.map((t) => t.sourceCode),
+  ].filter((s, i, all): s is string => !!s && all.indexOf(s) === i);
+  return (
+    <details className="previous-enquiry">
+      <summary>
+        <span className="previous-when">{formatDate(p.createdAt)}</span>
+        {p.vehicleRegistration && <RegPlate vrm={p.vehicleRegistration} primary />}
+        <SourceTag code={p.sourceCode} />
+        <span className={`badge ${badge}`}>{outcome}</span>
+        <span className="text-subtle">
+          {p.assignedUserName ? `with ${p.assignedUserName}` : "unassigned"}
+        </span>
+      </summary>
+      <div className="previous-body">
+        <dl className="detail-list">
+          <div>
+            <dt>Registrations</dt>
+            <dd className="lead-tags">
+              {p.registrations.length === 0 ? (
+                <span className="text-subtle">None</span>
+              ) : (
+                p.registrations.map((v) => (
+                  <RegPlate key={v} vrm={v} primary={v === p.vehicleRegistration} />
+                ))
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Sources</dt>
+            <dd className="lead-tags">
+              {sources.map((s) => (
+                <SourceTag key={s} code={s} primary={s === p.sourceCode && sources.length > 1} />
+              ))}
+            </dd>
+          </div>
+          {p.closedAt && (
+            <div>
+              <dt>{p.outcome === "WON" ? "Won" : "Lost"}</dt>
+              <dd>
+                {formatDate(p.closedAt)}
+                {p.lostNote && <span className="history-note">{p.lostNote}</span>}
+              </dd>
+            </div>
+          )}
+        </dl>
+
+        <h3 className="previous-heading">Status changes</h3>
+        {p.statusChanges.length === 0 ? (
+          <p className="text-subtle">None recorded.</p>
+        ) : (
+          <ol className="history-list">
+            {p.statusChanges.map((c, i) => (
+              <li key={`${c.at}-${i}`}>
+                <span className="history-when">{formatDate(c.at)}</span>
+                {c.fromStageLabel ? `${c.fromStageLabel} to ${c.toStageLabel ?? ""}` : `Created in ${c.toStageLabel ?? ""}`}
+                {c.actorName && <span className="text-subtle"> by {c.actorName}</span>}
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <h3 className="previous-heading">Who had it</h3>
+        {p.assignments.length === 0 ? (
+          <p className="text-subtle">Never assigned.</p>
+        ) : (
+          <ol className="history-list">
+            {p.assignments.map((a, i) => (
+              <li key={`${a.assignedAt}-${i}`}>
+                <span className="history-when">{formatDate(a.assignedAt)}</span>
+                {a.toUserName ? `Given to ${a.toUserName}` : "Unassigned"}
+                {a.actorName && <span className="text-subtle"> by {a.actorName}</span>}
+                {a.reason && <span className="history-note">{a.reason}</span>}
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <h3 className="previous-heading">Communication</h3>
+        {p.messages.length === 0 ? (
+          <p className="text-subtle">No messages.</p>
+        ) : (
+          <MessageTimeline
+            messages={p.messages}
+            label={`Messages of the enquiry of ${formatDate(p.createdAt)}, oldest first`}
+          />
+        )}
+
+        {p.openable && (
+          <Link className="row-link" to={`/crm/leads/${p.publicId}`}>
+            Open this lead
+          </Link>
+        )}
+      </div>
+    </details>
+  );
+}

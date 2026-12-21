@@ -71,6 +71,7 @@ class CustomerDirectoryTest extends IntegrationTestBase {
   @DisplayName("each customer once, with registrations, sources and lead counts")
   void listsCustomers() throws Exception {
     lead("Ava", "ava" + run + "@example.test", null, "AUTOTRADER", "TY14MAZ");
+    // ADR-135: Ava's second enquiry joins her open lead, with its source and registration.
     lead("Ava", "ava" + run + "@example.test", null, "CARGURUS", "BN20UFC");
     lead("Ben", null, "07700 900401", "WEBSITE", "YC71EVM");
 
@@ -79,11 +80,21 @@ class CustomerDirectoryTest extends IntegrationTestBase {
     JsonNode ava = page.get("data").get(0);
     assertThat(ava.get("name").asText()).isEqualTo("Ava Test");
     assertThat(ava.get("email").asText()).isEqualTo("ava" + run + "@example.test");
-    assertThat(ava.get("leads").asLong()).isEqualTo(2);
-    assertThat(ava.get("openLeads").asLong()).isEqualTo(2);
+    assertThat(ava.get("leads").asLong()).isEqualTo(1);
+    assertThat(ava.get("openLeads").asLong()).isEqualTo(1);
     assertThat(ava.get("sources").toString()).contains("AUTOTRADER").contains("CARGURUS");
     assertThat(ava.get("vrms").toString()).contains("TY14MAZ").contains("BN20UFC");
     assertThat(page.get("data").get(1).get("mobile").asText()).endsWith("7700900401");
+
+    // Once that lead is lost, her next enquiry is a second lead on the same profile.
+    jdbc.update(
+        "UPDATE leads SET lost_at = now(), lost_reason_id = (SELECT min(id) FROM lost_reasons"
+            + " WHERE is_active) WHERE vehicle_vrm = 'TY14MAZ'");
+    lead("Ava", "ava" + run + "@example.test", null, "WEBSITE", "LM68KXR");
+    JsonNode again = list(manager, "?sort=name");
+    assertThat(again.get("total").asLong()).isEqualTo(2);
+    assertThat(again.get("data").get(0).get("leads").asLong()).isEqualTo(2);
+    assertThat(again.get("data").get(0).get("openLeads").asLong()).isEqualTo(1);
   }
 
   @Test

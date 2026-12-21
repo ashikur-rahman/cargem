@@ -120,7 +120,7 @@ public class LeadIntakeService {
     String vrm = normaliseVrm(request.vehicle() == null ? null : request.vehicle().vrm());
 
     // One capture path for every channel (MD-14): matching never merges an uncertain match, and a
-    // repeat of an open lead for the same customer and vehicle is attached, not duplicated.
+    // known customer's enquiry goes onto their open lead instead of a second one (ADR-135).
     LeadCaptureService.Result result =
         capture.capture(
             new LeadCaptureService.Enquiry(
@@ -138,7 +138,8 @@ public class LeadIntakeService {
     Lead lead = result.lead();
     boolean attached = result.outcome() == LeadCaptureService.Outcome.ATTACHED;
 
-    if (!attached && request.message() != null) {
+    // ADR-135 rule 2b: the message joins the lead whether it was created or the enquiry was added.
+    if (request.message() != null) {
       String body = firstNonBlank(request.message().body(), request.message().subject());
       if (body != null) {
         messages.save(

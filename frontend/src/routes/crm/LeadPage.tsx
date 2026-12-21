@@ -6,6 +6,7 @@ import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDial
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
 import LeadVehiclesDialog from "@/features/crm/components/LeadVehiclesDialog";
+import PreviousEnquiries from "@/features/crm/components/PreviousEnquiries";
 import LeadOverview from "@/features/crm/components/LeadOverview";
 import Dialog from "@/components/ui/Dialog";
 import Icon, { type IconName } from "@/components/ui/Icon";
@@ -38,7 +39,7 @@ const MATCH_TEXT: Record<CustomerMatch, string> = {
  * The lead screen (EP-LBC-002), laid out as the client asked after the phase 5 test:
  * Actions (for those who may move or assign the lead; a Sales Executive sees Move stage and Mark
  * lost, ADR-115), then the Enquiry,
- * then Sources and Other enquiries side by side, then History (narrow) beside Communication (wide).
+ * then Sources and Previous enquiries (ADR-135), then History (narrow) beside Communication (wide).
  */
 export default function LeadPage() {
   const { publicId = "" } = useParams();
@@ -98,7 +99,6 @@ export default function LeadPage() {
     options.data?.lostReasons.find((r) => r.code === code)?.label ?? code;
   const isOpen = !l.wonAt && !l.lostAt;
   const history = historyOf(l, stageLabel, changes.data ?? []);
-  const others = l.customerEnquiries.filter((e) => e.publicId !== l.publicId);
   // The primary registration first, then the lead's others, then the customer's other cars (ADR-134).
   const plates = [
     ...(l.vehicleRegistration ? [l.vehicleRegistration] : []),
@@ -108,10 +108,10 @@ export default function LeadPage() {
     (v, i, all) =>
       all.findIndex((x) => x.replace(/\s/g, "") === v.replace(/\s/g, "")) === i,
   );
-  const primarySource = l.primarySourceCode ?? l.sourceCode;
+  // ADR-135: the source the lead came in on is its primary source, first; then the others.
+  const primarySource = l.sourceCode;
   const sources = [
     primarySource,
-    l.sourceCode,
     ...l.sourceTouches.map((t) => t.sourceCode),
   ].filter((s, i, all): s is string => !!s && all.indexOf(s) === i);
 
@@ -214,9 +214,10 @@ export default function LeadPage() {
       )}
       {outcome === "ATTACHED" && (
         <div className="notice" role="status">
-          This enquiry repeats an open lead for the same customer and vehicle,
-          so it was added to this lead as a new source instead of creating a
-          duplicate.
+          This customer already has this open lead, so the enquiry was added to
+          it instead of opening a second one. Its source and any new
+          registration are listed here; the lead keeps its first source as
+          primary.
         </div>
       )}
       {outcome === "CREATED" && (
@@ -267,49 +268,7 @@ export default function LeadPage() {
             </div>
           </section>
 
-          <section className="card" aria-labelledby="others-title">
-            <h2 id="others-title">Other enquiries</h2>
-            {others.length === 0 ? (
-              <p className="text-subtle">
-                No other enquiries from this customer.
-              </p>
-            ) : (
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Registration</th>
-                      <th scope="col">Source</th>
-                      <th scope="col">Stage</th>
-                      <th scope="col">Created</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {others.map((e) => (
-                      <tr key={e.publicId}>
-                        <td>
-                          <Link
-                            className="row-link"
-                            to={`/crm/leads/${e.publicId}`}
-                          >
-                            {e.vehicleRegistration ?? "None"}
-                          </Link>
-                        </td>
-                        <td>{e.sourceCode}</td>
-                        <td>
-                          {stageLabel(e.stageCode)}
-                          {!e.open && (
-                            <span className="text-subtle"> (closed)</span>
-                          )}
-                        </td>
-                        <td>{formatDate(e.createdAt)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+          <PreviousEnquiries lead={l} />
         </div>
         <LeadDocumentsCard
           leadPublicId={l.publicId}
@@ -440,7 +399,7 @@ function EnquiryCard({
             className="button-secondary"
             onClick={() => setVehicles(true)}
           >
-            Registrations and sources
+            Registrations
           </button>
         )}
         {canEdit && customer && (

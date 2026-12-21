@@ -74,23 +74,40 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
           + " and l.sandbox = false and l.stage.id = :stageId")
   long countOpenByStage(@Param("stageId") long stageId);
 
-  /** Duplicate detection for intake: an open lead for the same customer and VRM (Q-069). */
+  /**
+   * ADR-135: a customer's open leads, newest first, of the same kind (live or sandbox) as the
+   * enquiry. A known customer's enquiry goes onto one of these instead of opening a new lead.
+   */
   @Query(
       """
       select l from Lead l
       where l.customer.id = :customerId
-        and l.vehicleVrm = :vrm
         and l.wonAt is null and l.lostAt is null
-      order by l.createdAt desc
+        and l.sandbox = :sandbox
+      order by l.createdAt desc, l.id desc
       """)
-  List<Lead> findOpenByCustomerAndVehicle(
-      @Param("customerId") long customerId, @Param("vrm") String vrm, Pageable pageable);
+  List<Lead> findOpenByCustomer(
+      @Param("customerId") long customerId, @Param("sandbox") boolean sandbox);
 
-  /** Whether any lead of this customer, open or closed, was about this registration (ADR-133). */
-  boolean existsByCustomerIdAndVehicleVrm(long customerId, String vehicleVrm);
-
-  /** Whether any lead of this customer, open or closed, came in from this source (ADR-133). */
-  boolean existsByCustomerIdAndSourceId(long customerId, long sourceId);
+  /**
+   * EP-LBC-028 (ADR-135): the customer's leads from before this one, newest first, of the same kind
+   * (live or sandbox).
+   */
+  @Query(
+      """
+      select l from Lead l
+        join fetch l.stage s
+        join fetch l.source src
+      where l.customer.id = :customerId and l.sandbox = :sandbox and l.id <> :leadId
+        and (l.createdAt < :createdAt or (l.createdAt = :createdAt and l.id < :leadId))
+      order by l.createdAt desc, l.id desc
+      """)
+  List<Lead> findEarlierOfCustomer(
+      @Param("customerId") long customerId,
+      @Param("sandbox") boolean sandbox,
+      @Param("leadId") long leadId,
+      @Param("createdAt") java.time.Instant createdAt,
+      Pageable pageable);
 
   /**
    * Every lead of a customer, newest first: the salesperson's view of all enquiries (LEAD-R-27).

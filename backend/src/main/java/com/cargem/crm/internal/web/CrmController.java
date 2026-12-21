@@ -34,14 +34,17 @@ public class CrmController {
   private final com.cargem.crm.internal.service.CrmPreferenceService preferences;
 
   private final com.cargem.crm.internal.service.CustomerProfileService customerProfiles;
+  private final com.cargem.crm.internal.service.PreviousEnquiryService previousEnquiries;
 
   public CrmController(
       LeadService leads,
       LeadConversationService conversation,
       com.cargem.crm.internal.service.LeadRoutingService routing,
       com.cargem.crm.internal.service.CrmPreferenceService preferences,
-      com.cargem.crm.internal.service.CustomerProfileService customerProfiles) {
+      com.cargem.crm.internal.service.CustomerProfileService customerProfiles,
+      com.cargem.crm.internal.service.PreviousEnquiryService previousEnquiries) {
     this.customerProfiles = customerProfiles;
+    this.previousEnquiries = previousEnquiries;
     this.preferences = preferences;
     this.leads = leads;
     this.conversation = conversation;
@@ -152,7 +155,10 @@ public class CrmController {
     return leads.detail(publicId);
   }
 
-  /** 201 for a new lead; 200 when the enquiry repeats an open lead and was attached to it. */
+  /**
+   * 201 for a new lead; 200 when the enquiry went onto the customer's open lead (ATTACHED), or onto
+   * a colleague's open lead the caller may not open (ATTACHED_ELSEWHERE, ADR-135).
+   */
   @PostMapping("/leads")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
   public ResponseEntity<CrmDtos.LeadDetail> create(@Valid @RequestBody CreateLeadBody body) {
@@ -176,7 +182,7 @@ public class CrmController {
                     body.county(),
                     body.postcode())));
     return ResponseEntity.status(
-            "ATTACHED".equals(lead.outcome()) ? HttpStatus.OK : HttpStatus.CREATED)
+            "CREATED".equals(lead.outcome()) ? HttpStatus.CREATED : HttpStatus.OK)
         .body(lead);
   }
 
@@ -204,13 +210,26 @@ public class CrmController {
         new CrmDtos.AddRegistrationRequest(body.vrm(), Boolean.TRUE.equals(body.primary())));
   }
 
-  /** EP-LBC-027 (ADR-134): choose the primary registration and/or source of an open lead. */
+  /**
+   * EP-LBC-027 (ADR-134): choose the primary registration of an open lead. Its source is not
+   * chosen: the one it came in on stays primary (ADR-135).
+   */
   @PostMapping("/leads/{publicId}/primary")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')")
   public CrmDtos.LeadDetail choosePrimary(
       @PathVariable String publicId, @Valid @RequestBody PrimaryBody body) {
-    return leads.choosePrimary(
-        publicId, new CrmDtos.ChoosePrimaryRequest(body.registration(), body.sourceCode()));
+    return leads.choosePrimary(publicId, new CrmDtos.ChoosePrimaryRequest(body.registration()));
+  }
+
+  /**
+   * EP-LBC-028 (ADR-135): the same customer's earlier enquiries, with their messages, status
+   * changes, sources and who had them. Readable by whoever may see this lead, even where an earlier
+   * one belonged to a colleague; it opens nothing else.
+   */
+  @GetMapping("/leads/{publicId}/previous")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
+  public java.util.List<CrmDtos.PreviousEnquiry> previous(@PathVariable String publicId) {
+    return previousEnquiries.of(publicId);
   }
 
   public record RegistrationBody(
@@ -219,8 +238,8 @@ public class CrmController {
       Boolean primary) {}
 
   public record PrimaryBody(
-      @jakarta.validation.constraints.Size(max = 20) String registration,
-      @jakarta.validation.constraints.Size(max = 40) String sourceCode) {}
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 20)
+          String registration) {}
 
   /** EP-LBC-020: give a lead that arrived without a phone or email its customer. */
   @PostMapping("/leads/{publicId}/customer")

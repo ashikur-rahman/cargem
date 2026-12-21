@@ -258,7 +258,8 @@ class CustomerEditTest extends IntegrationTestBase {
                 .value())
         .isEqualTo(409);
 
-    // A new enquiry from the second email, or the home number, is recognised as this customer.
+    // A new enquiry from the second email, or the home number, is recognised as this customer and,
+    // as the customer's lead is open, joins it (ADR-135).
     JsonNode byEmail =
         mapper.readTree(
             manager
@@ -266,7 +267,7 @@ class CustomerEditTest extends IntegrationTestBase {
                     LEADS, Map.of("email", "work" + run + "@example.test", "sourceCode", "WEBSITE"))
                 .getBody());
     assertThat(byEmail.get("customerPublicId").asText()).isEqualTo(id);
-    assertThat(byEmail.get("customerMatch").asText()).isEqualTo("MATCHED");
+    assertThat(byEmail.get("outcome").asText()).isEqualTo("ATTACHED");
     JsonNode byPhone =
         mapper.readTree(
             manager.post(LEADS, Map.of("phone", "02079460000", "sourceCode", "PHONE")).getBody());

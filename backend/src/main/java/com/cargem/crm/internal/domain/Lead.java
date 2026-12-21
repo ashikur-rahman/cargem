@@ -132,11 +132,6 @@ public class Lead {
   @Column(name = "intake_vehicle_vrm", length = 10, updatable = false)
   private String intakeVehicleVrm;
 
-  /** The source chosen as primary; null means the source the lead came in on (ADR-134). */
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "primary_source_id")
-  private LeadSource primarySource;
-
   /** Sandbox rows never appear on the board, in reports, routing or outbound delivery (ADR-092). */
   @Column(nullable = false)
   private boolean sandbox;
@@ -314,32 +309,23 @@ public class Lead {
     return source;
   }
 
-  /** The source the sales reports credit: the chosen primary, else the one it came in on. */
-  public LeadSource getCreditedSource() {
-    return primarySource == null ? source : primarySource;
-  }
-
   public String getIntakeVehicleVrm() {
     return intakeVehicleVrm;
   }
 
-  /** ADR-134: an open lead's primary registration; it must already be one of its registrations. */
+  /**
+   * ADR-134: an open lead's primary registration; it must already be one of its registrations. The
+   * source is not chosen: the one the lead came in on stays primary (ADR-135).
+   */
   public void choosePrimaryRegistration(String vrm, Instant now) {
     requireOpenForChange();
     this.vehicleVrm = vrm;
     this.updatedAt = now;
   }
 
-  /** ADR-134: an open lead's primary source; the one it came in on clears the choice. */
-  public void choosePrimarySource(LeadSource chosen, Instant now) {
-    requireOpenForChange();
-    this.primarySource = chosen.getId().equals(source.getId()) ? null : chosen;
-    this.updatedAt = now;
-  }
-
   private void requireOpenForChange() {
     if (!isOpen()) {
-      throw new IllegalStateException("A closed lead keeps its primary registration and source");
+      throw new IllegalStateException("A closed lead keeps its primary registration");
     }
   }
 

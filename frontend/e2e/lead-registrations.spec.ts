@@ -3,14 +3,16 @@ import { expect, test } from "@playwright/test";
 import { totp } from "./support/totp";
 
 /**
- * ADR-134 (client 21 Dec): a sales executive adds a second registration to an open lead, makes it
- * primary, and chooses the primary source. Local-only account from `seed-e2e-exec.mjs`.
+ * ADR-134, ADR-135 (client 21 Dec): a known customer's enquiry about another car, from another
+ * source, goes onto their open lead; the first registration and source stay primary. A sales
+ * executive makes the other registration primary; the source cannot be chosen. Local-only account
+ * from `seed-e2e-exec.mjs`.
  */
 const PASSWORD = process.env.E2E_SALES_PASSWORD ?? "e2e-crm-password-2026";
 const TOTP_SECRET = process.env.E2E_SALES_TOTP ?? "ZFAOTWMFDBWZSBY3WIBJXSWGXGNYUVI5";
 const SHOTS = process.env.E2E_SHOTS;
 
-test("a sales executive adds a registration and chooses the primary registration and source", async ({
+test("another car from another source joins the open lead; the registration can be made primary, the source cannot", async ({
   page,
 }) => {
   await page.goto("/login");
@@ -21,35 +23,43 @@ test("a sales executive adds a registration and chooses the primary registration
   await expect(page).toHaveURL(/\/dashboard/);
   const run = Date.now().toString().slice(-6);
 
-  const enquire = async (source: string) => {
+  const enquire = async (source: string, vrm: string) => {
     await page.goto("/crm/leads/new");
     await page.getByLabel("First name").fill("Tash");
     await page.getByLabel("Last name").fill(`Reg${run}`);
     await page.getByLabel("Email").fill(`tash.${run}@example.com`);
-    await page.getByLabel("Vehicle registration").fill("BW69JGX");
+    await page.getByLabel("Vehicle registration").fill(vrm);
     await page.getByLabel("Source", { exact: true }).selectOption(source);
     await page.getByRole("button", { name: "Save enquiry" }).click();
     await expect(page.getByRole("heading", { name: `Tash Reg${run}`, level: 1 })).toBeVisible();
   };
-  await enquire("CARWOW");
-  // The same customer and car from another source joins the same lead as a second source.
-  await enquire("AUTOTRADER");
+  await enquire("CARWOW", "BW69JGX");
+  const first = page.url().split("?")[0];
+  // Rule 2: the same customer, another car, another source: the same lead, no second one.
+  await enquire("AUTOTRADER", "LY19GZN");
+  expect(page.url().split("?")[0]).toBe(first);
+  await expect(page.getByText("This customer already has this open lead")).toBeVisible();
 
-  await page.getByRole("button", { name: "Registrations and sources" }).click();
-  const dialog = page.getByRole("dialog", { name: "Registrations and sources" });
-  await dialog.getByLabel("Add a registration").fill("LY19GZN");
-  await dialog.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(dialog.getByRole("radio", { name: /LY19GZN/ })).toBeChecked();
-  await dialog.getByRole("radio", { name: /AUTOTRADER/ }).check();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/lead-registrations-dialog.png` });
+  const tags = page.getByLabel("Registrations and sources", { exact: true });
+  await expect(tags.locator(".reg-plate-primary")).toHaveText("BW69JGX");
+  await expect(tags).toContainText("LY19GZN");
+  await expect(tags.locator(".source-tag-primary")).toHaveText("CARWOW");
+  await expect(tags).toContainText("AUTOTRADER");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/lead-flow-attached.png` });
+
+  // 2a: the other registration can be made primary; there is no source to choose.
+  await page.getByRole("button", { name: "Registrations", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Registrations" });
+  await expect(dialog.getByRole("radio", { name: /BW69JGX/ })).toBeChecked();
+  await expect(dialog.getByRole("radio", { name: /AUTOTRADER|CARWOW/ })).toHaveCount(0);
+  await dialog.getByRole("radio", { name: /LY19GZN/ }).check();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/lead-flow-registrations.png` });
   const axe = await new AxeBuilder({ page }).include("dialog").withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await dialog.getByRole("button", { name: "Save primary" }).click();
   await expect(dialog).toHaveCount(0);
 
-  const tags = page.getByLabel("Registrations and sources", { exact: true });
   await expect(tags.locator(".reg-plate-primary")).toHaveText("LY19GZN");
-  await expect(tags.locator(".source-tag-primary")).toHaveText("AUTOTRADER");
+  await expect(tags.locator(".source-tag-primary")).toHaveText("CARWOW");
   await expect(page.getByText("Registration as received").locator("..")).toContainText("BW69JGX");
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/lead-registrations-page.png` });
 });

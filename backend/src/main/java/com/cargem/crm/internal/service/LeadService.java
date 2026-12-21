@@ -241,7 +241,6 @@ public class LeadService {
         names.get(lead.getAssignedUserId()),
         lead.isBoardHidden(),
         null,
-        lead.getCreditedSource().getCode(),
         lead.getIntakeVehicleVrm(),
         registrationItems);
   }
@@ -287,48 +286,26 @@ public class LeadService {
   }
 
   /**
-   * EP-LBC-027 (ADR-134): choose which of an open lead's registrations and sources is primary. The
-   * primary registration is the one the lead is won with; the primary source gets the credit.
+   * EP-LBC-027 (ADR-134): choose which of an open lead's registrations is primary, the one the lead
+   * is won with. The source is not chosen: the one the lead came in on stays primary and gets the
+   * credit (ADR-135, the client's lead flow of 2026-12-21).
    */
   @Transactional
   public CrmDtos.LeadDetail choosePrimary(String publicId, CrmDtos.ChoosePrimaryRequest request) {
     Lead lead = requireVisibleLead(publicId);
     requireOpen(lead);
     Instant now = clock.instant();
-    if (request.registration() == null && request.sourceCode() == null) {
-      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Choose a registration or a source");
+    String vrm = LeadCaptureService.normaliseVrm(request.registration());
+    if (vrm == null) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Choose a registration");
     }
-    if (request.registration() != null) {
-      String vrm = LeadCaptureService.normaliseVrm(request.registration());
-      boolean onLead =
-          vrm != null
-              && (vrm.equals(lead.getVehicleVrm())
-                  || registrations.has(dealershipId(), lead.getId(), vrm));
-      if (!onLead) {
-        throw new DomainException(
-            ErrorCode.VALIDATION_FAILED, "That registration is not on this lead; add it first");
-      }
-      makePrimaryRegistration(lead, vrm, now);
+    boolean onLead =
+        vrm.equals(lead.getVehicleVrm()) || registrations.has(dealershipId(), lead.getId(), vrm);
+    if (!onLead) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "That registration is not on this lead; add it first");
     }
-    if (request.sourceCode() != null) {
-      LeadSource chosen =
-          sourceOnLead(lead, request.sourceCode())
-              .orElseThrow(
-                  () ->
-                      new DomainException(
-                          ErrorCode.VALIDATION_FAILED, "That source has not brought this lead in"));
-      String before = lead.getCreditedSource().getCode();
-      lead.choosePrimarySource(chosen, now);
-      if (!before.equals(chosen.getCode())) {
-        audit.record(
-            AuditAction.LEAD_PRIMARY_CHANGED,
-            "LEAD",
-            lead.getId(),
-            null,
-            "source " + before + " -> " + chosen.getCode(),
-            null);
-      }
-    }
+    makePrimaryRegistration(lead, vrm, now);
     return detail(publicId);
   }
 
@@ -347,18 +324,6 @@ public class LeadService {
         null);
   }
 
-  /** The lead's own source, or one that touched it. */
-  private java.util.Optional<LeadSource> sourceOnLead(Lead lead, String code) {
-    if (lead.getSource().getCode().equalsIgnoreCase(code)) {
-      return java.util.Optional.of(lead.getSource());
-    }
-    return touches.findByLeadIdOrderByTouchedAtAsc(lead.getId()).stream()
-        .map(t -> sources.findById(t.getSourceId()).orElse(null))
-        .filter(java.util.Objects::nonNull)
-        .filter(src -> src.getCode().equalsIgnoreCase(code))
-        .findFirst();
-  }
-
   private static void requireOpen(Lead lead) {
     if (!lead.isOpen()) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "This lead is already closed");
@@ -370,6 +335,7 @@ public class LeadService {
   public List<CrmDtos.EnquiryItem> enquiriesOf(long customerId) {
     List<Lead> rows = leads.findByCustomer(customerId);
     Map<Long, String> names = namesOf(rows.stream().map(Lead::getAssignedUserId).toList());
+    Long scope = visibilityScope();
     return rows.stream()
         .map(
             l ->
@@ -381,7 +347,8 @@ public class LeadService {
                     l.isOpen(),
                     l.getCreatedAt(),
                     names.get(l.getAssignedUserId()),
-                    l.getWonAt() != null ? "WON" : l.getLostAt() != null ? "LOST" : null))
+                    l.getWonAt() != null ? "WON" : l.getLostAt() != null ? "LOST" : null,
+                    scope == null || scope.equals(l.getAssignedUserId())))
         .toList();
   }
 
@@ -490,6 +457,14 @@ public class LeadService {
     }
     capture.touch(lead, source, LeadSourceTouch.Channel.STAFF, null, null, actor, now);
 
+    Long scope = visibilityScope();
+    if (scope != null && !scope.equals(lead.getAssignedUserId())) {
+      // ADR-135: the customer's open lead is a colleague's. The enquiry is on it; the caller is
+      // told whose it is and is not given the lead itself.
+      Long holder = lead.getAssignedUserId();
+      String holderName = holder == null ? null : namesOf(List.of(holder)).get(holder);
+      return CrmDtos.LeadDetail.attachedElsewhere(lead.getPublicId().toString(), holderName);
+    }
     return detail(lead.getPublicId().toString()).withOutcome(result.outcome().name());
   }
 

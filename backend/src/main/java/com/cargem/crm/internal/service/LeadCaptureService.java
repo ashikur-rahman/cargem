@@ -21,16 +21,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The one capture path for an enquiry, whoever brings it in: staff, a partner API or an email
- * (MD-14, EP-LBC-003). It resolves the customer without ever merging an uncertain match, attaches a
- * repeat enquiry to the open lead it repeats, keeps the registration as captured and links stock
- * only on a confirmed match. Callers own their transaction, audit and channel-specific records.
+ * The one capture path for an enquiry, whoever brings it in: staff, a partner API, the lead gateway
+ * or an email (MD-14, EP-LBC-003). It resolves the customer without ever merging an uncertain
+ * match. ADR-135 (the client's lead flow, 2026-12-21): a new customer gets a profile and a lead; a
+ * known customer with an open lead gets the enquiry on that lead (its source as a touch, its
+ * registration as an extra, its message), never a second lead; a known customer whose leads are all
+ * won or lost gets a new lead on the same profile. Stock is linked only on a confirmed match.
+ * Callers own their transaction, audit and channel-specific records.
  */
 @Service
 public class LeadCaptureService {
@@ -73,7 +75,10 @@ public class LeadCaptureService {
   public enum Outcome {
     CREATED,
     ATTACHED,
-    /** Automatic email only (ADR-111): an existing customer, so no lead; a person decides. */
+    /**
+     * Automatic email only: the email and phone belong to two or more customers (LEAD-R-12), so no
+     * lead; a person decides (ADR-111 as amended by ADR-135).
+     */
     HELD
   }
 
@@ -117,12 +122,11 @@ public class LeadCaptureService {
   }
 
   /**
-   * As {@link #capture(Enquiry)}; with {@code holdKnownCustomer}, an enquiry whose email or phone
-   * is already on a customer creates no lead (ADR-111) unless it repeats that customer's open lead
-   * for the same vehicle, which it is attached to as before. The result is then {@code HELD}, with
-   * no lead, and nothing is written. ADR-133: a known customer asking about a registration none of
-   * their leads had, or arriving from a source none of their leads or touches had, is a new enquiry
-   * and gets a new lead on the same profile. Two or more matching customers are always held.
+   * As {@link #capture(Enquiry)}; with {@code holdKnownCustomer} (automatic email), an enquiry that
+   * matches two or more customers creates no lead: the result is {@code HELD} and nothing is
+   * written. Otherwise, ADR-135: a known customer with an open lead gets the enquiry on it ({@code
+   * ATTACHED}); without one (no lead, or every lead won or lost) a new lead opens on the same
+   * profile.
    */
   @Transactional(propagation = Propagation.MANDATORY)
   public Result capture(Enquiry in, boolean holdKnownCustomer) {
@@ -157,17 +161,14 @@ public class LeadCaptureService {
       }
     }
 
-    if (match == CustomerMatch.MATCHED && vrm != null) {
-      List<Lead> open =
-          leads.findOpenByCustomerAndVehicle(customer.getId(), vrm, PageRequest.of(0, 1));
-      if (!open.isEmpty()) {
-        return new Result(open.get(0), Outcome.ATTACHED, match);
+    if (match == CustomerMatch.MATCHED) {
+      Lead open = openLeadFor(customer.getId(), vrm, in);
+      if (open != null) {
+        attachVehicle(open, customer, vrm, in);
+        return new Result(open, Outcome.ATTACHED, match);
       }
     }
-    if (holdKnownCustomer
-        && (match == CustomerMatch.AMBIGUOUS
-            || (match == CustomerMatch.MATCHED
-                && !isNewEnquiry(customer.getId(), vrm, in.source())))) {
+    if (holdKnownCustomer && match == CustomerMatch.AMBIGUOUS) {
       return new Result(null, Outcome.HELD, match);
     }
 
@@ -325,18 +326,53 @@ public class LeadCaptureService {
   }
 
   /**
-   * ADR-133: a known customer's enquiry is new when it names a registration none of their leads
-   * had, or comes from a source none of their leads or source touches had.
+   * ADR-135: the open lead a known customer's enquiry belongs on: the one already about this
+   * registration, else the newest. Null when the customer has no open lead (none, or all won or
+   * lost), which opens a new lead on the same profile.
    */
-  private boolean isNewEnquiry(long customerId, String vrm, LeadSource source) {
-    if (vrm != null && !leads.existsByCustomerIdAndVehicleVrm(customerId, vrm)) {
-      return true;
+  private Lead openLeadFor(long customerId, String vrm, Enquiry in) {
+    List<Lead> open = leads.findOpenByCustomer(customerId, in.sandbox());
+    if (open.isEmpty()) {
+      return null;
     }
-    long sourceId = source.getId();
-    boolean sourceKnown =
-        leads.existsByCustomerIdAndSourceId(customerId, sourceId)
-            || touches.summariseForCustomer(customerId).stream()
-                .anyMatch(t -> t.getSourceId() != null && t.getSourceId() == sourceId);
-    return !sourceKnown;
+    if (vrm != null) {
+      for (Lead lead : open) {
+        if (vrm.equals(lead.getVehicleVrm())
+            || registrations.has(in.dealershipId(), lead.getId(), vrm)) {
+          return lead;
+        }
+      }
+    }
+    return open.get(0);
+  }
+
+  /**
+   * ADR-135 rule 2a: the enquiry's registration joins the open lead as an extra; the lead's own
+   * stays primary, and the source it came in on stays its source. A lead with no registration yet
+   * takes this one as primary. It is a vehicle of interest of the customer as well, and is linked
+   * to stock on a confirmed single match.
+   */
+  private void attachVehicle(Lead lead, Customer customer, String vrm, Enquiry in) {
+    if (vrm == null || !vrm.matches("[A-Z0-9]{2,10}")) {
+      return;
+    }
+    String primary = lead.getVehicleVrm();
+    // A lead captured before V22_36 has its registration on the lead row only.
+    if (primary != null && primary.matches("[A-Z0-9]{2,10}")) {
+      registrations.add(
+          in.dealershipId(), lead.getId(), primary, "ENQUIRY", null, lead.getCreatedAt());
+    }
+    registrations.add(in.dealershipId(), lead.getId(), vrm, "ENQUIRY", in.staffUserId(), in.now());
+    if (primary == null) {
+      lead.choosePrimaryRegistration(vrm, in.now());
+    }
+    if (!interests.existsByCustomerIdAndVrm(customer.getId(), vrm)) {
+      interests.save(new CustomerVehicleInterest(customer, vrm, false, in.now()));
+    }
+    if (!in.sandbox()) {
+      stock
+          .findSingleVehicle(in.dealershipId(), vrm)
+          .ifPresent(vehicle -> stock.link(in.dealershipId(), lead.getId(), vehicle));
+    }
   }
 }
