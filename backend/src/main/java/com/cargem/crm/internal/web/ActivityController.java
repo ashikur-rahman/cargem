@@ -19,10 +19,21 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Follow-ups (EP-ACT-001…005), My day (EP-LBC-016, ADR-106) and quiet sources (ADR-107). */
+/**
+ * Follow-ups and Schedule (EP-ACT-001…010, ADR-106, ADR-137), My day (EP-LBC-016) and quiet sources
+ * (ADR-107).
+ */
 @RestController
 @RequestMapping("/api/v1/crm")
 public class ActivityController {
+
+  /** Book and work follow-ups: a salesperson's own, or (diary.use) anyone's, ADR-137. */
+  private static final String BOOKS =
+      "hasAnyAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "', '" + Permissions.DIARY_USE + "')";
+
+  private static final String DIARY = "hasAuthority('" + Permissions.DIARY_USE + "')";
+
+  private static final String OWN = "hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')";
 
   private final ActivityService activities;
   private final com.cargem.crm.internal.service.SourceHealthService sources;
@@ -56,23 +67,24 @@ public class ActivityController {
     return sources.setWeight(code, body.weight());
   }
 
-  /** EP-ACT-001. */
+  /** EP-ACT-001; customerPublicId lists a customer's bookings (ADR-137). */
   @GetMapping("/activities")
-  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  @PreAuthorize(BOOKS)
   public List<CrmDtos.ActivityItem> list(
       @RequestParam(required = false) String leadPublicId,
+      @RequestParam(required = false) String customerPublicId,
       @RequestParam(required = false) String status,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
           Instant from,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
           Instant to,
       @RequestParam(required = false) Long userId) {
-    return activities.list(leadPublicId, status, from, to, userId);
+    return activities.list(leadPublicId, customerPublicId, status, from, to, userId);
   }
 
   /** The activity types, and who may be made responsible; part of EP-ACT-002. */
   @GetMapping("/activities/options")
-  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  @PreAuthorize(BOOKS)
   public CrmDtos.ActivityOptions options() {
     return activities.options();
   }
@@ -80,14 +92,14 @@ public class ActivityController {
   /** EP-ACT-002. */
   @PostMapping("/activities")
   @ResponseStatus(HttpStatus.CREATED)
-  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  @PreAuthorize(BOOKS)
   public CrmDtos.ActivityItem schedule(@Valid @RequestBody CrmDtos.ScheduleActivityRequest body) {
     return activities.schedule(body);
   }
 
   /** EP-ACT-003. */
   @PatchMapping("/activities/{id}")
-  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  @PreAuthorize(BOOKS)
   public CrmDtos.ActivityItem update(
       @PathVariable long id, @Valid @RequestBody CrmDtos.UpdateActivityRequest body) {
     return activities.update(id, body);
@@ -95,7 +107,7 @@ public class ActivityController {
 
   /** EP-ACT-004. */
   @PostMapping("/activities/{id}/complete")
-  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  @PreAuthorize(BOOKS)
   public CrmDtos.ActivityItem complete(
       @PathVariable long id,
       @Valid @RequestBody(required = false) CrmDtos.CompleteActivityRequest body) {
@@ -104,10 +116,54 @@ public class ActivityController {
 
   /** EP-ACT-005. */
   @PostMapping("/activities/{id}/cancel")
-  @PreAuthorize("hasAuthority('" + Permissions.CRM_MANAGE_ACTIVITY + "')")
+  @PreAuthorize(BOOKS)
   public CrmDtos.ActivityItem cancel(
       @PathVariable long id, @Valid @RequestBody CrmDtos.CancelActivityRequest body) {
     return activities.cancel(id, body);
+  }
+
+  /** EP-ACT-006 (ADR-137): the shared diary, every booking of the dealership in a window. */
+  @GetMapping("/diary")
+  @PreAuthorize(DIARY)
+  public List<CrmDtos.ActivityItem> diary(
+      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+      @RequestParam(required = false) String type) {
+    return activities.diary(from, to, type);
+  }
+
+  /** EP-ACT-007 (ADR-137): reception marks the customer arrived. */
+  @PostMapping("/activities/{id}/arrived")
+  @PreAuthorize(DIARY)
+  public CrmDtos.ActivityItem arrived(@PathVariable long id) {
+    return activities.arrived(id);
+  }
+
+  /** EP-ACT-008 (ADR-137): open bookings of the same car at overlapping times, to warn. */
+  @GetMapping("/activities/vehicle-clashes")
+  @PreAuthorize(BOOKS)
+  public List<CrmDtos.VehicleClash> vehicleClashes(
+      @RequestParam String registration,
+      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+          Instant to,
+      @RequestParam(required = false) Long excludeId) {
+    return activities.vehicleClashes(registration, from, to, excludeId);
+  }
+
+  /** EP-ACT-009 (ADR-137): the caller's customers who have arrived, not yet acknowledged. */
+  @GetMapping("/arrivals")
+  @PreAuthorize(OWN)
+  public List<CrmDtos.ActivityItem> arrivals() {
+    return activities.arrivals();
+  }
+
+  /** EP-ACT-010 (ADR-137): the caller has seen the arrival. */
+  @PostMapping("/activities/{id}/arrival-seen")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @PreAuthorize(OWN)
+  public void arrivalSeen(@PathVariable long id) {
+    activities.arrivalSeen(id);
   }
 
   /** EP-LBC-016. */

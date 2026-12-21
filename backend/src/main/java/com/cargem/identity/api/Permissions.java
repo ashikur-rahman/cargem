@@ -84,5 +84,8 @@ public final class Permissions {
   // the Customers list (ADR-128, 2026-12-18)
   public static final String CUSTOMERS_DIRECTORY = "customers.directory";
 
+  // Schedule and the shared diary (ADR-137, 2026-12-21)
+  public static final String DIARY_USE = "diary.use";
+
   private Permissions() {}
 }

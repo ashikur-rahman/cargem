@@ -77,7 +77,9 @@ class PermissionsCatalogTest {
           "chat.create_group",
           "chat.monitor",
           // ADR-128, 2026-12-18
-          "customers.directory");
+          "customers.directory",
+          // ADR-137, 2026-12-21
+          "diary.use");
 
   private static List<String> constants() {
     List<String> values = new ArrayList<>();
@@ -96,9 +98,9 @@ class PermissionsCatalogTest {
   }
 
   @Test
-  @DisplayName("the catalog still has exactly 51 codes")
+  @DisplayName("the catalog still has exactly 52 codes")
   void catalogSize() {
-    assertThat(CATALOG).hasSize(51);
+    assertThat(CATALOG).hasSize(52);
     assertThat(CATALOG).doesNotHaveDuplicates();
   }
 

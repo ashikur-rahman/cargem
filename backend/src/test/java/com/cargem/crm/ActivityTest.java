@@ -233,7 +233,8 @@ class ActivityTest extends IntegrationTestBase {
   @Test
   @DisplayName("without lead access there are no follow-ups and no My day")
   void permissions() {
-    HttpSession reception = as("act.rec" + run + "@example.test", "RECEPTIONIST");
+    // Reception now works the diary (ADR-137); a role with neither capability is refused.
+    HttpSession reception = as("act.rec" + run + "@example.test", "EMPLOYEE");
     assertThat(reception.getRaw(ACTIVITIES).getStatusCode().value()).isEqualTo(403);
     assertThat(
             reception

@@ -446,20 +446,39 @@ public final class CrmDtos {
       java.time.Instant completedAt,
       String outcome,
       String cancelReason,
-      long version) {}
+      long version,
+      // ADR-137 (Schedule): the customer, the booking's end, its words, the vehicle, whether the
+      // customer comes in, the arrival reception recorded, and who booked it.
+      String customerPublicId,
+      java.time.Instant endsAt,
+      String description,
+      String vehicleDescription,
+      boolean onPremises,
+      java.time.Instant arrivedAt,
+      String arrivedByName,
+      String createdByName) {}
 
-  /** EP-ACT-002. reminderMinutes and responsibleUserId are optional. */
+  /**
+   * EP-ACT-002. One of leadPublicId and customerPublicId is required; a booking on a customer goes
+   * onto their open lead when they have one (ADR-137). subject defaults to the type's label; the
+   * vehicle defaults to the lead's primary registration; reminderMinutes and responsibleUserId are
+   * optional.
+   */
   public record ScheduleActivityRequest(
-      @jakarta.validation.constraints.NotBlank String leadPublicId,
+      String leadPublicId,
+      String customerPublicId,
       @jakarta.validation.constraints.NotBlank String typeCode,
-      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200)
-          String subject,
+      @jakarta.validation.constraints.Size(max = 200) String subject,
       @jakarta.validation.constraints.NotNull java.time.Instant dueAt,
+      java.time.Instant endsAt,
+      @jakarta.validation.constraints.Size(max = 2000) String description,
+      @jakarta.validation.constraints.Size(max = 12) String vehicleRegistration,
+      @jakarta.validation.constraints.Size(max = 160) String vehicleDescription,
       @jakarta.validation.constraints.Min(0) @jakarta.validation.constraints.Max(10080)
           Integer reminderMinutes,
       Long responsibleUserId) {}
 
-  /** EP-ACT-003. */
+  /** EP-ACT-003. endsAt, when absent, keeps the booking's length (ADR-137). */
   public record UpdateActivityRequest(
       @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200)
           String subject,
@@ -468,7 +487,8 @@ public final class CrmDtos {
           @jakarta.validation.constraints.Min(0)
           @jakarta.validation.constraints.Max(10080)
           Integer reminderMinutes,
-      @jakarta.validation.constraints.NotNull Long version) {}
+      @jakarta.validation.constraints.NotNull Long version,
+      java.time.Instant endsAt) {}
 
   /** EP-ACT-004. */
   public record CompleteActivityRequest(
@@ -480,7 +500,19 @@ public final class CrmDtos {
           String reason) {}
 
   /** The types, and who may be made responsible (empty for a salesperson). */
-  public record ActivityOptions(List<Option> types, List<Assignee> responsible) {}
+  public record ActivityOptions(
+      List<Option> types, List<Assignee> responsible, List<String> onPremisesTypes) {}
+
+  /**
+   * EP-ACT-008 (ADR-137): another open booking of the same car that overlaps the times asked about.
+   * Only the type, the times and the person it is with: never the other customer.
+   */
+  public record VehicleClash(
+      long id,
+      String typeLabel,
+      java.time.Instant dueAt,
+      java.time.Instant endsAt,
+      String responsibleName) {}
 
   public record StageCount(String code, String label, long count) {}
 

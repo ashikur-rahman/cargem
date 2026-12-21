@@ -16,7 +16,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,31 +26,54 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Follow-ups on a lead and the "My day" page (ADR-106, ACT-R-1…8, EP-ACT-001…005, EP-LBC-016).
+ * Follow-ups on a lead, Schedule and the shared diary, and the "My day" page (ADR-106, ADR-137,
+ * ACT-R-1…8, EP-ACT-001…010, EP-LBC-016).
  *
  * <p>Every query names the caller's dealership. Scope follows lead visibility: a salesperson works
- * only their own leads and their own follow-ups; someone with {@code crm.assign_lead} sees all of
- * them. Anything out of scope is a 404, so its existence is not disclosed.
+ * only their own leads and their own bookings; someone with {@code crm.assign_lead} or {@code
+ * diary.use} sees all of them. Anything out of scope is a 404, so its existence is not disclosed.
+ *
+ * <p>Schedule (ADR-137) is not a second booking store: a meeting, test drive, follow-up call,
+ * vehicle handover or task is one {@code crm_activities} row. A booking belongs to a lead, or to a
+ * customer who has no open lead; reception marks the customer arrived for the types where the
+ * customer comes in, and the person the booking is with sees the alert.
  */
 @Service
 public class ActivityService {
 
   private static final ZoneId LONDON = ZoneId.of("Europe/London");
 
+  /** How long an unacknowledged arrival stays on the alert (ADR-137). */
+  private static final Duration ARRIVAL_WINDOW = Duration.ofHours(12);
+
+  /** The longest diary window one request may read. */
+  private static final Duration DIARY_MAX = Duration.ofDays(62);
+
+  /** A booking without an end time is taken to last this long when looking for clashes. */
+  private static final Duration DEFAULT_LENGTH = Duration.ofHours(1);
+
   private static final String SELECT =
-      "SELECT a.id, l.public_id::text AS lead_public_id, l.vehicle_vrm,"
+      "SELECT a.id, l.public_id::text AS lead_public_id,"
+          + " COALESCE(a.vehicle_registration, l.vehicle_vrm) AS vehicle_vrm,"
           + " COALESCE(NULLIF(TRIM(CONCAT(c.first_name, ' ', c.last_name)), ''),"
           + "   NULLIF(TRIM(CONCAT(l.intake_first_name, ' ', l.intake_last_name)), ''),"
           + "   c.email, c.mobile, l.vehicle_vrm, 'Unknown') AS lead_name,"
-          + " t.code AS type_code, t.label AS type_label, a.subject, a.due_at,"
+          + " t.code AS type_code, t.label AS type_label, t.on_premises, a.subject, a.due_at,"
+          + " a.ends_at, a.description, a.vehicle_description,"
           + " a.reminder_lead_minutes, a.responsible_user_id,"
           + " TRIM(CONCAT(u.first_name, ' ', u.last_name)) AS responsible_name,"
-          + " a.status, a.completed_at, a.outcome, a.cancel_reason, a.version"
+          + " a.status, a.completed_at, a.outcome, a.cancel_reason, a.version,"
+          + " c.public_id::text AS customer_public_id, a.arrived_at,"
+          + " NULLIF(TRIM(CONCAT(ua.first_name, ' ', ua.last_name)), '') AS arrived_by_name,"
+          + " NULLIF(TRIM(CONCAT(uc.first_name, ' ', uc.last_name)), '') AS created_by_name"
           + " FROM crm_activities a"
-          + " JOIN leads l ON l.id = a.lead_id AND l.dealership_id = a.dealership_id"
-          + " LEFT JOIN customers c ON c.id = l.customer_id AND c.dealership_id = l.dealership_id"
+          + " LEFT JOIN leads l ON l.id = a.lead_id AND l.dealership_id = a.dealership_id"
+          + " LEFT JOIN customers c ON c.id = COALESCE(a.customer_id, l.customer_id)"
+          + "   AND c.dealership_id = a.dealership_id"
           + " JOIN activity_types t ON t.id = a.type_id"
           + " JOIN users u ON u.id = a.responsible_user_id"
+          + " LEFT JOIN users ua ON ua.id = a.arrived_by"
+          + " LEFT JOIN users uc ON uc.id = a.created_by"
           + " WHERE a.dealership_id = ?";
 
   private final JdbcTemplate jdbc;
@@ -68,6 +93,17 @@ public class ActivityService {
   @Transactional(readOnly = true)
   public List<CrmDtos.ActivityItem> list(
       String leadPublicId, String status, Instant from, Instant to, Long userId) {
+    return list(leadPublicId, null, status, from, to, userId);
+  }
+
+  @Transactional(readOnly = true)
+  public List<CrmDtos.ActivityItem> list(
+      String leadPublicId,
+      String customerPublicId,
+      String status,
+      Instant from,
+      Instant to,
+      Long userId) {
     IdentityPort.CurrentUser me = me();
     StringBuilder sql = new StringBuilder(SELECT);
     List<Object> args = new ArrayList<>(List.of(me.dealershipId()));
@@ -75,6 +111,14 @@ public class ActivityService {
       long leadId = visibleLeadId(me, leadPublicId);
       sql.append(" AND a.lead_id = ?");
       args.add(leadId);
+    } else if (customerPublicId != null && !customerPublicId.isBlank()) {
+      long customerId = customerId(me, customerPublicId);
+      sql.append(" AND COALESCE(a.customer_id, l.customer_id) = ?");
+      args.add(customerId);
+      if (!canSeeAll(me)) {
+        sql.append(" AND a.responsible_user_id = ?");
+        args.add(me.id());
+      }
     } else if (!canSeeAll(me)) {
       sql.append(" AND a.responsible_user_id = ?");
       args.add(me.id());
@@ -87,7 +131,7 @@ public class ActivityService {
       args.add(userId);
     }
     if (status != null && !status.isBlank()) {
-      String s = status.trim().toUpperCase(java.util.Locale.ROOT);
+      String s = status.trim().toUpperCase(Locale.ROOT);
       if (!List.of("OPEN", "COMPLETED", "CANCELLED").contains(s)) {
         throw new DomainException(ErrorCode.VALIDATION_FAILED, "status is not recognised");
       }
@@ -110,10 +154,16 @@ public class ActivityService {
   @Transactional(readOnly = true)
   public CrmDtos.ActivityOptions options() {
     IdentityPort.CurrentUser me = me();
-    List<CrmDtos.Option> types =
-        jdbc.query(
-            "SELECT code, label FROM activity_types WHERE is_active ORDER BY id",
-            (rs, i) -> new CrmDtos.Option(rs.getString("code"), rs.getString("label")));
+    List<CrmDtos.Option> types = new ArrayList<>();
+    List<String> onPremises = new ArrayList<>();
+    jdbc.query(
+        "SELECT code, label, on_premises FROM activity_types WHERE is_active ORDER BY id",
+        rs -> {
+          types.add(new CrmDtos.Option(rs.getString("code"), rs.getString("label")));
+          if (rs.getBoolean("on_premises")) {
+            onPremises.add(rs.getString("code"));
+          }
+        });
     List<CrmDtos.Assignee> responsible =
         canSeeAll(me)
             ? identity
@@ -122,7 +172,7 @@ public class ActivityService {
                 .map(s -> new CrmDtos.Assignee(s.id(), s.name()))
                 .toList()
             : List.of();
-    return new CrmDtos.ActivityOptions(types, responsible);
+    return new CrmDtos.ActivityOptions(types, responsible, onPremises);
   }
 
   // ---------- EP-ACT-002 ----------
@@ -130,46 +180,112 @@ public class ActivityService {
   @Transactional
   public CrmDtos.ActivityItem schedule(CrmDtos.ScheduleActivityRequest request) {
     IdentityPort.CurrentUser me = me();
-    long leadId = visibleLeadId(me, request.leadPublicId());
     Map<String, Object> type =
         jdbc
             .queryForList(
-                "SELECT id, default_reminder_minutes FROM activity_types"
+                "SELECT id, label, default_reminder_minutes FROM activity_types"
                     + " WHERE code = ? AND is_active",
-                request.typeCode().trim().toUpperCase(java.util.Locale.ROOT))
+                request.typeCode().trim().toUpperCase(Locale.ROOT))
             .stream()
             .findFirst()
             .orElseThrow(
                 () ->
                     new DomainException(ErrorCode.VALIDATION_FAILED, "typeCode is not recognised"));
-    long responsible = responsible(me, request.responsibleUserId());
+
+    Long leadId;
+    Long customerId = null;
+    if (request.leadPublicId() != null && !request.leadPublicId().isBlank()) {
+      leadId = visibleLeadId(me, request.leadPublicId());
+    } else if (request.customerPublicId() != null && !request.customerPublicId().isBlank()) {
+      long customer = customerId(me, request.customerPublicId());
+      // ADR-135: a customer has at most one open lead; a booking on the customer goes onto it.
+      String sql =
+          "SELECT id FROM leads WHERE dealership_id = ? AND customer_id = ?"
+              + " AND won_at IS NULL AND lost_at IS NULL AND NOT sandbox";
+      List<Long> open =
+          canSeeAll(me)
+              ? jdbc.queryForList(
+                  sql + " ORDER BY created_at DESC LIMIT 1",
+                  Long.class,
+                  me.dealershipId(),
+                  customer)
+              : jdbc.queryForList(
+                  sql + " AND assigned_user_id = ? ORDER BY created_at DESC LIMIT 1",
+                  Long.class,
+                  me.dealershipId(),
+                  customer,
+                  me.id());
+      if (open.isEmpty() && !canSeeAll(me)) {
+        throw new DomainException(ErrorCode.NOT_FOUND, "Customer not found");
+      }
+      leadId = open.isEmpty() ? null : open.get(0);
+      if (leadId == null) {
+        customerId = customer;
+      }
+    } else {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Choose a lead or a customer");
+    }
+
+    String leadVrm = null;
+    Long leadOwner = null;
+    if (leadId != null) {
+      Map<String, Object> lead =
+          jdbc.queryForMap(
+              "SELECT customer_id, vehicle_vrm, assigned_user_id FROM leads WHERE id = ?", leadId);
+      customerId =
+          lead.get("customer_id") == null ? null : ((Number) lead.get("customer_id")).longValue();
+      leadVrm = (String) lead.get("vehicle_vrm");
+      leadOwner =
+          lead.get("assigned_user_id") == null
+              ? null
+              : ((Number) lead.get("assigned_user_id")).longValue();
+    }
+
+    if (request.endsAt() != null && !request.endsAt().isAfter(request.dueAt())) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "The end must be after the start");
+    }
+    long responsible = responsible(me, request.responsibleUserId(), leadOwner);
     int reminder =
         request.reminderMinutes() != null
             ? request.reminderMinutes()
             : ((Number) type.get("default_reminder_minutes")).intValue();
+    String subject =
+        request.subject() == null || request.subject().isBlank()
+            ? (String) type.get("label")
+            : request.subject().trim();
+    String vrm = normaliseVrm(request.vehicleRegistration());
+    if (vrm == null) {
+      vrm = leadVrm;
+    }
     Instant now = clock.instant();
     Long id =
         jdbc.queryForObject(
-            "INSERT INTO crm_activities (dealership_id, lead_id, type_id, subject, due_at,"
-                + " reminder_lead_minutes, responsible_user_id, created_at, updated_at)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+            "INSERT INTO crm_activities (dealership_id, lead_id, customer_id, type_id, subject,"
+                + " due_at, ends_at, description, vehicle_registration, vehicle_description,"
+                + " reminder_lead_minutes, responsible_user_id, created_by, created_at, updated_at)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
             Long.class,
             me.dealershipId(),
             leadId,
+            customerId,
             ((Number) type.get("id")).longValue(),
-            request.subject().trim(),
+            subject,
             Timestamp.from(request.dueAt()),
+            request.endsAt() == null ? null : Timestamp.from(request.endsAt()),
+            blankToNull(request.description()),
+            vrm,
+            blankToNull(request.vehicleDescription()),
             reminder,
             responsible,
+            me.id(),
             Timestamp.from(now),
             Timestamp.from(now));
-    audit.record(
-        AuditAction.ACTIVITY_SCHEDULED,
-        "CRM_ACTIVITY",
-        id,
-        null,
-        null,
-        Map.of("leadId", leadId, "type", request.typeCode(), "responsibleUserId", responsible));
+    Map<String, Object> changes = new LinkedHashMap<>();
+    changes.put("leadId", leadId);
+    changes.put("customerId", customerId);
+    changes.put("type", request.typeCode());
+    changes.put("responsibleUserId", responsible);
+    audit.record(AuditAction.ACTIVITY_SCHEDULED, "CRM_ACTIVITY", id, null, null, changes);
     return require(me, id);
   }
 
@@ -179,13 +295,22 @@ public class ActivityService {
   public CrmDtos.ActivityItem update(long id, CrmDtos.UpdateActivityRequest request) {
     IdentityPort.CurrentUser me = me();
     CrmDtos.ActivityItem current = requireOpen(me, id);
+    Instant endsAt = request.endsAt();
+    if (endsAt == null && current.endsAt() != null) {
+      // Moving a booking keeps its length.
+      endsAt = request.dueAt().plus(Duration.between(current.dueAt(), current.endsAt()));
+    }
+    if (endsAt != null && !endsAt.isAfter(request.dueAt())) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "The end must be after the start");
+    }
     int rows =
         jdbc.update(
-            "UPDATE crm_activities SET subject = ?, due_at = ?, reminder_lead_minutes = ?,"
-                + " version = version + 1, updated_at = ?"
+            "UPDATE crm_activities SET subject = ?, due_at = ?, ends_at = ?,"
+                + " reminder_lead_minutes = ?, version = version + 1, updated_at = ?"
                 + " WHERE id = ? AND dealership_id = ? AND version = ?",
             request.subject().trim(),
             Timestamp.from(request.dueAt()),
+            endsAt == null ? null : Timestamp.from(endsAt),
             request.reminderMinutes(),
             Timestamp.from(clock.instant()),
             id,
@@ -248,6 +373,142 @@ public class ActivityService {
     audit.record(
         AuditAction.ACTIVITY_CANCELLED, "CRM_ACTIVITY", id, null, null, Map.of("changed", true));
     return require(me, id);
+  }
+
+  // ---------- EP-ACT-006…010 (ADR-137) ----------
+
+  /** EP-ACT-006: every booking of the dealership in a window, for the shared diary. */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.ActivityItem> diary(Instant from, Instant to, String typeCode) {
+    IdentityPort.CurrentUser me = me();
+    if (from == null || to == null || !to.isAfter(from)) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Give a from and a later to");
+    }
+    if (Duration.between(from, to).compareTo(DIARY_MAX) > 0) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "The diary shows at most 62 days");
+    }
+    StringBuilder sql =
+        new StringBuilder(SELECT)
+            .append(" AND (l.id IS NULL OR NOT l.sandbox) AND a.due_at >= ? AND a.due_at < ?");
+    List<Object> args =
+        new ArrayList<>(List.of(me.dealershipId(), Timestamp.from(from), Timestamp.from(to)));
+    if (typeCode != null && !typeCode.isBlank()) {
+      sql.append(" AND t.code = ?");
+      args.add(typeCode.trim().toUpperCase(Locale.ROOT));
+    }
+    sql.append(" ORDER BY a.due_at, a.id LIMIT 2000");
+    Instant now = clock.instant();
+    return jdbc.query(sql.toString(), (rs, i) -> item(rs, now), args.toArray());
+  }
+
+  /** EP-ACT-007: reception marks the customer arrived. Marking twice keeps the first arrival. */
+  @Transactional
+  public CrmDtos.ActivityItem arrived(long id) {
+    IdentityPort.CurrentUser me = me();
+    CrmDtos.ActivityItem item = requireOpen(me, id);
+    if (!item.onPremises()) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED,
+          "A " + item.typeLabel().toLowerCase(Locale.ROOT) + " has no arrival to record");
+    }
+    if (item.arrivedAt() != null) {
+      return item;
+    }
+    jdbc.update(
+        "UPDATE crm_activities SET arrived_at = ?, arrived_by = ?, arrival_seen_at = NULL,"
+            + " version = version + 1, updated_at = ?"
+            + " WHERE id = ? AND dealership_id = ? AND arrived_at IS NULL",
+        Timestamp.from(clock.instant()),
+        me.id(),
+        Timestamp.from(clock.instant()),
+        id,
+        me.dealershipId());
+    audit.record(
+        AuditAction.ACTIVITY_ARRIVAL_RECORDED,
+        "CRM_ACTIVITY",
+        id,
+        null,
+        null,
+        Map.of("type", item.typeCode()));
+    return require(me, id);
+  }
+
+  /**
+   * EP-ACT-008: other open bookings of the same car that overlap the given times, so the dialog can
+   * warn before a double booking. A warning, never a refusal (ADR-137).
+   */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.VehicleClash> vehicleClashes(
+      String registration, Instant from, Instant to, Long excludeId) {
+    IdentityPort.CurrentUser me = me();
+    String vrm = normaliseVrm(registration);
+    if (vrm == null || from == null) {
+      return List.of();
+    }
+    Instant end = to != null && to.isAfter(from) ? to : from.plus(DEFAULT_LENGTH);
+    return jdbc.query(
+        "SELECT a.id, t.label, a.due_at, a.ends_at,"
+            + " TRIM(CONCAT(u.first_name, ' ', u.last_name)) AS responsible_name"
+            + " FROM crm_activities a JOIN activity_types t ON t.id = a.type_id"
+            + " JOIN users u ON u.id = a.responsible_user_id"
+            + " WHERE a.dealership_id = ? AND a.status = 'OPEN' AND t.on_premises"
+            + " AND a.vehicle_registration = ? AND a.id <> ?"
+            + " AND a.due_at < ? AND COALESCE(a.ends_at, a.due_at + interval '1 hour') > ?"
+            + " ORDER BY a.due_at LIMIT 20",
+        (rs, i) -> {
+          Timestamp ends = rs.getTimestamp("ends_at");
+          return new CrmDtos.VehicleClash(
+              rs.getLong("id"),
+              rs.getString("label"),
+              rs.getTimestamp("due_at").toInstant(),
+              ends == null ? null : ends.toInstant(),
+              rs.getString("responsible_name"));
+        },
+        me.dealershipId(),
+        vrm,
+        excludeId == null ? -1L : excludeId,
+        Timestamp.from(end),
+        Timestamp.from(from));
+  }
+
+  /**
+   * EP-ACT-009: the caller's customers who have arrived and whom they have not acknowledged yet:
+   * bookings they are responsible for, or on a lead assigned to them.
+   */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.ActivityItem> arrivals() {
+    IdentityPort.CurrentUser me = me();
+    Instant now = clock.instant();
+    return jdbc.query(
+        SELECT
+            + " AND a.status = 'OPEN' AND a.arrived_at >= ? AND a.arrival_seen_at IS NULL"
+            + " AND (a.responsible_user_id = ? OR l.assigned_user_id = ?)"
+            + " ORDER BY a.arrived_at, a.id LIMIT 50",
+        (rs, i) -> item(rs, now),
+        me.dealershipId(),
+        Timestamp.from(now.minus(ARRIVAL_WINDOW)),
+        me.id(),
+        me.id());
+  }
+
+  /** EP-ACT-010: the person the customer came for has seen the arrival. */
+  @Transactional
+  public void arrivalSeen(long id) {
+    IdentityPort.CurrentUser me = me();
+    int rows =
+        jdbc.update(
+            "UPDATE crm_activities a SET arrival_seen_at = ?"
+                + " WHERE a.id = ? AND a.dealership_id = ? AND a.arrived_at IS NOT NULL"
+                + " AND (a.responsible_user_id = ? OR EXISTS (SELECT 1 FROM leads l"
+                + "   WHERE l.id = a.lead_id AND l.assigned_user_id = ?))",
+            Timestamp.from(clock.instant()),
+            id,
+            me.dealershipId(),
+            me.id(),
+            me.id());
+    if (rows == 0) {
+      throw new DomainException(ErrorCode.NOT_FOUND, "Booking not found");
+    }
   }
 
   // ---------- EP-LBC-016 ----------
@@ -345,6 +606,8 @@ public class ActivityService {
     int reminder = rs.getInt("reminder_lead_minutes");
     String status = rs.getString("status");
     Timestamp completed = rs.getTimestamp("completed_at");
+    Timestamp ends = rs.getTimestamp("ends_at");
+    Timestamp arrived = rs.getTimestamp("arrived_at");
     return new CrmDtos.ActivityItem(
         rs.getLong("id"),
         rs.getString("lead_public_id"),
@@ -363,7 +626,15 @@ public class ActivityService {
         completed == null ? null : completed.toInstant(),
         rs.getString("outcome"),
         rs.getString("cancel_reason"),
-        rs.getLong("version"));
+        rs.getLong("version"),
+        rs.getString("customer_public_id"),
+        ends == null ? null : ends.toInstant(),
+        rs.getString("description"),
+        rs.getString("vehicle_description"),
+        rs.getBoolean("on_premises"),
+        arrived == null ? null : arrived.toInstant(),
+        rs.getString("arrived_by_name"),
+        rs.getString("created_by_name"));
   }
 
   private CrmDtos.ActivityItem require(IdentityPort.CurrentUser me, long id) {
@@ -390,12 +661,7 @@ public class ActivityService {
 
   /** The lead's id when the caller may see it; otherwise 404 (LeadService's rule). */
   private long visibleLeadId(IdentityPort.CurrentUser me, String publicId) {
-    UUID id;
-    try {
-      id = UUID.fromString(publicId);
-    } catch (IllegalArgumentException e) {
-      throw new DomainException(ErrorCode.NOT_FOUND, "Lead not found");
-    }
+    UUID id = uuid(publicId, "Lead not found");
     String sql = "SELECT id FROM leads WHERE dealership_id = ? AND public_id = ?";
     List<Long> ids =
         canSeeAll(me)
@@ -408,8 +674,45 @@ public class ActivityService {
     return ids.get(0);
   }
 
-  private long responsible(IdentityPort.CurrentUser me, Long requested) {
-    if (requested == null || requested == me.id()) {
+  /** The customer's id in the caller's dealership; otherwise 404. */
+  private long customerId(IdentityPort.CurrentUser me, String publicId) {
+    UUID id = uuid(publicId, "Customer not found");
+    return jdbc
+        .queryForList(
+            "SELECT id FROM customers WHERE dealership_id = ? AND public_id = ?",
+            Long.class,
+            me.dealershipId(),
+            id)
+        .stream()
+        .findFirst()
+        .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Customer not found"));
+  }
+
+  private static UUID uuid(String value, String notFound) {
+    try {
+      return UUID.fromString(value);
+    } catch (IllegalArgumentException e) {
+      throw new DomainException(ErrorCode.NOT_FOUND, notFound);
+    }
+  }
+
+  /**
+   * Who the booking is with. A salesperson books for themselves. Someone who sees every booking may
+   * choose any colleague who works follow-ups; reception, who works none, defaults to the lead's
+   * salesperson and otherwise must choose.
+   */
+  private long responsible(IdentityPort.CurrentUser me, Long requested, Long leadOwner) {
+    boolean worksFollowUps = me.permissions().contains(Permissions.CRM_MANAGE_ACTIVITY);
+    if (requested == null) {
+      if (worksFollowUps) {
+        return me.id();
+      }
+      if (leadOwner != null) {
+        return leadOwner;
+      }
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Choose who the appointment is with");
+    }
+    if (requested == me.id() && worksFollowUps) {
       return me.id();
     }
     if (!canSeeAll(me)) {
@@ -427,7 +730,20 @@ public class ActivityService {
   }
 
   private static boolean canSeeAll(IdentityPort.CurrentUser me) {
-    return me.permissions().contains(Permissions.CRM_ASSIGN_LEAD);
+    return me.permissions().contains(Permissions.CRM_ASSIGN_LEAD)
+        || me.permissions().contains(Permissions.DIARY_USE);
+  }
+
+  private static String normaliseVrm(String vrm) {
+    if (vrm == null) {
+      return null;
+    }
+    String v = vrm.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+    return v.isEmpty() ? null : v;
+  }
+
+  private static String blankToNull(String s) {
+    return s == null || s.isBlank() ? null : s.trim();
   }
 
   /**
