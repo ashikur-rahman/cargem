@@ -300,7 +300,7 @@ export default function ScheduleDialog({
                 checked={k === kind}
                 onChange={() => chooseKind(k)}
               />
-              <Icon name={KINDS[k].icon} />
+              <Icon name={KINDS[k].icon} size={16} />
               <span>{KINDS[k].label}</span>
             </label>
           ))}

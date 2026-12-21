@@ -35,7 +35,8 @@ export default defineConfig({
     headers: securityHeaders,
     proxy: {
       "/api": {
-        target: "http://localhost:8080",
+        // API_TARGET points a second worktree at its own backend (ADR-137 session).
+        target: process.env.API_TARGET ?? "http://localhost:8080",
         changeOrigin: false,
       },
     },

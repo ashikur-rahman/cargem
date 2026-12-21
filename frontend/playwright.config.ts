@@ -15,14 +15,15 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: "http://localhost:5173",
+    // E2E_BASE_URL runs the suite against another dev server, e.g. a second worktree.
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:5173",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: "npm run dev",
-    url: "http://localhost:5173",
+    url: process.env.E2E_BASE_URL ?? "http://localhost:5173",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
