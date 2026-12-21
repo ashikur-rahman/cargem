@@ -86,6 +86,7 @@ public class LeadCaptureService {
   private final LeadSourceTouchRepository touches;
   private final StockMatchRepository stock;
   private final com.cargem.crm.internal.repo.CustomerContactRepository contacts;
+  private final com.cargem.crm.internal.repo.LeadRegistrationRepository registrations;
 
   public LeadCaptureService(
       CustomerRepository customers,
@@ -94,8 +95,10 @@ public class LeadCaptureService {
       PipelineStageRepository stages,
       LeadSourceTouchRepository touches,
       StockMatchRepository stock,
-      com.cargem.crm.internal.repo.CustomerContactRepository contacts) {
+      com.cargem.crm.internal.repo.CustomerContactRepository contacts,
+      com.cargem.crm.internal.repo.LeadRegistrationRepository registrations) {
     this.contacts = contacts;
+    this.registrations = registrations;
     this.customers = customers;
     this.interests = interests;
     this.leads = leads;
@@ -176,6 +179,10 @@ public class LeadCaptureService {
     lead.recordIntake(first, last, match, vrm, in.now());
     lead.setSandbox(in.sandbox());
     leads.save(lead);
+    if (vrm != null && vrm.matches("[A-Z0-9]{2,10}")) {
+      registrations.add(
+          in.dealershipId(), lead.getId(), vrm, "ENQUIRY", in.staffUserId(), in.now());
+    }
 
     if (customer != null
         && vrm != null

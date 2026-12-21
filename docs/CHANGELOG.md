@@ -4,6 +4,13 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+
+## 2026-12-21 — Several registrations on a lead; primary registration and source (ADR-134)
+
+- `V22_36` (`lead_registrations`, `leads.intake_vehicle_vrm`, `leads.primary_source_id`), `EP-LBC-026/027` (total 264),
+  audit `LEAD_REGISTRATION_ADDED`, `LEAD_PRIMARY_CHANGED`; sales reports credit the primary source. DECISIONS, API_SPECIFICATION,
+  ERD, SECURITY_DESIGN, M-LEAD-LIFECYCLE `LEAD-R-33`, UI_UX_SPECIFICATION, END_TO_END_FLOW 1.30. Journal
+  `2026-12-21-returning-customers.md`.
 ## 2026-12-21 — Returning customer's new enquiry is a new lead on the same profile (ADR-133)
 
 - Email intake: a known customer's email about a new registration, or from a new source, opens a new lead on the

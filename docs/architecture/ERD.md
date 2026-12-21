@@ -1057,6 +1057,12 @@ wrote on a marketplace). Gateway rows: connector `AUTOTRADER_DEALS`, type `API`,
 (`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.
 Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).
 
+`lead_registrations` (`V22_36`, 2026-12-21, `ADR-134`): `id`, `dealership_id`, `lead_id` (FK, composite with dealership,
+`ON DELETE CASCADE`), `vrm` (`ck_lreg_vrm`), `origin` (`ENQUIRY`, `STAFF`), `added_at`, `added_by` (FK → `users`, `ON DELETE SET
+NULL`); `uq_lead_registrations_lead_vrm (lead_id, vrm)`. `leads` gains `intake_vehicle_vrm` (the registration received, never
+changed; `vehicle_vrm` is the primary) and `primary_source_id` (FK → `lead_sources`, composite, `ON DELETE RESTRICT`; null means
+`source_id`).
+
 `lead_source_touches` (`V22_6`, 2026-12-15, `INT-R-47`, `MD-14`): `id`, `dealership_id`, `lead_id` (FK, composite with
 dealership), `customer_id` (FK, nullable until the customer is identified), `source_id` (FK → `lead_sources`),
 `channel` (`STAFF`, `API`, `EMAIL`, `MIGRATED`), `lead_intake_id` (FK → `lead_intake`, nullable), `touched_at`,

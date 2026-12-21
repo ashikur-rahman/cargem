@@ -60,6 +60,8 @@ public class LeadService {
   private final LeadSourceTouchRepository touches;
   private final StockMatchRepository stock;
   private final ActivityService activities;
+  private final com.cargem.crm.internal.repo.LeadRegistrationRepository registrations;
+  private final com.cargem.crm.internal.repo.CustomerVehicleInterestRepository interests;
 
   public LeadService(
       LeadRepository leads,
@@ -75,7 +77,11 @@ public class LeadService {
       LeadCaptureService capture,
       LeadSourceTouchRepository touches,
       StockMatchRepository stock,
-      ActivityService activities) {
+      ActivityService activities,
+      com.cargem.crm.internal.repo.LeadRegistrationRepository registrations,
+      com.cargem.crm.internal.repo.CustomerVehicleInterestRepository interests) {
+    this.registrations = registrations;
+    this.interests = interests;
     this.leads = leads;
     this.customers = customers;
     this.sources = sources;
@@ -188,6 +194,19 @@ public class LeadService {
             .toList();
     List<CrmDtos.EnquiryItem> enquiries =
         customer == null ? List.of() : enquiriesOf(customer.getId());
+    var registrationRows = registrations.list(dealershipId(), lead.getId());
+    Map<Long, String> addedBy = namesOf(registrationRows.stream().map(r -> r.addedBy()).toList());
+    List<CrmDtos.RegistrationItem> registrationItems =
+        registrationRows.stream()
+            .map(
+                r ->
+                    new CrmDtos.RegistrationItem(
+                        r.vrm(),
+                        r.vrm().equals(lead.getVehicleVrm()),
+                        r.origin(),
+                        r.addedAt(),
+                        addedBy.get(r.addedBy())))
+            .toList();
 
     return new CrmDtos.LeadDetail(
         lead.getPublicId().toString(),
@@ -221,7 +240,129 @@ public class LeadService {
         enquiries,
         names.get(lead.getAssignedUserId()),
         lead.isBoardHidden(),
+        null,
+        lead.getCreditedSource().getCode(),
+        lead.getIntakeVehicleVrm(),
+        registrationItems);
+  }
+
+  /**
+   * EP-LBC-026 (ADR-134): another registration on an open lead; optionally made primary. It is also
+   * a vehicle of interest of the customer, and linked to stock when exactly one vehicle matches.
+   */
+  @Transactional
+  public CrmDtos.LeadDetail addRegistration(
+      String publicId, CrmDtos.AddRegistrationRequest request) {
+    Lead lead = requireVisibleLead(publicId);
+    requireOpen(lead);
+    String vrm = LeadCaptureService.normaliseVrm(request.vrm());
+    if (vrm == null || !vrm.matches("[A-Z0-9]{2,10}")) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Enter a registration");
+    }
+    Instant now = clock.instant();
+    long dealership = dealershipId();
+    // A lead captured before ADR-134 may have its registration only on the lead row.
+    if (lead.getVehicleVrm() != null && lead.getVehicleVrm().matches("[A-Z0-9]{2,10}")) {
+      registrations.add(
+          dealership, lead.getId(), lead.getVehicleVrm(), "ENQUIRY", null, lead.getCreatedAt());
+    }
+    boolean added = registrations.add(dealership, lead.getId(), vrm, "STAFF", actorId(), now);
+    Customer customer = lead.getCustomer();
+    if (customer != null && !interests.existsByCustomerIdAndVrm(customer.getId(), vrm)) {
+      interests.save(
+          new com.cargem.crm.internal.domain.CustomerVehicleInterest(customer, vrm, false, now));
+    }
+    if (!lead.isSandbox()) {
+      stock
+          .findSingleVehicle(dealership, vrm)
+          .ifPresent(v -> stock.link(dealership, lead.getId(), v));
+    }
+    if (added) {
+      audit.record(AuditAction.LEAD_REGISTRATION_ADDED, "LEAD", lead.getId(), null, vrm, null);
+    }
+    if (request.primary() || lead.getVehicleVrm() == null) {
+      makePrimaryRegistration(lead, vrm, now);
+    }
+    return detail(publicId);
+  }
+
+  /**
+   * EP-LBC-027 (ADR-134): choose which of an open lead's registrations and sources is primary. The
+   * primary registration is the one the lead is won with; the primary source gets the credit.
+   */
+  @Transactional
+  public CrmDtos.LeadDetail choosePrimary(String publicId, CrmDtos.ChoosePrimaryRequest request) {
+    Lead lead = requireVisibleLead(publicId);
+    requireOpen(lead);
+    Instant now = clock.instant();
+    if (request.registration() == null && request.sourceCode() == null) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Choose a registration or a source");
+    }
+    if (request.registration() != null) {
+      String vrm = LeadCaptureService.normaliseVrm(request.registration());
+      boolean onLead =
+          vrm != null
+              && (vrm.equals(lead.getVehicleVrm())
+                  || registrations.has(dealershipId(), lead.getId(), vrm));
+      if (!onLead) {
+        throw new DomainException(
+            ErrorCode.VALIDATION_FAILED, "That registration is not on this lead; add it first");
+      }
+      makePrimaryRegistration(lead, vrm, now);
+    }
+    if (request.sourceCode() != null) {
+      LeadSource chosen =
+          sourceOnLead(lead, request.sourceCode())
+              .orElseThrow(
+                  () ->
+                      new DomainException(
+                          ErrorCode.VALIDATION_FAILED, "That source has not brought this lead in"));
+      String before = lead.getCreditedSource().getCode();
+      lead.choosePrimarySource(chosen, now);
+      if (!before.equals(chosen.getCode())) {
+        audit.record(
+            AuditAction.LEAD_PRIMARY_CHANGED,
+            "LEAD",
+            lead.getId(),
+            null,
+            "source " + before + " -> " + chosen.getCode(),
+            null);
+      }
+    }
+    return detail(publicId);
+  }
+
+  private void makePrimaryRegistration(Lead lead, String vrm, Instant now) {
+    String before = lead.getVehicleVrm();
+    if (vrm.equals(before)) {
+      return;
+    }
+    lead.choosePrimaryRegistration(vrm, now);
+    audit.record(
+        AuditAction.LEAD_PRIMARY_CHANGED,
+        "LEAD",
+        lead.getId(),
+        null,
+        "registration " + (before == null ? "none" : before) + " -> " + vrm,
         null);
+  }
+
+  /** The lead's own source, or one that touched it. */
+  private java.util.Optional<LeadSource> sourceOnLead(Lead lead, String code) {
+    if (lead.getSource().getCode().equalsIgnoreCase(code)) {
+      return java.util.Optional.of(lead.getSource());
+    }
+    return touches.findByLeadIdOrderByTouchedAtAsc(lead.getId()).stream()
+        .map(t -> sources.findById(t.getSourceId()).orElse(null))
+        .filter(java.util.Objects::nonNull)
+        .filter(src -> src.getCode().equalsIgnoreCase(code))
+        .findFirst();
+  }
+
+  private static void requireOpen(Lead lead) {
+    if (!lead.isOpen()) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "This lead is already closed");
+    }
   }
 
   /** Every enquiry of a customer, newest first: each vehicle they asked about (LEAD-R-27). */

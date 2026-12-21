@@ -10,7 +10,9 @@ import type { components } from "@/generated/openapi";
 type Schemas = components["schemas"];
 
 /** T with the listed fields present and non-null. */
-type Present<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
+type Present<T, K extends keyof T> = Omit<T, K> & {
+  [P in K]-?: NonNullable<T[P]>;
+};
 
 export type CustomerMatch = "CREATED" | "MATCHED" | "NONE" | "AMBIGUOUS";
 
@@ -33,12 +35,18 @@ export type BoardColumn = Omit<
   "leads"
 > & { leads: LeadCard[] };
 
-export type LeadBoard = Omit<Present<Schemas["LeadBoard"], "totalOpen">, "columns"> & {
+export type LeadBoard = Omit<
+  Present<Schemas["LeadBoard"], "totalOpen">,
+  "columns"
+> & {
   columns: BoardColumn[];
 };
 
 /** EP-LBC-025. */
-export type LostLeads = Omit<Present<Schemas["LostLeads"], "total">, "leads"> & {
+export type LostLeads = Omit<
+  Present<Schemas["LostLeads"], "total">,
+  "leads"
+> & {
   leads: LeadCard[];
 };
 
@@ -57,11 +65,17 @@ export type DirectoryItem = Present<
   Schemas["DirectoryItem"],
   "publicId" | "name" | "vrms" | "sources" | "leads" | "openLeads"
 >;
-export type DirectoryPage = Omit<Present<Schemas["DirectoryPage"], "page" | "size" | "total">, "data"> & {
+export type DirectoryPage = Omit<
+  Present<Schemas["DirectoryPage"], "page" | "size" | "total">,
+  "data"
+> & {
   data: DirectoryItem[];
 };
 
-export type StageHistoryItem = Present<Schemas["StageHistoryItem"], "toStageCode" | "enteredAt">;
+export type StageHistoryItem = Present<
+  Schemas["StageHistoryItem"],
+  "toStageCode" | "enteredAt"
+>;
 
 export type AssignmentItem = Present<
   Schemas["AssignmentItem"],
@@ -81,8 +95,15 @@ export type LeadDetail = Omit<
     | "doNotContact"
     | "boardHidden"
   >,
-  "sourceTouches" | "customerEnquiries" | "stageHistory" | "assignments" | "customerMatch" | "outcome"
+  | "sourceTouches"
+  | "customerEnquiries"
+  | "stageHistory"
+  | "assignments"
+  | "customerMatch"
+  | "outcome"
+  | "registrations"
 > & {
+  registrations?: RegistrationItem[];
   customerMatch?: CustomerMatch;
   outcome?: "CREATED" | "ATTACHED";
   sourceTouches: SourceTouchItem[];
@@ -91,12 +112,21 @@ export type LeadDetail = Omit<
   assignments: AssignmentItem[];
 };
 
+/** ADR-134: one registration on a lead. */
+export type RegistrationItem = Present<
+  Schemas["RegistrationItem"],
+  "vrm" | "primary" | "origin" | "addedAt"
+>;
+
 export type SourceSummaryItem = Present<
   Schemas["SourceSummaryItem"],
   "sourceCode" | "touches" | "firstTouchedAt" | "lastTouchedAt"
 >;
 
-export type ContactItem = Omit<Present<Schemas["ContactItem"], "id" | "value">, "kind" | "label"> & {
+export type ContactItem = Omit<
+  Present<Schemas["ContactItem"], "id" | "value">,
+  "kind" | "label"
+> & {
   kind: "PHONE" | "EMAIL";
   label: "MOBILE" | "HOME" | "WORK" | "OTHER";
 };

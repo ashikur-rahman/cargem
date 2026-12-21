@@ -53,6 +53,7 @@ one enquiry as two.
 | LEAD-R-30 | **`MD-14`.** The intake first name and registration captured on a lead are **preserved as received**: later edits to the lead or its customer never overwrite them, so the original enquiry is available for audit and troubleshooting (`INT-R-21`). |
 | LEAD-R-31 | **Client 2026-12-17 09:18 (`ADR-115`, implements `LEAD-R-26`).** The salesperson working a lead with no customer gives it one from the lead page (`EP-LBC-020`, `customers.manage`): a phone or email already on one customer links that customer; on several, a manager decides (`LEAD-R-12`); otherwise a customer is created. Once only. The capture-time match stays as recorded; the lead reads "added after the enquiry arrived". |
 | LEAD-R-32 | **`ADR-115`.** A salesperson (`customers.manage` without `customers.edit_details`) may **fill in blank** customer details and add an extra phone or email, never change or clear a recorded one (`ADR-104` keeps correction with System Admin, Sales Manager, Sales Controller and Receptionist). |
+| LEAD-R-33 | **`ADR-134`.** An open lead may carry several registrations; anyone with `crm.move_lead` adds one and chooses the primary registration and the primary source. With no choice, the incoming one is primary. The lead is won with its primary registration, and the sales reports credit its primary source; the other sources stay on the record. A closed lead's primary cannot change. |
 
 ## 4. Distribution: manager → controller → team → salesperson
 

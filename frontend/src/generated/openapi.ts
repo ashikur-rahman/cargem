@@ -548,6 +548,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/leads/{publicId}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/leads/{publicId}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["choosePrimary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/leads/{publicId}/messages": {
         parameters: {
             query?: never;
@@ -2836,6 +2868,17 @@ export interface components {
             assignedUserName?: string;
             boardHidden?: boolean;
             outcome?: string;
+            primarySourceCode?: string;
+            receivedRegistration?: string;
+            registrations?: components["schemas"]["RegistrationItem"][];
+        };
+        RegistrationItem: {
+            vrm?: string;
+            primary?: boolean;
+            origin?: string;
+            /** Format: date-time */
+            addedAt?: string;
+            addedByName?: string;
         };
         SourceTouchItem: {
             sourceCode?: string;
@@ -2863,6 +2906,14 @@ export interface components {
         };
         ReviewLeadRequest: {
             note?: string;
+        };
+        RegistrationBody: {
+            vrm: string;
+            primary?: boolean;
+        };
+        PrimaryBody: {
+            registration?: string;
+            sourceCode?: string;
         };
         NewMessageRequest: {
             channel: string;
@@ -3887,8 +3938,8 @@ export interface components {
         };
         CsrfToken: {
             headerName?: string;
-            parameterName?: string;
             token?: string;
+            parameterName?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -4960,6 +5011,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    addRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadDetail"];
+                };
+            };
+        };
+    };
+    choosePrimary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrimaryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadDetail"];
+                };
             };
         };
     };

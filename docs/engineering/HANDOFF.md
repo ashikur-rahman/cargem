@@ -8,6 +8,13 @@
 
 ## 0. Where to start, right now
 
+### 0.000000000000000 Position 2026-12-21: returning customers and several registrations (`ADR-133`, `ADR-134`, `V22_36`), committed, not pushed
+
+**Demonstrated (automated browser test `e2e/lead-registrations.spec.ts`):** a known customer's email about a new car or
+from a new source opens a new lead on the same profile; an open lead takes more registrations and the primary
+registration and source are chosen; the sales reports credit the primary source. Local DB at **V22.36**. Journal:
+`docs/journal/2026-12-21-returning-customers.md`.
+
 ### 0.00000000000000 Position 2026-12-21: AA Cars emails and the lead API gateway (G1, G2), committed, not pushed
 
 **AA Cars** lead emails are read by the email intake (`AACARS_LEAD`, journal `2026-12-21-aa-cars-email-parser.md`).

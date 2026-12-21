@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.29 · **Last updated:** 2026-12-21
+> **Version:** 1.30 · **Last updated:** 2026-12-21
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -380,6 +380,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.30 | 2026-12-21 | **Returning customers and several registrations (`ADR-133`, `ADR-134`).** A known customer's email about a new car or from a new source opens a new lead on the same profile; an open lead takes more registrations, and the primary registration and source are chosen; the lead is won with the primary registration and the sale credited to the primary source. No stage added, renumbered or removed | Lead capture, lead page |
 | 1.29 | 2026-12-21 | **Stage 19a-iv added (`ADR-132`).** A lead API gateway pulls Autotrader deals into the same capture as every other channel: one lead per deal, later changes noted on it and never acted on, sandbox deals kept off the board. No stage renumbered or removed | Lead API gateway G1–G2 |
 | 1.28 | 2026-12-18 | **Customers list over stage 19a (`ADR-128`).** System Admin and Sales Manager list every customer with contact details, registrations, lead sources and lead counts, filter by source, and open the customer page, whose leads now show who has them and their outcome. Read-only; no stage added, renumbered or removed | Customers list |
 | 1.27 | 2026-12-17 | **Stage 27, Phases 3 and 4 built (`ADR-123`, `ADR-124`).** The salesperson issues a reservation confirmation, deposit receipt or collection confirmation from the lead and the customer signs it online; overdue links expire each night; the customer's profile gathers consent, documents, signed receipts, uploads and everything sent. The salesperson asks for a driving licence or proof of address, the customer uploads it from their phone, and a manager opens, accepts or rejects it, every view recorded. No stage renumbered | Customer documents, Phases 3 and 4 |

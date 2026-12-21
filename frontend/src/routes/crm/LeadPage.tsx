@@ -5,6 +5,7 @@ import { type CustomerChange, crmApi } from "@/features/crm/api";
 import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDialog";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
+import LeadVehiclesDialog from "@/features/crm/components/LeadVehiclesDialog";
 import LeadOverview from "@/features/crm/components/LeadOverview";
 import Dialog from "@/components/ui/Dialog";
 import Icon, { type IconName } from "@/components/ui/Icon";
@@ -98,14 +99,18 @@ export default function LeadPage() {
   const isOpen = !l.wonAt && !l.lostAt;
   const history = historyOf(l, stageLabel, changes.data ?? []);
   const others = l.customerEnquiries.filter((e) => e.publicId !== l.publicId);
+  // The primary registration first, then the lead's others, then the customer's other cars (ADR-134).
   const plates = [
     ...(l.vehicleRegistration ? [l.vehicleRegistration] : []),
+    ...(l.registrations ?? []).map((r) => r.vrm),
     ...(customer.data?.vrms ?? []),
   ].filter(
     (v, i, all) =>
       all.findIndex((x) => x.replace(/\s/g, "") === v.replace(/\s/g, "")) === i,
   );
+  const primarySource = l.primarySourceCode ?? l.sourceCode;
   const sources = [
+    primarySource,
     l.sourceCode,
     ...l.sourceTouches.map((t) => t.sourceCode),
   ].filter((s, i, all): s is string => !!s && all.indexOf(s) === i);
@@ -129,7 +134,11 @@ export default function LeadPage() {
                 />
               ))}
               {sources.map((s) => (
-                <SourceTag key={s} code={s} />
+                <SourceTag
+                  key={s}
+                  code={s}
+                  primary={s === primarySource && sources.length > 1}
+                />
               ))}
             </div>
           )}
@@ -359,7 +368,9 @@ function ContactLine({
           <button
             type="button"
             className="contact-copy"
-            aria-label={copied ? `${label} copied` : `Copy ${label.toLowerCase()}`}
+            aria-label={
+              copied ? `${label} copied` : `Copy ${label.toLowerCase()}`
+            }
             title={copied ? "Copied" : "Copy"}
             onClick={() => {
               void navigator.clipboard?.writeText(value).then(() => {
@@ -390,6 +401,8 @@ function EnquiryCard({
   onShowHistory: () => void;
 }) {
   const canCorrect = useCan(P.customersEditDetails);
+  const canMove = useCan(P.crmMoveLead);
+  const [vehicles, setVehicles] = useState(false);
   // customers.manage alone (a Sales Executive) may fill in what is blank, not change it (ADR-115).
   const canManage = useCan(P.customersManage);
   const canEdit = canCorrect || canManage;
@@ -421,6 +434,15 @@ function EnquiryCard({
         >
           <Icon name="history" size={16} />
         </button>
+        {canMove && isOpen && (
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => setVehicles(true)}
+          >
+            Registrations and sources
+          </button>
+        )}
         {canEdit && customer && (
           <button
             type="button"
@@ -456,6 +478,9 @@ function EnquiryCard({
           onClose={() => setEditing(false)}
         />
       )}
+      {vehicles && (
+        <LeadVehiclesDialog lead={l} onClose={() => setVehicles(false)} />
+      )}
       {canAddCustomer && adding && (
         <AddLeadCustomerDialog
           lead={l}
@@ -475,7 +500,7 @@ function EnquiryCard({
         <div>
           <dt>Registration as received</dt>
           <dd>
-            {l.vehicleRegistration ?? (
+            {l.receivedRegistration ?? l.vehicleRegistration ?? (
               <span className="text-subtle">Not given</span>
             )}
           </dd>

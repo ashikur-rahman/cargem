@@ -35,19 +35,37 @@ import type {
 
 export const crmApi = {
   board: (includeHidden = false) =>
-    api.get<LeadBoard>(includeHidden ? "/crm/board?includeHidden=true" : "/crm/board"),
+    api.get<LeadBoard>(
+      includeHidden ? "/crm/board?includeHidden=true" : "/crm/board",
+    ),
   /** EP-LBC-025: lost leads, which the board leaves out (client 21 Dec). */
   lost: () => api.get<LostLeads>("/crm/leads/lost"),
   setBoardVisibility: (publicId: string, hidden: boolean) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/board-visibility`, { hidden }),
-  messages: (publicId: string) => api.get<MessageItem[]>(`/crm/leads/${publicId}/messages`),
+  messages: (publicId: string) =>
+    api.get<MessageItem[]>(`/crm/leads/${publicId}/messages`),
   addMessage: (publicId: string, body: NewMessageBody) =>
     api.post<MessageItem>(`/crm/leads/${publicId}/messages`, body),
   options: () => api.get<LeadOptions>("/crm/lead-options"),
   lead: (publicId: string) => api.get<LeadDetail>(`/crm/leads/${publicId}`),
-  createLead: (body: CreateLeadBody) => api.post<LeadDetail>("/crm/leads", body),
+  createLead: (body: CreateLeadBody) =>
+    api.post<LeadDetail>("/crm/leads", body),
   moveStage: (publicId: string, stageCode: string) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/stage`, { stageCode }),
+  /** EP-LBC-026 (ADR-134). */
+  addRegistration: (publicId: string, vrm: string, primary: boolean) =>
+    api.post<LeadDetail>(`/crm/leads/${publicId}/registrations`, {
+      vrm,
+      primary,
+    }),
+  /** EP-LBC-027 (ADR-134). */
+  choosePrimary: (
+    publicId: string,
+    body: {
+      registration?: string | undefined;
+      sourceCode?: string | undefined;
+    },
+  ) => api.post<LeadDetail>(`/crm/leads/${publicId}/primary`, body),
   markLost: (publicId: string, reasonCode: string, note?: string) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/lost`, { reasonCode, note }),
   /** EP-LBC-020: give a lead that arrived without a phone or email its customer. */
@@ -63,13 +81,19 @@ export const crmApi = {
     api.get<DirectoryPage>(`/crm/customers${query.size ? `?${query}` : ""}`),
   /** EP-CUST-009: the sources the Customers list can be filtered by. */
   customerSources: () => api.get<string[]>("/crm/customers/sources"),
-  customer: (publicId: string) => api.get<CustomerDetail>(`/crm/customers/${publicId}`),
+  customer: (publicId: string) =>
+    api.get<CustomerDetail>(`/crm/customers/${publicId}`),
   /** EP-CUST-006: who changed the profile, when and what (no values). */
-  customerChanges: (publicId: string) => api.get<CustomerChange[]>(`/crm/customers/${publicId}/changes`),
+  customerChanges: (publicId: string) =>
+    api.get<CustomerChange[]>(`/crm/customers/${publicId}/changes`),
   updateCustomer: (publicId: string, body: UpdateCustomerBody) =>
     api.patch<CustomerDetail>(`/crm/customers/${publicId}`, body),
   addContact: (publicId: string, kind: string, value: string, label: string) =>
-    api.post<CustomerDetail>(`/crm/customers/${publicId}/contacts`, { kind, value, label }),
+    api.post<CustomerDetail>(`/crm/customers/${publicId}/contacts`, {
+      kind,
+      value,
+      label,
+    }),
   removeContact: (publicId: string, contactId: number) =>
     api.del<CustomerDetail>(`/crm/customers/${publicId}/contacts/${contactId}`),
 };

@@ -194,7 +194,11 @@ public final class CrmDtos {
       List<EnquiryItem> customerEnquiries,
       String assignedUserName,
       boolean boardHidden,
-      String outcome) {
+      String outcome,
+      // ADR-134: the source the reports credit, the registration as received, every registration.
+      String primarySourceCode,
+      String receivedRegistration,
+      List<RegistrationItem> registrations) {
 
     public LeadDetail withOutcome(String value) {
       return new LeadDetail(
@@ -229,9 +233,21 @@ public final class CrmDtos {
           customerEnquiries,
           assignedUserName,
           boardHidden,
-          value);
+          value,
+          primarySourceCode,
+          receivedRegistration,
+          registrations);
     }
   }
+
+  /** One registration on a lead (ADR-134); {@code primary} is the lead's own registration. */
+  public record RegistrationItem(
+      String vrm, boolean primary, String origin, Instant addedAt, String addedByName) {}
+
+  public record AddRegistrationRequest(String vrm, boolean primary) {}
+
+  /** Either or both; each must already be on the lead. */
+  public record ChoosePrimaryRequest(String registration, String sourceCode) {}
 
   public record CreateLeadRequest(
       String firstName,

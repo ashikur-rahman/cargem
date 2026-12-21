@@ -709,6 +709,39 @@ a.button-primary {
   box-shadow: 0 0 0 1px var(--color-warning);
 }
 
+.source-tag-primary {
+  box-shadow: 0 0 0 1px currentColor;
+}
+
+/* ADR-134: radio lists of registrations and sources. */
+.choice-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-list legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.checkbox-inline {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+
+.choice-list label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .source-tag {
   padding: 3px 10px;
   font-size: var(--text-xs);

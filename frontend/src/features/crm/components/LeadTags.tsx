@@ -17,17 +17,40 @@ function formatPlate(vrm: string): string {
   return vrm.replace(/\s+/g, "").toUpperCase();
 }
 
-export function RegPlate({ vrm, primary = false }: { vrm: string; primary?: boolean }) {
+export function RegPlate({
+  vrm,
+  primary = false,
+}: {
+  vrm: string;
+  primary?: boolean;
+}) {
   return (
     <span
       className={primary ? "reg-plate reg-plate-primary" : "reg-plate"}
-      title={primary ? "Registration on this enquiry" : "Another vehicle this customer asked about"}
+      title={
+        primary
+          ? "Registration on this enquiry"
+          : "Another vehicle this customer asked about"
+      }
     >
       {formatPlate(vrm)}
     </span>
   );
 }
 
-export function SourceTag({ code }: { code: string }) {
-  return <span className={`source-tag source-tone-${toneOf(code)}`}>{code}</span>;
+export function SourceTag({
+  code,
+  primary = false,
+}: {
+  code: string;
+  primary?: boolean;
+}) {
+  return (
+    <span
+      className={`source-tag source-tone-${toneOf(code)}${primary ? " source-tag-primary" : ""}`}
+      title={primary ? "Primary source: credited with the sale" : undefined}
+    >
+      {code}
+    </span>
+  );
 }

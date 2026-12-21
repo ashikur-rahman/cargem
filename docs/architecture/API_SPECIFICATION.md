@@ -648,6 +648,8 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-023 | `GET /api/v1/crm/inbox` | **Added 2026-12-17 (client, inbox).** One row per lead with a conversation, newest message first (at most 200): `leadPublicId`, `leadName`, `vehicleRegistration`, `assignedUserName`, and the latest message's `channel`, `direction`, `subject`, a plain-text `snippet` (≤ 160 characters), `sendStatus`, `occurredAt`, `actorName`, plus `messageCount`. Optional `channel=NOTE\|EMAIL\|SMS\|WHATSAPP` (`422` otherwise). A salesperson sees only their own leads, as on the board; sandbox leads are left out. SMS and WhatsApp rows stay `LOGGED`: recorded, not delivered (no provider) | `crm.view_lead` |
 | EP-LBC-024 | `GET /api/v1/crm/assigned-to-me?since` | **Added 2026-12-18 (client, assignment notice).** Leads someone else handed to the caller after `since` (ISO instant; never more than 48 hours back; omitted = 48 hours), newest first, at most 20: `assignmentId`, `leadPublicId`, `leadName`, `vehicleRegistration`, `assignmentType`, `assignedAt`, `actorName`. Only leads the caller still holds and that are still open; a lead the caller created or took themselves is left out. Read-only; the app asks every 15 seconds and on focus | `crm.view_lead` |
 | EP-LBC-025 | `GET /api/v1/crm/leads/lost` | **Added 2026-12-21 (client, quick links and the Lost list).** Lost leads, which the board leaves out: `total` (all of them) and `leads`, the most recently lost first, at most 500, as board cards (`LeadCard`, `open: false`, in the stage they were lost from; no follow-up date). Scoped like the board: a salesperson without `crm.assign_lead` sees only leads they hold. Read-only | `crm.view_lead` |
+| EP-LBC-026 | `POST /api/v1/crm/leads/{publicId}/registrations` | **Added 2026-12-21 (`ADR-134`).** `{vrm, primary?}`: another registration on an open lead (spaces ignored, capitals); `primary: true` makes it the lead's registration. Also a vehicle of interest of the customer; linked to stock on a single match. Returns the lead. `422` on a closed lead or an empty registration. Audited `LEAD_REGISTRATION_ADDED` | `crm.move_lead` |
+| EP-LBC-027 | `POST /api/v1/crm/leads/{publicId}/primary` | **Added 2026-12-21 (`ADR-134`).** `{registration?, sourceCode?}`: the primary registration (one already on the lead) and/or the primary source (the one it came in on or one that touched it). `422` on a closed lead or a value not on the lead. Audited `LEAD_PRIMARY_CHANGED`. The lead detail (`EP-LBC-002`) adds `primarySourceCode`, `receivedRegistration` and `registrations[]` (`vrm`, `primary`, `origin`, `addedAt`, `addedByName`) | `crm.move_lead` |
 | EP-LBC-019 | `PUT /lead-sources/{code}/weight` | **Added 2026-12-16 (client 10:52, `ADR-053`).** `{weight}` `1…5`, the source's weight band for automatic assignment (`ADR-103`); the source-health list returns `weight` for each source. Takes effect at the next run. Audited `SETTING_CHANGED` (`LEAD_SOURCE`, before and after) | `crm.configure` |
 
 ### 2.7e Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`) — added 2026-12-16 (`ADR-110`)
@@ -1135,7 +1137,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **17** |
 | **Lead lifecycle & conversion** | **7** |
-| **Lead board and capture, as built (`EP-LBC`)** | **25** |
+| **Lead board and capture, as built (`EP-LBC`)** | **27** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 21 |
 | Reports | 3 |
@@ -1145,7 +1147,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Internal chat (`EP-CHAT`)** | **23** |
 | **Lead API gateway (`EP-GW`)** | **3** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **262** |
+| **Total** | **264** |
 
 **Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
 `EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a

@@ -72,6 +72,12 @@ public class SalesReportService {
           + "     AND ca.completed_by IS NOT NULL"
           + " ) x ORDER BY x.at DESC LIMIT 1) la ON TRUE";
 
+  /**
+   * ADR-134: a lead is credited to its primary source, else the source it came in on. The space
+   * after the bracket keeps the " l." alias rewrite in assignedWhere working.
+   */
+  private static final String CREDITED_SOURCE = "COALESCE( l.primary_source_id, l.source_id)";
+
   private static final String OPEN = " AND l.won_at IS NULL AND l.lost_at IS NULL";
 
   private final JdbcTemplate jdbc;
@@ -427,7 +433,7 @@ public class SalesReportService {
         " JOIN pipeline_stages st ON st.id = l.stage_id AND st.dealership_id = l.dealership_id"
             + " WHERE l.dealership_id = ? AND NOT l.sandbox";
     if (s.sourceId() != null) {
-      sql += " AND l.source_id = ?";
+      sql += " AND " + CREDITED_SOURCE + " = ?";
       p.add(s.sourceId());
     }
     return sql;
@@ -476,7 +482,7 @@ public class SalesReportService {
     p.add(Timestamp.from(s.start()));
     p.add(Timestamp.from(s.end()));
     if (s.sourceId() != null) {
-      sql += " AND l.source_id = ?";
+      sql += " AND " + CREDITED_SOURCE + " = ?";
       p.add(s.sourceId());
     }
     return sql + " AND a.to_user_id" + in(people, p);
@@ -532,7 +538,7 @@ public class SalesReportService {
             + " AND NOT l.sandbox"
             + OPEN;
     if (s.sourceId() != null) {
-      join += " AND l.source_id = ?";
+      join += " AND " + CREDITED_SOURCE + " = ?";
       p.add(s.sourceId());
     }
     join += personNow(people, p);
@@ -595,7 +601,8 @@ public class SalesReportService {
           base(s, p) + wonOrLostWhere(s, moments[k][0], p) + personAt(s.people(), moments[k][1], p);
       jdbc.query(
           "SELECT src.label, count(*) AS n FROM leads l"
-              + " JOIN lead_sources src ON src.id = l.source_id"
+              + " JOIN lead_sources src ON src.id = "
+              + CREDITED_SOURCE
               + where
               + " GROUP BY src.label",
           rs -> {
@@ -678,7 +685,8 @@ public class SalesReportService {
                 + " FROM leads l"
                 + " LEFT JOIN customers c ON c.id = l.customer_id"
                 + "   AND c.dealership_id = l.dealership_id"
-                + " LEFT JOIN lead_sources src ON src.id = l.source_id"
+                + " LEFT JOIN lead_sources src ON src.id = "
+                + CREDITED_SOURCE
                 + "   AND src.dealership_id = l.dealership_id"
                 + fromWhere
                 + " ORDER BY "

@@ -194,6 +194,34 @@ public class CrmController {
     return leads.markLost(publicId, new CrmDtos.MarkLostRequest(body.reasonCode(), body.note()));
   }
 
+  /** EP-LBC-026 (ADR-134): another registration on an open lead, optionally made primary. */
+  @PostMapping("/leads/{publicId}/registrations")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')")
+  public CrmDtos.LeadDetail addRegistration(
+      @PathVariable String publicId, @Valid @RequestBody RegistrationBody body) {
+    return leads.addRegistration(
+        publicId,
+        new CrmDtos.AddRegistrationRequest(body.vrm(), Boolean.TRUE.equals(body.primary())));
+  }
+
+  /** EP-LBC-027 (ADR-134): choose the primary registration and/or source of an open lead. */
+  @PostMapping("/leads/{publicId}/primary")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')")
+  public CrmDtos.LeadDetail choosePrimary(
+      @PathVariable String publicId, @Valid @RequestBody PrimaryBody body) {
+    return leads.choosePrimary(
+        publicId, new CrmDtos.ChoosePrimaryRequest(body.registration(), body.sourceCode()));
+  }
+
+  public record RegistrationBody(
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 20)
+          String vrm,
+      Boolean primary) {}
+
+  public record PrimaryBody(
+      @jakarta.validation.constraints.Size(max = 20) String registration,
+      @jakarta.validation.constraints.Size(max = 40) String sourceCode) {}
+
   /** EP-LBC-020: give a lead that arrived without a phone or email its customer. */
   @PostMapping("/leads/{publicId}/customer")
   @PreAuthorize("hasAuthority('" + Permissions.CUSTOMERS_MANAGE + "')")

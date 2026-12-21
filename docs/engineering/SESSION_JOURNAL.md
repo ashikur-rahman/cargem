@@ -91,6 +91,7 @@ entry is the durable record.
 | 2026-12-21 | [lead-api-gateway-build](./../journal/2026-12-21-lead-api-gateway-build.md) | Lead API gateway built (G1 core, G2 Autotrader polling, `ADR-132`): deals become sandbox leads once, updates noted only, back-off, admin page; authenticated against the Autotrader sandbox | see entry |
 | 2026-12-21 | [lead-api-gateway-plan](./../journal/2026-12-21-lead-api-gateway-plan.md) | Plan for approval: lead API gateway with provider adapters (Autotrader Deal Sync pull, CarGurus ADF push), sandbox and security; Autotrader feasibility and request list. No code | see entry |
 | 2026-12-21 | [aa-cars-email-parser](./../journal/2026-12-21-aa-cars-email-parser.md) | AA Cars lead emails parsed in the email intake (direct and forwarded): customer, postcode, offer and advert summary; postcode fills a new customer | see entry |
+| 2026-12-21 | [returning-customers](./../journal/2026-12-21-returning-customers.md) | A known customer's new car or new source is a new lead on the same profile (ADR-133); several registrations on a lead, primary registration and source, sale credited to the primary source (ADR-134, V22_36) | see entry |
 
 ## Conventions
 

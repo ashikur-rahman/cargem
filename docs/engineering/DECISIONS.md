@@ -131,6 +131,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-131 | Chat messages carry up to five attachments (JPEG, PNG, PDF) sent in the same request as the message; images are compressed in the browser and re-encoded on the server; files are opened through the chat module, member- or monitor-checked and audited | Accepted 2026-12-18 (client, 15:41) | M-CHAT |
 | ADR-132 | Lead API gateway: one adapter per provider in `integration`, separate from the email intake but through CRM's one capture rule; Autotrader deals pulled first (sandbox), deal updates noted never acted on; CarGurus ADF push next; inbound provider security model approved | Accepted 2026-12-21 (owner 09:50, D1–D5) | M-LEAD-INTAKE-API, M-INTEGRATION |
 | ADR-133 | Email intake: a known customer's enquiry about a new registration, or from a new source, opens a new lead on the same profile; amends `ADR-111` | Accepted 2026-12-21 (client, 11:16) |
+| ADR-134 | A lead carries several registrations (`lead_registrations`) and a primary source; the primary registration is the one it is won with, and the sales reports credit the primary source | Accepted 2026-12-21 (client, 11:16 and 11:27) |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1737,6 +1738,29 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-134 — Several registrations on a lead; the primary registration and source
+
+**Status:** Accepted 2026-12-21 (client, 11:16: "there should be a way to integrate a new vehicle registration number while
+the lead is open … then the leads will complete with that registration … select any registration number or source primary
+if multiple are there otherwise the incoming one will be primary"; 11:27: "Credit goes only the winning source but till then
+system should keep records of all the existing sources").
+**Context:** a lead had one registration (`leads.vehicle_vrm`) and one source (`leads.source_id`); other sources were
+recorded as touches (`INT-R-47`) but the reports credited `source_id` only.
+**Decision.**
+1. `lead_registrations` (`V22_36`) lists every registration a lead has had: the enquiry's (`ENQUIRY`) and any added by
+   staff (`STAFF`). `leads.vehicle_vrm` stays and **is the primary registration**, so the board, search, repeat-email
+   attachment and stock matching are unchanged. `leads.intake_vehicle_vrm` keeps the one received and never changes.
+2. `EP-LBC-026` adds a registration to an **open** lead (optionally primary); it also becomes a vehicle of interest of
+   the customer and is linked to stock when exactly one vehicle matches. `EP-LBC-027` chooses the primary registration
+   (one already on the lead) and/or the primary source (the source it came in on, or one that touched it). Both need
+   `crm.move_lead` (Sales Executive, Sales Manager, Sales Controller, System Admin) and are audited
+   (`LEAD_REGISTRATION_ADDED`, `LEAD_PRIMARY_CHANGED`). With nothing chosen, the incoming one is primary.
+3. A closed lead keeps its primary registration and source: the lead is **won with its primary registration**.
+4. **Credit:** every source stays on the record (touches); the sales reports (`EP-CRPT`) count a lead under
+   `COALESCE(primary_source_id, source_id)`, so only the primary source at the time of the sale is credited.
+   `leads.source_id` (the source it came in on) is not changed.
+**Not changed:** the board's Source filter and card tag still show the source the lead came in on.
 
 ### ADR-133 — A returning customer's new enquiry is a new lead on the same profile
 
