@@ -5,6 +5,7 @@ import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadCounts from "@/features/crm/components/LeadCounts";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
+import ReceivedFilter from "@/features/crm/components/ReceivedFilter";
 import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
 import { useLeadPreferences } from "@/features/crm/preferences";
 import {
@@ -31,6 +32,8 @@ export default function LeadsPage() {
   const source = params.get("source") ?? "";
   const stage = params.get("stage") ?? "";
   const assignee = params.get("assignee") ?? "";
+  // Open, won or lost (client 21 Dec); lost leads come from their own list (EP-LBC-025).
+  const status = params.get("status") ?? "";
   // Received date (client 17 Dec): a quick choice, or two dates for "range".
   const received = params.get("received") ?? "";
   const fromDay = params.get("from") ?? "";
@@ -55,8 +58,17 @@ export default function LeadsPage() {
     queryFn: () => crmApi.board(includeHidden),
   });
 
-  const all = (board.data?.columns ?? [])
-    .flatMap((column) => column.leads)
+  const lost = useQuery({
+    queryKey: ["crm", "lost"],
+    queryFn: crmApi.lost,
+    enabled: status === "lost",
+  });
+  const onBoard = (board.data?.columns ?? []).flatMap((column) => column.leads);
+  const all = (status === "lost" ? (lost.data?.leads ?? []) : onBoard)
+    .filter(
+      (l) =>
+        (status !== "won" || !l.open) && (status !== "open" || l.open),
+    )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   // The other filters first, so each Received choice can show its own count (client 17 Dec).
   const matching = all.filter(
@@ -89,7 +101,9 @@ export default function LeadsPage() {
         ]),
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]));
-  const filtered = Boolean(source || stage || assignee || first || last);
+  const filtered = Boolean(
+    source || stage || assignee || status || first || last,
+  );
 
   if (toBoard) return <Navigate to="/crm/leads/board" replace />;
 
@@ -126,46 +140,26 @@ export default function LeadsPage() {
       {board.data && (
         <div className="toolbar">
           <div className="field toolbar-field">
-            <label htmlFor="lead-received">Received</label>
+            <label htmlFor="lead-status">Status</label>
             <select
-              id="lead-received"
-              value={received}
-              onChange={(e) => setFilter("received", e.target.value)}
+              id="lead-status"
+              value={status}
+              onChange={(e) => setFilter("status", e.target.value)}
             >
-              <option value="">Any time ({matching.length})</option>
-              <option value="today">Today ({countFor("today")})</option>
-              <option value="yesterday">
-                Yesterday ({countFor("yesterday")})
-              </option>
-              <option value="7d">Last 7 days ({countFor("7d")})</option>
-              <option value="month">This month ({countFor("month")})</option>
-              <option value="range">Between dates…</option>
+              <option value="">Open and won</option>
+              <option value="open">Open</option>
+              <option value="won">Won</option>
+              <option value="lost">Lost</option>
             </select>
           </div>
-          {received === "range" && (
-            <>
-              <div className="field toolbar-field">
-                <label htmlFor="lead-from">From</label>
-                <input
-                  id="lead-from"
-                  type="date"
-                  value={fromDay}
-                  max={toDay || undefined}
-                  onChange={(e) => setFilter("from", e.target.value)}
-                />
-              </div>
-              <div className="field toolbar-field">
-                <label htmlFor="lead-to">To</label>
-                <input
-                  id="lead-to"
-                  type="date"
-                  value={toDay}
-                  min={fromDay || undefined}
-                  onChange={(e) => setFilter("to", e.target.value)}
-                />
-              </div>
-            </>
-          )}
+          <ReceivedFilter
+            idPrefix="lead"
+            received={received}
+            fromDay={fromDay}
+            toDay={toDay}
+            countFor={countFor}
+            onChange={setFilter}
+          />
           {(first || last) && (
             <p className="received-count" role="status">
               <strong>{leads.length}</strong>{" "}
@@ -244,6 +238,7 @@ export default function LeadsPage() {
                   "source",
                   "stage",
                   "assignee",
+                  "status",
                   "received",
                   "from",
                   "to",
@@ -257,7 +252,9 @@ export default function LeadsPage() {
         </div>
       )}
 
-      {board.isLoading && <TableSkeleton rows={5} columns={7} />}
+      {(board.isLoading || lost.isLoading) && (
+        <TableSkeleton rows={5} columns={7} />
+      )}
       {board.isError && (
         <ErrorState
           message="Could not load leads."
@@ -269,7 +266,13 @@ export default function LeadsPage() {
           onRetry={() => void board.refetch()}
         />
       )}
-      {board.data && leads.length === 0 && (
+      {lost.isError && (
+        <ErrorState
+          message="Could not load lost leads."
+          onRetry={() => void lost.refetch()}
+        />
+      )}
+      {board.data && !lost.isLoading && leads.length === 0 && (
         <EmptyState
           title={filtered ? "No leads match these filters" : "No leads"}
           description={
@@ -322,6 +325,8 @@ export default function LeadsPage() {
                         ageing={lead.ageing}
                         days={lead.daysInStage}
                       />
+                    ) : status === "lost" ? (
+                      <span className="badge badge-danger">Lost</span>
                     ) : (
                       <span className="badge badge-success">Won</span>
                     )}

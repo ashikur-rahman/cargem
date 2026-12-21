@@ -24,6 +24,7 @@ import type {
   DirectoryPage,
   LeadBoard,
   LeadDetail,
+  LostLeads,
   LeadOptions,
   MessageItem,
   NewMessageBody,
@@ -35,6 +36,8 @@ import type {
 export const crmApi = {
   board: (includeHidden = false) =>
     api.get<LeadBoard>(includeHidden ? "/crm/board?includeHidden=true" : "/crm/board"),
+  /** EP-LBC-025: lost leads, which the board leaves out (client 21 Dec). */
+  lost: () => api.get<LostLeads>("/crm/leads/lost"),
   setBoardVisibility: (publicId: string, hidden: boolean) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/board-visibility`, { hidden }),
   messages: (publicId: string) => api.get<MessageItem[]>(`/crm/leads/${publicId}/messages`),

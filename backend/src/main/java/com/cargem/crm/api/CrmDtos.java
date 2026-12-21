@@ -40,6 +40,12 @@ public final class CrmDtos {
 
   public record LeadBoard(List<BoardColumn> columns, long totalOpen, Instant asOf) {}
 
+  /**
+   * EP-LBC-025: lost leads for the list view (client 21 Dec). {@code total} counts them all; {@code
+   * leads} holds the most recently lost, at most 500, as board cards with the stage they were in.
+   */
+  public record LostLeads(long total, List<LeadCard> leads) {}
+
   /** EP-LBC-008. */
   public record BoardVisibilityRequest(boolean hidden) {}
 

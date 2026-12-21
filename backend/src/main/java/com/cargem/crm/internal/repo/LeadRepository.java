@@ -34,6 +34,29 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
       @Param("includeHidden") boolean includeHidden,
       Pageable pageable);
 
+  /** EP-LBC-025: lost leads, most recently lost first; the same scope as the board. */
+  @Query(
+      """
+      select l from Lead l
+        join fetch l.stage s
+        left join fetch l.customer c
+        join fetch l.source src
+      where l.lostAt is not null
+        and l.sandbox = false
+        and (:assignedUserId is null or l.assignedUserId = :assignedUserId)
+      order by l.lostAt desc, l.id desc
+      """)
+  List<Lead> findLost(@Param("assignedUserId") Long assignedUserId, Pageable pageable);
+
+  @Query(
+      """
+      select count(l) from Lead l
+      where l.lostAt is not null
+        and l.sandbox = false
+        and (:assignedUserId is null or l.assignedUserId = :assignedUserId)
+      """)
+  long countLost(@Param("assignedUserId") Long assignedUserId);
+
   /** Open leads for one stage, used by the breach scan and the stuck-lead report. */
   @Query(
       """

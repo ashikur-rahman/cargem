@@ -46,6 +46,12 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - **Docs:** M-CHAT (new), FR-CHAT-001…013, US-CHAT-001…006, TST-CHAT-001…006, ROUTE-31/32, ERD §6d, API §2.7g, SECURITY_DESIGN catalog, grants and audit row.
 - **Checks:** backend full suite with `--rerun-tasks`: test 117/117, integrationTest 153/153, securityTest 102/102; spotlessCheck clean. Frontend tsc and eslint clean, vitest 33/33. Playwright `chat.spec` 1/1 and `chat-monitor.spec` 1/1, axe clean. doc-lint clean.
 
+## 2026-12-21 — Leads by date, and won, lost and today links (client 10:16)
+
+- **Added:** `EP-LBC-025` `GET /crm/leads/lost` (API total +1, `EP-LBC` 25), with `LostLeadsTest` (2 tests: newest first and scoped to the salesperson; another dealership sees none and finance is refused).
+- **Screens:** beside "N unassigned" on the Leads list and board, links **N won**, **N lost** and **N received today**, each opening the list filtered to them. The list gains a **Status** filter (open and won, open, won, lost). The **Received** filter, now shared by the list and the board, gains **On a date**; the board gains it for the first time. Browser test `e2e/lead-dates.spec.ts` 1/1 passed with axe clean.
+- **Docs:** API_SPECIFICATION, UI_UX_SPECIFICATION.
+
 ## 2026-12-21 — Board card show and hide (client 09:58, on trial)
 
 - Each board card has a small toggle at its top right that shows or hides everything below the name and tags; **New Lead** cards start collapsed. The choice lasts for the page view only. The client will decide after trying it.

@@ -647,6 +647,7 @@ marked. Paths are under `/api/v1/crm`.
 | EP-LBC-022 | `POST /api/v1/crm/leads/{publicId}/review` | **Added 2026-12-17 (`ADR-118`).** Record that a manager reviewed a due lead; optional `note` (≤ 500). Writes `lead_reviews` for the current assignment and audits `LEAD_REVIEWED` (note as `{"changed": true}`). `204`; `404` for a lead in another dealership; `422` for an unassigned lead | `crm.assign_lead` |
 | EP-LBC-023 | `GET /api/v1/crm/inbox` | **Added 2026-12-17 (client, inbox).** One row per lead with a conversation, newest message first (at most 200): `leadPublicId`, `leadName`, `vehicleRegistration`, `assignedUserName`, and the latest message's `channel`, `direction`, `subject`, a plain-text `snippet` (≤ 160 characters), `sendStatus`, `occurredAt`, `actorName`, plus `messageCount`. Optional `channel=NOTE\|EMAIL\|SMS\|WHATSAPP` (`422` otherwise). A salesperson sees only their own leads, as on the board; sandbox leads are left out. SMS and WhatsApp rows stay `LOGGED`: recorded, not delivered (no provider) | `crm.view_lead` |
 | EP-LBC-024 | `GET /api/v1/crm/assigned-to-me?since` | **Added 2026-12-18 (client, assignment notice).** Leads someone else handed to the caller after `since` (ISO instant; never more than 48 hours back; omitted = 48 hours), newest first, at most 20: `assignmentId`, `leadPublicId`, `leadName`, `vehicleRegistration`, `assignmentType`, `assignedAt`, `actorName`. Only leads the caller still holds and that are still open; a lead the caller created or took themselves is left out. Read-only; the app asks every 15 seconds and on focus | `crm.view_lead` |
+| EP-LBC-025 | `GET /api/v1/crm/leads/lost` | **Added 2026-12-21 (client, quick links and the Lost list).** Lost leads, which the board leaves out: `total` (all of them) and `leads`, the most recently lost first, at most 500, as board cards (`LeadCard`, `open: false`, in the stage they were lost from; no follow-up date). Scoped like the board: a salesperson without `crm.assign_lead` sees only leads they hold. Read-only | `crm.view_lead` |
 | EP-LBC-019 | `PUT /lead-sources/{code}/weight` | **Added 2026-12-16 (client 10:52, `ADR-053`).** `{weight}` `1…5`, the source's weight band for automatic assignment (`ADR-103`); the source-health list returns `weight` for each source. Takes effect at the next run. Audited `SETTING_CHANGED` (`LEAD_SOURCE`, before and after) | `crm.configure` |
 
 ### 2.7e Sales teams and staff leave (`EP-TEAM`, `EP-LEAVE`) — added 2026-12-16 (`ADR-110`)
@@ -1122,7 +1123,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **CRM configuration** | **12** |
 | **Integration & ingestion** | **17** |
 | **Lead lifecycle & conversion** | **7** |
-| **Lead board and capture, as built (`EP-LBC`)** | **24** |
+| **Lead board and capture, as built (`EP-LBC`)** | **25** |
 | Suppliers & purchases & costs | 18 |
 | Customers, reservations, sales | 21 |
 | Reports | 3 |
@@ -1131,7 +1132,7 @@ Rules: error `code` strings are part of the contract and are never reused with a
 | **Address lookup (`EP-ADDR`)** | **1** |
 | **Internal chat (`EP-CHAT`)** | **23** |
 | Audit, settings, notifications, meta | 9 |
-| **Total** | **258** |
+| **Total** | **259** |
 
 **Changed 2026-12-17 (customer documents, Phases 3 and 4 as built):** `EP-DOC-017`, `023…026` and `EP-FILE-005` built;
 `EP-DOC-028` (staff copy of an issued document), `EP-DOC-029` (uploads for a customer) and `EP-DOC-030` (cancel a
@@ -1149,7 +1150,7 @@ customer links, document requests and uploads — M-CUSTOMER-DOCUMENTS), **211 �
 
 **Changed 2026-12-15 (M1 phase 4):** `EP-MAIL-001/002` (email intake) added to integration and ingestion, **158 → 160**. Then `EP-MAIL-003/004` (detail, retry), **160 → 162**. Then the as-built lead endpoints of
 §2.7d got their own IDs (`EP-LBC-001…007`; six existed but shared `EP-LEAD` IDs, so they were not counted),
-**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Then `EP-ADDR-001` (postcode lookup, `ADR-114`), **206 → 207**. Then `EP-LBC-020` (a customer for a lead without one, `ADR-115`), **207 → 208**. Then `EP-LBC-021/022` (48-hour review, `ADR-118`) and `EP-CUST-007` (customer assignment history, `ADR-116`), **208 → 211**. Then `EP-LBC-023` (the inbox, client 17 Dec), **+1**. Then `EP-LBC-024` (the assignment notice, client 18 Dec), **+1**. `EP-MAIL-001` gained `category=FINANCE|OTHER` (`ADR-113`). Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
+**162 → 169**. Then `EP-AUTH-015` and `EP-LBC-008…010` (after the phase 5 test), **169 → 173**. Then `EP-MAIL-005/006` (the Microsoft 365 mailbox reader, `ADR-102`), **173 → 175**. Then `EP-LBC-011…013` (automatic assignment, `ADR-103`), **175 → 178**. Then `EP-CUST-003…005` (editing customers, extra contacts, `ADR-104`), **178 → 181**. Then `EP-LBC-014/015` (default Leads view, `ADR-105`), **181 → 183**. Then `EP-LBC-017/018` (quiet lead sources, `ADR-107`), **184 → 186**. Then `EP-CRPT-001…005` (sales reports, `ADR-108`), **186 → 191**. Then `EP-LBC-019` (source weight, `ADR-053`), **191 → 192**. Then `EP-CUST-006` (customer change history), **192 → 193**. Then `EP-MAIL-007/008` (Delete and Add as lead, `ADR-109`), **193 → 195**. Then `EP-TEAM-001…005` and `EP-LEAVE-001…006` (teams and leave, `ADR-110`), **195 → 206**. Then `EP-ADDR-001` (postcode lookup, `ADR-114`), **206 → 207**. Then `EP-LBC-020` (a customer for a lead without one, `ADR-115`), **207 → 208**. Then `EP-LBC-021/022` (48-hour review, `ADR-118`) and `EP-CUST-007` (customer assignment history, `ADR-116`), **208 → 211**. Then `EP-LBC-023` (the inbox, client 17 Dec), **+1**. Then `EP-LBC-024` (the assignment notice, client 18 Dec), **+1**. Then `EP-LBC-025` (lost leads for the list, client 21 Dec), **+1**. `EP-MAIL-001` gained `category=FINANCE|OTHER` (`ADR-113`). Before that, `EP-LBC-016` (My day, `ADR-106`), **183 → 184**; `EP-ACT-001…005` were already counted.
 
 **Changed 2026-12-06:** documents (+12), CRM activities (+5) and pipeline/queue (+7) were added by
 `ADR-064`/`065`/`066`. The total moved from 100 to **124**, measured from the tables rather than derived.

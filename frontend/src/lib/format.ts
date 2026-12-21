@@ -86,6 +86,8 @@ export function receivedRange(
       return [daysAgo(6), today];
     case "month":
       return [`${today.slice(0, 8)}01`, today];
+    case "day":
+      return [from || null, from || null];
     case "range":
       return [from || null, to || null];
     default:

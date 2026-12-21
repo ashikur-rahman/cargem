@@ -37,6 +37,11 @@ export type LeadBoard = Omit<Present<Schemas["LeadBoard"], "totalOpen">, "column
   columns: BoardColumn[];
 };
 
+/** EP-LBC-025. */
+export type LostLeads = Omit<Present<Schemas["LostLeads"], "total">, "leads"> & {
+  leads: LeadCard[];
+};
+
 export type SourceTouchItem = Present<
   Schemas["SourceTouchItem"],
   "sourceCode" | "channel" | "touchedAt"
@@ -134,7 +139,7 @@ export type MessageItem = Omit<
   >,
   "channel" | "sendStatus"
 > & {
-  channel: MessageChannel | "PHONE_NOTE";
+  channel: MessageChannel | "PHONE_NOTE" | "PORTAL";
   sendStatus: "SENT" | "FAILED" | "LOGGED" | "QUEUED";
 };
 

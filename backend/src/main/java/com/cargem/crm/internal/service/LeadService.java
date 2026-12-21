@@ -130,6 +130,19 @@ public class LeadService {
     return new CrmDtos.LeadBoard(columns, open.stream().filter(Lead::isOpen).count(), now);
   }
 
+  /** EP-LBC-025: lost leads, scoped as the board is (a salesperson sees only their own). */
+  @Transactional(readOnly = true)
+  public CrmDtos.LostLeads lost() {
+    Instant now = clock.instant();
+    Long scope = canSeeAll() ? null : actorId();
+    List<Lead> lost = leads.findLost(scope, PageRequest.of(0, MAX_BOARD_CARDS));
+    Map<Long, String> names = namesOf(lost.stream().map(Lead::getAssignedUserId).toList());
+    Map<Long, String> sites = identity.siteNames(dealershipId());
+    return new CrmDtos.LostLeads(
+        leads.countLost(scope),
+        lost.stream().map(lead -> card(lead, now, names, sites, Map.of())).toList());
+  }
+
   @Transactional(readOnly = true)
   public CrmDtos.LeadDetail detail(String publicId) {
     Lead lead = requireLead(publicId);

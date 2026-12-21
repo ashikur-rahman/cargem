@@ -1588,6 +1588,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/leads/lost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lostLeads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/lead-reviews": {
         parameters: {
             query?: never;
@@ -3491,6 +3507,39 @@ export interface components {
             subject?: string;
             fields?: components["schemas"]["Field"][];
         };
+        LeadCard: {
+            publicId?: string;
+            customerName?: string;
+            customerPhone?: string;
+            sourceCode?: string;
+            stageCode?: string;
+            stageLabel?: string;
+            /** Format: int32 */
+            stagePosition?: number;
+            /** Format: int64 */
+            assignedUserId?: number;
+            temperature?: string;
+            /** Format: int64 */
+            daysInStage?: number;
+            /** Format: int64 */
+            daysRemaining?: number;
+            ageing?: string;
+            assignedUserName?: string;
+            open?: boolean;
+            hidden?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            vehicleRegistration?: string;
+            siteName?: string;
+            /** Format: date-time */
+            nextFollowUpAt?: string;
+            customerPublicId?: string;
+        };
+        LostLeads: {
+            /** Format: int64 */
+            total?: number;
+            leads?: components["schemas"]["LeadCard"][];
+        };
         ReviewDueItem: {
             publicId?: string;
             name?: string;
@@ -3610,34 +3659,6 @@ export interface components {
             totalOpen?: number;
             /** Format: date-time */
             asOf?: string;
-        };
-        LeadCard: {
-            publicId?: string;
-            customerName?: string;
-            customerPhone?: string;
-            sourceCode?: string;
-            stageCode?: string;
-            stageLabel?: string;
-            /** Format: int32 */
-            stagePosition?: number;
-            /** Format: int64 */
-            assignedUserId?: number;
-            temperature?: string;
-            /** Format: int64 */
-            daysInStage?: number;
-            /** Format: int64 */
-            daysRemaining?: number;
-            ageing?: string;
-            assignedUserName?: string;
-            open?: boolean;
-            hidden?: boolean;
-            /** Format: date-time */
-            createdAt?: string;
-            vehicleRegistration?: string;
-            siteName?: string;
-            /** Format: date-time */
-            nextFollowUpAt?: string;
-            customerPublicId?: string;
         };
         AssignedToMe: {
             /** Format: int64 */
@@ -6581,6 +6602,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Finance"];
+                };
+            };
+        };
+    };
+    lostLeads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LostLeads"];
                 };
             };
         };

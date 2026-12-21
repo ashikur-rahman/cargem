@@ -83,6 +83,13 @@ public class CrmController {
     return routing.runNow();
   }
 
+  /** EP-LBC-025: lost leads for the list view. */
+  @GetMapping("/leads/lost")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
+  public CrmDtos.LostLeads lostLeads() {
+    return leads.lost();
+  }
+
   @GetMapping("/board")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
   public CrmDtos.LeadBoard board(

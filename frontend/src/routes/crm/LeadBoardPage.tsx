@@ -3,6 +3,7 @@ import { type DragEvent, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import LeadCounts from "@/features/crm/components/LeadCounts";
+import ReceivedFilter from "@/features/crm/components/ReceivedFilter";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
 import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
@@ -12,7 +13,7 @@ import { ApiError } from "@/lib/api-client";
 import { useCan, P } from "@/lib/permissions";
 import Icon from "@/components/ui/Icon";
 import { stageIcon } from "@/features/crm/stageIcons";
-import { formatShort } from "@/lib/format";
+import { formatShort, londonDay, receivedRange } from "@/lib/format";
 import { DocMarkers } from "@/features/documents/BoardDocMarkers";
 import {
   useBoardMarkers,
@@ -69,6 +70,11 @@ export default function LeadBoardPage() {
   const source = params.get("source") ?? "";
   const owner = params.get("owner") ?? "";
   const sortParam = params.get("sort") ?? "newest";
+  // When the lead arrived: a quick choice, one date or a range (client 21 Dec).
+  const received = params.get("received") ?? "";
+  const fromDay = params.get("from") ?? "";
+  const toDay = params.get("to") ?? "";
+  const [firstDay, lastDay] = receivedRange(received, fromDay, toDay);
   const sort: SortKey = sortParam in SORTS ? (sortParam as SortKey) : "newest";
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -114,7 +120,14 @@ export default function LeadBoardPage() {
       ].sort(),
     [allCards],
   );
-  const filtering = !!(q || source || owner);
+  const filtering = !!(q || source || owner || firstDay || lastDay);
+  const inDays = (l: LeadCard, [a, z]: [string | null, string | null]) => {
+    const day = londonDay(l.createdAt);
+    return (!a || day >= a) && (!z || day <= z);
+  };
+  const countFor = (choice: string) =>
+    allCards.filter((l) => inDays(l, receivedRange(choice, fromDay, toDay)))
+      .length;
   const shown = useMemo(
     () =>
       columns.map((c) => ({
@@ -123,6 +136,7 @@ export default function LeadBoardPage() {
           c.leads.filter(
             (l) =>
               matches(l, q) &&
+              inDays(l, [firstDay, lastDay]) &&
               (!source || l.sourceCode === source) &&
               (!owner ||
                 (owner === "-"
@@ -132,7 +146,7 @@ export default function LeadBoardPage() {
           sort,
         ),
       })),
-    [columns, q, source, owner, sort],
+    [columns, q, source, owner, sort, firstDay, lastDay],
   );
 
   function onDrop(e: DragEvent, column: BoardColumn) {
@@ -218,6 +232,14 @@ export default function LeadBoardPage() {
               />
             </span>
           </div>
+          <ReceivedFilter
+            idPrefix="board"
+            received={received}
+            fromDay={fromDay}
+            toDay={toDay}
+            countFor={countFor}
+            onChange={setParam}
+          />
           <div className="toolbar-field">
             <label htmlFor="board-source">Source</label>
             <select
@@ -276,7 +298,9 @@ export default function LeadBoardPage() {
               className="button-ghost"
               onClick={() => {
                 const next = new URLSearchParams(params);
-                ["q", "source", "owner"].forEach((k) => next.delete(k));
+                ["q", "source", "owner", "received", "from", "to"].forEach(
+                  (k) => next.delete(k),
+                );
                 setParams(next, { replace: true });
               }}
             >
