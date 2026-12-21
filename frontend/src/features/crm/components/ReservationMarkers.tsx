@@ -13,8 +13,9 @@ function elsewhereDetail(r: ReservedElsewhere): string {
 }
 
 /**
- * "£99 reserved" (ADR-136, client 21 Dec): the customer paid a reservation, as a reservation email
- * reported; its own colour and a pound icon, beside the IDD and finance markers.
+ * "£99" (ADR-136, client 21 Dec): the customer paid a reservation, as a reservation email reported;
+ * the amount only, green, with a pound icon (user 14:02). Hover, focus and screen readers get the
+ * registration and date.
  */
 export function ReservedMarker({ r }: { r: ReservationItem }) {
   const detail = reservedDetail(r);
@@ -26,7 +27,7 @@ export function ReservedMarker({ r }: { r: ReservationItem }) {
       aria-label={detail}
     >
       <Icon name="badge-pound-sterling" size={12} />
-      <span aria-hidden="true">{formatMoney(r.amount)} reserved</span>
+      <span aria-hidden="true">{formatMoney(r.amount)}</span>
     </span>
   );
 }

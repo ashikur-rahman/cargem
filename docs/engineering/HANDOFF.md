@@ -12,7 +12,7 @@
 
 **Demonstrated (automated browser test `e2e/reservation.spec.ts`, local Docker stack with manual upload on).** A
 ClickDealer *"A customer made a reservation!"* email is recorded on the lead it lands on (`lead_reservations`), which
-moves forward to Reserved / Deposit and shows **£99 reserved** beside IDD; other open leads on that registration show
+moves forward to Reserved / Deposit and shows a green **£99** beside IDD (under the name on the lead page); other open leads on that registration show
 **Reserved elsewhere** and a notice. Only emails received from now on: the **37 already received are not applied**
 (it would move existing leads; needs the user's approval). Local DB at **V22.37**, which only `crm-lead-flow` has.
 The local stack's `MAIL_MOCK_ENABLED` is back to the user's `.env` value. Journal:

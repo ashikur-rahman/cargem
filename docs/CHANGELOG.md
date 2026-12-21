@@ -10,7 +10,8 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - Branch `crm-lead-flow`. `V22_37` (`lead_reservations`); email format `CLICKDEALER_RESERVATION` (amount and date read);
   an open lead before Reserved / Deposit moves there (history with no actor and the reason "Reservation email";
   `STATUS_CHANGED` audited); board
-  card and lead page marker "£99 reserved"; other open leads on the registration show "Reserved elsewhere" and a notice.
+  card and lead page marker (amended 14:02 at the user's request: a green "£99", no word, under the customer's name on
+  the lead page); other open leads on the registration show "Reserved elsewhere" and a notice.
   No stock reservation; no new endpoint (total 265). DECISIONS `ADR-136`, M-LEAD-LIFECYCLE `LEAD-R-35`, M-INTEGRATION
   `INT-R-49`, API_SPECIFICATION (`EP-LBC-001/002/025`, email intake rules), ERD, SECURITY_DESIGN, UI_UX_SPECIFICATION,
   LEAD_EMAIL_FORMATS, END_TO_END_FLOW 1.32, HANDOFF, SESSION_JOURNAL; demo guide

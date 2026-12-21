@@ -2732,8 +2732,8 @@ button.legend-item:hover {
 }
 
 /* ADR-136 (client 21 Dec): the reservation markers sit beside IDD and finance on a board card.
-   "£99 reserved" takes the palette's accent fill, "Reserved elsewhere" the info colours with an
-   outline, so neither reads as an IDD or finance state. */
+   "£99" is green (user 14:02), "Reserved elsewhere" takes the info colours with an outline, so
+   neither reads as an IDD or finance state. */
 .board-card-docs {
   display: flex;
   flex-wrap: wrap;
@@ -2742,14 +2742,21 @@ button.legend-item:hover {
 }
 
 .doc-marker.reserved-marker {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  color: var(--color-success);
+  background: var(--color-success-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 35%, transparent);
 }
 
 .doc-marker.reserved-elsewhere-marker {
   color: var(--color-info);
   background: var(--color-info-soft);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-info) 35%, transparent);
+}
+
+/* On the lead page the marker sits under the customer's name and status line (user 14:02). */
+.lead-head-markers {
+  display: flex;
+  margin-top: 8px;
 }
 
 .lead-head-markers .doc-marker {

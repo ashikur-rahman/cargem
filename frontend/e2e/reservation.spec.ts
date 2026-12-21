@@ -93,7 +93,9 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   await expect(page.getByText(/^Reserved \/ Deposit ·/)).toBeVisible();
   const marker = page.getByRole("img", { name: `Reserved: £99 on ${vrm}, 21 Dec 2026, 10:22` });
   await expect(marker).toBeVisible();
-  await expect(marker).toHaveText("£99 reserved");
+  // Under the customer's name, the amount only, green (user 14:02).
+  await expect(marker).toHaveText("£99");
+  await expect(page.locator(".lead-head-who").getByRole("img", { name: /^Reserved: £99/ })).toBeVisible();
   if (SHOTS) await page.locator("header.lead-head").screenshot({ path: `${SHOTS}/reservation-lead.png` });
   await page.getByRole("button", { name: "Show history" }).click();
   const history = page.getByRole("dialog", { name: "History" });

@@ -133,7 +133,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-133 | Email intake: a known customer's enquiry about a new registration, or from a new source, opens a new lead on the same profile; amends `ADR-111` | Superseded by ADR-135 (2026-12-21, never released) |
 | ADR-134 | A lead carries several registrations (`lead_registrations`) and a primary source; the primary registration is the one it is won with, and the sales reports credit the primary source | Accepted 2026-12-21 (client, 11:16 and 11:27); §2 (choosing the source) and §4 (credit) superseded by ADR-135 |
 | ADR-135 | The client's lead flow: one open lead per customer on every channel; a known customer's enquiry goes onto it (source, registration, message); a new lead on the same profile only after a win or a loss, which shows the earlier enquiries; the source a lead came in on is its primary source | Accepted 2026-12-21 (client review, 12:07 and 12:19) |
-| ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05) | MS-2 |
+| ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1775,6 +1775,8 @@ on the local system by 21 Dec.
    beside the IDD and finance markers on its board card, and in the lead page header; hover or focus gives the
    registration and date. A collapsed board card still shows the reservation markers (its IDD and finance markers
    only when opened).
+   **Amended 2026-12-21 (user 14:02):** the marker shows the amount only (**"£99"**, no word), green, with the pound icon;
+   on the lead page it sits under the customer's name and status line, not among the header buttons.
 6. **The other leads.** Every other **open** lead that has the reserved registration among its registrations (primary
    or not) shows **"Reserved elsewhere"** on its card and a notice on its lead page: the registration, amount and date,
    and who holds the reserving lead. The reserving lead's customer is never named; a link to it is given only to whoever

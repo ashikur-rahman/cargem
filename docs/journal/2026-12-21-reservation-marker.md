@@ -87,6 +87,17 @@ reservation for it.
 7. **Approval:** applying the earlier reservation emails; merging `crm-lead-flow` into `CRM` and pushing.
 8. **Status:** **Demonstrated** (automated browser test against the local Docker stack). Not pushed, not deployed.
 
+## Amendment (user 14:02)
+
+The user asked, with a screenshot of the lead page: put the marker under the customer's name, show only "£99" and
+colour it green, without the word "reserved". Done for the lead page (under the name and status line, out of the header
+buttons) and, to match, the board card. The accessible name and tooltip still say "Reserved: £99 on {registration},
+{date}". Colours from the palette (`--color-success` on `--color-success-soft`, a pair `tokens.test.ts` checks for
+contrast). Files: `ReservationMarkers.tsx`, `LeadPage.tsx`, `crm.css`, `e2e/reservation.spec.ts`; DECISIONS (a dated
+note on `ADR-136`), M-LEAD-LIFECYCLE `LEAD-R-35`, UI_UX_SPECIFICATION, the demo guide, CHANGELOG, HANDOFF,
+SESSION_JOURNAL, END_TO_END_FLOW. Tested: `tsc -b`, eslint and `vitest run` 40/40 clean; `reservation.spec.ts` passed
+again against the rebuilt local stack (uploads switched on for the run, then back to the `.env` value). No server change.
+
 ## Next step
 
 The user reviews on localhost:8089, then says whether to apply the 37 earlier reservation emails and whether to merge

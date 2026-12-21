@@ -149,6 +149,13 @@ export default function LeadPage() {
               ? `assigned to ${l.assignedUserName}`
               : "unassigned"}
           </p>
+          {/* ADR-136: the customer paid a reservation (a reservation email said so); under the
+              name, green, the amount only (user 14:02). */}
+          {l.reservation && (
+            <div className="doc-markers lead-head-markers">
+              <ReservedMarker r={l.reservation} />
+            </div>
+          )}
         </div>
         <div className="lead-head-enquiry">
           <EnquiryCard
@@ -159,12 +166,6 @@ export default function LeadPage() {
           />
         </div>
         <div className="header-actions">
-          {/* ADR-136: the customer paid a reservation (a reservation email said so). */}
-          {l.reservation && (
-            <span className="doc-markers lead-head-markers">
-              <ReservedMarker r={l.reservation} />
-            </span>
-          )}
           {l.lostAt && (
             <span className="badge badge-danger">
               Lost: {lostLabel(l.lostReasonCode)}
