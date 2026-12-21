@@ -61,6 +61,7 @@ test("a hand-off reaches the salesperson within seconds and stands out on their 
   const card = exec.locator("li.board-card").filter({ has: exec.getByRole("link", { name }) });
   await expect(card).toHaveClass(/is-flagged/);
   if (SHOTS) await exec.screenshot({ path: `${SHOTS}/board-top.png`, clip: { x: 228, y: 0, width: 1052, height: 720 } });
+  await card.getByRole("button", { name: `Show details for ${name}` }).click();
   await expect(card.getByRole("button", { name: /^Move back/ })).toHaveCount(0);
   await expect(card.getByRole("button", { name: /^Move on to/ })).toBeVisible();
   await expectNoAxeViolations(exec);

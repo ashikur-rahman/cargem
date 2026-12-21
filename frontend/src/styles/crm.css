@@ -2636,3 +2636,42 @@ button.legend-item:hover {
 .board-card-age.is-breached strong {
   color: var(--color-danger);
 }
+
+/* Show and hide a board card's details (client 21 Dec, on trial). */
+.board-card {
+  position: relative;
+}
+
+.board-card-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.board-card-toggle:hover {
+  color: var(--color-text);
+  background: var(--color-accent-soft);
+  border-color: var(--color-border);
+}
+
+.board-card .board-card-who {
+  padding-right: 18px;
+}
+
+.board-card.is-collapsed .board-card-docs,
+.board-card.is-collapsed .board-card-meta,
+.board-card.is-collapsed .board-card-owner,
+.board-card.is-collapsed .board-card-actions {
+  display: none;
+}

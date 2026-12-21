@@ -331,6 +331,8 @@ export default function LeadBoardPage() {
                     marker={markers.get(lead.publicId)}
                     columns={columns}
                     canMove={canMove && lead.open}
+                    // New Lead cards start collapsed (client 21 Dec, on trial).
+                    startCollapsed={lead.stageCode === columns[0]?.code}
                     flagged={
                       lead.open &&
                       (canAssign
@@ -373,6 +375,7 @@ function BoardCard({
   marker,
   columns,
   canMove,
+  startCollapsed,
   flagged,
   moving,
   onMove,
@@ -384,6 +387,7 @@ function BoardCard({
   marker: BoardMarker | undefined;
   columns: BoardColumn[];
   canMove: boolean;
+  startCollapsed: boolean;
   flagged: boolean;
   moving: boolean;
   onMove: (stage: string) => void;
@@ -395,9 +399,11 @@ function BoardCard({
   const at = columns.findIndex((c) => c.code === lead.stageCode);
   const prev = at > 0 ? columns[at - 1] : undefined;
   const next = at >= 0 && at < columns.length - 1 ? columns[at + 1] : undefined;
+  // Show or hide everything below the name and tags; this browser view only (client 21 Dec).
+  const [collapsed, setCollapsed] = useState(startCollapsed);
   return (
     <li
-      className={`board-card is-clickable${flagged ? " is-flagged" : ""}`}
+      className={`board-card is-clickable${flagged ? " is-flagged" : ""}${collapsed ? " is-collapsed" : ""}`}
       draggable={canMove}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", lead.publicId);
@@ -410,6 +416,20 @@ function BoardCard({
           lead and the keyboard reaches it as one link; the arrows sit above it. */}
       {/* Layout after the client's example card (18 Dec, 16:27): initials, name and tags; the
           documents; time in stage and follow-up; the salesperson; then the moves. */}
+      <button
+        type="button"
+        className="board-card-toggle"
+        draggable={false}
+        aria-expanded={!collapsed}
+        aria-label={`${collapsed ? "Show" : "Hide"} details for ${lead.customerName}`}
+        title={collapsed ? "Show details" : "Hide details"}
+        onClick={(e) => {
+          e.stopPropagation();
+          setCollapsed((c) => !c);
+        }}
+      >
+        <Icon name={collapsed ? "chevron-down" : "chevron-up"} size={14} />
+      </button>
       <div className="board-card-head">
         <span className="board-card-initials" aria-hidden="true">
           {initials(lead.customerName)}

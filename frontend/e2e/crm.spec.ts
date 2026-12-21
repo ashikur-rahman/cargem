@@ -68,6 +68,9 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(page).toHaveURL(/\/crm\/leads\/board/);
   const card = page.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
   await expect(card).toBeVisible();
+  // New Lead cards start collapsed (client 21 Dec); the details open with the small toggle.
+  await expect(card.getByText("E2E Sales")).toBeHidden();
+  await card.getByRole("button", { name: `Show details for ${name}` }).click();
   await expect(card.getByText("E2E Sales")).toBeVisible();
   await expectNoAxeViolations(page);
 
@@ -199,8 +202,14 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(followUps.getByRole("list", { name: "Scheduled follow-ups" }).getByText(`Call back ${run}`)).toBeVisible();
   await expect(followUps.getByText(/^Overdue/)).toBeVisible();
   await expectNoAxeViolations(page);
-  await page.getByRole("link", { name: "My day" }).click();
+  // The sidebar link; a reminder banner may also link to My day.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My day" }).click();
   await expect(page.getByRole("heading", { name: "My day", level: 1 })).toBeVisible();
+  // The banner shows three reminders at a time; hide older ones left by other runs until ours shows.
+  const banner = page.getByRole("status").filter({ has: page.locator(".reminder-banner") });
+  for (let i = 0; i < 20 && !(await banner.getByText(`Call back ${run}`).isVisible()); i++) {
+    await banner.getByRole("button", { name: /^Hide reminder:/ }).first().click();
+  }
   await expect(page.getByRole("status").getByText(`Call back ${run}`)).toBeVisible();
   const today = page.getByRole("region", { name: "Overdue and today" });
   const row = today.getByRole("row").filter({ hasText: `Call back ${run}` });

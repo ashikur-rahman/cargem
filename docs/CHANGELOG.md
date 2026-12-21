@@ -46,6 +46,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - **Docs:** M-CHAT (new), FR-CHAT-001…013, US-CHAT-001…006, TST-CHAT-001…006, ROUTE-31/32, ERD §6d, API §2.7g, SECURITY_DESIGN catalog, grants and audit row.
 - **Checks:** backend full suite with `--rerun-tasks`: test 117/117, integrationTest 153/153, securityTest 102/102; spotlessCheck clean. Frontend tsc and eslint clean, vitest 33/33. Playwright `chat.spec` 1/1 and `chat-monitor.spec` 1/1, axe clean. doc-lint clean.
 
+## 2026-12-21 — Board card show and hide (client 09:58, on trial)
+
+- Each board card has a small toggle at its top right that shows or hides everything below the name and tags; **New Lead** cards start collapsed. The choice lasts for the page view only. The client will decide after trying it.
+- `crm.spec` opens the card before checking it, uses the sidebar link to My day, and hides older reminders left by other runs before looking for its own; 1/1 passed. `assignment-notice.spec` 1/1 passed.
+
 ## 2026-12-18 — Board cards and the assignment notice (client 09:19)
 
 - Client 16:27: board card laid out after the client's example: customer initials beside the name, plate, source and site (a pin on the site; the plate and source icons removed at 16:34), IDD and finance markers on their own row, time in stage and follow-up between dividers, the salesperson, then the arrows with a soft red **Mark lost**. Cosmetic only; the example's star and menu were not added (no such features).

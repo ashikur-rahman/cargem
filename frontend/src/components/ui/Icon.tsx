@@ -152,6 +152,8 @@ const ICONS = {
     p("M9 17h6"),
     { el: "circle", cx: 17, cy: 17, r: 2 },
   ],
+  "chevron-down": [p("m6 9 6 6 6-6")],
+  "chevron-up": [p("m18 15-6-6-6 6")],
   "x-circle": [{ el: "circle", cx: 12, cy: 12, r: 10 }, p("m15 9-6 6"), p("m9 9 6 6")],
   landmark: [
     p("M10 18v-7"),
