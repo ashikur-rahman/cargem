@@ -2768,3 +2768,22 @@ button.legend-item:hover {
   margin: 6px 0 0;
   padding-left: 18px;
 }
+
+/* A smaller salesperson row with less space around it (client 21 Dec, 15:03). */
+.board-card .board-card-owner {
+  gap: 6px;
+  margin: 5px 0 0;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.board-card .board-card-owner .board-avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+}
+
+.board-card .board-card-actions {
+  padding-top: 5px;
+  margin-top: 5px;
+}

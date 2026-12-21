@@ -625,7 +625,9 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
 /** A site's first three letters, e.g. Rainham → Rai; the full name stays in the title and for screen readers. */
 /** Board cards only (client 18 Dec): AUTOTRADER shows as AUTOTR; the stored code and every other screen are unchanged. */
 function shortSource(code: string): string {
-  return code === "AUTOTRADER" ? "AUTOTR" : code;
+  // Shorter names on the card only (client 18 and 21 Dec).
+  const SHORT: Record<string, string> = { AUTOTRADER: "AUTOTR", CARGURUS: "CARGUR" };
+  return SHORT[code] ?? code;
 }
 
 function shortSite(name: string): string {
