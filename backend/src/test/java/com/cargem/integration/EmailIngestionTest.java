@@ -170,13 +170,44 @@ class EmailIngestionTest extends IntegrationTestBase {
             .replace("fx-carwow-call-1@", "fx-carwow-call-2@");
     JsonNode second = upload("carwow-call-2.eml", samePerson);
 
-    // The same person, so no second lead (ADR-111); the reviewer sees whose number it is.
-    assertThat(second.get("state").asText()).isEqualTo("NEEDS_REVIEW");
-    assertThat(second.get("reason").asText()).isEqualTo("EXISTING_CUSTOMER");
+    // The same person: one customer. A new source is a new enquiry, so a second lead on the same
+    // profile (ADR-133).
+    assertThat(second.get("state").asText()).isEqualTo("IMPORTED");
     assertThat(jdbc.queryForObject("SELECT count(*) FROM customers", Integer.class)).isEqualTo(1);
-    JsonNode detail =
-        mapper.readTree(admin.getRaw(ITEMS + "/" + second.get("id").asLong()).getBody());
-    assertThat(detail.get("existingCustomers")).hasSize(1);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(DISTINCT customer_id) || '/' || count(*) FROM leads", String.class))
+        .isEqualTo("1/2");
+  }
+
+  @Test
+  @DisplayName(
+      "a known customer asking about another car from the same source gets a new lead on the same"
+          + " profile; the same car again is attached (ADR-133)")
+  void newRegistrationIsANewLeadOnTheSameProfile() throws Exception {
+    JsonNode first = upload("cargurus-web.eml", fixture("cargurus-web.eml"));
+    assertThat(first.get("leadOutcome").asText()).isEqualTo("CREATED");
+    String vrm = jdbc.queryForObject("SELECT vehicle_vrm FROM leads", String.class);
+    assertThat(vrm).isNotNull();
+
+    String otherCar =
+        fixture("cargurus-web.eml")
+            .replace("fx-cargurus-web-1@", "fx-cargurus-web-2@")
+            .replace(vrm, "ZZ99ZZZ");
+    JsonNode second = upload("cargurus-web-2.eml", otherCar);
+    assertThat(second.get("state").asText()).as(second.toString()).isEqualTo("IMPORTED");
+    assertThat(second.get("leadOutcome").asText()).isEqualTo("CREATED");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(DISTINCT customer_id) || '/' || count(*) FROM leads", String.class))
+        .isEqualTo("1/2");
+
+    JsonNode again =
+        upload(
+            "cargurus-web-3.eml",
+            fixture("cargurus-web.eml").replace("fx-cargurus-web-1@", "fx-cargurus-web-3@"));
+    assertThat(again.get("leadOutcome").asText()).isEqualTo("ATTACHED");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(2);
   }
 
   @Test

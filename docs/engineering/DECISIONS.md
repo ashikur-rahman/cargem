@@ -130,6 +130,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-129 | Staff email is sent as the person's own Microsoft 365 mailbox through Graph; others as the shared mailbox | Accepted 2026-12-18 (client, 12:06/12:09) — implements `ADR-085` delivery | M2 |
 | ADR-131 | Chat messages carry up to five attachments (JPEG, PNG, PDF) sent in the same request as the message; images are compressed in the browser and re-encoded on the server; files are opened through the chat module, member- or monitor-checked and audited | Accepted 2026-12-18 (client, 15:41) | M-CHAT |
 | ADR-132 | Lead API gateway: one adapter per provider in `integration`, separate from the email intake but through CRM's one capture rule; Autotrader deals pulled first (sandbox), deal updates noted never acted on; CarGurus ADF push next; inbound provider security model approved | Accepted 2026-12-21 (owner 09:50, D1–D5) | M-LEAD-INTAKE-API, M-INTEGRATION |
+| ADR-133 | Email intake: a known customer's enquiry about a new registration, or from a new source, opens a new lead on the same profile; amends `ADR-111` | Accepted 2026-12-21 (client, 11:16) |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1736,6 +1737,22 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-133 — A returning customer's new enquiry is a new lead on the same profile
+
+**Status:** Accepted 2026-12-21 (client, 11:16). Amends `ADR-111` §1; does not supersede it.
+**Context:** a ClickDealer email for LY19GZN from a customer first captured from Carwow for BW69JGX was held as
+Duplicate. The client: the match is right, but "system should open a new lead with same profile instead as the source and
+the vehicle registrations are different". `ADR-111` was made for CarGurus phone calls, one email per call, same source
+and no registration.
+**Decision.** In automatic email intake, when the email or phone matches exactly one customer:
+1. a registration none of that customer's leads (open or closed) had, **or** a source none of their leads or source
+   touches had, is a **new enquiry**: a new lead on the same profile (`customer_match` `MATCHED`), assigned and
+   announced like any new lead;
+2. the same registration as an open lead is attached to it, as before;
+3. otherwise (same source, and no registration or one already enquired about) it is held as Duplicate (`ADR-111`).
+Two or more matching customers are always held (`LEAD-R-12`). Staff capture and the partner API are unchanged.
+**Consequence:** a held item can be re-run with **Try again** and is imported under this rule.
 
 ### ADR-132 — A lead API gateway: provider adapters, Autotrader deals pulled first
 

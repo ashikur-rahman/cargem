@@ -777,7 +777,7 @@ message the dealership already holds through the **other** connector (read from 
 by hand) returns that item with `replayed: true`, so one message is one lead whichever way it arrived.
 
 **Item.** `id`, `state` (`IMPORTED`, `NEEDS_REVIEW`, `FAILED`), `reason` (for review or failure: `UNKNOWN_SENDER`,
-`FORWARDED`, `FORMAT_MISMATCH`, `EXISTING_CUSTOMER` (the email or phone is already a customer's, so no lead was made; `ADR-111`), `NOTHING_TO_IDENTIFY`, `UNREADABLE`, `TOO_LARGE` (a mailbox message over 15 MB, recorded but not stored, `ADR-102`)), `parserSource` (for example `CARWOW`),
+`FORWARDED`, `FORMAT_MISMATCH`, `EXISTING_CUSTOMER` (the email or phone is already a customer's and the enquiry is not new to them — same source, and no registration or one they already asked about — so no lead was made; `ADR-111`, `ADR-133`), `NOTHING_TO_IDENTIFY`, `UNREADABLE`, `TOO_LARGE` (a mailbox message over 15 MB, recorded but not stored, `ADR-102`)), `parserSource` (for example `CARWOW`),
 `formatKey` (for example `CARWOW_WEB`), `leadSourceCode` (the lead source used), `leadPublicId`, `leadOutcome`
 (`CREATED` or `ATTACHED`), `customerMatch`, `receivedAt`, `replayed`. The list response is
 `{"mockEnabled": bool, "items": [...]}`. No item carries the sender's address, the subject or the body: those are

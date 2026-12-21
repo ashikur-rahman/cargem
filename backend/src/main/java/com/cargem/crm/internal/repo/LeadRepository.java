@@ -86,6 +86,12 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
   List<Lead> findOpenByCustomerAndVehicle(
       @Param("customerId") long customerId, @Param("vrm") String vrm, Pageable pageable);
 
+  /** Whether any lead of this customer, open or closed, was about this registration (ADR-133). */
+  boolean existsByCustomerIdAndVehicleVrm(long customerId, String vehicleVrm);
+
+  /** Whether any lead of this customer, open or closed, came in from this source (ADR-133). */
+  boolean existsByCustomerIdAndSourceId(long customerId, long sourceId);
+
   /**
    * Every lead of a customer, newest first: the salesperson's view of all enquiries (LEAD-R-27).
    */

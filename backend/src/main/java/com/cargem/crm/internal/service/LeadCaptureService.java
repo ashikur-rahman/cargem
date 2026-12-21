@@ -117,7 +117,9 @@ public class LeadCaptureService {
    * As {@link #capture(Enquiry)}; with {@code holdKnownCustomer}, an enquiry whose email or phone
    * is already on a customer creates no lead (ADR-111) unless it repeats that customer's open lead
    * for the same vehicle, which it is attached to as before. The result is then {@code HELD}, with
-   * no lead, and nothing is written.
+   * no lead, and nothing is written. ADR-133: a known customer asking about a registration none of
+   * their leads had, or arriving from a source none of their leads or touches had, is a new enquiry
+   * and gets a new lead on the same profile. Two or more matching customers are always held.
    */
   @Transactional(propagation = Propagation.MANDATORY)
   public Result capture(Enquiry in, boolean holdKnownCustomer) {
@@ -159,7 +161,10 @@ public class LeadCaptureService {
         return new Result(open.get(0), Outcome.ATTACHED, match);
       }
     }
-    if (holdKnownCustomer && (match == CustomerMatch.MATCHED || match == CustomerMatch.AMBIGUOUS)) {
+    if (holdKnownCustomer
+        && (match == CustomerMatch.AMBIGUOUS
+            || (match == CustomerMatch.MATCHED
+                && !isNewEnquiry(customer.getId(), vrm, in.source())))) {
       return new Result(null, Outcome.HELD, match);
     }
 
@@ -310,5 +315,21 @@ public class LeadCaptureService {
 
   private static String trimmed(String value) {
     return value == null || value.isBlank() ? null : value.trim();
+  }
+
+  /**
+   * ADR-133: a known customer's enquiry is new when it names a registration none of their leads
+   * had, or comes from a source none of their leads or source touches had.
+   */
+  private boolean isNewEnquiry(long customerId, String vrm, LeadSource source) {
+    if (vrm != null && !leads.existsByCustomerIdAndVehicleVrm(customerId, vrm)) {
+      return true;
+    }
+    long sourceId = source.getId();
+    boolean sourceKnown =
+        leads.existsByCustomerIdAndSourceId(customerId, sourceId)
+            || touches.summariseForCustomer(customerId).stream()
+                .anyMatch(t -> t.getSourceId() != null && t.getSourceId() == sourceId);
+    return !sourceKnown;
   }
 }
