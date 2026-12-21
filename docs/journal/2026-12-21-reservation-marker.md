@@ -123,6 +123,27 @@ The user answered *yes* to applying the reservation emails already received and 
   *Reservation email*, 34 `STATUS_CHANGED`); 0 imported reservation emails left without a record. Two reservations have
   no registration: their emails and leads have none.
 
+## Several reservations on one car (user 15:29)
+
+The user: several reservations are allowed for the same car; a card shows "Reserved by" and the first four letters of
+the salesperson for every other lead that reserved it; a reserved lead shows the other open leads on that car, small,
+under the name beside £99.
+
+- **Inspected:** nothing refused a second reservation already (one row per email; each lead moves on its own). The card
+  carried only the newest other reservation and no holder; the reserved lead's page showed nothing about other leads.
+- **Reading chosen:** "initial 4 words of the sales person" read as the first four letters of the salesperson's first
+  name ("Ashi" for Ashikur Rahman). Saying "Reserved · unassigned" when the reserving lead has no salesperson.
+- **Changed:** `CrmDtos` (`ReservedElsewhere.heldBy`, `LeadCard.reservedElsewhere` a list, new `OpenOnRegistration`,
+  `LeadDetail.openElsewhere`), `LeadReservationRepository.openOn`, `LeadReservationService.heldBy`, `LeadService`
+  (board list per reserving lead, at most five; `openElsewhere`), `ReservationMarkers.tsx` (`OpenElsewhereMarker`),
+  `LeadPage.tsx`, `LeadBoardPage.tsx` (one line; the board thread's card change `859a92e` is underneath), `crm.css`,
+  `types.ts`, `generated/openapi.ts`; tests `LeadReservationTest.severalReservationsOnOneCar`, `e2e/reservation.spec.ts`.
+- **Tested:** `LeadReservationTest` 6/6 and `CrmDealershipIsolationTest`; frontend `tsc`, `eslint`, `vitest` 40/40;
+  `reservation.spec` passed against the rebuilt local stack (uploads on for the run, then off again).
+  Full backend run `./gradlew spotlessCheck test integrationTest securityTest --rerun-tasks --continue`: BUILD
+  SUCCESSFUL; unit 131/131, integration 184/184, security 105/105.
+- **Status:** Demonstrated (automated browser test). Committed on `crm-lead-flow`; not merged into `CRM`, not pushed.
+
 ## Next step
 
 `crm-lead-flow` is merged into `CRM` (a fast-forward) and pushed to `origin` and `office` (user, 14:07). When this release

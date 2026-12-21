@@ -34,6 +34,10 @@ public class LeadReservationRepository {
       UUID reservingPublicId,
       Long reservingAssignedUserId) {}
 
+  /** Another open lead on a registration, and whether it is reserved itself. */
+  public record OpenLead(
+      long leadId, UUID publicId, Long assignedUserId, boolean reserved, Instant createdAt) {}
+
   /** True when the stage aliased {@code s} is Reserved / Deposit or later. */
   private static final String RESERVED_STAGE =
       " NOT EXISTS (SELECT 1 FROM pipeline_stages rs WHERE rs.dealership_id = s.dealership_id"
@@ -101,6 +105,38 @@ public class LeadReservationRepository {
                   rs.getTimestamp("reserved_at").toInstant()));
         });
     return out;
+  }
+
+  /**
+   * The open leads other than {@code leadId} on this registration (their primary one or any in
+   * {@code lead_registrations}), newest first, at most 20; leads hidden from the board are left
+   * out.
+   */
+  public List<OpenLead> openOn(long dealershipId, long leadId, String vrm, boolean sandbox) {
+    return jdbc.query(
+        "SELECT l.id, l.public_id, l.assigned_user_id, l.created_at,"
+            + " (EXISTS (SELECT 1 FROM lead_reservations r WHERE r.dealership_id = l.dealership_id"
+            + " AND r.lead_id = l.id) AND"
+            + RESERVED_STAGE
+            + ") AS reserved"
+            + " FROM leads l JOIN pipeline_stages s ON s.id = l.stage_id"
+            + " WHERE l.dealership_id = ? AND l.id <> ? AND l.sandbox = ?"
+            + " AND l.won_at IS NULL AND l.lost_at IS NULL AND l.board_hidden_at IS NULL"
+            + " AND (l.vehicle_vrm = ? OR EXISTS (SELECT 1 FROM lead_registrations g"
+            + " WHERE g.dealership_id = l.dealership_id AND g.lead_id = l.id AND g.vrm = ?))"
+            + " ORDER BY l.created_at DESC, l.id DESC LIMIT 20",
+        (rs, i) ->
+            new OpenLead(
+                rs.getLong("id"),
+                rs.getObject("public_id", UUID.class),
+                rs.getObject("assigned_user_id", Long.class),
+                rs.getBoolean("reserved"),
+                rs.getTimestamp("created_at").toInstant()),
+        dealershipId,
+        leadId,
+        sandbox,
+        vrm,
+        vrm);
   }
 
   /**

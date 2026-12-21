@@ -5,7 +5,8 @@ import { totp } from "./support/totp";
 /**
  * ADR-136 (client 21 Dec): a ClickDealer "A customer made a reservation!" email moves the
  * customer's open lead to Reserved / Deposit with a "£99 reserved" marker beside IDD, and another
- * open lead on the same registration shows "Reserved elsewhere" and a notice. The email is uploaded
+ * open lead on the same registration shows "Reserved by" its holder and a notice; several leads may
+ * reserve the same car, and a reserved lead lists the other open leads on it. The email is uploaded
  * by hand, so the server needs MAIL_MOCK_ENABLED=true; local-only account from
  * `seed-e2e-admin.mjs`.
  */
@@ -71,6 +72,7 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
 
   // Another customer is already talking about the same car; then Robin enquires.
   const sam = await enquire(page, "Sam", `Other${run}`, `sam.${run}@example.com`, vrm, "AUTOTRADER");
+  const kim = await enquire(page, "Kim", `Third${run}`, `kim.${run}@example.com`, vrm, "AUTOTRADER");
   const robin = await enquire(page, "Robin", `Reserve${run}`, `robin.${run}@example.com`, vrm, "CARGURUS");
   await expect(page.getByText(/^New Lead ·/)).toBeVisible();
 
@@ -96,6 +98,11 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   // Under the customer's name, the amount only, green (user 14:02).
   await expect(marker).toHaveText("£99");
   await expect(page.locator(".lead-head-who").getByRole("img", { name: /^Reserved: £99/ })).toBeVisible();
+  // Beside it, the other open leads on the car (user 15:29): Sam's and Kim's, never their names.
+  const alsoOpen = page.locator(".lead-head-markers .open-elsewhere-marker");
+  await expect(alsoOpen).toContainText("Also open:");
+  await expect(alsoOpen.getByRole("link")).toHaveCount(2);
+  await expect(alsoOpen).not.toContainText("Sam");
   if (SHOTS) await page.locator("header.lead-head").screenshot({ path: `${SHOTS}/reservation-lead.png` });
   await page.getByRole("button", { name: "Show history" }).click();
   const history = page.getByRole("dialog", { name: "History" });
@@ -125,9 +132,32 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   const samCard = page.locator("li.board-card").filter({ has: page.getByRole("link", { name: `Sam Other${run}` }) });
   // Sam's card is in New Lead, which starts collapsed: the warning shows all the same.
   await expect(samCard.getByRole("button", { name: `Show details for Sam Other${run}` })).toBeVisible();
-  await expect(samCard.getByRole("img", { name: `${vrm} is reserved on another lead: £99, 21 Dec 2026, 10:22` })).toBeVisible();
+  const reservedBy = samCard.getByRole("img", { name: new RegExp(`^${vrm} is reserved on another lead held by `) });
+  await expect(reservedBy).toBeVisible();
+  await expect(reservedBy).toHaveText(/^Reserved by \S{1,4}$/);
   await robinCard.scrollIntoViewIfNeeded();
   if (SHOTS) await robinCard.screenshot({ path: `${SHOTS}/reservation-card.png` });
   if (SHOTS) await samCard.screenshot({ path: `${SHOTS}/reservation-elsewhere-card.png` });
   await expectNoAxeViolations(page, "li.board-card");
+
+  // Sam reserves the same car as well (user 15:29: several reservations are allowed).
+  await page.goto("/settings/integrations/email");
+  await expect(page.locator(".intake-table > tbody > tr").first()).toBeVisible();
+  await page.getByLabel("Email files").setInputFiles({
+    name: `reservation-sam-${run}.eml`,
+    mimeType: "message/rfc822",
+    buffer: Buffer.from(reservationEmail(`s${run}`, vrm, `sam.${run}@example.com`), "utf8"),
+  });
+  await expect(page.getByLabel("Upload results")).toContainText("Added to an open lead");
+  await page.goto(sam);
+  await expect(page.getByText(/^Reserved \/ Deposit ·/)).toBeVisible();
+  await expect(page.locator(".lead-head-markers .open-elsewhere-marker")).toContainText("(reserved)");
+
+  // Kim's card shows both reservations.
+  await page.goto("/crm/leads/board");
+  const kimCard = page.locator("li.board-card").filter({ has: page.getByRole("link", { name: `Kim Third${run}` }) });
+  await expect(kimCard.getByRole("img", { name: new RegExp(`^${vrm} is reserved on another lead`) })).toHaveCount(2);
+  await kimCard.scrollIntoViewIfNeeded();
+  if (SHOTS) await kimCard.screenshot({ path: `${SHOTS}/reservation-two-card.png` });
+  void kim;
 });

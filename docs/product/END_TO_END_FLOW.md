@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.34 · **Last updated:** 2026-12-21
+> **Version:** 1.35 · **Last updated:** 2026-12-22
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -380,8 +380,9 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
-| 1.33 | 2026-12-21 | **Schedule and the shared diary over stage 20 (`ADR-137`).** One Schedule dialog books a meeting, test drive, follow-up call, vehicle handover or task on a lead or a customer, with the primary car filled in; the Diary shows every booking to reception and managers; reception marks the customer arrived and the person it is for is alerted. Bookings stay follow-ups (`crm_activities`). | Schedule |
+| 1.35 | 2026-12-21 | **Several reservations on one car (`ADR-136` amended, user 15:29).** Cards show "Reserved by" and the first four letters of each other reserving lead's salesperson; a reserved lead lists the other open leads on its car beside £99. No stage added, renumbered or removed | Board, lead page |
 | 1.34 | 2026-12-21 | **The user's answers on Schedule (`ADR-138`).** Logistics and Workshop roles share the diary; the arrival alert also reaches the Sales Controller and System Admin, each acknowledging their own; a note from the Schedule dialog is a task in the diary; reception adds a walk-in customer while booking. Stage 20 is unchanged in shape. |
+| 1.33 | 2026-12-21 | **Schedule and the shared diary over stage 20 (`ADR-137`).** One Schedule dialog books a meeting, test drive, follow-up call, vehicle handover or task on a lead or a customer, with the primary car filled in; the Diary shows every booking to reception and managers; reception marks the customer arrived and the person it is for is alerted. Bookings stay follow-ups (`crm_activities`). | Schedule |
 | 1.32 | 2026-12-21 | **Reservation emails over stage 19a-i (`ADR-136`).** A ClickDealer "A customer made a reservation!" email is recorded on the lead it lands on, which moves forward to Reserved / Deposit (never backwards, never a closed lead) and shows a green "£99" beside IDD; every other open lead on that registration shows "Reserved elsewhere" and a notice. No stock vehicle is reserved. No stage added, renumbered or removed | Lead capture, board, lead page (branch `crm-lead-flow`) |
 | 1.31 | 2026-12-21 | **The client's lead flow over stage 19a (`ADR-135`, supersedes `ADR-133`).** One open lead per customer on every channel: a known customer's enquiry joins their open lead with its source, registration and message, and the lead keeps its first source as primary (not chosen); after a win or a loss the next enquiry opens a new lead on the same profile, from which the salesperson reads the earlier enquiries. No stage added, renumbered or removed | Lead capture, lead page (branch `crm-lead-flow`) |
 | 1.30 | 2026-12-21 | **Returning customers and several registrations (`ADR-133`, `ADR-134`).** A known customer's email about a new car or from a new source opens a new lead on the same profile; an open lead takes more registrations, and the primary registration and source are chosen; the lead is won with the primary registration and the sale credited to the primary source. No stage added, renumbered or removed | Lead capture, lead page |

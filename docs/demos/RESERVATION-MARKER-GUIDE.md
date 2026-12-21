@@ -39,8 +39,18 @@ What this shows: when ClickDealer emails *"A customer made a reservation!"*, the
 1. Open Sam's lead. Expected: a notice **Reserved on another lead**: *RZ123456 has a £99 reservation from …, on a lead
    held by …*, with **Open that lead** for someone who may open it. Robin's name is not shown.
 2. **Leads**, **Board**: Robin's card in **Reserved / Deposit** with a green **£99** under the plate; Sam's card in
-   **New Lead** with **Reserved elsewhere**, shown even while the card is collapsed.
+   **New Lead** with **Reserved by** and the first four letters of Robin's salesperson, shown even while the card is
+   collapsed.
 3. As a Sales Executive who holds Sam's lead but not Robin's: the same notice, without **Open that lead**.
+
+## 3a. Several reservations on one car (user 15:29)
+
+1. Enquire for a third customer, Kim, on the same registration, then upload a reservation email for Sam as well.
+   Expected: Sam's lead also moves to **Reserved / Deposit**; nothing refuses the second reservation.
+2. Board: Kim's card shows two markers, **Reserved by …** for each salesperson; Robin's and Sam's cards each show the
+   other's.
+3. Robin's lead: beside the green **£99**, a small **Also open:** chip with the other open leads on the car, by the
+   first four letters of their salesperson, Sam's marked **(reserved)**; each a link for someone who may open it.
 
 ## 4. What does not happen
 

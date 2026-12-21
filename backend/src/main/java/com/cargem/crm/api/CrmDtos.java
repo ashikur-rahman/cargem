@@ -33,10 +33,11 @@ public final class CrmDtos {
       // The customer profile, so the dashboard counts people rather than enquiries (client
       // 2026-12-18).
       String customerPublicId,
-      // ADR-136: the lead's own reservation while it is reserved, and a reservation on another
-      // lead for one of its registrations; absent when there is none.
+      // ADR-136: the lead's own reservation while it is reserved, and the reservations on other
+      // leads for one of its registrations, one per lead, newest first (several may reserve the
+      // same car: user 21 Dec 15:29); absent when there is none.
       ReservationItem reservation,
-      ReservedElsewhere reservedElsewhere) {}
+      List<ReservedElsewhere> reservedElsewhere) {}
 
   /**
    * ADR-136: a paid reservation a lead email reported: the registration it named (absent when it
@@ -46,16 +47,27 @@ public final class CrmDtos {
 
   /**
    * ADR-136: another open, reserved lead holds a reservation for one of this lead's registrations.
-   * Its customer is never named. On the lead page {@code assignedUserName} says who holds it
-   * (absent when nobody does), and {@code leadPublicId} is there only for a caller who may open it;
-   * a board card carries neither.
+   * Its customer is never named. {@code heldBy} is the first four letters of its salesperson's
+   * name, for "Reserved by Ashi" (user 21 Dec 15:29; absent when nobody holds it). On the lead page
+   * {@code assignedUserName} says who holds it, and {@code leadPublicId} is there only for a caller
+   * who may open it; a board card carries neither.
    */
   public record ReservedElsewhere(
       String registration,
       String amount,
       Instant reservedAt,
       String leadPublicId,
-      String assignedUserName) {}
+      String assignedUserName,
+      String heldBy) {}
+
+  /**
+   * ADR-136 (user 21 Dec 15:29): on a reserved lead, another open lead on the reserved car. Its
+   * customer is never named: {@code heldBy} is the first four letters of its salesperson's name
+   * (absent when unassigned), {@code reserved} whether it holds a reservation too, and {@code
+   * leadPublicId} is there only for a caller who may open it.
+   */
+  public record OpenOnRegistration(
+      String registration, String heldBy, boolean reserved, String leadPublicId) {}
 
   /** A column: its configuration plus the cards in it. */
   public record BoardColumn(
@@ -229,7 +241,9 @@ public final class CrmDtos {
       // ADR-136: the lead's reservation while it is reserved; reservations on other leads for one
       // of its registrations (open leads only).
       ReservationItem reservation,
-      List<ReservedElsewhere> reservedElsewhere) {
+      List<ReservedElsewhere> reservedElsewhere,
+      // ADR-136 (user 21 Dec 15:29): on a reserved lead, the other open leads on the reserved car.
+      List<OpenOnRegistration> openElsewhere) {
 
     /** ADR-135: the reply when a capture went onto an open lead the caller may not open. */
     public static LeadDetail attachedElsewhere(String publicId, String assignedUserName) {
@@ -269,6 +283,7 @@ public final class CrmDtos {
           null,
           List.of(),
           null,
+          List.of(),
           List.of());
     }
 
@@ -309,7 +324,8 @@ public final class CrmDtos {
           receivedRegistration,
           registrations,
           reservation,
-          reservedElsewhere);
+          reservedElsewhere,
+          openElsewhere);
     }
   }
 

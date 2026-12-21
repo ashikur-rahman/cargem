@@ -493,7 +493,7 @@ function BoardCard({
       </div>
       {/* IDD and finance, then the reservation markers beside them (ADR-136, client 21 Dec). A
           collapsed card keeps the reservation markers: they warn about the car itself. */}
-      {((!collapsed && marker) || lead.reservation || lead.reservedElsewhere) && (
+      {((!collapsed && marker) || lead.reservation || (lead.reservedElsewhere?.length ?? 0) > 0) && (
         <div className="board-card-docs">
           {!collapsed && <DocMarkers m={marker} />}
           <ReservationMarkers

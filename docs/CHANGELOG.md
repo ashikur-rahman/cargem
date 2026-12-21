@@ -5,6 +5,14 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-21 — Several reservations on one car: "Reserved by" each holder, "Also open" on a reserved lead (ADR-136 amended)
+
+- User 15:29. Several leads may reserve the same car (already allowed; now tested). Board cards list every other
+  reserving lead as **Reserved by** + the first four letters of its salesperson (`reservedElsewhere` is now a list with
+  `heldBy`); a reserved lead's page shows **Also open: …** beside £99 (`openElsewhere[]`, new on `EP-LBC-002`).
+- Files: `DECISIONS` (ADR-136), `M-LEAD-LIFECYCLE` (LEAD-R-35), `API_SPECIFICATION` (EP-LBC-001/002),
+  `UI_UX_SPECIFICATION`, `END_TO_END_FLOW` 1.35, `RESERVATION-MARKER-GUIDE`, journal, `HANDOFF`, `SESSION_JOURNAL`.
+
 ## 2026-12-21 — End of day: everything committed, hand-off for 22 December (user 16:57)
 
 - **Committed:** the Schedule follow-ups (`ADR-138`) and the end-of-day documents: journal `2026-12-21-wrap-up.md`, HANDOFF

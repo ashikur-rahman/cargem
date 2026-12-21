@@ -121,10 +121,7 @@ public class LeadService {
     Map<Long, Instant> nextDue = activities.nextDueByLead(open.stream().map(Lead::getId).toList());
     // ADR-136: "£99 reserved" on a reserved lead, "Reserved elsewhere" on the others of that car.
     List<Long> ids = open.stream().map(Lead::getId).toList();
-    Markers markers =
-        new Markers(
-            reservations.markers(dealershipId(), ids),
-            reservations.elsewhereMarkers(dealershipId(), ids));
+    Markers markers = new Markers(reservations.markers(dealershipId(), ids), boardElsewhere(ids));
     List<CrmDtos.BoardColumn> columns =
         configured.stream()
             .map(
@@ -221,6 +218,7 @@ public class LeadService {
     CrmDtos.ReservationItem reservation =
         reservations.markers(dealership, List.of(lead.getId())).get(lead.getId());
     List<CrmDtos.ReservedElsewhere> reservedElsewhere = reservedElsewhere(dealership, lead);
+    List<CrmDtos.OpenOnRegistration> openElsewhere = openElsewhere(dealership, lead, reservation);
 
     return new CrmDtos.LeadDetail(
         lead.getPublicId().toString(),
@@ -258,7 +256,64 @@ public class LeadService {
         lead.getIntakeVehicleVrm(),
         registrationItems,
         reservation,
-        reservedElsewhere);
+        reservedElsewhere,
+        openElsewhere);
+  }
+
+  /**
+   * ADR-136, user 21 Dec 15:29: each card's reservations on other leads for its car, one per
+   * reserving lead, at most five, newest first: "Reserved by" and the first four letters of who
+   * holds it. Never that lead or its customer.
+   */
+  private Map<Long, List<CrmDtos.ReservedElsewhere>> boardElsewhere(List<Long> ids) {
+    var rows = reservations.elsewhereOf(dealershipId(), ids);
+    Map<Long, String> holders =
+        namesOf(rows.stream().map(r -> r.reservingAssignedUserId()).toList());
+    Map<Long, List<CrmDtos.ReservedElsewhere>> out = new java.util.HashMap<>();
+    java.util.Set<String> seen = new java.util.HashSet<>();
+    for (var r : rows) {
+      List<CrmDtos.ReservedElsewhere> list =
+          out.computeIfAbsent(r.forLeadId(), k -> new java.util.ArrayList<>());
+      if (list.size() == 5 || !seen.add(r.forLeadId() + "/" + r.reservingLeadId())) {
+        continue;
+      }
+      list.add(
+          new CrmDtos.ReservedElsewhere(
+              r.vrm(),
+              LeadReservationService.money(r.amount()),
+              r.reservedAt(),
+              null,
+              null,
+              LeadReservationService.heldBy(holders.get(r.reservingAssignedUserId()))));
+    }
+    return out;
+  }
+
+  /**
+   * ADR-136, user 21 Dec 15:29: on an open, reserved lead, the other open leads on the reserved
+   * car: the first four letters of who holds each (never its customer), whether it is reserved too,
+   * and a link for a caller who may open it.
+   */
+  private List<CrmDtos.OpenOnRegistration> openElsewhere(
+      long dealership, Lead lead, CrmDtos.ReservationItem reservation) {
+    String vrm = reservation == null ? null : reservation.registration();
+    if (vrm == null || !lead.isOpen()) {
+      return List.of();
+    }
+    var rows = reservations.openOn(dealership, lead.getId(), vrm, lead.isSandbox());
+    Map<Long, String> holders = namesOf(rows.stream().map(r -> r.assignedUserId()).toList());
+    Long scope = visibilityScope();
+    return rows.stream()
+        .map(
+            r ->
+                new CrmDtos.OpenOnRegistration(
+                    vrm,
+                    LeadReservationService.heldBy(holders.get(r.assignedUserId())),
+                    r.reserved(),
+                    scope == null || scope.equals(r.assignedUserId())
+                        ? r.publicId().toString()
+                        : null))
+        .toList();
   }
 
   /**
@@ -270,7 +325,7 @@ public class LeadService {
     if (!lead.isOpen()) {
       return List.of();
     }
-    var rows = reservations.elsewhereOf(dealership, lead.getId());
+    var rows = reservations.elsewhereOf(dealership, List.of(lead.getId()));
     Map<Long, String> holders =
         namesOf(rows.stream().map(r -> r.reservingAssignedUserId()).toList());
     Long scope = visibilityScope();
@@ -287,7 +342,8 @@ public class LeadService {
               LeadReservationService.money(r.amount()),
               r.reservedAt(),
               openable ? r.reservingPublicId().toString() : null,
-              holders.get(r.reservingAssignedUserId())));
+              holders.get(r.reservingAssignedUserId()),
+              LeadReservationService.heldBy(holders.get(r.reservingAssignedUserId()))));
     }
     return out;
   }
@@ -711,7 +767,8 @@ public class LeadService {
 
   /** ADR-136: the reservation markers of the cards on one board. */
   private record Markers(
-      Map<Long, CrmDtos.ReservationItem> own, Map<Long, CrmDtos.ReservedElsewhere> elsewhere) {
+      Map<Long, CrmDtos.ReservationItem> own,
+      Map<Long, List<CrmDtos.ReservedElsewhere>> elsewhere) {
     static final Markers NONE = new Markers(Map.of(), Map.of());
   }
 
@@ -745,7 +802,9 @@ public class LeadService {
         nextDue.get(lead.getId()),
         lead.getCustomer() == null ? null : lead.getCustomer().getPublicId().toString(),
         markers.own().get(lead.getId()),
-        markers.elsewhere().get(lead.getId()));
+        markers.elsewhere().getOrDefault(lead.getId(), List.of()).isEmpty()
+            ? null
+            : markers.elsewhere().get(lead.getId()));
   }
 
   private String ageing(Lead lead, Instant now) {

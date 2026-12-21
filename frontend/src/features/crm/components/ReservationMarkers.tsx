@@ -1,5 +1,10 @@
+import { Link } from "react-router-dom";
 import Icon from "@/components/ui/Icon";
-import type { ReservationItem, ReservedElsewhere } from "@/features/crm/types";
+import type {
+  OpenOnRegistration,
+  ReservationItem,
+  ReservedElsewhere,
+} from "@/features/crm/types";
 import { formatDate, formatMoney } from "@/lib/format";
 
 /** What the "£99 reserved" marker says on hover, focus and to a screen reader. */
@@ -7,9 +12,9 @@ function reservedDetail(r: ReservationItem): string {
   return `Reserved: ${formatMoney(r.amount)}${r.registration ? ` on ${r.registration}` : ""}, ${formatDate(r.reservedAt)}`;
 }
 
-/** What the "Reserved elsewhere" marker says: the car, amount and date, never the other customer. */
+/** What the "Reserved by" marker says: the car, amount, date and holder, never the other customer. */
 function elsewhereDetail(r: ReservedElsewhere): string {
-  return `${r.registration} is reserved on another lead: ${formatMoney(r.amount)}, ${formatDate(r.reservedAt)}`;
+  return `${r.registration} is reserved on another lead${r.heldBy ? ` held by ${r.heldBy}` : ", not assigned yet"}: ${formatMoney(r.amount)}, ${formatDate(r.reservedAt)}`;
 }
 
 /**
@@ -32,7 +37,10 @@ export function ReservedMarker({ r }: { r: ReservationItem }) {
   );
 }
 
-/** "Reserved elsewhere" (ADR-136): another lead holds a reservation for this lead's car. */
+/**
+ * "Reserved by Ashi" (ADR-136, user 21 Dec 15:29): another lead holds a reservation for this lead's
+ * car; the first four letters of its salesperson. One marker per reservation.
+ */
 export function ReservedElsewhereMarker({ r }: { r: ReservedElsewhere }) {
   const detail = elsewhereDetail(r);
   return (
@@ -43,7 +51,9 @@ export function ReservedElsewhereMarker({ r }: { r: ReservedElsewhere }) {
       aria-label={detail}
     >
       <Icon name="badge-pound-sterling" size={12} />
-      <span aria-hidden="true">Reserved elsewhere</span>
+      <span aria-hidden="true">
+        {r.heldBy ? `Reserved by ${r.heldBy}` : "Reserved · unassigned"}
+      </span>
     </span>
   );
 }
@@ -54,13 +64,48 @@ export function ReservationMarkers({
   elsewhere,
 }: {
   reservation?: ReservationItem | undefined;
-  elsewhere?: ReservedElsewhere | undefined;
+  elsewhere?: ReservedElsewhere[] | undefined;
 }) {
-  if (!reservation && !elsewhere) return null;
+  if (!reservation && !elsewhere?.length) return null;
   return (
     <span className="doc-markers">
       {reservation && <ReservedMarker r={reservation} />}
-      {elsewhere && <ReservedElsewhereMarker r={elsewhere} />}
+      {elsewhere?.map((r, i) => (
+        <ReservedElsewhereMarker key={`${r.reservedAt}-${i}`} r={r} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Beside "£99" on a reserved lead (user 21 Dec 15:29): the other open leads on the same car, by the
+ * first four letters of their salesperson; a name links to its lead for a caller who may open it.
+ */
+export function OpenElsewhereMarker({ open }: { open: OpenOnRegistration[] }) {
+  if (open.length === 0) return null;
+  const registration = open[0]?.registration ?? "";
+  const label = `${open.length} other open ${open.length === 1 ? "lead" : "leads"} on ${registration}`;
+  return (
+    <span className="doc-marker open-elsewhere-marker" title={label}>
+      <Icon name="users" size={12} />
+      <span className="sr-only">{label}: </span>
+      <span aria-hidden="true">Also open:</span>
+      {open.map((o, i) => {
+        const name = o.heldBy ?? "Unassigned";
+        const text = o.reserved ? `${name} (reserved)` : name;
+        return (
+          <span
+            key={o.leadPublicId ?? `${name}-${i}`}
+            className="open-elsewhere-name"
+          >
+            {o.leadPublicId ? (
+              <Link to={`/crm/leads/${o.leadPublicId}`}>{text}</Link>
+            ) : (
+              text
+            )}
+          </span>
+        );
+      })}
     </span>
   );
 }

@@ -128,23 +128,31 @@ public class LeadReservationService {
   }
 
   /**
-   * The "Reserved elsewhere" marker of each of these open leads: the latest reservation on another
-   * open, reserved lead for one of its registrations. Nothing about that lead or its customer.
+   * For each of these open leads, every reservation on another open, reserved lead for one of its
+   * registrations, newest first. Several leads may reserve the same car (user 21 Dec 15:29).
    */
-  Map<Long, CrmDtos.ReservedElsewhere> elsewhereMarkers(
+  java.util.List<LeadReservationRepository.Elsewhere> elsewhereOf(
       long dealershipId, Collection<Long> leadIds) {
-    Map<Long, CrmDtos.ReservedElsewhere> out = new HashMap<>();
-    for (LeadReservationRepository.Elsewhere e : reservations.elsewhereOf(dealershipId, leadIds)) {
-      out.putIfAbsent(
-          e.forLeadId(),
-          new CrmDtos.ReservedElsewhere(e.vrm(), money(e.amount()), e.reservedAt(), null, null));
-    }
-    return out;
+    return reservations.elsewhereOf(dealershipId, leadIds);
   }
 
-  /** Every reservation on another open, reserved lead for one of this lead's registrations. */
-  java.util.List<LeadReservationRepository.Elsewhere> elsewhereOf(long dealershipId, long leadId) {
-    return reservations.elsewhereOf(dealershipId, java.util.List.of(leadId));
+  /** The other open leads on a registration (see {@link LeadReservationRepository#openOn}). */
+  java.util.List<LeadReservationRepository.OpenLead> openOn(
+      long dealershipId, long leadId, String vrm, boolean sandbox) {
+    return reservations.openOn(dealershipId, leadId, vrm, sandbox);
+  }
+
+  /**
+   * "Ashi" for Ashikur Rahman: the first four letters of a salesperson's first name, as the client
+   * asked for "Reserved by …" (user 21 Dec 15:29); null for nobody.
+   */
+  static String heldBy(String displayName) {
+    if (displayName == null || displayName.isBlank()) {
+      return null;
+    }
+    String first = displayName.strip().split("\\s+")[0];
+    int end = first.offsetByCodePoints(0, Math.min(4, first.codePointCount(0, first.length())));
+    return first.substring(0, end);
   }
 
   static String money(BigDecimal amount) {

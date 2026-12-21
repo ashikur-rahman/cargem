@@ -136,9 +136,13 @@ class LeadReservationTest extends IntegrationTestBase {
 
     // On the board: the registration, amount and date, nothing about the other lead.
     JsonNode samsCard = card(samsExec, sam);
-    assertThat(samsCard.get("reservedElsewhere").get("registration").asText()).isEqualTo("FX19CDR");
-    assertThat(samsCard.get("reservedElsewhere").get("amount").asText()).isEqualTo("99.00");
-    assertThat(samsCard.get("reservedElsewhere").has("leadPublicId")).isFalse();
+    assertThat(samsCard.get("reservedElsewhere")).hasSize(1);
+    JsonNode onCard = samsCard.get("reservedElsewhere").get(0);
+    assertThat(onCard.get("registration").asText()).isEqualTo("FX19CDR");
+    assertThat(onCard.get("amount").asText()).isEqualTo("99.00");
+    assertThat(onCard.has("leadPublicId")).isFalse();
+    assertThat(onCard.has("assignedUserName")).isFalse();
+    assertThat(onCard.get("heldBy").asText()).hasSizeLessThanOrEqualTo(4).isNotBlank();
     assertThat(samsCard.has("reservation")).isFalse();
 
     // On the lead page: who holds it, but neither its customer nor, for this executive, a link.
@@ -168,6 +172,58 @@ class LeadReservationTest extends IntegrationTestBase {
     ok(manager.post(LEADS + "/" + robin + "/lost", Map.of("reasonCode", anyLostReason())));
     assertThat(detail(manager, sam).get("reservedElsewhere")).isEmpty();
     assertThat(card(manager, sam).has("reservedElsewhere")).isFalse();
+  }
+
+  @Test
+  @DisplayName(
+      "several leads may reserve the same car: each moves, every card shows \"Reserved by\" the"
+          + " first four letters of each holder, and a reserved lead lists the other open leads")
+  void severalReservationsOnOneCar() throws Exception {
+    as("res.exec.c" + run + "@example.test", "SALES_EXECUTIVE");
+    as("res.exec.d" + run + "@example.test", "SALES_EXECUTIVE");
+    jdbc.update(
+        "UPDATE users SET first_name = 'Ashikur', last_name = 'Rahman' WHERE username = ?",
+        "res.exec.c" + run);
+    jdbc.update(
+        "UPDATE users SET first_name = 'Jo', last_name = 'Lee' WHERE username = ?",
+        "res.exec.d" + run);
+    String robin = create("Robin", "robin.fixture@example.com", "FX19CDR");
+    ok(manager.post(LEADS + "/" + robin + "/assign", Map.of("userId", userId("res.exec.c" + run))));
+    String sam = create("Sam", "sam" + run + "@example.com", "FX19CDR");
+    ok(manager.post(LEADS + "/" + sam + "/assign", Map.of("userId", userId("res.exec.d" + run))));
+    String kim = create("Kim", "kim" + run + "@example.com", "FX19CDR");
+
+    upload(reservationEmail("res-j" + run));
+    upload(reservationEmail("res-k" + run).replace("robin.fixture@", "sam" + run + "@"));
+
+    // Both reservations stand and both leads move: nothing refuses a second one.
+    assertThat(count("lead_reservations")).isEqualTo(2);
+    assertThat(detail(manager, robin).get("stageCode").asText()).isEqualTo("RESERVED_DEPOSIT");
+    assertThat(detail(manager, sam).get("stageCode").asText()).isEqualTo("RESERVED_DEPOSIT");
+
+    // Kim's card shows both, newest first; each reserved card shows the other.
+    assertThat(card(manager, kim).get("reservedElsewhere").findValuesAsText("heldBy"))
+        .containsExactly("Jo", "Ashi");
+    assertThat(card(manager, robin).get("reservedElsewhere").findValuesAsText("heldBy"))
+        .containsExactly("Jo");
+    assertThat(card(manager, sam).get("reservedElsewhere").findValuesAsText("heldBy"))
+        .containsExactly("Ashi");
+
+    // Robin's lead page lists the other open leads on FX19CDR, never their customers.
+    JsonNode open = detail(manager, robin).get("openElsewhere");
+    assertThat(open).hasSize(2);
+    assertThat(open.findValuesAsText("registration")).containsOnly("FX19CDR");
+    assertThat(open.get(0).get("leadPublicId").asText()).isEqualTo(kim);
+    assertThat(open.get(0).get("reserved").asBoolean()).isFalse();
+    // Kim's lead is held by the manager who created it: four letters at most.
+    assertThat(open.get(0).get("heldBy").asText()).isNotBlank().hasSizeLessThanOrEqualTo(4);
+    assertThat(open.get(1).get("heldBy").asText()).isEqualTo("Jo");
+    assertThat(open.get(1).get("reserved").asBoolean()).isTrue();
+    assertThat(open.toString()).doesNotContain("Sam").doesNotContain("Kim");
+    // A lead that is not reserved has no such list; nor does a lost one.
+    assertThat(detail(manager, kim).get("openElsewhere")).isEmpty();
+    ok(manager.post(LEADS + "/" + kim + "/lost", Map.of("reasonCode", anyLostReason())));
+    assertThat(detail(manager, robin).get("openElsewhere")).hasSize(1);
   }
 
   @Test

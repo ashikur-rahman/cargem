@@ -133,7 +133,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-133 | Email intake: a known customer's enquiry about a new registration, or from a new source, opens a new lead on the same profile; amends `ADR-111` | Superseded by ADR-135 (2026-12-21, never released) |
 | ADR-134 | A lead carries several registrations (`lead_registrations`) and a primary source; the primary registration is the one it is won with, and the sales reports credit the primary source | Accepted 2026-12-21 (client, 11:16 and 11:27); §2 (choosing the source) and §4 (credit) superseded by ADR-135 |
 | ADR-135 | The client's lead flow: one open lead per customer on every channel; a known customer's enquiry goes onto it (source, registration, message); a new lead on the same profile only after a win or a loss, which shows the earlier enquiries; the source a lead came in on is its primary source | Accepted 2026-12-21 (client review, 12:07 and 12:19) |
-| ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page); earlier emails applied once, approved 14:07 | MS-2 |
+| ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page); earlier emails applied once, approved 14:07; several reservations on one car shown as "Reserved by" each holder, 15:29 | MS-2 |
 | ADR-137 | Schedule: one booking dialog with a tab per kind (meeting, test drive, follow-up call, vehicle handover, task, note) on the lead and the customer; bookings stay in `crm_activities`; a shared Diary (`diary.use`) for reception and managers; reception marks a customer arrived and the salesperson is alerted | Accepted 2026-12-21 (user, 16:25) | MS-2 |
 | ADR-138 | Logistics and Workshop roles with the diary; the arrival alert also reaches holders of `diary.arrival_alerts` (System Admin, Sales Controller), each dismissing their own; a Schedule note is a task in the diary; reception adds a walk-in customer while booking | Accepted 2026-12-21 (user, 16:55) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1858,6 +1858,12 @@ on the local system by 21 Dec.
    and who holds the reserving lead. The reserving lead's customer is never named; a link to it is given only to whoever
    may open it (its holder, or a caller with `crm.assign_lead`). It shows while the reserving lead is open and reserved:
    once that lead is won, lost or moved back before Reserved / Deposit, the other leads no longer show it.
+   **Amended 2026-12-21 (user 15:29):** several leads may reserve the same car; nothing refuses a second reservation. A card shows one
+   **"Reserved by {first four letters of the salesperson}"** marker per other reserving lead (up to five, newest first;
+   "Reserved · unassigned" when nobody holds it) instead of one "Reserved elsewhere". A reserved lead's page shows,
+   beside its **£99** under the customer's name, **"Also open: …"**: every other open lead on the reserved car (not hidden
+   from the board, up to 20), by the first four letters of its salesperson, "(reserved)" when it holds a reservation
+   too, and a link only for whoever may open it. Never the other customers.
 7. **Not a stock reservation.** No vehicle is reserved and no vehicle status changes; no deposit is recorded as a
    payment. `vehicle_reservations` and the reservation rules of `WORKFLOWS` (MS-4) are untouched.
 **Alternatives considered.** Move the lead without recording the reservation: the marker and the other leads' notice

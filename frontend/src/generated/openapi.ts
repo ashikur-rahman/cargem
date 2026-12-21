@@ -2985,6 +2985,13 @@ export interface components {
             registrations?: components["schemas"]["RegistrationItem"][];
             reservation?: components["schemas"]["ReservationItem"];
             reservedElsewhere?: components["schemas"]["ReservedElsewhere"][];
+            openElsewhere?: components["schemas"]["OpenOnRegistration"][];
+        };
+        OpenOnRegistration: {
+            registration?: string;
+            heldBy?: string;
+            reserved?: boolean;
+            leadPublicId?: string;
         };
         RegistrationItem: {
             vrm?: string;
@@ -3007,6 +3014,7 @@ export interface components {
             reservedAt?: string;
             leadPublicId?: string;
             assignedUserName?: string;
+            heldBy?: string;
         };
         SourceTouchItem: {
             sourceCode?: string;
@@ -3865,7 +3873,7 @@ export interface components {
             nextFollowUpAt?: string;
             customerPublicId?: string;
             reservation?: components["schemas"]["ReservationItem"];
-            reservedElsewhere?: components["schemas"]["ReservedElsewhere"];
+            reservedElsewhere?: components["schemas"]["ReservedElsewhere"][];
         };
         LostLeads: {
             /** Format: int64 */

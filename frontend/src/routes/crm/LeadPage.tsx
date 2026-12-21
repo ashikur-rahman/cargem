@@ -7,7 +7,10 @@ import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
 import LeadVehiclesDialog from "@/features/crm/components/LeadVehiclesDialog";
 import PreviousEnquiries from "@/features/crm/components/PreviousEnquiries";
-import { ReservedMarker } from "@/features/crm/components/ReservationMarkers";
+import {
+  OpenElsewhereMarker,
+  ReservedMarker,
+} from "@/features/crm/components/ReservationMarkers";
 import LeadOverview from "@/features/crm/components/LeadOverview";
 import Dialog from "@/components/ui/Dialog";
 import Icon, { type IconName } from "@/components/ui/Icon";
@@ -163,6 +166,8 @@ export default function LeadPage() {
           {l.reservation && (
             <div className="doc-markers lead-head-markers">
               <ReservedMarker r={l.reservation} />
+              {/* The other open leads on this car (user 21 Dec 15:29). */}
+              <OpenElsewhereMarker open={l.openElsewhere ?? []} />
             </div>
           )}
         </div>

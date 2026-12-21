@@ -583,7 +583,6 @@
   max-width: 480px;
 }
 
-
 /* Default Leads view beside the switch (ADR-105). */
 .view-switch-row {
   display: inline-flex;
@@ -2397,6 +2396,12 @@ button.legend-item:hover {
 
 .board-card-docs .doc-markers {
   margin: 0;
+  flex-wrap: wrap;
+}
+
+/* "Reserved by Ashi" stays on one line; several of them wrap as whole markers (user 21 Dec 15:29). */
+.doc-marker.reserved-elsewhere-marker {
+  white-space: nowrap;
 }
 
 .board-card .board-card-meta {
@@ -2744,18 +2749,40 @@ button.legend-item:hover {
 .doc-marker.reserved-marker {
   color: var(--color-success);
   background: var(--color-success-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 35%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--color-success) 35%, transparent);
 }
 
 .doc-marker.reserved-elsewhere-marker {
   color: var(--color-info);
   background: var(--color-info-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-info) 35%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--color-info) 35%, transparent);
+}
+
+/* Beside "£99" on a reserved lead: the other open leads on that car (user 21 Dec 15:29). */
+.doc-marker.open-elsewhere-marker {
+  flex-wrap: wrap;
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--color-text-muted) 30%, transparent);
+}
+
+.open-elsewhere-name + .open-elsewhere-name::before {
+  content: "·";
+  margin-right: 4px;
+}
+
+.open-elsewhere-name a {
+  color: var(--color-accent-text);
 }
 
 /* On the lead page the marker sits under the customer's name and status line (user 14:02). */
 .lead-head-markers {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-top: 8px;
 }
 

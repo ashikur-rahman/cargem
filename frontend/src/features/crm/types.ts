@@ -28,6 +28,12 @@ export type ReservedElsewhere = Present<
   "registration" | "amount" | "reservedAt"
 >;
 
+/** ADR-136 (user 21 Dec 15:29): another open lead on a reserved lead's car. */
+export type OpenOnRegistration = Present<
+  Schemas["OpenOnRegistration"],
+  "registration" | "reserved"
+>;
+
 export type LeadCard = Omit<
   Present<
     Schemas["LeadCard"],
@@ -45,7 +51,7 @@ export type LeadCard = Omit<
   "reservation" | "reservedElsewhere"
 > & {
   reservation?: ReservationItem;
-  reservedElsewhere?: ReservedElsewhere;
+  reservedElsewhere?: ReservedElsewhere[];
 };
 
 export type BoardColumn = Omit<
@@ -144,10 +150,12 @@ export type LeadDetail = Omit<
   | "registrations"
   | "reservation"
   | "reservedElsewhere"
+  | "openElsewhere"
 > & {
   registrations?: RegistrationItem[];
   reservation?: ReservationItem;
   reservedElsewhere?: ReservedElsewhere[];
+  openElsewhere?: OpenOnRegistration[];
   customerMatch?: CustomerMatch;
   outcome?: "CREATED" | "ATTACHED" | "ATTACHED_ELSEWHERE";
   sourceTouches: SourceTouchItem[];
