@@ -55,6 +55,18 @@ public interface LeadCapturePort {
       long leadId, String vehicleRegistration, Reservation reservation, long ingestionId);
 
   /**
+   * ADR-136 backfill (approved by the user 2026-12-21 14:07): as {@link #recordReservation}, for an
+   * email received before reservation emails were read. A lead a person moved after the email
+   * arrived ({@code receivedAt}) keeps the stage they chose; the reservation is still recorded.
+   */
+  boolean recordEarlierReservation(
+      long leadId,
+      String vehicleRegistration,
+      Reservation reservation,
+      long ingestionId,
+      Instant receivedAt);
+
+  /**
    * What a provider record said, normalised by a lead API gateway adapter (ADR-132). Any contact
    * field may be null; at least one identifies it. {@code siteId} null means the dealership's
    * default site for new records.

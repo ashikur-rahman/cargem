@@ -61,10 +61,19 @@ public class LeadReservationService {
   /**
    * Records the reservation once per email and, for an open lead in an earlier stage, moves it to
    * Reserved / Deposit as a system move (no actor). False when this email was already recorded.
+   *
+   * @param keepIfMovedSince for an email received earlier (the backfill): a lead a person moved
+   *     after this moment stays where they put it; null for a new email
    */
   @Transactional(propagation = Propagation.MANDATORY)
   public boolean record(
-      Lead lead, String vrm, BigDecimal amount, Instant reservedAt, Long ingestionId, Instant now) {
+      Lead lead,
+      String vrm,
+      BigDecimal amount,
+      Instant reservedAt,
+      Long ingestionId,
+      Instant now,
+      Instant keepIfMovedSince) {
     boolean added =
         reservations.add(
             lead.getDealershipId(),
@@ -76,6 +85,12 @@ public class LeadReservationService {
             now);
     if (!added || !lead.isOpen()) {
       return added;
+    }
+    if (keepIfMovedSince != null
+        && history.existsByLeadIdAndActorUserIdIsNotNullAndEnteredAtAfter(
+            lead.getId(), keepIfMovedSince)) {
+      // Someone worked the lead after this earlier email arrived: their stage stands.
+      return true;
     }
     Optional<PipelineStage> target =
         stages.findByBoardAndCode(LEAD_BOARD, RESERVED_STAGE).filter(PipelineStage::isActive);

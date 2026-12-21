@@ -2,18 +2,21 @@ package com.cargem.crm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.cargem.integration.internal.service.ReservationBackfill;
 import com.cargem.support.HttpSession;
 import com.cargem.support.IntegrationTestBase;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 
 /**
@@ -29,6 +32,8 @@ class LeadReservationTest extends IntegrationTestBase {
   private static final String BOARD = "/api/v1/crm/board";
   private static final String MOCK = "/api/v1/integrations/email/mock";
   private static final AtomicInteger RUN = new AtomicInteger();
+
+  @Autowired private ReservationBackfill backfill;
 
   private int run;
   private HttpSession admin;
@@ -179,7 +184,74 @@ class LeadReservationTest extends IntegrationTestBase {
     assertThat(count("lead_reservations")).isZero();
   }
 
+  @Test
+  @DisplayName(
+      "the backfill applies reservation emails received before they were read, once each: an open"
+          + " lead moves on, a lead a person moved since keeps its stage, a lost lead stays lost")
+  void earlierReservationEmailsAreAppliedOnce() throws Exception {
+    String robin = create("Robin", "robin.fixture@example.com", "FX19CDR");
+    upload(reservationEmail("res-f" + run));
+    String sam = create("Sam", "sam" + run + "@example.com", "AB12CDE");
+    upload(reservationEmail("res-g" + run).replace("robin.fixture@", "sam" + run + "@"));
+    String kim = create("Kim", "kim" + run + "@example.com", "CD34EFG");
+    upload(reservationEmail("res-h" + run).replace("robin.fixture@", "kim" + run + "@"));
+    upload(
+        reservationEmail("res-i" + run)
+            .replace(
+                "Subject: A customer made a reservation!", "Subject: A customer made an enquiry!")
+            .replace("A customer made a reservation!", "A customer made an enquiry!"));
+    // As before reservation emails were read: each email on its lead, nothing recorded or moved.
+    for (String lead : List.of(robin, sam, kim)) {
+      asBefore(lead);
+    }
+    // Since the emails arrived, a person moved Sam's lead, and Kim's lead was lost.
+    ok(manager.post(LEADS + "/" + sam + "/stage", Map.of("stageCode", "QUALIFIED")));
+    ok(manager.post(LEADS + "/" + kim + "/lost", Map.of("reasonCode", anyLostReason())));
+    assertThat(count("lead_reservations")).isZero();
+
+    ReservationBackfill.Result result = backfill.backfill();
+    assertThat(result.checked()).isEqualTo(4);
+    assertThat(result.recorded()).isEqualTo(3);
+
+    JsonNode robins = detail(manager, robin);
+    assertThat(robins.get("stageCode").asText()).isEqualTo("RESERVED_DEPOSIT");
+    assertThat(robins.get("reservation").get("amount").asText()).isEqualTo("99.00");
+    JsonNode move = robins.get("stageHistory").get(0);
+    assertThat(move.get("reason").asText()).isEqualTo("Reservation email");
+    assertThat(move.has("actorUserId")).isFalse();
+    JsonNode sams = detail(manager, sam);
+    assertThat(sams.get("stageCode").asText()).as("moved by a person since").isEqualTo("QUALIFIED");
+    assertThat(sams.has("reservation")).as("recorded, but not at a reserved stage").isFalse();
+    JsonNode kims = detail(manager, kim);
+    assertThat(kims.has("lostAt")).isTrue();
+    assertThat(kims.get("stageCode").asText()).isEqualTo("NEW_LEAD");
+    assertThat(count("lead_reservations")).isEqualTo(3);
+
+    // Run again: every email is recorded already, so nothing changes.
+    assertThat(backfill.backfill().recorded()).isZero();
+    assertThat(count("lead_reservations")).isEqualTo(3);
+    assertThat(detail(manager, robin).get("stageHistory").findValuesAsText("reason"))
+        .containsOnlyOnce("Reservation email");
+  }
+
   // --- helpers ---------------------------------------------------------------
+
+  /** The lead as it was before reservation emails were read: its email on it, nothing recorded. */
+  private void asBefore(String lead) {
+    jdbc.update(
+        "DELETE FROM lead_reservations r USING leads l WHERE l.id = r.lead_id"
+            + " AND l.public_id = ?::uuid",
+        lead);
+    jdbc.update(
+        "DELETE FROM lead_stage_history h USING leads l WHERE l.id = h.lead_id"
+            + " AND l.public_id = ?::uuid AND h.reason = 'Reservation email'",
+        lead);
+    jdbc.update(
+        "UPDATE leads l SET stage_id = s.id FROM pipeline_stages s"
+            + " WHERE s.dealership_id = l.dealership_id AND s.board = 'LEAD'"
+            + " AND s.code = 'NEW_LEAD' AND l.public_id = ?::uuid",
+        lead);
+  }
 
   private String create(String firstName, String email, String vrm) throws Exception {
     ResponseEntity<String> created =

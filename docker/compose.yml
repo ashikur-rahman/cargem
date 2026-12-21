@@ -45,6 +45,8 @@ services:
       BOOTSTRAP_PLATFORM_ADMINS: ${BOOTSTRAP_PLATFORM_ADMINS:-}
       # The mock mailbox for trying lead emails (EP-MAIL-002). Off by default; the local .env turns it on.
       MAIL_MOCK_ENABLED: ${MAIL_MOCK_ENABLED:-false}
+      # ADR-136: true for one start applies the reservation emails received before they were read.
+      RESERVATION_BACKFILL_ENABLED: ${RESERVATION_BACKFILL_ENABLED:-false}
       # The Microsoft 365 lead mailbox (ADR-102). Values come only from .env, never from this file.
       EASYPOSTCODES_API_KEY: ${EASYPOSTCODES_API_KEY:-}
       M365_ENABLED: ${M365_ENABLED:-true}

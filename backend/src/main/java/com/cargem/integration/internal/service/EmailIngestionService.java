@@ -460,6 +460,42 @@ public class EmailIngestionService {
         itemId);
   }
 
+  /**
+   * ADR-136 backfill (approved by the user 2026-12-21 14:07): an email received before reservation
+   * emails were read has its reservation recorded now, by the same path as a new one; the lead
+   * moves forward to Reserved / Deposit unless a person moved it after the email arrived. Once per
+   * email; an email that is not a reservation, or has no lead, changes nothing. True when recorded
+   * now.
+   */
+  @Transactional
+  public boolean applyEarlierReservation(long id) {
+    IngestionItem item = find(id);
+    if (!IngestionItem.State.IMPORTED.name().equals(item.getState()) || item.getLeadId() == null) {
+      return false;
+    }
+    MailMessage mail;
+    try {
+      mail = MimeReader.read(stored(item).raw());
+    } catch (MimeReader.UnreadableMessage ex) {
+      return false;
+    }
+    LeadEmailParsers.Reservation r = LeadEmailParsers.reservation(mail);
+    if (r == null) {
+      return false;
+    }
+    String vrm =
+        LeadEmailParsers.parse(mail) instanceof LeadEmailParsers.Parsed parsed
+            ? parsed.enquiry().vrm()
+            : null;
+    return leads.recordEarlierReservation(
+        item.getLeadId(),
+        vrm,
+        new LeadCapturePort.Reservation(
+            r.amount(), r.reservedAt() != null ? r.reservedAt() : mail.sentAt()),
+        item.getId(),
+        item.getReceivedAt());
+  }
+
   private IngestionItem find(long id) {
     // A provider record of the lead API gateway is not an email (ADR-132, D1).
     return items

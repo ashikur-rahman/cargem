@@ -48,4 +48,6 @@ What this shows: when ClickDealer emails *"A customer made a reservation!"*, the
 - A won or lost lead is never moved; after a loss the reservation opens a new lead (`ADR-135`), and that one moves.
 - Moving Robin's lead back to **Qualified** (the customer cancelled) or marking it lost removes both markers.
 - No vehicle is reserved in stock and no deposit is recorded as a payment.
-- Reservation emails received **before** this change are not applied; doing so is a separate step that needs approval.
+- Reservation emails received **before** this change were applied once on 21 Dec (approved by the user 14:07) by
+  starting the backend with `RESERVATION_BACKFILL_ENABLED=true`, then without it: 37 recorded, 34 open leads moved to
+  **Reserved / Deposit**, 3 lost leads left lost. On a server, do the same once after this release.

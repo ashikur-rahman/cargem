@@ -132,6 +132,11 @@ cargem:
     # it on; the local compose stack does, so lead emails can be tried without a mailbox.
     mail-mock:
       enabled: ${MAIL_MOCK_ENABLED:false}
+    # ADR-136: apply reservation emails received before reservation emails were read, once, at
+    # start-up (ReservationBackfill). Off unless a deployment turns it on for one start; it records
+    # each email once however often it runs.
+    reservation-backfill:
+      enabled: ${RESERVATION_BACKFILL_ENABLED:false}
     # ADR-102: read new lead emails from one Microsoft 365 mailbox through Graph. Active only when all
     # four of M365_EMAIL, M365_TENANT_ID, M365_CLIENT_ID and M365_CLIENT_SECRET are set; switch off
     # with M365_ENABLED=false. Setup: docs/engineering/M365_MAILBOX_SETUP.md.

@@ -196,6 +196,26 @@ public class EmailLeadCapture implements LeadCapturePort {
   @Transactional(propagation = Propagation.MANDATORY)
   public boolean recordReservation(
       long leadId, String vehicleRegistration, Reservation reservation, long ingestionId) {
+    return reservation(leadId, vehicleRegistration, reservation, ingestionId, null);
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean recordEarlierReservation(
+      long leadId,
+      String vehicleRegistration,
+      Reservation reservation,
+      long ingestionId,
+      Instant receivedAt) {
+    return reservation(leadId, vehicleRegistration, reservation, ingestionId, receivedAt);
+  }
+
+  private boolean reservation(
+      long leadId,
+      String vehicleRegistration,
+      Reservation reservation,
+      long ingestionId,
+      Instant keepIfMovedSince) {
     if (reservation == null || reservation.amount() == null || reservation.amount().signum() <= 0) {
       return false;
     }
@@ -211,7 +231,8 @@ public class EmailLeadCapture implements LeadCapturePort {
         reservation.amount(),
         reservation.reservedAt() == null ? now : reservation.reservedAt(),
         ingestionId,
-        now);
+        now,
+        keepIfMovedSince);
   }
 
   @Override

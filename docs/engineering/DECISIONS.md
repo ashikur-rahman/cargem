@@ -133,7 +133,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-133 | Email intake: a known customer's enquiry about a new registration, or from a new source, opens a new lead on the same profile; amends `ADR-111` | Superseded by ADR-135 (2026-12-21, never released) |
 | ADR-134 | A lead carries several registrations (`lead_registrations`) and a primary source; the primary registration is the one it is won with, and the sales reports credit the primary source | Accepted 2026-12-21 (client, 11:16 and 11:27); §2 (choosing the source) and §4 (credit) superseded by ADR-135 |
 | ADR-135 | The client's lead flow: one open lead per customer on every channel; a known customer's enquiry goes onto it (source, registration, message); a new lead on the same profile only after a win or a loss, which shows the earlier enquiries; the source a lead came in on is its primary source | Accepted 2026-12-21 (client review, 12:07 and 12:19) |
-| ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page) | MS-2 |
+| ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page); earlier emails applied once, approved 14:07 | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1794,6 +1794,11 @@ asked; the card marker and the lead page notice are the notification.
 - The 48-hour review (`ADR-118`) treats a lead moved by a reservation email like one moved by staff.
 - Only emails received after this change are read for a reservation. The emails already received stay as they were;
   applying them to their leads is a separate, one-off step that needs approval (it moves existing leads).
+  **Amended 2026-12-21 (user 14:07, approved):** the one-off step is `ReservationBackfill`, run at start-up while
+  `RESERVATION_BACKFILL_ENABLED=true` (off by default; on for one start, then off). It reads every received email that
+  became a lead again and records each reservation email once, through the same path as a new email; a lead a person
+  moved after the email arrived keeps the stage they chose. On the local system it recorded 37 and moved 34 open leads
+  to Reserved / Deposit; the other 3 were lost and stay lost.
 - A Sales Executive sees the name of the colleague who holds the reserving lead, as with `ATTACHED_ELSEWHERE`
   (`ADR-135` rule 5), and nothing else about it.
 

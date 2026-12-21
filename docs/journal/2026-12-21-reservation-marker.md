@@ -78,14 +78,16 @@ reservation for it.
 2. **Inspected:** as above.
 3. **Changed:** as above; commit on `crm-lead-flow` (see the branch log), not pushed, not merged.
 4. **Tested:** as above.
-5. **Incomplete:** the 37 reservation emails already received are not applied (needs approval). No pop-up notice for the
+5. **Incomplete:** nothing of the request. The one reservation email still waiting for review gets its reservation when
+   someone adds it as a lead. No pop-up notice for the
    other leads' salespeople: the card marker and the lead page notice are the notification.
 6. **Risks and dependencies:** depends on ClickDealer keeping its labels (*Reservation Amount*, *Reservation Date*); an
    email without an amount is an ordinary enquiry. A lead moved by an email drops off the 48-hour review list, as if
    staff had moved it. The local database is at `V22_37`, which only this branch has: running `feat/m1-phase4` against
    it needs this branch merged first (as with `V22_36`).
-7. **Approval:** applying the earlier reservation emails; merging `crm-lead-flow` into `CRM` and pushing.
-8. **Status:** **Demonstrated** (automated browser test against the local Docker stack). Not pushed, not deployed.
+7. **Approval:** both given by the user at 14:07 (apply the earlier emails; merge into `CRM` and push). None pending.
+8. **Status:** **Demonstrated** (automated browser test against the local Docker stack). Merged into `CRM` and pushed to both
+   remotes; not deployed.
 
 ## Amendment (user 14:02)
 
@@ -98,7 +100,31 @@ note on `ADR-136`), M-LEAD-LIFECYCLE `LEAD-R-35`, UI_UX_SPECIFICATION, the demo 
 SESSION_JOURNAL, END_TO_END_FLOW. Tested: `tsc -b`, eslint and `vitest run` 40/40 clean; `reservation.spec.ts` passed
 again against the rebuilt local stack (uploads switched on for the run, then back to the `.env` value). No server change.
 
+## The earlier emails (user 14:07)
+
+The user answered *yes* to applying the reservation emails already received and to merging `crm-lead-flow` into
+`CRM` and pushing.
+
+- **Inspected:** 37 imported reservation emails had no reservation recorded: 34 on open leads in New Lead, 3 on lost
+  leads; 1 more waits for review (no lead; Add as lead records it). No person had moved any of those leads since its
+  email arrived. One real reservation email (13:50) had already been read by the new code.
+- **Built:** `ReservationBackfill` (an `ApplicationRunner`, off unless `cargem.integration.reservation-backfill.enabled`
+  / `RESERVATION_BACKFILL_ENABLED` is true) reads every imported email again, each in its own transaction and inside
+  its dealership, and calls `EmailIngestionService.applyEarlierReservation`, which records the reservation through
+  `LeadCapturePort.recordEarlierReservation`: the same path as a new email, except that a lead a person moved after
+  the email arrived keeps its stage. `.env.example`, `server.env.template` and `docker/compose.yml` carry the setting.
+- **Tested:** `LeadReservationTest.earlierReservationEmailsAreAppliedOnce` (an open lead moves, a lead moved by a
+  person since keeps its stage, a lost lead stays lost, an enquiry changes nothing, a second run records nothing):
+  passed with the other 4 and `EmailIngestionTest` 20/20. Then the full run,
+  `./gradlew spotlessCheck test integrationTest securityTest --rerun-tasks --continue`: BUILD SUCCESSFUL; unit 131/131,
+  integration 183/183, security 105/105.
+- **Run on the local system** (14:15 UTC, backend rebuilt from this branch with the setting on for one start, then
+  recreated with it off): *"335 received emails read again, 37 reservations recorded"*; 34 leads moved (34 history rows
+  *Reservation email*, 34 `STATUS_CHANGED`); 0 imported reservation emails left without a record. Two reservations have
+  no registration: their emails and leads have none.
+
 ## Next step
 
-The user reviews on localhost:8089, then says whether to apply the 37 earlier reservation emails and whether to merge
-`crm-lead-flow` into `CRM` and push.
+`crm-lead-flow` is merged into `CRM` (a fast-forward) and pushed to `origin` and `office` (user, 14:07). When this release
+is deployed to a server, start its backend once with `RESERVATION_BACKFILL_ENABLED=true`, read the *Reservation backfill*
+log line, then set it back to `false`.

@@ -2,19 +2,23 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-21 · branch `feat/m1-phase4`, ahead of `CRM` (not pushed) · the script prints the exact commit.
+> **Last updated:** 2026-12-21 · branch `feat/m1-phase4` = `CRM` on both remotes (pushed 21 Dec, 14:07 approval) · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 0.00000000000000000 Position 2026-12-21 late afternoon: reservation emails (`ADR-136`, `V22_37`) on branch `crm-lead-flow`, committed, not pushed, not merged
+### 0.00000000000000000 Position 2026-12-21 late afternoon: reservation emails (`ADR-136`, `V22_37`); `crm-lead-flow` merged into `CRM` and pushed to both remotes
 
 **Demonstrated (automated browser test `e2e/reservation.spec.ts`, local Docker stack with manual upload on).** A
 ClickDealer *"A customer made a reservation!"* email is recorded on the lead it lands on (`lead_reservations`), which
 moves forward to Reserved / Deposit and shows a green **£99** beside IDD (under the name on the lead page); other open leads on that registration show
-**Reserved elsewhere** and a notice. Only emails received from now on: the **37 already received are not applied**
-(it would move existing leads; needs the user's approval). Local DB at **V22.37**, which only `crm-lead-flow` has.
+**Reserved elsewhere** and a notice. The **37 reservation emails received earlier were applied once** (user's approval
+14:07) by `ReservationBackfill` (`RESERVATION_BACKFILL_ENABLED=true` for one start, now off): 34 open leads moved to
+Reserved / Deposit, 3 lost leads stay lost. On a server, run it once after deploying this release. Local DB at **V22.37**.
+**Merged:** at the user's request (14:07) `crm-lead-flow` (`ADR-133…136`) was merged into `feat/m1-phase4` (a
+fast-forward) and pushed as `CRM` to `origin` and `office`, together with today's earlier unpushed `CRM` commits (AA Cars
+emails, board card toggle, leads by date, lead API gateway). The branch and its worktree remain; nothing else is on them.
 The local stack's `MAIL_MOCK_ENABLED` is back to the user's `.env` value. Journal:
 `docs/journal/2026-12-21-reservation-marker.md`; demo guide `docs/demos/RESERVATION-MARKER-GUIDE.md`.
 
