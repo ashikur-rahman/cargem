@@ -6,6 +6,11 @@ import react from "@vitejs/plugin-react";
  * production. Without this, a header regression is invisible until deploy — the app "works" locally
  * and fails its security checks in staging.
  */
+// No @types/node in this project, so read the variable through globalThis.
+const apiTarget =
+  (globalThis as { process?: { env: Record<string, string | undefined> } })
+    .process?.env.API_TARGET ?? "http://localhost:8080";
+
 const securityHeaders: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
@@ -36,7 +41,7 @@ export default defineConfig({
     proxy: {
       "/api": {
         // API_TARGET points a second worktree at its own backend (ADR-137 session).
-        target: process.env.API_TARGET ?? "http://localhost:8080",
+        target: apiTarget,
         changeOrigin: false,
       },
     },
