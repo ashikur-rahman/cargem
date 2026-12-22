@@ -39,7 +39,7 @@ if (-not (Get-LocalUser -Name $AccountName -ErrorAction SilentlyContinue)) {
     $password = -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
     $secure = ConvertTo-SecureString $password -AsPlainText -Force
     New-LocalUser -Name $AccountName -Password $secure -PasswordNeverExpires -UserMayNotChangePassword `
-        -Description 'Cargem VM writes its backups to the cargem-backups share' | Out-Null
+        -Description 'Cargem VM backups (cargem-backups share)' | Out-Null
     Write-Ok "Account $AccountName created"
 }
 else {
