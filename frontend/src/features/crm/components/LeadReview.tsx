@@ -5,25 +5,6 @@ import { formatDate } from "@/lib/format";
 import { REVIEW_KEY as KEY, reviewApi, useReviewDue } from "@/features/crm/reviews";
 
 
-/**
- * The manager's notice that leads have passed 48 hours without a reservation or deposit (ADR-118,
- * MD-07). Shown on My day and the dashboard; nothing here reassigns a lead.
- */
-export function ReviewDueNotice() {
-  const canSee = useCan(P.crmAssignLead);
-  const due = useReviewDue(canSee);
-  const count = due.data?.length ?? 0;
-  if (!canSee || count === 0) return null;
-  return (
-    <div className="notice notice-warning" role="status">
-      <strong>
-        {count === 1 ? "1 lead has" : `${count} leads have`} passed 48 hours without a reservation or deposit.
-      </strong>{" "}
-      <a href="#review-title">Review them</a>
-    </div>
-  );
-}
-
 /** The list a manager works through: each lead, who holds it, for how long, and a Reviewed button. */
 export function ReviewDueCard({ limit }: { limit?: number }) {
   const canSee = useCan(P.crmAssignLead);

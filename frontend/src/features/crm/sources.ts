@@ -1,4 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
+import { useCan, P } from "@/lib/permissions";
 import type { components } from "@/generated/openapi";
 
 type Schemas = components["schemas"];
@@ -28,4 +30,16 @@ export function sinceText(iso: string | undefined, now = Date.now()): string {
   const hours = Math.floor((now - new Date(iso).getTime()) / 3_600_000);
   if (hours < 48) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
   return `${Math.floor(hours / 24)} days ago`;
+}
+
+/** The quiet sources, for those who may assign leads (ADR-107); empty for anyone else. */
+export function useQuietSources(): SourceHealth[] {
+  const canSee = useCan(P.crmAssignLead);
+  const health = useQuery({
+    queryKey: ["crm", "source-health"],
+    queryFn: () => sourcesApi.health(),
+    enabled: canSee,
+    refetchInterval: 5 * 60_000,
+  });
+  return canSee ? (health.data ?? []).filter((s) => s.status === "QUIET") : [];
 }

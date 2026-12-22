@@ -5,6 +5,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — My day warnings in a bell beside the title (client 10:04)
+
+- **Screens:** on My day, the **lead sources gone quiet** (ADR-107) and **48 hours without a reservation or deposit** (ADR-118) boxes become a bell beside the title (`My day alerts`, for `crm.assign_lead`). It works like the reminders bell: unread count, list, mark one or all read, Escape or a click outside closes it. A warning counts as unread again when it changes. The quiet-sources box stays on Leads and the dashboard; the unused `ReviewDueNotice` was removed.
+- **Code:** the bell is now one shared component, `components/ui/BellMenu.tsx`, with read marks in `lib/readMarks.ts`. The reminders bell uses it too.
+- **Tests:** `e2e/notification-bell.spec.ts` covers both bells, 1/1 passed, axe clean; vitest 40/40.
+- **Docs:** UI_UX_SPECIFICATION.
+
 ## 2026-12-22 — CI: Docker API version for Testcontainers on GitHub (user 09:58)
 
 - The first CI run on `main` (ab916f1, both repos) failed all 178 integration tests in 16 s: GitHub's runner has Docker

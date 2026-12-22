@@ -4,7 +4,8 @@ import { totp } from "./support/totp";
 
 /**
  * Client 22 Dec: reminders are a bell beside the user's name, with the unread count, instead of
- * banners above every page. Opening it lists them; Escape or a click outside closes it.
+ * banners above every page. Opening it lists them; Escape or a click outside closes it. My day
+ * has its own bell for its warnings.
  * Runs as the local-only user made by `node e2e/support/seed-e2e-user.mjs`.
  */
 const PASSWORD = process.env.E2E_SALES_PASSWORD ?? "e2e-crm-password-2026";
@@ -51,4 +52,16 @@ test("the bell lists reminders and closes with Escape or a click outside", async
   await expect(panel).toBeVisible();
   await page.getByRole("heading", { level: 1 }).click();
   await expect(panel).toHaveCount(0);
+
+  // My day: the quiet-source and 48-hour warnings sit in a bell beside the title (client 22 Dec).
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My day" }).click();
+  await expect(page.getByRole("heading", { name: "My day", level: 1 })).toBeVisible();
+  await expect(page.getByText(/passed 48 hours without a reservation/)).toHaveCount(0);
+  const dayBell = page.getByRole("button", { name: /^My day alerts(, \d+ unread)?$/ });
+  await dayBell.click();
+  const dayPanel = page.getByRole("region", { name: "My day alerts" });
+  await expect(dayPanel).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.keyboard.press("Escape");
+  await expect(dayPanel).toHaveCount(0);
 });

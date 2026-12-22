@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { type ActivityItem, activitiesApi, bookingLink } from "@/features/crm/activities";
 import { crmApi } from "@/features/crm/api";
-import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
-import { ReviewDueCard, ReviewDueNotice } from "@/features/crm/components/LeadReview";
+import MyDayBell from "@/features/crm/components/MyDayBell";
+import { ReviewDueCard } from "@/features/crm/components/LeadReview";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
@@ -49,7 +49,11 @@ export default function MyDayPage() {
     <main className="page">
       <header className="page-header">
         <div>
-          <h1>{mine ? "My day" : `${d.userName}'s day`}</h1>
+          {/* The warnings as a bell beside the title (client 22 Dec). */}
+          <div className="page-title-row">
+            <h1>{mine ? "My day" : `${d.userName}'s day`}</h1>
+            <MyDayBell />
+          </div>
           <p className="page-subtitle">
             {new Intl.DateTimeFormat("en-GB", {
               weekday: "long",
@@ -78,8 +82,6 @@ export default function MyDayPage() {
         )}
       </header>
 
-      <QuietSourcesWarning />
-      <ReviewDueNotice />
 
       <section className="stat-grid" aria-label="Today in numbers">
         <StatCard value={d.openLeads} label="Open leads" help="Assigned now, not won or lost" />
