@@ -5,6 +5,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — `crm-lead-flow` merged into `CRM` (user 09:06), not pushed
+
+- Rebased onto `b6e6e93`; CHANGELOG, HANDOFF, SESSION_JOURNAL conflicts resolved keeping both; flow entry renumbered
+  1.35 (Schedule took 1.34). HANDOFF §0 new position. Shared stack rebuilt (V22.39) after a backup.
+
 ## 2026-12-21 — Several reservations on one car: "Reserved by" each holder, "Also open" on a reserved lead (ADR-136 amended)
 
 - User 15:29. Several leads may reserve the same car (already allowed; now tested). Board cards list every other

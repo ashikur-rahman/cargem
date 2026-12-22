@@ -8,6 +8,21 @@
 
 ## 0. Where to start, right now
 
+### 0.000000000000000000000 Position 2026-12-22 morning: `crm-lead-flow` merged into `CRM` (user 09:06), shared stack rebuilt, not pushed
+
+- At the user's yes (09:06) `crm-lead-flow` was rebased onto `CRM` `b6e6e93` (only CHANGELOG, HANDOFF and SESSION_JOURNAL
+  conflicted; both sides kept; its own end-of-day handoff note dropped as superseded by this section; its flow entry
+  renumbered 1.35) and `CRM` fast-forwarded to it: `ddcdbd7` several reservations on one car, `17c1967` the lead-page
+  style commit. **Not pushed:** the user named only the merge.
+- **Tested on the combined code:** backend `spotlessCheck test integrationTest securityTest` 131/191/108 passing; `tsc -b`,
+  `eslint`, vitest 40/40; `doc-lint` clean; `e2e/reservation.spec.ts` passing on the rebuilt shared stack.
+  `e2e/schedule.spec.ts` **fails at its axe check of the Diary** (line 108): closed entries (`.diary-entry.is-closed`,
+  opacity 0.65) give muted text too little contrast. It shows on the shared database because it has closed calls on that
+  day; the Schedule branch's own database had none. A Schedule fix, not caused by the merge; the steps after it did not run.
+- **Shared stack** rebuilt from `CRM` at 09:1x: `V22_38` and `V22_39` applied (now `V22.39`); backup first:
+  `C:\cargem-backups\cargem-before-v22-38-merge-crm-lead-flow-20261222.dump`. `e2e.reception` and friends seeded.
+  `MAIL_MOCK_ENABLED` back to the `.env` value (false).
+
 ### 0.00000000000000000000 Position 2026-12-21 end of day: everything committed, Schedule (`ADR-137`, `ADR-138`) in `CRM`, nothing new pushed — start here on 22 December
 
 The user closed the day at 16:57 (*"commit everything … update all the handoff docs for tomorrow"*). Start with
@@ -24,7 +39,7 @@ The user closed the day at 16:57 (*"commit everything … update all the handoff
   amended, user 15:29), `37fda34` days in stage beside £99 and Hide from board in the Actions box (client 15:45), and
   `1f01f0e` its own handoff. It was built on `e83642e`, before the `ADR-138` commits, so it now needs a merge (or a rebase),
   not a fast-forward; the likely conflicts are only in the session documents (HANDOFF, CHANGELOG, SESSION_JOURNAL).
-  **Not merged; waits for the user's yes.**
+  **Merged 22 Dec 09:1x, see above.**
 - `schedule` is wholly in `CRM`; its worktree `.worktrees/schedule` can be removed.
 
 **The shared local stack** (`localhost:8089`; backend 8080; database 55433) is at `V22_37`: it has neither Schedule
