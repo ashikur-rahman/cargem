@@ -7,12 +7,13 @@ import { sinceText, useQuietSources } from "@/features/crm/sources";
 import { useCan, P } from "@/lib/permissions";
 
 /**
- * The warnings beside the My day title, as a bell (client 22 Dec) instead of boxes across the page:
+ * The lead warnings beside the My day and dashboard titles, as a bell (client 22 Dec) instead of boxes:
  * lead sources gone quiet (ADR-107) and leads past 48 hours without a reservation or deposit
  * (ADR-118). For those who assign leads; nothing here reassigns a lead. A warning counts as unread
- * again when it changes (another source goes quiet, the number of leads changes).
+ * again when it changes (another source goes quiet, the number of leads changes). Read marks are
+ * shared by both pages.
  */
-export default function MyDayBell() {
+export default function LeadAlertsBell({ title }: { title: string }) {
   const canSee = useCan(P.crmAssignLead);
   const quiet = useQuietSources();
   const review = useReviewDue(canSee);
@@ -56,8 +57,8 @@ export default function MyDayBell() {
 
   return (
     <BellMenu
-      id="myday-panel"
-      title="My day alerts"
+      id="lead-alerts-panel"
+      title={title}
       unread={unread}
       align="left"
       actions={

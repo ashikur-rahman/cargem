@@ -24,6 +24,15 @@ test("the bell lists reminders and closes with Escape or a click outside", async
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
 
+  // The dashboard: the lead warnings in a bell beside the greeting, not a box (client 22 Dec).
+  await expect(page.getByText(/lead sources? (has|have) gone quiet/)).toHaveCount(0);
+  await page.getByRole("button", { name: /^Dashboard alerts(, \d+ unread)?$/ }).click();
+  const dashPanel = page.getByRole("region", { name: "Dashboard alerts" });
+  await expect(dashPanel).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.keyboard.press("Escape");
+  await expect(dashPanel).toHaveCount(0);
+
   // No reminder banners above the page any more.
   await expect(page.locator(".reminder-banner:not(.arrival-banner)")).toHaveCount(0);
   const bell = page.getByRole("button", { name: /^Notifications(, \d+ unread)?$/ });

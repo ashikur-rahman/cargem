@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { type ActivityItem, activitiesApi, bookingLink } from "@/features/crm/activities";
 import { crmApi } from "@/features/crm/api";
-import MyDayBell from "@/features/crm/components/MyDayBell";
+import LeadAlertsBell from "@/features/crm/components/LeadAlertsBell";
 import { ReviewDueCard } from "@/features/crm/components/LeadReview";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
@@ -52,7 +52,7 @@ export default function MyDayPage() {
           {/* The warnings as a bell beside the title (client 22 Dec). */}
           <div className="page-title-row">
             <h1>{mine ? "My day" : `${d.userName}'s day`}</h1>
-            <MyDayBell />
+            <LeadAlertsBell title="My day alerts" />
           </div>
           <p className="page-subtitle">
             {new Intl.DateTimeFormat("en-GB", {

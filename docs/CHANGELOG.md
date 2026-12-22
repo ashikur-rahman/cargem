@@ -5,6 +5,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — Dashboard warnings in a bell beside the greeting (client 10:09)
+
+- **Screens:** the dashboard's quiet-sources box becomes the same bell as My day, beside the greeting (`Dashboard alerts`): lead sources gone quiet and leads past 48 hours without a reservation or deposit. `MyDayBell` is renamed `LeadAlertsBell` and takes the title; read marks are shared by both pages. The quiet-sources box stays on Leads.
+- **Tests:** `e2e/notification-bell.spec.ts` now also covers the dashboard bell, 1/1 passed, axe clean; vitest 40/40.
+
 ## 2026-12-22 — My day warnings in a bell beside the title (client 10:04)
 
 - **Screens:** on My day, the **lead sources gone quiet** (ADR-107) and **48 hours without a reservation or deposit** (ADR-118) boxes become a bell beside the title (`My day alerts`, for `crm.assign_lead`). It works like the reminders bell: unread count, list, mark one or all read, Escape or a click outside closes it. A warning counts as unread again when it changes. The quiet-sources box stays on Leads and the dashboard; the unused `ReviewDueNotice` was removed.

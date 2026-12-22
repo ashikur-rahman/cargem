@@ -4,7 +4,7 @@ import { activitiesApi, bookingLink } from "@/features/crm/activities";
 import { crmApi } from "@/features/crm/api";
 import { ReviewDueCard } from "@/features/crm/components/LeadReview";
 import { useReviewDue } from "@/features/crm/reviews";
-import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
+import LeadAlertsBell from "@/features/crm/components/LeadAlertsBell";
 import type { LeadBoard } from "@/features/crm/types";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { stageIcon } from "@/features/crm/stageIcons";
@@ -41,9 +41,13 @@ export default function DashboardPage() {
   const header = (
     <header className="page-header">
       <div>
-        <h1>
-          {greeting}, {session.user.firstName}
-        </h1>
+        {/* The lead warnings as a bell beside the greeting (client 22 Dec). */}
+        <div className="page-title-row">
+          <h1>
+            {greeting}, {session.user.firstName}
+          </h1>
+          <LeadAlertsBell title="Dashboard alerts" />
+        </div>
         <p className="page-subtitle">
           {new Intl.DateTimeFormat("en-GB", {
             weekday: "long",
@@ -113,7 +117,6 @@ export default function DashboardPage() {
   return (
     <main className="page dashboard">
       {header}
-      <QuietSourcesWarning />
 
       <section className="kpi-grid" aria-label="Key figures">
         <Kpi
