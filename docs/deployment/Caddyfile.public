@@ -1,0 +1,48 @@
+# Public-IP mode (guide section 8b). Replaces docker/Caddyfile inside the app container when PUBLIC_DOMAIN
+# is set in .env. Caddy gets and renews the Let's Encrypt certificate for PUBLIC_DOMAIN by itself; that needs
+# the domain's DNS A record pointing at the office's static IP and ports 80 and 443 forwarded to this server.
+#
+# The same two rules as docker/Caddyfile: /api goes to Spring with forwarding headers set by Caddy, and the
+# upload volume is never served statically.
+
+(app) {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# The management port is never reachable from the internet in this mode.
+	handle /actuator/* {
+		respond 404
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
+
+# The public https address. http:// on port 80 is redirected to https automatically.
+{$PUBLIC_DOMAIN} {
+	import app
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+# Plain http for the server itself only (published on 127.0.0.1:8089): health checks and the scripts.
+:8088 {
+	import app
+}

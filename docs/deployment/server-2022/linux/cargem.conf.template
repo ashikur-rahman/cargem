@@ -1,0 +1,26 @@
+# /etc/cargem/cargem.conf - settings for cargemctl (created by bootstrap.sh; edit with: sudo nano /etc/cargem/cargem.conf)
+
+# Where the code lives in the VM, and the branch the server runs.
+APP_DIR=/opt/cargem/app
+BRANCH=main
+
+# The GitHub repository and the workflow whose success allows a deploy.
+GITHUB_REPO=cargem/cargem
+CI_WORKFLOW=ci.yml
+# Optional. Not needed while the repository is public. If it becomes private, create a fine-grained token
+# with read-only "Actions" and "Contents" on this one repository, paste it here, and switch the clone to a
+# deploy key (guide section 13).
+GITHUB_TOKEN=
+
+# on = deploy every new commit on main as soon as its CI passes. off = only "sudo cargemctl deploy".
+AUTODEPLOY=on
+# Optional quiet hours for automatic deploys, e.g. 19:00-07:30. Empty = any time (a deploy interrupts the
+# app for about one minute; people stay signed in).
+DEPLOY_WINDOW=
+
+# Backups: the Windows share C:\cargem-backups, mounted here (guide step 6).
+BACKUP_DIR=/mnt/cargem-backups
+BACKUP_KEEP_DAYS=30
+
+# Seconds a new version gets to answer its health check before it is rolled back.
+HEALTH_TIMEOUT=600

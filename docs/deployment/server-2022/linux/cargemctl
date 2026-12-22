@@ -1,0 +1,355 @@
+#!/usr/bin/env bash
+# cargemctl - runs the Cargem platform inside the Ubuntu VM on the Windows Server 2022 host.
+#
+# Installed to /usr/local/bin/cargemctl by bootstrap.sh. Settings: /etc/cargem/cargem.conf.
+# Run "sudo cargemctl help" for the commands. Every action is logged to /var/log/cargem/cargem.log.
+#
+# Continuous deployment: the systemd timer cargem-autodeploy.timer runs "cargemctl autodeploy" every two
+# minutes. It asks GitHub for the newest commit on main whose "ci" workflow PASSED, and if that is not what
+# is running, deploys it: build -> backup -> start -> health check, and rolls back by itself on failure.
+# Nothing on GitHub can reach into this server: the server pulls, so no runner, no inbound port, no secret
+# stored at GitHub.
+
+set -Eeuo pipefail
+
+CONF=/etc/cargem/cargem.conf
+STATE_DIR=/var/lib/cargem
+LOG_DIR=/var/log/cargem
+LOCK=/run/cargem-deploy.lock
+
+# Defaults, overridden by $CONF.
+APP_DIR=/opt/cargem/app
+BRANCH=main
+GITHUB_REPO=cargem/cargem
+CI_WORKFLOW=ci.yml
+GITHUB_TOKEN=
+AUTODEPLOY=on
+DEPLOY_WINDOW=
+BACKUP_DIR=/mnt/cargem-backups
+BACKUP_FALLBACK_DIR=/var/backups/cargem
+BACKUP_KEEP_DAYS=30
+HEALTH_TIMEOUT=600
+
+# shellcheck source=/dev/null
+[[ -f $CONF ]] && source "$CONF"
+
+PG=cargem-postgres
+BE=cargem-backend
+
+# --------------------------------------------------------------------------------------------- helpers
+
+mkdir -p "$STATE_DIR" "$LOG_DIR" 2>/dev/null || true
+
+log()  { local m; m="$(date '+%F %T')  $*"; echo "$m" >&2; echo "$m" >> "$LOG_DIR/cargem.log" 2>/dev/null || true; }
+ok()   { log "OK    $*"; }
+warn() { log "WARN  $*"; }
+die()  { log "FAIL  $*"; exit 1; }
+
+need_root() { [[ $EUID -eq 0 ]] || die "run it with sudo: sudo cargemctl $*"; }
+
+env_get() {  # value of a key in the app's .env (never printed by this script)
+  local key=$1 file="$APP_DIR/.env"
+  [[ -f $file ]] || return 0
+  grep -E "^${key}=" "$file" | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+}
+
+compose() {
+  local files=(-f "$APP_DIR/docker/compose.yml" -f "$APP_DIR/docs/deployment/compose.server.yml")
+  if [[ -n "$(env_get PUBLIC_DOMAIN)" ]]; then files+=(-f "$APP_DIR/docs/deployment/compose.public.yml"); fi
+  docker compose -p cargem "${files[@]}" --env-file "$APP_DIR/.env" "$@"
+}
+
+app_port() { local p; p=$(env_get APP_PORT); echo "${p:-8089}"; }
+
+healthy() { curl -fsS --max-time 5 "http://localhost:$(app_port)/api/v1/meta/health" >/dev/null 2>&1; }
+
+wait_healthy() {
+  local deadline=$(( $(date +%s) + ${1:-$HEALTH_TIMEOUT} ))
+  while (( $(date +%s) < deadline )); do
+    healthy && return 0
+    sleep 5
+  done
+  return 1
+}
+
+backup_dir() {
+  if mountpoint -q "$BACKUP_DIR" 2>/dev/null; then echo "$BACKUP_DIR"; return; fi
+  warn "$BACKUP_DIR is not mounted (guide step 6); using $BACKUP_FALLBACK_DIR inside the VM"
+  mkdir -p "$BACKUP_FALLBACK_DIR"; echo "$BACKUP_FALLBACK_DIR"
+}
+
+db_name() { local v; v=$(env_get DB_NAME); echo "${v:-cargem}"; }
+db_user() { local v; v=$(env_get DB_USER); echo "${v:-cargem}"; }
+
+in_deploy_window() {
+  [[ -z $DEPLOY_WINDOW ]] && return 0
+  local from=${DEPLOY_WINDOW%-*} to=${DEPLOY_WINDOW#*-} now
+  now=$(date +%H:%M)
+  if [[ $from < $to ]]; then [[ ! $now < $from && $now < $to ]]
+  else [[ ! $now < $from || $now < $to ]]; fi
+}
+
+latest_green_sha() {  # newest commit on $BRANCH whose CI workflow succeeded
+  local auth=() url
+  [[ -n $GITHUB_TOKEN ]] && auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
+  url="https://api.github.com/repos/$GITHUB_REPO/actions/workflows/$CI_WORKFLOW/runs?branch=$BRANCH&event=push&status=success&per_page=1"
+  curl -fsS --max-time 20 -H 'Accept: application/vnd.github+json' "${auth[@]}" "$url" | jq -r '.workflow_runs[0].head_sha // empty'
+}
+
+record() { echo "$(date '+%F %T')  $*" >> "$STATE_DIR/history"; }
+
+# --------------------------------------------------------------------------------------------- backup / restore
+
+cmd_backup() {
+  need_root backup
+  local label=${1:-manual} dir stamp db_file up_file tmp
+  dir=$(backup_dir)
+  stamp="$(date +%Y%m%d-%H%M)-$label"
+  db_file="$dir/cargem-db-$stamp.dump"
+  up_file="$dir/cargem-uploads-$stamp.tgz"
+  tmp="/tmp/cargem-db-$stamp.dump"
+
+  docker exec "$PG" pg_dump -U "$(db_user)" -d "$(db_name)" -Fc -f "$tmp" || die "pg_dump failed"
+  docker exec "$PG" sh -c "pg_restore --list $tmp > /dev/null" || { docker exec "$PG" rm -f "$tmp"; die "dump cannot be read back"; }
+  docker cp "$PG:$tmp" "$db_file" >/dev/null; docker exec "$PG" rm -f "$tmp"
+  ok "database -> $db_file ($(du -h "$db_file" | cut -f1), verified)"
+
+  docker exec "$BE" tar czf "/tmp/up-$stamp.tgz" -C /data/uploads . || die "archiving uploads failed"
+  docker cp "$BE:/tmp/up-$stamp.tgz" "$up_file" >/dev/null; docker exec "$BE" rm -f "/tmp/up-$stamp.tgz"
+  ok "uploads  -> $up_file ($(du -h "$up_file" | cut -f1))"
+
+  find "$dir" -maxdepth 1 -type f \( -name 'cargem-db-*.dump' -o -name 'cargem-uploads-*.tgz' \) \
+       -mtime +"$BACKUP_KEEP_DAYS" -print -delete | sed 's/^/      removed old backup /' || true
+  echo "$db_file" > "$STATE_DIR/last-backup"
+  record "BACKUP  $label  $db_file"
+}
+
+restore_db() {  # restore_db <dump>; backend must be stopped
+  local dump=$1 tmp=/tmp/cargem-restore.dump db user
+  db=$(db_name); user=$(db_user)
+  docker cp "$dump" "$PG:$tmp" >/dev/null
+  docker exec "$PG" psql -U "$user" -d postgres -v ON_ERROR_STOP=1 -qc "DROP DATABASE IF EXISTS \"$db\" WITH (FORCE);"
+  docker exec "$PG" createdb -U "$user" -O "$user" "$db"
+  docker exec "$PG" pg_restore -U "$user" -d "$db" --no-owner --exit-on-error "$tmp" || { docker exec "$PG" rm -f "$tmp"; return 1; }
+  docker exec "$PG" rm -f "$tmp"
+}
+
+cmd_restore() {
+  need_root restore
+  local dump=${1:-} uploads=${2:-} yes=${3:-}
+  [[ -f $dump ]] || die "usage: sudo cargemctl restore <cargem-db-....dump> [cargem-uploads-....tgz]"
+  [[ -z $uploads || -f $uploads ]] || die "not found: $uploads"
+  if [[ $yes != --yes ]]; then
+    echo "This REPLACES database '$(db_name)' with $dump. Everything entered since that backup is lost."
+    read -r -p "Type RESTORE to continue: " answer
+    [[ $answer == RESTORE ]] || { echo "Cancelled. Nothing changed."; exit 0; }
+    cmd_backup before-restore
+  fi
+  compose stop backend
+  restore_db "$dump" || die "pg_restore failed; the before-restore backup is in $(backup_dir)"
+  ok "database restored from $dump"
+  compose start backend
+  wait_healthy || die "backend did not become healthy: sudo cargemctl logs"
+  if [[ -n $uploads ]]; then
+    docker cp "$uploads" "$BE:/tmp/restore-uploads.tgz" >/dev/null
+    docker exec -u 0 "$BE" chmod 644 /tmp/restore-uploads.tgz
+    docker exec "$BE" tar xzf /tmp/restore-uploads.tgz -C /data/uploads
+    docker exec -u 0 "$BE" rm -f /tmp/restore-uploads.tgz
+    ok "uploads restored from $uploads"
+  fi
+  record "RESTORE $dump"
+}
+
+# --------------------------------------------------------------------------------------------- deploy
+
+deploy() {  # deploy <sha>
+  local target=$1 prev short migrations=""
+  cd "$APP_DIR"
+  [[ -f .env ]] || die ".env missing in $APP_DIR (guide step 7)"
+  [[ -z $(git status --porcelain --untracked-files=no) ]] || die "files in $APP_DIR were edited by hand; undo them first (git status)"
+
+  git fetch -q origin "$BRANCH"
+  git cat-file -e "$target^{commit}" 2>/dev/null || die "commit $target not found on origin"
+  git merge-base --is-ancestor "$target" "origin/$BRANCH" || die "commit $target is not on $BRANCH"
+  prev=$(git rev-parse HEAD); short=${target:0:7}
+  log "DEPLOY  ${prev:0:7} -> $short"
+  git log --oneline "$prev..$target" | head -20 | sed 's/^/      /' || true
+  [[ -f $STATE_DIR/deployed ]] && migrations=$(git diff --name-only "$prev" "$target" -- backend/src/main/resources/db/migration)
+  [[ -n $migrations ]] && warn "this version adds database migrations: $(echo "$migrations" | wc -l) file(s)"
+
+  # Keep the running images as :rollback, so going back needs no rebuild.
+  local have_running=0
+  if docker image inspect cargem-backend:latest >/dev/null 2>&1; then
+    docker image tag cargem-backend:latest cargem-backend:rollback
+    docker image tag cargem-frontend:latest cargem-frontend:rollback
+    have_running=1
+  fi
+
+  git checkout -q -B "$BRANCH" "$target"
+  if ! compose build; then
+    git checkout -q -B "$BRANCH" "$prev"
+    echo "$target" >> "$STATE_DIR/failed"
+    record "FAILED  $short  build failed; still running ${prev:0:7}"
+    die "build of $short failed; nothing changed, ${prev:0:7} is still running"
+  fi
+
+  # Backup right before the switch, so almost nothing is entered between it and the restart.
+  if grep -qx "$PG" <<< "$(docker ps --format '{{.Names}}')"; then cmd_backup "pre-deploy-$short"; fi
+  local backup_file; backup_file=$(cat "$STATE_DIR/last-backup" 2>/dev/null || true)
+
+  compose up -d --remove-orphans
+  if wait_healthy; then
+    install -m 755 "$APP_DIR/docs/deployment/server-2022/linux/cargemctl" /usr/local/bin/cargemctl
+    echo "$target" > "$STATE_DIR/deployed"
+    docker image prune -f >/dev/null || true
+    record "OK      $short"
+    ok "running $short"
+    return 0
+  fi
+
+  # ---- automatic rollback
+  warn "$short did not become healthy within ${HEALTH_TIMEOUT}s; rolling back to ${prev:0:7}"
+  compose logs --tail 80 backend > "$LOG_DIR/failed-$short.log" 2>&1 || true
+  echo "$target" >> "$STATE_DIR/failed"
+  if (( have_running == 0 )); then die "first deploy failed; read $LOG_DIR/failed-$short.log"; fi
+  git checkout -q -B "$BRANCH" "$prev"
+  docker image tag cargem-backend:rollback cargem-backend:latest
+  docker image tag cargem-frontend:rollback cargem-frontend:latest
+  if [[ -n $migrations && -n $backup_file ]]; then
+    # The new version may have applied migrations; the old one refuses to start on a newer schema.
+    warn "restoring the database from $backup_file (taken seconds before the switch)"
+    compose stop backend
+    restore_db "$backup_file" || die "AUTOMATIC RESTORE FAILED: run sudo cargemctl restore $backup_file"
+  fi
+  compose up -d --no-build --force-recreate backend frontend
+  if wait_healthy; then
+    record "ROLLBACK $short failed health; back on ${prev:0:7}"
+    die "deploy of $short failed and was rolled back; ${prev:0:7} is running. Details: $LOG_DIR/failed-$short.log"
+  fi
+  record "BROKEN  $short failed and rollback to ${prev:0:7} is not healthy"
+  die "rollback is not healthy either: sudo cargemctl logs"
+}
+
+cmd_deploy() {
+  need_root deploy
+  exec 9>"$LOCK"; flock -n 9 || die "another deploy is running"
+  local target=${1:-}
+  if [[ -z $target ]]; then target=$(latest_green_sha) || die "cannot reach GitHub"; fi
+  [[ -n $target ]] || die "GitHub reports no successful ci run on $BRANCH"
+  target=$(cd "$APP_DIR" && git fetch -q origin "$BRANCH" && git rev-parse "$target^{commit}")
+  if [[ -f $STATE_DIR/deployed && $(cat "$STATE_DIR/deployed") == "$target" ]] && healthy; then
+    ok "already running ${target:0:7}"; return 0
+  fi
+  sed -i "/^$target\$/d" "$STATE_DIR/failed" 2>/dev/null || true  # a manual deploy retries a failed commit
+  deploy "$target"
+}
+
+cmd_autodeploy() {
+  need_root autodeploy
+  [[ $AUTODEPLOY == on ]] || exit 0
+  [[ -f $STATE_DIR/deployed ]] || exit 0            # not installed yet: the first deploy is manual
+  exec 9>"$LOCK"; flock -n 9 || exit 0
+  local target current
+  target=$(latest_green_sha 2>/dev/null) || { warn "autodeploy: GitHub not reachable"; exit 0; }
+  [[ -n $target ]] || exit 0
+  current=$(cat "$STATE_DIR/deployed")
+  [[ $target == "$current" ]] && exit 0
+  grep -qx "$target" "$STATE_DIR/failed" 2>/dev/null && exit 0   # failed before: wait for a newer commit
+  if ! in_deploy_window; then log "autodeploy: ${target:0:7} waits for the deploy window $DEPLOY_WINDOW"; exit 0; fi
+  # Never go backwards (e.g. CI of an older push finishing late).
+  (cd "$APP_DIR" && git fetch -q origin "$BRANCH" && git merge-base --is-ancestor "$current" "$target") || exit 0
+  log "autodeploy: CI passed for ${target:0:7}"
+  deploy "$target"
+}
+
+cmd_rollback() {
+  need_root rollback
+  local prev
+  prev=$(grep -E '^[0-9-]+ [0-9:]+  OK ' "$STATE_DIR/history" | tail -n2 | head -n1 | awk '{print $4}')
+  [[ -n $prev ]] || die "no earlier successful version in the history"
+  echo "Going back to $prev. Automatic deploys are paused until you run: sudo cargemctl autodeploy-on"
+  sed -i 's/^AUTODEPLOY=.*/AUTODEPLOY=off/' "$CONF"
+  exec 9>"$LOCK"; flock -n 9 || die "another deploy is running"
+  cd "$APP_DIR"; git fetch -q origin "$BRANCH"
+  local full; full=$(git rev-parse "$prev^{commit}")
+  # Going back over migrations needs the database from before them.
+  if [[ -n $(git diff --name-only "$full" HEAD -- backend/src/main/resources/db/migration) ]]; then
+    die "the version to go back to has an older database schema. Restore the matching pre-deploy backup with
+      sudo cargemctl restore <cargem-db-...-pre-deploy-...dump>   then   sudo cargemctl deploy $prev"
+  fi
+  git checkout -q -B "$BRANCH" "$full"; compose build; compose up -d
+  wait_healthy && { echo "$full" > "$STATE_DIR/deployed"; record "OK      ${full:0:7} (manual rollback)"; ok "running ${full:0:7}"; } \
+    || die "not healthy: sudo cargemctl logs"
+}
+
+# --------------------------------------------------------------------------------------------- operations
+
+cmd_status() {
+  echo "== Containers"; compose ps 2>/dev/null || echo "   not installed"
+  echo; echo "== Health"
+  if healthy; then echo "   app answers on port $(app_port)"; else echo "   app does NOT answer on port $(app_port)"; fi
+  echo; echo "== Version"
+  if [[ -f $STATE_DIR/deployed ]]; then (cd "$APP_DIR" && git log -1 --format='   %h  %cd  %s' --date=format:'%d/%m/%Y %H:%M'); else echo "   not deployed yet"; fi
+  echo "   automatic deploys: $AUTODEPLOY${DEPLOY_WINDOW:+ (window $DEPLOY_WINDOW)}"
+  local green; green=$(latest_green_sha 2>/dev/null || true)
+  [[ -n $green ]] && echo "   newest commit with CI passed on $BRANCH: ${green:0:7}"
+  echo; echo "== Recent events"; tail -n 8 "$STATE_DIR/history" 2>/dev/null | sed 's/^/   /' || echo "   none"
+  echo; echo "== Disk"; df -h / "$BACKUP_DIR" 2>/dev/null | sed 's/^/   /'
+}
+
+cmd_setup_backup_share() {
+  need_root setup-backup-share
+  local share user pass
+  read -r -p "Share (e.g. //192.168.1.10/cargem-backups): " share
+  read -r -p "Username (cargembackup): " user; user=${user:-cargembackup}
+  read -r -s -p "Password: " pass; echo
+  install -d -m 700 /etc/cargem
+  umask 077
+  printf 'username=%s\npassword=%s\n' "$user" "$pass" > /etc/cargem/smb-credentials
+  chmod 600 /etc/cargem/smb-credentials
+  mkdir -p "$BACKUP_DIR"
+  sed -i "\# $BACKUP_DIR #d" /etc/fstab
+  echo "$share $BACKUP_DIR cifs credentials=/etc/cargem/smb-credentials,vers=3.1.1,seal,uid=0,gid=0,file_mode=0640,dir_mode=0750,nofail,_netdev,x-systemd.automount 0 0" >> /etc/fstab
+  systemctl daemon-reload
+  mount "$BACKUP_DIR" 2>/dev/null || true
+  ls "$BACKUP_DIR" >/dev/null 2>&1 || true   # triggers the automount
+  if touch "$BACKUP_DIR/.write-test" 2>/dev/null; then rm -f "$BACKUP_DIR/.write-test"; ok "$share mounted at $BACKUP_DIR and writable"
+  else die "cannot write to $share: check the address, the password and the Windows firewall (SMB, TCP 445)"; fi
+}
+
+usage() {
+  cat <<'EOF'
+cargemctl - Cargem on the Windows Server 2022 VM          (run with sudo)
+
+  status                     containers, health, running version, last events, disk
+  deploy [commit]            deploy the newest commit on main that passed CI (or the commit given)
+  autodeploy                 what the 2-minute timer runs; deploys only when CI passed on a newer commit
+  autodeploy-on | -off       switch automatic deploys on or off
+  rollback                   go back to the previous good version (pauses automatic deploys)
+  history                    deploys, rollbacks, backups, restores
+  backup [label]             database + uploads to the Windows share now
+  restore <dump> [uploads]   replace the database (asks you to type RESTORE; takes a backup first)
+  start | stop | restart     the containers (data is kept)
+  apply                      apply a changed .env
+  logs [service]             last 200 lines: backend (default), frontend, postgres, mailpit
+  setup-backup-share         connect C:\cargem-backups on the Windows server (guide step 6)
+EOF
+}
+
+case "${1:-help}" in
+  status)              cmd_status ;;
+  deploy)              shift; cmd_deploy "${1:-}" ;;
+  autodeploy)          cmd_autodeploy ;;
+  autodeploy-on)       need_root x; sed -i 's/^AUTODEPLOY=.*/AUTODEPLOY=on/' "$CONF"; ok "automatic deploys on" ;;
+  autodeploy-off)      need_root x; sed -i 's/^AUTODEPLOY=.*/AUTODEPLOY=off/' "$CONF"; ok "automatic deploys off" ;;
+  rollback)            cmd_rollback ;;
+  history)             cat "$STATE_DIR/history" 2>/dev/null || echo "no history yet" ;;
+  backup)              shift; cmd_backup "${1:-manual}" ;;
+  restore)             shift; cmd_restore "${1:-}" "${2:-}" "${3:-}" ;;
+  start|stop|restart)  need_root "$1"; compose "$1" ;;
+  apply)               need_root apply; compose up -d ;;
+  logs)                compose logs --tail 200 "${2:-backend}" ;;
+  setup-backup-share)  cmd_setup_backup_share ;;
+  help|-h|--help)      usage ;;
+  *)                   usage; exit 1 ;;
+esac

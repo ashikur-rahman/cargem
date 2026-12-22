@@ -1,0 +1,24 @@
+# Public-IP mode (guide section 8b): the app answers https://PUBLIC_DOMAIN directly on the office's static IP,
+# with a Let's Encrypt certificate that Caddy obtains and renews. Used on top of docker/compose.yml and
+# compose.server.yml, and only when PUBLIC_DOMAIN is set in .env (the scripts add it by themselves).
+#
+# Paths here are relative to docker/, the folder of the first compose file.
+
+services:
+  frontend:
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?PUBLIC_DOMAIN must be set in .env for public-IP mode}
+    volumes:
+      - ../docs/deployment/Caddyfile.public:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports: !override
+      - "${PUBLIC_BIND:-0.0.0.0}:80:80"
+      - "${PUBLIC_BIND:-0.0.0.0}:443:443"
+      - "${PUBLIC_BIND:-0.0.0.0}:443:443/udp"
+      # Plain http for the server itself: health checks and the scripts.
+      - "127.0.0.1:${APP_PORT:-8089}:8088"
+
+volumes:
+  caddy_data:     # the certificate and its key; kept across rebuilds
+  caddy_config:

@@ -1,6 +1,8 @@
 # Installing Cargem on a Windows server
 
-**Version 1.0, 18 December 2026.** Step-by-step guide for putting the Cargem platform on one of the office's
+**On Windows Server 2022 use [server-2022/WINDOWS_SERVER_2022_GUIDE.md](server-2022/WINDOWS_SERVER_2022_GUIDE.md) instead** (Hyper-V VM, automatic deploys from `main`). This guide is for a Windows 10/11 Pro machine with Docker Desktop.
+
+**Version 1.1, 22 December 2026** (adds section 8b, the office's own static IP, and the port-reservation fix). Step-by-step guide for putting the Cargem platform on one of the office's
 Windows machines so staff use it every day. It installs **exactly the stack that runs on the development
 machine today** (four Docker containers from `docker/compose.yml`), plus a small server override, scripts for
 backups and updates, and a Cloudflare tunnel for a secure `https://` address.
@@ -9,7 +11,8 @@ Status (AGENTS §9.1): **Specified and Implemented**. The backup script was **te
 development stack (25 MB dump, verified with `pg_restore --list`, then restored cleanly into a scratch
 PostgreSQL container: 76 tables). The install, update, restore, tunnel and scheduled-task scripts were
 syntax-checked and the server compose override was rendered with `docker compose config`, but they have
-**not yet been run on a real server**. Do the first install outside opening hours and keep the old machine
+**not yet been run on a real server**. Public-IP mode (8b): the merged compose file was rendered and
+`Caddyfile.public` passed `caddy validate`; getting a real certificate needs the DNS record and router, so it is untested. Do the first install outside opening hours and keep the old machine
 running until section 10's checks pass.
 
 ---
@@ -43,6 +46,7 @@ itself only, so nobody on the office Wi-Fi or the internet can reach the databas
 | `scripts/Restore-Cargem.ps1` | Puts a backup back (takes a safety backup first, asks you to type RESTORE) |
 | `scripts/Update-Cargem.ps1` | Backup, pull the latest code, rebuild, restart, health check |
 | `scripts/Register-CargemTasks.ps1` | Nightly backup as a Windows scheduled task |
+| `compose.public.yml`, `Caddyfile.public` | Public-IP mode only (section 8b): https on ports 80/443 with a Let's Encrypt certificate |
 | `scripts/Install-CloudflareTunnel.ps1` | Installs cloudflared as a Windows service with your tunnel token |
 | `scripts/Cargem-Control.ps1` | Status, apply settings, restart, stop, start, logs |
 
@@ -153,10 +157,10 @@ themselves (`restart: unless-stopped`) → cloudflared (a Windows service) is al
 ## 4. Make sure the code to deploy is pushed
 
 The server clones from GitHub, so **it only gets what is pushed**. Decide which branch is the live one
-(for example `CRM`), and make sure it contains the `docs/deployment` folder. On the development machine:
+(`main`, which carries all released work), and make sure it contains the `docs/deployment` folder. On the development machine:
 
 ```powershell
-git -C C:\cargem-platform log --oneline -1 origin/CRM
+git -C C:\cargem-platform log --oneline -1 origin/main
 ```
 
 The server needs a GitHub sign-in that can read the private repository. Git for Windows opens a browser
@@ -170,7 +174,7 @@ Still signed in as `cargemsvc`, in a normal PowerShell window. Copy the scripts 
 (they are in the clone, but the clone does not exist yet):
 
 ```powershell
-git clone --branch CRM https://github.com/cargem/cargem.git C:\cargem\cargem-platform
+git clone --branch main https://github.com/cargem/cargem.git C:\cargem\cargem-platform
 ```
 
 ```powershell
@@ -184,7 +188,7 @@ cd C:\cargem\cargem-platform\docs\deployment\scripts
 **First run** (creates `.env`, prints the first administrator password **once**: write it down):
 
 ```powershell
-.\Install-Cargem.ps1 -Branch CRM
+.\Install-Cargem.ps1 -Branch main
 ```
 
 Edit the settings (section 6):
@@ -197,7 +201,7 @@ notepad C:\cargem\cargem-platform\.env
 tables, waits until the app answers):
 
 ```powershell
-.\Install-Cargem.ps1 -Branch CRM
+.\Install-Cargem.ps1 -Branch main
 ```
 
 Add `-OpenFirewall` (in an Administrator window) if office PCs should open `http://SERVERNAME:8089`
@@ -222,6 +226,8 @@ company password manager: a database backup without the matching keys is harder 
 | `BOOTSTRAP_PLATFORM_ADMINS` | Later: the two platform-administrator usernames, e.g. `ashikur,rabbani`. |
 | `EASYPOSTCODES_API_KEY` | The postcode lookup key. Empty = addresses typed by hand. |
 | `M365_EMAIL`, `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` | The Microsoft 365 lead mailbox, same values as on the development machine (setup: `docs/engineering/M365_MAILBOX_SETUP.md`). |
+| `PUBLIC_DOMAIN`, `PUBLIC_BIND` | Only for the office's static IP (section 8b). Leave `PUBLIC_DOMAIN` empty with the Cloudflare tunnel. |
+| `RESERVATION_BACKFILL_ENABLED` | `true` for the **first start only** when the server takes over the lead mailbox, so reservation emails received before the reservation release are applied once (`ADR-136`). Read the `Reservation backfill:` log line, then set it back to `false` and Apply. |
 | `M365_SEND_ENABLED` | `true` sends staff emails (finance, IDD, documents) through Microsoft 365. **`false` keeps them in Mailpit on the server and no customer receives anything.** |
 
 **Important:** if the development machine is still running with the same Microsoft 365 settings, **both**
@@ -281,6 +287,73 @@ and open the https address from a phone on mobile data to prove it works from ou
 Optional extra lock: **Zero Trust → Access → Applications** can require a Cloudflare sign-in (e.g. a code
 sent to `@cargem.co.uk` addresses) before the Cargem sign-in page even loads. Customer links (IDD,
 document upload) must stay reachable, so add those paths as a bypass if you turn this on.
+
+---
+
+## 8b. Or: https on the office's own static IP (public-IP mode)
+
+Use this **instead of** section 8 when the address should point straight at the office's own internet line.
+The app container then answers on ports 80 and 443 itself and gets a free Let's Encrypt certificate, renewed
+automatically. Pick one route; do not set up both.
+
+**The office's address block (from the ISP, 22 Dec 2026):**
+
+| | |
+|---|---|
+| Block | `81.145.237.80` with subnet mask `255.255.255.248` (a /29: eight addresses, `.80` to `.87`) |
+| Usable for devices | `81.145.237.81` to `.86` (`.80` is the network address, `.87` the broadcast) |
+| Static IPs listed | `.81`, `.82`, `.83`, `.84`, `.85` |
+| Gateway | Written as `81.145.237.80`. **Check this with the ISP**: in a /29 that starts at `.80`, `.80` is the network address and cannot be the gateway. On most UK business lines the router holds the last usable address (`.86`). Copy the exact values from the ISP's welcome letter or router page before configuring anything. |
+
+**Why a name and not the bare IP.** The certificate is issued to a name such as `crm.cargem.co.uk`. Let's Encrypt
+can now issue certificates for a bare IP, but only 6-day ones, and support for them in the web server used
+here is not confirmed. And `http://81.145.237.81:8089` must never be opened to the internet: passwords,
+authenticator codes and customer details would travel unencrypted.
+
+**Steps:**
+
+1. **Choose the address**, e.g. `81.145.237.81`, one that no other device or the router itself uses.
+2. **DNS:** at whoever hosts `cargem.co.uk`, add an **A record** `crm` → `81.145.237.81`. If the DNS is on
+   Cloudflare, set it to **DNS only** (grey cloud). Check from any PC: `nslookup crm.cargem.co.uk`.
+3. **Give the server a fixed office (LAN) address**, e.g. `192.168.1.20`, in the router's DHCP reservations.
+4. **Router:** forward from `81.145.237.81` **TCP 80, TCP 443 and UDP 443** to the server's LAN address (or a
+   1:1 NAT of `.81` to the server, with only those ports allowed). **Forward nothing else**: never 8089, 8080,
+   55433, 8025 or Remote Desktop (3389).
+5. **Settings** in `.env`:
+
+   ```
+   PUBLIC_DOMAIN=crm.cargem.co.uk
+   APP_BASE_URL=https://crm.cargem.co.uk
+   PUBLIC_BIND=0.0.0.0
+   ```
+
+6. **Install or apply**, in PowerShell **as Administrator** (adds the firewall rules for 80 and 443):
+
+   ```powershell
+   .\Install-Cargem.ps1 -Branch main -OpenFirewall
+   ```
+
+   The scripts see `PUBLIC_DOMAIN` and add `compose.public.yml` and `Caddyfile.public` by themselves. On the server
+   itself the app still answers on `http://localhost:8089`, for the health checks and backups.
+7. **Watch the certificate arrive** (normally under a minute):
+
+   ```powershell
+   .\Cargem-Control.ps1 -Action Logs -Service frontend
+   ```
+
+   Look for `certificate obtained successfully`. If it says the challenge failed, DNS or the port forward
+   for 80 is not right yet.
+8. **Test from outside:** a phone on mobile data, `https://crm.cargem.co.uk`, padlock shown, sign in.
+9. **Test from inside the office.** Some routers cannot send office PCs out to the office's own public IP and
+   back in ("NAT loopback"). If the address works on mobile data but not on office PCs, point the name at the
+   server's LAN address inside the office: in the router's local DNS if it has one, or on each PC in
+   `C:\Windows\System32\drivers\etc\hosts` add `192.168.1.20  crm.cargem.co.uk`.
+
+**What this route changes about security.** Ports 80 and 443 are open to the whole internet, so the sign-in
+page is scanned and probed like any public site. The defences are the app's own username + password +
+authenticator, Windows Update on the server, and the router forwarding nothing but 80 and 443. The Cloudflare
+route (section 8) opens no port at all, hides the office IP, and can put a Cloudflare sign-in in front of the
+app; it remains the safer default.
 
 ---
 
@@ -363,7 +436,7 @@ for one or two minutes.
 **If an update goes wrong**, the script prints the previous commit. To go back:
 
 1. `git -C C:\cargem\cargem-platform reset --hard <previous commit>`
-2. `.\Install-Cargem.ps1 -Branch CRM` (rebuilds and starts the previous version)
+2. `.\Install-Cargem.ps1 -Branch main` (rebuilds and starts the previous version)
 3. If the update included database migrations, restore the `before-update` backup with
    `Restore-Cargem.ps1`. Data entered after the update is lost, so decide quickly.
 
@@ -386,6 +459,8 @@ Shows the containers, whether the app answers, the deployed commit, the last bac
 | https address shows a Cloudflare error 1033 / 502 | `Get-Service cloudflared` must be Running; the app must answer on `http://localhost:8089`. |
 | App loads, sign-in fails for everyone | `.\Cargem-Control.ps1 -Action Logs`; check the server clock is right (authenticator codes depend on it). |
 | Lead emails stop arriving | Logs, search for `mailbox`. Set `M365_LOG_LEVEL=DEBUG`, Apply, read again. Client secret expired? |
+| Database will not start: `ports are not available ... 55433` / `access permissions` | Windows (winnat) has reserved a port range that includes 55433; it happened on the development machine on 22 Dec. In PowerShell as Administrator: `net stop winnat`, then `netsh int ipv4 add excludedportrange protocol=tcp startport=55433 numberofports=1`, then `net start winnat`, then `.\Cargem-Control.ps1 -Action Start`. The exclusion survives reboots, so it is worth doing once during the install. The same applies to 8089, 8080, 80 and 443 if one of them is reported. |
+| Public-IP mode: browser warns about the certificate | `-Action Logs -Service frontend`. DNS must point at the static IP and port 80 must reach the server for Let's Encrypt to check it. |
 | Disk filling up | `docker system df`. Old backups beyond 30 days are removed by the backup itself; old images by each update. |
 | Backend restarts in a loop after an update | A migration failed: logs show the Flyway error. Go back as in section 11. |
 
