@@ -12,7 +12,6 @@ import {
   ReservedMarker,
 } from "@/features/crm/components/ReservationMarkers";
 import LeadOverview from "@/features/crm/components/LeadOverview";
-import BellMenu from "@/components/ui/BellMenu";
 import Dialog from "@/components/ui/Dialog";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import FollowUps from "@/features/crm/components/FollowUps";
@@ -65,6 +64,7 @@ export default function LeadPage() {
   const canSeeCustomer = useCan(P.customersView);
   const canFollowUp = useCan(P.crmManageActivity);
   const [showHistory, setShowHistory] = useState(false);
+  const [showReserved, setShowReserved] = useState(false);
   const customerId = lead.data?.customerPublicId;
   const customer = useQuery({
     queryKey: ["crm", "customer", customerId],
@@ -182,56 +182,6 @@ export default function LeadPage() {
               {l.reservation && <ReservedMarker r={l.reservation} />}
               {/* The other open leads on this car (user 21 Dec 15:29), on every open lead (22 Dec). */}
               {isOpen && <OpenElsewhereMarker open={l.openElsewhere ?? []} />}
-              {/* ADR-136: reservations on other leads for this car, their customers not named; a
-                  count button here that drops down the details (client 22 Dec). */}
-              {isOpen && reservedElsewhere.length > 0 && (
-                <BellMenu
-                  id="reserved-elsewhere-panel"
-                  title="Reserved on another lead"
-                  unread={reservedElsewhere.length}
-                  countLabel={`${reservedElsewhere.length} ${reservedElsewhere.length === 1 ? "reservation" : "reservations"}`}
-                  icon="badge-pound-sterling"
-                  align="left"
-                >
-                  {(close) => (
-                    <ul className="notify-list notify-list-last">
-                      {reservedElsewhere.map((r, i) => (
-                        <li
-                          key={`${r.leadPublicId ?? ""}-${r.registration}-${r.reservedAt}-${i}`}
-                          className="notify-item is-read"
-                        >
-                          <span className="notify-icon" aria-hidden="true">
-                            <Icon name="badge-pound-sterling" size={16} />
-                          </span>
-                          <span className="notify-body">
-                            <span className="notify-title">
-                              <strong>{formatMoney(r.amount)}</strong> on{" "}
-                              {r.registration}
-                            </span>
-                            <span className="notify-meta">
-                              {formatDate(r.reservedAt)} ·{" "}
-                              {r.assignedUserName
-                                ? `held by ${r.assignedUserName}`
-                                : "not assigned yet"}
-                              {r.leadPublicId && (
-                                <>
-                                  {" · "}
-                                  <Link
-                                    to={`/crm/leads/${r.leadPublicId}`}
-                                    onClick={close}
-                                  >
-                                    Open that lead
-                                  </Link>
-                                </>
-                              )}
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </BellMenu>
-              )}
               {isOpen && l.daysInStage != null && (
                 <AgeingBadge ageing={l.ageing ?? "OK"} days={l.daysInStage} />
               )}
@@ -281,7 +231,39 @@ export default function LeadPage() {
         historyCount={history.length}
         onHistory={() => setShowHistory(true)}
         showFollowUps={canFollowUp}
+        reservedCount={isOpen ? reservedElsewhere.length : 0}
+        onReserved={() => setShowReserved(true)}
       />
+      {/* ADR-136: another lead holds a reservation for this lead's car; its customer is not named.
+          A button beside History opens the details (client 22 Dec). */}
+      <Dialog
+        open={showReserved}
+        title="Reserved on another lead"
+        onClose={() => setShowReserved(false)}
+      >
+        <ul className="reserved-list">
+          {reservedElsewhere.map((r, i) => (
+            <li
+              key={`${r.leadPublicId ?? ""}-${r.registration}-${r.reservedAt}-${i}`}
+            >
+              {r.registration} has a {formatMoney(r.amount)} reservation from{" "}
+              {formatDate(r.reservedAt)}, on a lead{" "}
+              {r.assignedUserName
+                ? `held by ${r.assignedUserName}`
+                : "not assigned yet"}
+              .
+              {r.leadPublicId && (
+                <>
+                  {" "}
+                  <Link to={`/crm/leads/${r.leadPublicId}`}>
+                    Open that lead
+                  </Link>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Dialog>
       <Dialog
         open={showHistory}
         title="History"

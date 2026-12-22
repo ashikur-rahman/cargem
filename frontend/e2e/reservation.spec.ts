@@ -115,11 +115,11 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   if (SHOTS) await history.screenshot({ path: `${SHOTS}/reservation-history.png` });
   await history.getByRole("button", { name: "Close" }).click();
 
-  // Sam's lead: told that the car is reserved on another lead, without Robin's name: a count button
-  // beside the markers under the name that drops down the details (client 22 Dec).
+  // Sam's lead: told that the car is reserved on another lead, without Robin's name: a button beside
+  // History that opens the details (client 22 Dec).
   await page.goto(sam);
-  await page.getByRole("button", { name: "Reserved on another lead, 1 reservation" }).click();
-  const notice = page.getByRole("region", { name: "Reserved on another lead" });
+  await page.getByRole("button", { name: /Reserved elsewhere/ }).click();
+  const notice = page.getByRole("dialog", { name: "Reserved on another lead" });
   await expect(notice).toContainText(`${vrm} has a £99 reservation from 21 Dec 2026, 10:22`);
   await expect(notice).not.toContainText("Robin");
   await expect(notice.getByRole("link", { name: "Open that lead" })).toHaveAttribute("href", new URL(robin).pathname);
@@ -127,8 +127,8 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
     await notice.scrollIntoViewIfNeeded();
     await notice.screenshot({ path: `${SHOTS}/reservation-notice.png` });
   }
-  await expectNoAxeViolations(page, ".lead-head-markers");
-  await page.keyboard.press("Escape");
+  await expectNoAxeViolations(page, ".reserved-list");
+  await notice.getByRole("button", { name: "Close" }).click();
 
   // The board: "£99 reserved" beside the documents markers, "Reserved elsewhere" on Sam's card.
   await page.goto("/crm/leads/board");

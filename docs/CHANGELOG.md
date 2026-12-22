@@ -5,6 +5,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — "Reserved elsewhere" back in the lead bar beside History (client 11:42)
+
+- **Lead page:** the £ count button under the name is gone again; "Reserved elsewhere" is back as the button beside History that opens the details, as at 09:22. "Also open" still shows on every open lead.
+- **Tests:** `e2e/reservation.spec.ts` uses the bar button and dialog (skips without manual email upload); checked on Kim's real lead, axe clean.
+
 ## 2026-12-22 — "Also open" on every open lead; "Reserved on another lead" beside it (client 11:34)
 
 - **Why it was missing:** "Also open" was only worked out for a lead that held a reservation itself, so a lead like Kim's (Booking / Viewing, with two reservations on other leads for its car) showed none.
