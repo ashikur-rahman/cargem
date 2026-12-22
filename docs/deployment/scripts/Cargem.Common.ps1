@@ -81,10 +81,22 @@ function Get-ComposeArguments {
     foreach ($f in @($base, $override, $envFile)) {
         if (-not (Test-Path $f)) { throw "Missing file: $f" }
     }
-    return @('compose', '-p', $script:CargemProject,
+    $result = @('compose', '-p', $script:CargemProject,
         '-f', (Convert-ToDockerPath $base),
-        '-f', (Convert-ToDockerPath $override),
-        '--env-file', (Convert-ToDockerPath $envFile))
+        '-f', (Convert-ToDockerPath $override))
+    # Public-IP mode (guide section 8b): only when PUBLIC_DOMAIN is set in .env.
+    if (Test-PublicMode -AppRoot $AppRoot) {
+        $public = Join-Path $AppRoot 'docs\deployment\compose.public.yml'
+        if (-not (Test-Path $public)) { throw "Missing file: $public" }
+        $result += @('-f', (Convert-ToDockerPath $public))
+    }
+    return $result + @('--env-file', (Convert-ToDockerPath $envFile))
+}
+
+function Test-PublicMode {
+    param([Parameter(Mandatory)][string]$AppRoot)
+    $map = Read-DotEnv -Path (Join-Path $AppRoot '.env')
+    return [bool]$map['PUBLIC_DOMAIN']
 }
 
 function Invoke-Compose {
