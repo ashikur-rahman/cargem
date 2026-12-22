@@ -5,6 +5,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — CI: Docker API version for Testcontainers on GitHub (user 09:58)
+
+- The first CI run on `main` (ab916f1, both repos) failed all 178 integration tests in 16 s: GitHub's runner has Docker
+  Engine 29, which refuses the API version Testcontainers 1.21.0 asks for (defect `D-012`). `ci.yml` now writes
+  `api.version=1.44` to `~/.docker-java.properties` before the backend steps, as on the developer machine. Upgrading
+  Testcontainers is the lasting fix and needs a recorded decision (AGENTS §11.2).
+
 ## 2026-12-22 — Reminders bell; Reserved elsewhere as a button (client 09:22)
 
 - **Screens:** the follow-up reminder banners above every page (ACT-R-4, ADR-106) become a **bell** beside the user's name: a red count of unread reminders; a click opens the list (overdue or reminder, type, subject, lead, due time), each with a mark-as-read dot, **Mark all as read** and **Open My day**; Escape or a click outside closes it. Read marks are kept in this browser; the follow-up stays on My day until done. `ReminderBanner.tsx` removed; the customer-arrived and assignment notices are unchanged.

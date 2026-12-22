@@ -29,6 +29,10 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
+      # Docker Engine 29 refuses the API version Testcontainers 1.21.0 asks for by default (defect D-012);
+      # the same setting the developer machine uses. Remove once Testcontainers is upgraded.
+      - name: Docker API version for Testcontainers
+        run: echo "api.version=1.44" > ~/.docker-java.properties
       - name: Format check
         run: bash gradlew spotlessCheck --no-daemon
       - name: Unit tests
