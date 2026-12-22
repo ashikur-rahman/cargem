@@ -283,7 +283,11 @@
 }
 
 .diary-entry.is-closed {
-  opacity: 0.65;
+  /* Finished or cancelled: set apart by a plain background and a dashed edge, not by fading, so the
+     text keeps its contrast (axe, 22 Dec). */
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-left: 3px dashed var(--color-border-strong);
 }
 
 .diary-entry.is-arrived {

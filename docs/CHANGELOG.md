@@ -5,6 +5,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — Lead page: the Schedule button sits in the Customer profile card; Diary contrast (client 09:15)
+
+- The **Schedule** button moved from the lead page header into the **Customer profile** card; the **Schedule** card leaves
+  the page body while nothing is booked and appears with the first booking. Finished and cancelled Diary entries are no
+  longer faded (an axe contrast failure on the shared data); they take a plain background and a dashed edge.
+  UI_UX_SPECIFICATION; `e2e/schedule.spec.ts` passing on the branch's own stack.
+
 ## 2026-12-22 — `crm-lead-flow` merged into `CRM` (user 09:06), not pushed
 
 - Rebased onto `b6e6e93`; CHANGELOG, HANDOFF, SESSION_JOURNAL conflicts resolved keeping both; flow entry renumbered

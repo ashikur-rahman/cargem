@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { type CustomerChange, crmApi } from "@/features/crm/api";
 import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDialog";
@@ -185,12 +185,14 @@ export default function LeadPage() {
             customer={customer.data}
             isOpen={isOpen}
             onShowHistory={() => setShowHistory(true)}
+            schedule={
+              canFollowUp && isOpen ? (
+                <ScheduleButton target={scheduleTarget} />
+              ) : undefined
+            }
           />
         </div>
         <div className="header-actions">
-          {canFollowUp && isOpen && (
-            <ScheduleButton target={scheduleTarget} className="button-primary" />
-          )}
           {l.lostAt && (
             <span className="badge badge-danger">
               Lost: {lostLabel(l.lostReasonCode)}
@@ -309,7 +311,7 @@ export default function LeadPage() {
         <div className="lead-stack">
           <LeadConversation lead={l} />
 
-          {canFollowUp && <FollowUps target={scheduleTarget} />}
+          {canFollowUp && <FollowUps target={scheduleTarget} onLeadPage />}
 
           <section className="card" aria-labelledby="sources-title">
             <h2 id="sources-title">Sources on this lead</h2>
@@ -422,11 +424,14 @@ function EnquiryCard({
   customer,
   isOpen,
   onShowHistory,
+  schedule,
 }: {
   lead: LeadDetail;
   customer?: CustomerDetail | undefined;
   isOpen: boolean;
   onShowHistory: () => void;
+  /** The Schedule button, in this card rather than the page header (client 22 Dec). */
+  schedule?: ReactNode;
 }) {
   const canCorrect = useCan(P.customersEditDetails);
   const canMove = useCan(P.crmMoveLead);
@@ -462,6 +467,7 @@ function EnquiryCard({
         >
           <Icon name="history" size={16} />
         </button>
+        {schedule}
         {canMove && isOpen && (
           <button
             type="button"

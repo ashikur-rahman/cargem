@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type ActivityItem, activitiesApi, bookingWhen } from "@/features/crm/activities";
+import {
+  type ActivityItem,
+  activitiesApi,
+  bookingWhen,
+} from "@/features/crm/activities";
 import ScheduleButton from "@/features/crm/components/ScheduleButton";
 import type { ScheduleTarget } from "@/features/crm/components/ScheduleDialog";
 import { formatTime } from "@/lib/format";
@@ -11,22 +15,41 @@ import { formatTime } from "@/lib/format";
  * in the dialog. Each booking is marked done or cancelled with a reason; nothing is deleted
  * (ACT-R-7).
  */
-export default function FollowUps({ target }: { target: ScheduleTarget }) {
+/**
+ * The bookings of a lead or a customer. On the lead page (`onLeadPage`) the Schedule button lives in
+ * the customer profile card and the card shows only when something is or was booked (client 22 Dec).
+ */
+export default function FollowUps({
+  target,
+  onLeadPage = false,
+}: {
+  target: ScheduleTarget;
+  onLeadPage?: boolean;
+}) {
   const queryClient = useQueryClient();
   const onLead = Boolean(target.leadPublicId);
   const list = useQuery({
-    queryKey: ["crm", "activities", target.leadPublicId ?? target.customerPublicId],
+    queryKey: [
+      "crm",
+      "activities",
+      target.leadPublicId ?? target.customerPublicId,
+    ],
     queryFn: () =>
       onLead
         ? activitiesApi.forLead(target.leadPublicId!)
         : activitiesApi.forCustomer(target.customerPublicId!),
   });
-  const [closing, setClosing] = useState<{ id: number; mode: "done" | "cancel" } | null>(null);
+  const [closing, setClosing] = useState<{
+    id: number;
+    mode: "done" | "cancel";
+  } | null>(null);
   const [note, setNote] = useState("");
 
   const close = useMutation({
     mutationFn: ({ id, mode }: { id: number; mode: "done" | "cancel" }) =>
-      mode === "done" ? activitiesApi.complete(id, note.trim()) : activitiesApi.cancel(id, note.trim()),
+      mode === "done"
+        ? activitiesApi.complete(id, note.trim())
+        : activitiesApi.cancel(id, note.trim()),
     onSuccess: () => {
       setClosing(null);
       setNote("");
@@ -38,11 +61,13 @@ export default function FollowUps({ target }: { target: ScheduleTarget }) {
   const open = items.filter((a) => a.status === "OPEN");
   const closed = items.filter((a) => a.status !== "OPEN");
 
+  if (onLeadPage && list.data && items.length === 0) return null;
+
   return (
     <section className="card" aria-labelledby="followups-title">
       <div className="card-heading">
         <h2 id="followups-title">Schedule</h2>
-        <ScheduleButton target={target} />
+        {!onLeadPage && <ScheduleButton target={target} />}
       </div>
       {list.isLoading && <p className="text-muted">Loading…</p>}
       {list.isError && (
@@ -50,7 +75,9 @@ export default function FollowUps({ target }: { target: ScheduleTarget }) {
           Could not load the schedule.
         </p>
       )}
-      {list.data && open.length === 0 && <p className="text-muted">Nothing booked.</p>}
+      {list.data && open.length === 0 && (
+        <p className="text-muted">Nothing booked.</p>
+      )}
       {open.length > 0 && (
         <ul className="followup-list" aria-label="Booked">
           {open.map((a) => (
@@ -83,7 +110,8 @@ export default function FollowUps({ target }: { target: ScheduleTarget }) {
           <ul className="followup-list">
             {closed.map((a) => (
               <li key={a.id} className="followup-item followup-closed">
-                <span className="chip">{a.typeLabel}</span> {a.subject} · {bookingWhen(a)} ·{" "}
+                <span className="chip">{a.typeLabel}</span> {a.subject} ·{" "}
+                {bookingWhen(a)} ·{" "}
                 {a.status === "COMPLETED"
                   ? `done${a.outcome ? `: ${a.outcome}` : ""}`
                   : `cancelled: ${a.cancelReason ?? ""}`}
@@ -116,26 +144,39 @@ function FollowUpRow({
   onAbort: () => void;
 }) {
   return (
-    <li className={a.overdue ? "followup-item followup-overdue" : "followup-item"}>
+    <li
+      className={a.overdue ? "followup-item followup-overdue" : "followup-item"}
+    >
       <div className="followup-main">
         <span className="chip">{a.typeLabel}</span>
         <strong>{a.subject}</strong>
         <span className={a.overdue ? "badge badge-danger" : "text-muted"}>
           {a.overdue ? `Overdue · ${bookingWhen(a)}` : bookingWhen(a)}
         </span>
-        {a.vehicleRegistration && a.typeCode !== "CALL" && a.typeCode !== "TASK" && (
-          <span className="chip chip-sm">{a.vehicleRegistration}</span>
-        )}
+        {a.vehicleRegistration &&
+          a.typeCode !== "CALL" &&
+          a.typeCode !== "TASK" && (
+            <span className="chip chip-sm">{a.vehicleRegistration}</span>
+          )}
         <span className="text-muted">{a.responsibleName}</span>
         {a.arrivedAt && (
-          <span className="badge badge-success">Arrived {formatTime(a.arrivedAt)}</span>
+          <span className="badge badge-success">
+            Arrived {formatTime(a.arrivedAt)}
+          </span>
         )}
       </div>
       {a.description && <p className="followup-description">{a.description}</p>}
       {closing ? (
         <div className="followup-close">
-          <label htmlFor={`fu-note-${a.id}`}>{closing === "done" ? "Outcome (optional)" : "Why cancel?"}</label>
-          <input id={`fu-note-${a.id}`} value={note} maxLength={255} onChange={(e) => onNote(e.target.value)} />
+          <label htmlFor={`fu-note-${a.id}`}>
+            {closing === "done" ? "Outcome (optional)" : "Why cancel?"}
+          </label>
+          <input
+            id={`fu-note-${a.id}`}
+            value={note}
+            maxLength={255}
+            onChange={(e) => onNote(e.target.value)}
+          />
           <button
             type="button"
             className="button-secondary"
@@ -150,10 +191,18 @@ function FollowUpRow({
         </div>
       ) : (
         <div className="followup-actions">
-          <button type="button" className="button-secondary" onClick={() => onStart("done")}>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => onStart("done")}
+          >
             Done
           </button>
-          <button type="button" className="button-ghost" onClick={() => onStart("cancel")}>
+          <button
+            type="button"
+            className="button-ghost"
+            onClick={() => onStart("cancel")}
+          >
             Cancel
           </button>
         </div>

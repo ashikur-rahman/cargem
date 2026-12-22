@@ -65,7 +65,11 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await page.getByRole("button", { name: "Save enquiry" }).click();
   await expect(page.getByRole("heading", { name: `John ${last}`, level: 1 })).toBeVisible();
 
-  await page.getByRole("button", { name: "Schedule" }).first().click();
+  // The Schedule button sits in the customer profile card; the Schedule card shows only once
+  // something is booked (client 22 Dec).
+  const profile = page.locator("section", { has: page.getByRole("heading", { name: "Customer profile" }) });
+  await expect(page.getByRole("heading", { name: "Schedule", level: 2 })).toHaveCount(0);
+  await profile.getByRole("button", { name: "Schedule" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Schedule" })).toBeVisible();
   await expect(dialog.getByRole("radio", { name: "Meeting" })).toBeChecked();
@@ -88,7 +92,7 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await expect(card.getByText(vrm)).toBeVisible();
 
   // The Task tab asks for a title and a single time.
-  await page.getByRole("button", { name: "Schedule" }).first().click();
+  await profile.getByRole("button", { name: "Schedule" }).click();
   await page.getByRole("dialog").getByRole("radio", { name: "Task" }).check();
   await expect(page.getByRole("dialog").getByLabel("Task title *")).toBeVisible();
   await expect(page.getByRole("dialog").getByLabel("Time *")).toBeVisible();
