@@ -1,14 +1,26 @@
 # Cargem on Windows Server 2022: installation and automatic updates
 
-**Version 1.0, 22 December 2026.** One guide, start to finish: prepare the Windows server, install Cargem,
+**Version 1.1, 22 December 2026.** One guide, start to finish: prepare the Windows server, install Cargem,
 bring over the current database, put it online, and have every change merged into `main` reach the server by
 itself once GitHub's checks pass.
+
+**Steps 1 to 9 of this version were carried out on the real Cargem server on 22 December 2026**, and the guide now
+describes exactly what worked there, including the points where people got stuck. Steps 10 onwards have not yet
+been run on the server (see section 16).
 
 Read **section 0** once, then follow the steps in order. Each step says **where** you type the commands:
 
 - 🪟 **Windows**: PowerShell on the Windows Server, opened with **Run as administrator**.
 - 🐧 **VM**: the Ubuntu virtual machine, reached from the Windows PowerShell window with `ssh` (step 4).
 - 💻 **PC**: the office PC that runs Cargem today.
+
+**How to tell which window you are in.** Windows and the VM understand different commands, and a command typed
+in the wrong one fails with "command not found" or "No such file or directory".
+
+| The prompt looks like | You are in | Commands it takes |
+|---|---|---|
+| `PS C:\Users\Administrator>` (blue window) | 🪟 Windows or 💻 PC | The `powershell` boxes: paths like `C:\…`, scripts ending `.ps1` |
+| `cargemadmin@cargem-server:~$` | 🐧 VM | The `bash` boxes: `sudo …`, paths like `/opt/…` |
 
 Allow about **3 hours** for the first install, outside opening hours for steps 9 and 10.
 
@@ -68,9 +80,26 @@ personal copy `ashikur-rahman/cargem`, or to any other branch, never reach the s
 | Hardware for Cargem | 4 CPU cores, 12 GB memory and 200 GB disk free for the VM (on top of what the server already uses). SSD strongly recommended. |
 | Virtualisation on | Intel VT-x / AMD-V enabled in the BIOS. Check: `systeminfo` → "Hyper-V Requirements" all **Yes** (or "A hypervisor has been detected"). |
 | Office network | A free fixed address for the VM on the office network, e.g. `192.168.1.20`, plus the gateway and DNS of that network. |
-| Internet address | Either a domain on Cloudflare (tunnel, step 11A) or the office's static IP block `81.145.237.80/29` (step 11B). |
+| Internet address | The office's static IP block `81.145.237.80/29` and access to the `cargem.co.uk` DNS at IONOS (step 11B). |
 | Secrets to hand | Microsoft 365 mailbox values (tenant ID, client ID, client secret, mailbox), the EasyPostcodes key. |
 | The current PC | Running Cargem with the database to bring over (step 9). |
+
+### 1.1 🪟 Check the server's hardware (read-only, changes nothing)
+
+Download and run the check script; it prints a report and copies it to the clipboard:
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/cargem/cargem/main/docs/deployment/server-2022/host/Get-CargemServerReport.ps1 -OutFile $env:TEMP\Get-CargemServerReport.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File $env:TEMP\Get-CargemServerReport.ps1
+```
+
+Every line ends in **OK**, **CHECK** or **NO** against what Cargem needs: Windows edition, physical or virtual
+machine, CPU cores, virtualisation enabled in the BIOS, Hyper-V, free memory, disks (size, free space, SSD or
+HDD), network cards and addresses, GitHub reachable, clock synchronisation, pending restart. Fix every **NO**
+before step 3. The report has no passwords; it does show the server name and office-network addresses.
 
 ---
 
@@ -141,7 +170,7 @@ Answer the installer like this (Tab and Enter to move, Space to tick):
 | Proxy / Mirror | Leave as offered |
 | Storage | **Use an entire disk**, keep **Set up this disk as an LVM group** |
 | Storage summary | Select `ubuntu-lv` → **Edit** → set **Size** to the maximum shown → Save. (Otherwise Ubuntu only uses half the disk.) |
-| Profile | Your name, server name `cargem-app`, username `cargemadmin`, a strong password (store it in the password manager) |
+| Profile | Your name, server name `cargem-server`, username `cargemadmin`, a strong password (store it in the password manager) |
 | Ubuntu Pro | Skip |
 | SSH | **Tick "Install OpenSSH server"** |
 | Featured snaps | None |
@@ -175,35 +204,91 @@ sudo bash /opt/cargem/app/docs/deployment/server-2022/linux/bootstrap.sh
 What it does: time zone Europe/London; installs security updates and applies them automatically every night;
 installs Docker Engine from Docker's own repository; turns on the firewall (SSH only); creates the settings
 files with a generated database password; installs the `cargemctl` command and two timers: automatic deploy
-(every 2 minutes, active after the first deploy) and backup (02:00 daily).
+(every 2 minutes) and backup (02:00 daily).
 
-If you forgot to enlarge the disk in step 4, fix it now (safe on a running system):
+It must end with **`Done. Next (guide step 6)…`**. If it stops earlier with an error, nothing is lost: fix what
+the error says and run the same command again. It is safe to run any number of times; it never overwrites the
+settings or the `.env` it made the first time.
+
+> **`sudo: cargemctl: command not found` later on?** Then this step did not finish. Run the `bootstrap.sh`
+> command above again until it ends with `Done.`
+
+**Give Ubuntu the whole disk.** Ubuntu's installer often uses only about half of the virtual disk, even when
+step 4 is followed. Check:
+
+```bash
+df -h /
+```
+
+If **Size** is clearly smaller than the VM's disk (on the Cargem server it showed 72G of a 150 GB disk), extend it.
+This is safe while everything runs, and takes a few seconds:
 
 ```bash
 sudo lvextend -r -l +100%FREE /dev/ubuntu-vg/ubuntu-lv
 ```
 
+It ends with `Logical volume ubuntu-vg/ubuntu-lv successfully resized`; `df -h /` then shows the full size.
+
 ---
 
 ## 6. Backups go to `C:\cargem-backups` on the Windows Server
 
-**🪟 Windows** (in `C:\cargem\setup\cargem-main\docs\deployment\server-2022\host`):
+This step has two halves, in this order: first 🪟 Windows makes the shared folder, then the 🐧 VM connects to it.
+
+**6.1 🪟 Windows: create the share.** This runs on the **Windows Server itself** (at its screen or over Remote
+Desktop), **not** in the VM's ssh window. Start → type **PowerShell** → right-click **Windows PowerShell** →
+**Run as administrator**, then:
+
+```powershell
+Set-Location C:\cargem\setup\cargem-main\docs\deployment\server-2022\host
+```
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+```
 
 ```powershell
 .\New-CargemBackupShare.ps1
 ```
 
 It creates `C:\cargem-backups`, a Windows account `cargembackup` that can only write there, and an encrypted
-share. It prints the share address, username and password **once**.
+share, then prints three lines:
 
-**🐧 VM:**
+```
+Share:     //192.168.x.x/cargem-backups
+Username:  cargembackup
+Password:  ...   (shown once; store it in the password manager)
+```
+
+**Copy the password into the password manager now**: it is shown only this once. The share line uses the
+server's office address; if it is missing or wrong, `ipconfig` shows it as **IPv4 Address**.
+
+> If it stops with *"The character length of the 56 argument is too long"*, your copy of the script predates the
+> fix of 22 December. Download the fixed one and run that instead:
+>
+> ```powershell
+> Invoke-WebRequest https://raw.githubusercontent.com/cargem/cargem/main/docs/deployment/server-2022/host/New-CargemBackupShare.ps1 -OutFile .\New-CargemBackupShare.ps1
+> ```
+
+**6.2 🐧 VM: connect to the share.**
 
 ```bash
 sudo cargemctl setup-backup-share
 ```
 
-Enter the three values. It must end with `mounted at /mnt/cargem-backups and writable`. (If not: allow
+It asks three questions:
+
+| Question | Type |
+|---|---|
+| `Share (e.g. //192.168.1.10/cargem-backups):` | The **Share** line from 6.1, with forward slashes, e.g. `//192.168.128.213/cargem-backups` |
+| `Username (cargembackup):` | Just press **Enter** |
+| `Password:` | The password from 6.1. Nothing appears while you type or paste; that is normal. |
+
+It must end with **`OK    //…/cargem-backups mounted at /mnt/cargem-backups and writable`**. (If not: allow
 "File and Printer Sharing (SMB-In)" in the Windows firewall for the VM's address.)
+
+> If you are not ready to answer, press **Ctrl+C** to cancel. (Ctrl+Z only pauses it; if you did that, type
+> `kill %1` before starting again.)
 
 Now every backup is written to `C:\cargem-backups` on Windows, where the server's own backup (Windows Server
 Backup, a NAS copy, etc.) should also pick it up. **Keep a second copy off the server**: a backup on the same
@@ -225,11 +310,30 @@ sudo nano /opt/cargem/app/.env
 | `PUBLIC_DOMAIN` | Empty for the Cloudflare tunnel (11A). The domain name for the office static IP (11B). |
 | `EASYPOSTCODES_API_KEY` | The postcode lookup key. |
 | `M365_EMAIL`, `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` | The Microsoft 365 lead mailbox, same values as on the PC. |
-| `M365_SEND_ENABLED` | `true` so staff emails (finance, IDD, documents) reach customers. `false` keeps them inside the server. |
+| `M365_ENABLED` | **`false` until switch-over day** (step 9.5). |
+| `M365_SEND_ENABLED` | **`false` until switch-over day** (step 9.5). |
+| `AUTOTRADER_POLL_ENABLED` | **`false` until switch-over day** (add the line if it is not there). |
 | `RESERVATION_BACKFILL_ENABLED` | `true` for the **first start on the server only**, then back to `false` (step 10.4). |
 | `DB_PASSWORD` | Already generated. **Never change it** after the first deploy. |
 
+**Why mail stays off on the server for now.** Until switch-over day the **PC is the live system**: it reads the
+lead mailbox and sends staff emails. If the server did the same with a copy of the same data, every lead email
+would be turned into a lead twice, once on each machine, the two would drift apart, and customers could receive
+emails twice. **Only one machine may ever have mailbox reading and sending switched on.**
+
 Never paste `.env` into email or chat. Keep a copy of its values in the company password manager.
+
+> **After every change to `.env`, run `sudo cargemctl apply`.** The app reads `.env` only when its containers
+> are recreated, and `apply` does exactly that. A restart, a restore or a reboot does **not** pick up the change.
+
+Once the app is running (step 8), check which mail settings are really in effect (this shows names and on/off
+only, no secrets):
+
+```bash
+sudo docker exec cargem-backend env | grep -E 'M365_ENABLED|M365_SEND_ENABLED|AUTOTRADER_POLL_ENABLED'
+```
+
+Before switch-over all three must show `false`.
 
 Automatic-deploy settings are in `/etc/cargem/cargem.conf` (defaults are fine): `AUTODEPLOY=on`, and optionally
 `DEPLOY_WINDOW=19:00-07:30` if updates should only go live outside opening hours.
@@ -246,13 +350,37 @@ It asks GitHub for the newest commit on `main` that passed CI, builds it (**10 t
 starts the four containers, creates the database tables, and waits until the app answers. It ends with
 `OK    running 1a2b3c4`.
 
-Check it:
+> **`OK    already running 1a2b3c4`** is also fine. The automatic-deploy timer from step 5 starts working at once,
+> so the server has often deployed itself while you were doing steps 6 and 7. On the Cargem server this happened
+> at 14:59, before `deploy` was typed.
+
+If you changed `.env` after that automatic deploy (you usually have), apply it now, then confirm the mail
+settings as in step 7:
+
+```bash
+sudo cargemctl apply
+```
+
+```bash
+sudo docker exec cargem-backend env | grep -E 'M365_ENABLED|M365_SEND_ENABLED|AUTOTRADER_POLL_ENABLED'
+```
+
+Check the whole system:
 
 ```bash
 sudo cargemctl status
 ```
 
-From any office PC, open `http://192.168.1.20:8089`. You should see the Cargem sign-in page.
+What a healthy result looks like:
+
+- **Containers:** `cargem-backend`, `cargem-postgres` and `cargem-mailpit` show `Up … (healthy)`, `cargem-frontend`
+  shows `Up`.
+- **Health:** `app answers on port 8089`.
+- **Version:** `automatic deploys: on`, and the running commit equals `newest commit with CI passed on main`.
+- **Disk:** `/` has plenty free, and `/mnt/cargem-backups` is listed (step 6).
+
+From any office PC, open `http://<VM address>:8089` (find the address with `hostname -I` in the VM). You should
+see the Cargem sign-in page. The database is still empty; step 9 brings the real data over.
 
 From now on, automatic deploys are active.
 
@@ -263,51 +391,115 @@ From now on, automatic deploys are active.
 The server starts with an empty database; this replaces it with the one the office uses today: users,
 leads, customers, documents and uploaded files.
 
-**Before you start:** the PC and `main` must be on the same database version. Today both are at `V22.39`.
+**Before you start:**
 
-1. **💻 PC:** tell staff to stop using Cargem. Then in PowerShell:
+- The PC and `main` must be on the same database version (on 22 December both were at `V22.39`).
+- The server's mail must be off (step 7): `M365_ENABLED`, `M365_SEND_ENABLED` and `AUTOTRADER_POLL_ENABLED` all
+  `false`, **and `sudo cargemctl apply` run after setting them**. Check with the `docker exec … env` command from
+  step 7. Do not restore until all three show `false`.
+
+The first copy is a **trial**: the PC stays the live system and staff keep working on it. On switch-over day you
+repeat 9.1 to 9.3 with a fresh backup (step 9.5).
+
+**9.1 💻 PC: make the backup.** In PowerShell on the PC that runs Cargem today:
+
+```powershell
+Set-Location C:\cargem-platform\docs\deployment\scripts
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Backup-Cargem.ps1
+```
+
+It ends with `Backup complete.` and writes two files to **`C:\cargem-backups` on the PC**:
+
+- `cargem-db-YYYYMMDD-HHMM.dump`: the whole database, checked with `pg_restore --list` (about 60 MB today);
+- `cargem-uploads-YYYYMMDD-HHMM.tgz`: every uploaded document and photo.
+
+Anything entered on the PC after this moment is not in the copy.
+
+**9.2 💻 PC: copy the two files to the server.** Open **File Explorer**, click the address bar, type the share
+address from step 6 with **back**slashes, and press Enter:
+
+```
+\\192.168.128.213\cargem-backups
+```
+
+If it asks you to sign in: user name `192.168.128.213\cargembackup` (the server's address, a backslash, then
+`cargembackup`) and the password from step 6. Then copy the **two new files** from `C:\cargem-backups` on the PC
+into this window.
+
+(If Cargem today runs on the Windows Server itself, just copy the files into its `C:\cargem-backups`.)
+
+**9.3 🐧 VM: restore them.** Check the files arrived:
+
+```bash
+ls -lh /mnt/cargem-backups
+```
+
+Then restore, using the two file names you just copied:
+
+```bash
+sudo cargemctl restore /mnt/cargem-backups/cargem-db-YYYYMMDD-HHMM.dump /mnt/cargem-backups/cargem-uploads-YYYYMMDD-HHMM.tgz
+```
+
+Type `RESTORE` when asked. It takes about a minute. What you should see, in order:
+
+1. `OK    database -> …-before-restore.dump (verified)`: the server's current database is saved first;
+2. `cargem-backend Stopped`, then `OK    database restored from …`;
+3. `cargem-backend Started`, then `OK    uploads restored from …`.
+
+**9.4 Check it.** Sign in on `http://<VM address>:8089` with your usual username, password and authenticator
+code: they all come over with the data, so nobody needs to enrol again (everyone just signs in once more). Check
+a few recent leads and open one uploaded document.
+
+**9.5 Switch-over day** (when the server becomes the live system). Outside opening hours, in this order:
+
+1. **💻 PC:** in `C:\cargem-platform\.env` set `M365_ENABLED=false` and `M365_SEND_ENABLED=false` (add the
+   first line if it is missing), then recreate the PC's backend so it reads them:
 
    ```powershell
-   C:\cargem-platform\docs\deployment\scripts\Backup-Cargem.ps1 -AppRoot C:\cargem-platform -BackupRoot C:\cargem-backups -Label move
-   ```
-
-   It writes `cargem-db-YYYYMMDD-HHMM-move.dump` and `cargem-uploads-YYYYMMDD-HHMM-move.tgz`.
-
-2. **💻 PC:** copy both files to the server's share (use the `cargembackup` account from step 6):
-
-   ```powershell
-   New-PSDrive -Name CB -PSProvider FileSystem -Root \\SERVERNAME\cargem-backups -Credential SERVERNAME\cargembackup
+   Set-Location C:\cargem-platform
    ```
 
    ```powershell
-   Copy-Item C:\cargem-backups\cargem-*-move.* CB:\
+   docker compose --env-file .env -f docker/compose.yml up -d backend
    ```
 
-3. **🐧 VM:**
+   From now on the PC no longer reads or sends mail. Tell staff to stop using the PC.
+2. Repeat **9.1 to 9.3** with a fresh backup.
+3. **🐧 VM:** in `.env` set `M365_ENABLED=true` and `M365_SEND_ENABLED=true` (and `AUTOTRADER_POLL_ENABLED=true`
+   if Autotrader is live), then:
 
    ```bash
-   ls -lh /mnt/cargem-backups
+   sudo cargemctl apply
    ```
+
+4. Check that they show `true`:
 
    ```bash
-   sudo cargemctl restore /mnt/cargem-backups/cargem-db-YYYYMMDD-HHMM-move.dump /mnt/cargem-backups/cargem-uploads-YYYYMMDD-HHMM-move.tgz
+   sudo docker exec cargem-backend env | grep -E 'M365_ENABLED|M365_SEND_ENABLED|AUTOTRADER_POLL_ENABLED'
    ```
 
-   Type `RESTORE`. It backs up the (empty) server database first, restores, restarts and checks the app.
+5. Send a test email to the lead mailbox and see it arrive on the server's lead board within 10 minutes.
 
-4. **💻 PC:** switch the PC's mailbox reader off, so only the server reads the lead mailbox: set
-   `M365_ENABLED=false` in `C:\cargem-platform\.env` and restart its stack. Leave the PC as it is otherwise:
-   it is your fallback for the first days.
-
-Sign in on `http://192.168.1.20:8089` with your usual account and authenticator code. Check a few recent leads
-and open one uploaded document.
+Leave the PC as it is otherwise (mail off): it is your fallback for the first days.
 
 ---
 
 ## 10. Clean up before it goes online
 
-The PC's database contains **test and demo accounts** (for example `e2e.reception`, `e2e.logistics` and the
-other `e2e.*` accounts, and the demo administrators). They must not exist on a system the internet can reach.
+The PC's database contains **test and demo accounts** (the `e2e.*` accounts, `sales.jordan`, `sales.priya`,
+`sales.tom`, and the demo administrators). **Decision of 22 December 2026: keep them all as they are for now**;
+on that day they held about 230 open leads between them.
+
+**Before the server is reachable from the internet (step 11), this is not optional:** the password and
+authenticator secret of `e2e.sales`, `e2e.exec`, `e2e.admin` and `e2e.reception` are written in the browser-test
+scripts in the public repository (`frontend/e2e/support/`), and `e2e.admin` is an administrator. Before opening
+the router ports, either give each of those accounts a new strong password and reset its authenticator, which
+keeps the accounts and their leads, or disable them as below.
+
+To disable accounts, once their leads have been reassigned to real staff:
 
 1. **🐧 VM:** list every active account:
 
@@ -332,9 +524,10 @@ other `e2e.*` accounts, and the demo administrators). They must not exist on a s
 
 ## 11. Put it online with https
 
-Choose **one**.
+**Cargem uses 11B, the office's static IP**, because the `cargem.co.uk` DNS is at IONOS. 11A is kept only as an
+alternative: it would mean moving the whole domain's DNS, email records included, to Cloudflare.
 
-### 11A. Cloudflare tunnel (recommended: no port opened on the router)
+### 11A. Alternative, not used by Cargem: Cloudflare tunnel
 
 1. **Cloudflare dashboard → Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared**, name `cargem-server`.
 2. Choose **Debian** as the environment and copy the **token** (the long string in the commands shown).
@@ -358,7 +551,10 @@ Choose **one**.
 
 1. **Confirm the gateway with the ISP.** The block is `.80` to `.87`; `.80` is the network address, so it cannot
    be the gateway written on the note. On most UK business lines the router uses `.86`.
-2. **DNS:** an A record `crm` → e.g. `81.145.237.81` (if the DNS is on Cloudflare: **DNS only**, grey cloud).
+2. **DNS at IONOS:** `crm.cargem.co.uk` is a free subdomain of the domain you already own; nothing is bought.
+   In the IONOS account that holds `cargem.co.uk`: **Domains & SSL → cargem.co.uk → DNS → Add record**, type
+   **A**, host name `crm`, points to the static IP you chose (e.g. `81.145.237.81`), TTL 1 hour. Add it only once
+   steps 1 to 8 are done and the ISP has confirmed the gateway. Check it from any PC with `nslookup crm.cargem.co.uk`.
 3. **Router:** forward **only** TCP 80, TCP 443 and UDP 443 from `81.145.237.81` to the VM, `192.168.1.20`.
    Never forward 22, 8089, 3389 or anything else.
 4. **🐧 VM:** in `.env` set `PUBLIC_DOMAIN=crm.cargem.co.uk` and `APP_BASE_URL=https://crm.cargem.co.uk`, then:
@@ -458,6 +654,11 @@ sudo cargemctl restore /mnt/cargem-backups/cargem-db-YYYYMMDD-HHMM-nightly.dump 
 
 | Symptom | Check |
 |---|---|
+| `-bash: cd: C:cargem…: No such file or directory` or `.ps1: command not found` | A Windows command was typed in the VM. Run it in 🪟 Windows PowerShell instead (see "How to tell which window you are in" at the top). |
+| `sudo: cargemctl: command not found` | `bootstrap.sh` did not finish. Run step 5's `bootstrap.sh` command again until it ends with `Done.` |
+| `New-CargemBackupShare.ps1`: *"character length … too long"* | Old copy of the script. Download the fixed one (step 6.1). |
+| A `.env` change seems ignored | Run `sudo cargemctl apply`; a restart or restore does not reread `.env`. |
+| `df -h /` shows far less than the VM's disk | Step 5, "Give Ubuntu the whole disk". |
 | Nothing loads | 🪟 `Get-VM cargem-app` must be Running. 🐧 `sudo cargemctl status`. |
 | Loads in the office, not outside | 11A: `systemctl status cloudflared`. 11B: DNS, router forwards, `sudo cargemctl logs frontend`. |
 | Everyone's sign-in fails | Time: 🐧 `timedatectl` must show "System clock synchronized: yes". |
@@ -482,17 +683,21 @@ database.
 - [ ] The nightly backup is in `C:\cargem-backups` and a copy exists off the server.
 - [ ] A small change merged to `main` reached the server by itself (step 12.1).
 - [ ] `main` is protected on GitHub (step 12.4).
-- [ ] The PC's mailbox reader is off (step 9.4).
+- [ ] Switch-over done (step 9.5): mail **off on the PC**, **on on the server**, test lead email arrived.
 
 ---
 
 ## 16. What was tested, and what was not
 
-- **Tested (22 Dec 2026, against the live development database):** `cargemctl backup` (61 MB dump, verified with
-  `pg_restore --list`, plus uploads); the GitHub query that finds the newest green commit on `main` (returned
-  `120e8a0`, the commit CI passed this morning); the deploy-window logic; both shell scripts pass ShellCheck.
-- **Checked, not run:** the Hyper-V scripts (syntax), `bootstrap.sh`, the deploy and automatic-rollback path,
-  restore on the VM. They need a real VM; the first install (steps 3 to 8) exercises them, and step 12.1's test
-  exercises an automatic deploy. Do that test before go-live, with the PC still available as a fallback.
+- **Done on the real Cargem server (22 Dec 2026, by hand, steps 1 to 9.4):** VM and Ubuntu install;
+  `bootstrap.sh` (needed a second run to finish); disk extended from 72 GB to 147 GB with `lvextend`; backup share
+  created and mounted writable (after fixing the account-description length in `New-CargemBackupShare.ps1`);
+  first **automatic** deploy of `6eb508c` by the timer, all containers healthy; the PC's database (62 MB dump,
+  checked with `pg_restore --list`) and uploads restored on the server.
+- **Tested earlier against the development database:** `cargemctl backup`; the GitHub query that finds the newest
+  green commit on `main`; the deploy-window logic; both shell scripts pass ShellCheck.
+- **Not yet run on the server:** step 9.5 switch-over, step 10 clean-up, step 11 https, a deploy of a **new**
+  commit merged after the install, and the automatic rollback path. Do step 12.1's test before go-live, with the
+  PC still available as a fallback.
 - **Carried over from the current setup:** the server runs the same Spring profile as the PC (`local`), which is
   the tested configuration; the `prod` profile has never been run.

@@ -35,3 +35,25 @@ every `.ps1`. **Not run:** VM creation, `bootstrap.sh`, deploy/rollback and rest
 consider making the repositories private (guide §12.5); protect `main` on `cargem/cargem`.
 
 **Next step.** Owner runs the Windows Server 2022 guide steps 2 to 8 on the server, then step 12.1's test deploy.
+
+## Addendum, 22 Dec afternoon: first install on the real server
+
+**Done on the server by the owner, guided in the thread.** Steps 1 to 9.4 of the guide: `bootstrap.sh` (second run
+finished it), disk extended 72 GB to 147 GB with `lvextend`, backup share mounted writable, first automatic deploy
+of `6eb508c` (all containers healthy), the PC's database (62 MB dump) and uploads restored. Server mail settings
+`M365_ENABLED`, `M365_SEND_ENABLED`, `AUTOTRADER_POLL_ENABLED` confirmed `false` after `cargemctl apply`: the PC
+stays the live system until switch-over (guide 9.5).
+
+**Fixed.** `New-CargemBackupShare.ps1` failed: a local account description is limited to 48 characters.
+
+**Changed.** Guide v1.1 rewritten from what worked (which-window table, step 6 prompts, `apply` after every
+`.env` change, 9.5 switch-over, static IP with DNS at IONOS, troubleshooting rows); new read-only
+`host/Get-CargemServerReport.ps1` (guide 1.1).
+
+**Decided by the owner.** Keep all user accounts as they are for now (about 230 open leads sit with `e2e.*` and
+`sales.*` accounts). Before the server is reachable from the internet, the `e2e.*` accounts need new passwords or
+disabling: their password and TOTP secret are in the public repository (`frontend/e2e/support/`). The client
+bought `dmsonline.co.uk` (DNS at GoDaddy, currently parked) as the public address.
+
+**Next step.** ISP confirms the gateway; router forwards 80/443 to the VM; GoDaddy A record; `PUBLIC_DOMAIN`
+on the server; test-account passwords first. Then switch-over (9.5) and the step 12.1 test deploy.
