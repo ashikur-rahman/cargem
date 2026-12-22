@@ -5,6 +5,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — "Also open" on every open lead; "Reserved on another lead" beside it (client 11:34)
+
+- **Why it was missing:** "Also open" was only worked out for a lead that held a reservation itself, so a lead like Kim's (Booking / Viewing, with two reservations on other leads for its car) showed none.
+- **Backend:** `LeadService.openElsewhere` now uses the lead's own registration when it has no reservation; still open leads only, never their customers. ADR-136 row amended.
+- **Lead page:** "Reserved on another lead" moved from beside History to the markers under the name, as a £ count button that drops down each reservation (amount, date, who holds it, Open that lead). The old dialog and its styles are gone.
+- **Tests:** `LeadReservationTest` 6/6 (an unreserved lead now lists the others); `e2e/reservation.spec.ts` updated for the button (skips without manual email upload); checked on Kim's real lead, axe clean.
+
 ## 2026-12-22 — "Also open" as a count button with a drop-down (client 10:21)
 
 - **Lead page:** beside £99, "Also open" is now a small people button with a count that always shows (no mark as read); a click drops down the list of the other open leads on the car, one compact line each, with Reserved where it applies. The shared `BellMenu` takes an icon and a count label for this.

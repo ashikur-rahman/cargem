@@ -290,13 +290,14 @@ public class LeadService {
   }
 
   /**
-   * ADR-136, user 21 Dec 15:29: on an open, reserved lead, the other open leads on the reserved
-   * car: the first four letters of who holds each (never its customer), whether it is reserved too,
-   * and a link for a caller who may open it.
+   * ADR-136, user 21 Dec 15:29: on an open lead, the other open leads on its car: the first four
+   * letters of who holds each (never its customer), whether it is reserved too, and a link for a
+   * caller who may open it. The car is the reserved one on a reserved lead, else the lead's own
+   * registration (user 22 Dec: every open lead shows them, not only a reserved one).
    */
   private List<CrmDtos.OpenOnRegistration> openElsewhere(
       long dealership, Lead lead, CrmDtos.ReservationItem reservation) {
-    String vrm = reservation == null ? null : reservation.registration();
+    String vrm = reservation != null ? reservation.registration() : lead.getVehicleVrm();
     if (vrm == null || !lead.isOpen()) {
       return List.of();
     }

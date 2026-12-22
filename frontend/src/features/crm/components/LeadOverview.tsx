@@ -16,16 +16,11 @@ export default function LeadOverview({
   historyCount,
   onHistory,
   showFollowUps,
-  reservedCount = 0,
-  onReserved,
 }: {
   lead: LeadDetail;
   historyCount: number;
   onHistory: () => void;
   showFollowUps: boolean;
-  /** Reservations on other leads for this car (ADR-136); a button beside History (client 22 Dec). */
-  reservedCount?: number;
-  onReserved?: () => void;
 }) {
   const messages = useQuery({
     queryKey: ["crm", "lead", lead.publicId, "messages"],
@@ -79,17 +74,6 @@ export default function LeadOverview({
         <span className="lead-overview-label">History</span>
         <span className="lead-overview-count">{historyCount}</span>
       </button>
-      {reservedCount > 0 && onReserved && (
-        <button
-          type="button"
-          className="lead-overview-item is-warning"
-          onClick={onReserved}
-        >
-          <Icon name="badge-pound-sterling" size={15} />
-          <span className="lead-overview-label">Reserved elsewhere</span>
-          <span className="lead-overview-count">{reservedCount}</span>
-        </button>
-      )}
     </nav>
   );
 }

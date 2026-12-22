@@ -220,10 +220,15 @@ class LeadReservationTest extends IntegrationTestBase {
     assertThat(open.get(1).get("heldBy").asText()).isEqualTo("Jo");
     assertThat(open.get(1).get("reserved").asBoolean()).isTrue();
     assertThat(open.toString()).doesNotContain("Sam").doesNotContain("Kim");
-    // A lead that is not reserved has no such list; nor does a lost one.
-    assertThat(detail(manager, kim).get("openElsewhere")).isEmpty();
+    // A lead that is not reserved lists the others on its own registration too (user 22 Dec).
+    JsonNode kims = detail(manager, kim).get("openElsewhere");
+    assertThat(kims).hasSize(2);
+    assertThat(kims.findValuesAsText("reserved")).containsOnly("true");
+    assertThat(kims.toString()).doesNotContain("Robin").doesNotContain("Sam");
+    // A lost lead drops out of the others' lists, and has none of its own.
     ok(manager.post(LEADS + "/" + kim + "/lost", Map.of("reasonCode", anyLostReason())));
     assertThat(detail(manager, robin).get("openElsewhere")).hasSize(1);
+    assertThat(detail(manager, kim).get("openElsewhere")).isEmpty();
   }
 
   @Test

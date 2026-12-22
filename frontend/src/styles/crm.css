@@ -2827,20 +2827,6 @@ button.legend-item:hover {
   margin: 0;
 }
 
-/* Reserved on another lead: a button beside History that opens the details (client 22 Dec). */
-.lead-overview-item.is-warning {
-  color: var(--color-warning-text, var(--color-text));
-  background: var(--color-warning-soft);
-  border-color: var(--color-warning);
-}
-
-.reserved-list {
-  display: grid;
-  gap: 8px;
-  padding-left: 18px;
-  margin: 0;
-}
-
 /* "Also open" drop-down: one compact line per lead (client 22 Dec). */
 .also-open-list .notify-item {
   align-items: center;
