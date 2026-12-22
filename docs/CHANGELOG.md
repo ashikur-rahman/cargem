@@ -5,6 +5,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — "Also open" as a count button with a drop-down (client 10:21)
+
+- **Lead page:** beside £99, "Also open" is now a small people button with a count that always shows (no mark as read); a click drops down the list of the other open leads on the car, one compact line each, with Reserved where it applies. The shared `BellMenu` takes an icon and a count label for this.
+- **Tests:** `e2e/reservation.spec.ts` updated (skips without manual email upload); checked on a real lead with 11 others, axe clean.
+
 ## 2026-12-22 — "Also open" as a list going down (client 10:14)
 
 - **Lead page:** beside the £99 marker, the other open leads on the car (ADR-136) are now a box on their own line headed **Also open on <registration> (N)**, one lead per line, each linking to that lead; it scrolls past about nine. Customers are still not named.

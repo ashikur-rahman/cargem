@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import Icon from "@/components/ui/Icon";
+import Icon, { type IconName } from "@/components/ui/Icon";
 
 /**
  * A bell with an unread count that opens a panel underneath (client 22 Dec): used for reminders
@@ -12,6 +12,8 @@ export default function BellMenu({
   unread,
   align = "right",
   actions,
+  icon = "bell",
+  countLabel,
   children,
 }: {
   id: string;
@@ -21,6 +23,10 @@ export default function BellMenu({
   align?: "left" | "right";
   /** Buttons beside the panel title, such as Mark all as read. */
   actions?: ReactNode;
+  /** The button's icon; a bell unless given. */
+  icon?: IconName;
+  /** How the count is read out, when it is not an unread count (e.g. "11 other open leads"). */
+  countLabel?: string;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -53,10 +59,12 @@ export default function BellMenu({
         className="button-ghost notify-bell"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={unread > 0 ? `${title}, ${unread} unread` : title}
+        aria-label={
+          unread > 0 ? `${title}, ${countLabel ?? `${unread} unread`}` : title
+        }
         onClick={() => setOpen((o) => !o)}
       >
-        <Icon name="bell" size={18} />
+        <Icon name={icon} size={18} />
         {unread > 0 && (
           <span className="notify-count" aria-hidden="true">
             {unread > 99 ? "99+" : unread}

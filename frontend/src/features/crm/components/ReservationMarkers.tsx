@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import BellMenu from "@/components/ui/BellMenu";
 import Icon from "@/components/ui/Icon";
 import type {
   OpenOnRegistration,
@@ -85,32 +86,43 @@ export function OpenElsewhereMarker({ open }: { open: OpenOnRegistration[] }) {
   if (open.length === 0) return null;
   const registration = open[0]?.registration ?? "";
   const label = `${open.length} other open ${open.length === 1 ? "lead" : "leads"} on ${registration}`;
-  // A list going down, one lead per line (client 22 Dec), not a row of names.
+  // A button with the count beside £99 that always shows (no "read"); a click drops the list down,
+  // one lead per line (client 22 Dec).
   return (
-    <div className="open-elsewhere-list" title={label}>
-      <p className="open-elsewhere-head">
-        <Icon name="users" size={12} />
-        <span>
-          Also open on {registration} ({open.length})
-        </span>
-      </p>
-      {/* Scrolls when long, so it takes the keyboard too (axe scrollable-region-focusable). */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <ul aria-label={label} tabIndex={0}>
-        {open.map((o, i) => {
-          const name = o.heldBy ?? "Unassigned";
-          const text = o.reserved ? `${name} (reserved)` : name;
-          return (
-            <li key={o.leadPublicId ?? `${name}-${i}`}>
-              {o.leadPublicId ? (
-                <Link to={`/crm/leads/${o.leadPublicId}`}>{text}</Link>
-              ) : (
-                text
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <BellMenu
+      id="also-open-panel"
+      title={`Also open on ${registration}`}
+      unread={open.length}
+      countLabel={label}
+      icon="users"
+      align="left"
+    >
+      {(close) => (
+        <ul className="notify-list notify-list-last also-open-list" aria-label={label}>
+          {open.map((o, i) => {
+            const name = o.heldBy ?? "Unassigned";
+            return (
+              <li key={o.leadPublicId ?? `${name}-${i}`} className="notify-item is-read">
+                <span className="notify-icon" aria-hidden="true">
+                  <Icon name={o.reserved ? "badge-pound-sterling" : "user"} size={16} />
+                </span>
+                <span className="notify-body">
+                  <span className="notify-title">
+                    {o.leadPublicId ? (
+                      <Link to={`/crm/leads/${o.leadPublicId}`} onClick={close}>
+                        {name}
+                      </Link>
+                    ) : (
+                      name
+                    )}
+                  </span>
+                  {o.reserved && <span className="notify-meta">Reserved</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </BellMenu>
   );
 }

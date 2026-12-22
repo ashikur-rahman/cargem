@@ -99,12 +99,13 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   await expect(marker).toHaveText("£99");
   await expect(page.locator(".lead-head-who").getByRole("img", { name: /^Reserved: £99/ })).toBeVisible();
   // Beside it, the other open leads on the car (user 15:29): Sam's and Kim's, never their names.
-  const alsoOpen = page.locator(".lead-head-markers .open-elsewhere-list");
-  await expect(alsoOpen).toContainText("Also open on");
-  // One lead per line, going down (client 22 Dec).
+  // A button with the count that always shows; a click drops the list down, one lead per line (client 22 Dec).
+  await page.getByRole("button", { name: /^Also open on .*, 2 other open leads/ }).click();
+  const alsoOpen = page.getByRole("region", { name: /^Also open on / });
   await expect(alsoOpen.getByRole("listitem")).toHaveCount(2);
   await expect(alsoOpen.getByRole("link")).toHaveCount(2);
   await expect(alsoOpen).not.toContainText("Sam");
+  await page.keyboard.press("Escape");
   if (SHOTS) await page.locator("header.lead-head").screenshot({ path: `${SHOTS}/reservation-lead.png` });
   await page.getByRole("button", { name: "Show history" }).click();
   const history = page.getByRole("dialog", { name: "History" });
@@ -153,7 +154,9 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   await expect(page.getByLabel("Upload results")).toContainText("Added to an open lead");
   await page.goto(sam);
   await expect(page.getByText(/^Reserved \/ Deposit ·/)).toBeVisible();
-  await expect(page.locator(".lead-head-markers .open-elsewhere-list")).toContainText("(reserved)");
+  await page.getByRole("button", { name: /^Also open on / }).click();
+  await expect(page.getByRole("region", { name: /^Also open on / })).toContainText("Reserved");
+  await page.keyboard.press("Escape");
 
   // Kim's card shows both reservations.
   await page.goto("/crm/leads/board");
