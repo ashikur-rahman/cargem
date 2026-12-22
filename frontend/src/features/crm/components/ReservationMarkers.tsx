@@ -85,27 +85,32 @@ export function OpenElsewhereMarker({ open }: { open: OpenOnRegistration[] }) {
   if (open.length === 0) return null;
   const registration = open[0]?.registration ?? "";
   const label = `${open.length} other open ${open.length === 1 ? "lead" : "leads"} on ${registration}`;
+  // A list going down, one lead per line (client 22 Dec), not a row of names.
   return (
-    <span className="doc-marker open-elsewhere-marker" title={label}>
-      <Icon name="users" size={12} />
-      <span className="sr-only">{label}: </span>
-      <span aria-hidden="true">Also open:</span>
-      {open.map((o, i) => {
-        const name = o.heldBy ?? "Unassigned";
-        const text = o.reserved ? `${name} (reserved)` : name;
-        return (
-          <span
-            key={o.leadPublicId ?? `${name}-${i}`}
-            className="open-elsewhere-name"
-          >
-            {o.leadPublicId ? (
-              <Link to={`/crm/leads/${o.leadPublicId}`}>{text}</Link>
-            ) : (
-              text
-            )}
-          </span>
-        );
-      })}
-    </span>
+    <div className="open-elsewhere-list" title={label}>
+      <p className="open-elsewhere-head">
+        <Icon name="users" size={12} />
+        <span>
+          Also open on {registration} ({open.length})
+        </span>
+      </p>
+      {/* Scrolls when long, so it takes the keyboard too (axe scrollable-region-focusable). */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+      <ul aria-label={label} tabIndex={0}>
+        {open.map((o, i) => {
+          const name = o.heldBy ?? "Unassigned";
+          const text = o.reserved ? `${name} (reserved)` : name;
+          return (
+            <li key={o.leadPublicId ?? `${name}-${i}`}>
+              {o.leadPublicId ? (
+                <Link to={`/crm/leads/${o.leadPublicId}`}>{text}</Link>
+              ) : (
+                text
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

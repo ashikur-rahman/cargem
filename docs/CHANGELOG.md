@@ -5,6 +5,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — "Also open" as a list going down (client 10:14)
+
+- **Lead page:** beside the £99 marker, the other open leads on the car (ADR-136) are now a box on their own line headed **Also open on <registration> (N)**, one lead per line, each linking to that lead; it scrolls past about nine. Customers are still not named.
+- **Tests:** `e2e/reservation.spec.ts` updated for the list (it skips on a server without manual email upload); checked on a real reserved lead with 11 others, axe clean.
+
 ## 2026-12-22 — Dashboard warnings in a bell beside the greeting (client 10:09)
 
 - **Screens:** the dashboard's quiet-sources box becomes the same bell as My day, beside the greeting (`Dashboard alerts`): lead sources gone quiet and leads past 48 hours without a reservation or deposit. `MyDayBell` is renamed `LeadAlertsBell` and takes the title; read marks are shared by both pages. The quiet-sources box stays on Leads.
