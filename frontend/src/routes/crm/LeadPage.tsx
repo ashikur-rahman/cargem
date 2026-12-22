@@ -196,8 +196,9 @@ export default function LeadPage() {
             customer={customer.data}
             isOpen={isOpen}
             onShowHistory={() => setShowHistory(true)}
+            // Also on a won or lost lead, as the follow-up form was: a handover comes after the sale.
             schedule={
-              canFollowUp && isOpen ? (
+              canFollowUp ? (
                 <ScheduleButton target={scheduleTarget} />
               ) : undefined
             }
@@ -244,7 +245,9 @@ export default function LeadPage() {
       >
         <ul className="reserved-list">
           {reservedElsewhere.map((r, i) => (
-            <li key={`${r.leadPublicId ?? ""}-${r.registration}-${r.reservedAt}-${i}`}>
+            <li
+              key={`${r.leadPublicId ?? ""}-${r.registration}-${r.reservedAt}-${i}`}
+            >
               {r.registration} has a {formatMoney(r.amount)} reservation from{" "}
               {formatDate(r.reservedAt)}, on a lead{" "}
               {r.assignedUserName
@@ -254,7 +257,9 @@ export default function LeadPage() {
               {r.leadPublicId && (
                 <>
                   {" "}
-                  <Link to={`/crm/leads/${r.leadPublicId}`}>Open that lead</Link>
+                  <Link to={`/crm/leads/${r.leadPublicId}`}>
+                    Open that lead
+                  </Link>
                 </>
               )}
             </li>

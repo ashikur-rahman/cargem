@@ -188,20 +188,27 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(page).toHaveURL(/source=WEBSITE/);
   await expectNoAxeViolations(page);
 
-  // Follow-ups (ADR-106): schedule one already due on the lead; the reminder appears; My day lists it.
+  // Follow-ups (ADR-106), booked through Schedule (ADR-137): a follow-up call already due on the
+  // lead; the reminder appears; My day lists it. The button is in the Customer profile card and the
+  // Schedule card shows once something is booked (client 22 Dec).
   await page.goto(leadUrl);
-  const followUps = page.getByRole("region", { name: "Follow-ups" });
-  await followUps.getByLabel("Type").selectOption("CALL");
-  await followUps.getByLabel("What").fill(`Call back ${run}`);
-  const past = new Date(Date.now() - 5 * 60 * 1000);
+  await page
+    .locator("section", { has: page.getByRole("heading", { name: "Customer profile" }) })
+    .getByRole("button", { name: "Schedule" })
+    .click();
+  const booking = page.getByRole("dialog");
+  await booking.getByRole("radio", { name: "Follow-up call" }).check();
+  await booking.getByLabel("What is the call about?").fill(`Call back ${run}`);
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const pad = (n: number) => String(n).padStart(2, "0");
-  await followUps
-    .getByLabel("When")
-    .fill(
-      `${past.getFullYear()}-${pad(past.getMonth() + 1)}-${pad(past.getDate())}T${pad(past.getHours())}:${pad(past.getMinutes())}`,
-    );
-  await followUps.getByRole("button", { name: "Schedule" }).click();
-  await expect(followUps.getByRole("list", { name: "Scheduled follow-ups" }).getByText(`Call back ${run}`)).toBeVisible();
+  await booking
+    .getByLabel("Date *")
+    .fill(`${yesterday.getFullYear()}-${pad(yesterday.getMonth() + 1)}-${pad(yesterday.getDate())}`);
+  await booking.getByLabel("Time *").selectOption("09:00");
+  await booking.getByRole("button", { name: "Schedule call" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const followUps = page.getByRole("region", { name: "Schedule" });
+  await expect(followUps.getByRole("list", { name: "Booked" }).getByText(`Call back ${run}`)).toBeVisible();
   await expect(followUps.getByText(/^Overdue/)).toBeVisible();
   await expectNoAxeViolations(page);
   // The sidebar link; a reminder banner may also link to My day.
