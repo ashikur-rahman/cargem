@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useCan, useSession, P } from "@/lib/permissions";
 import { useLogoutMutation } from "@/features/auth/hooks";
 import ArrivalBanner from "@/components/layout/ArrivalBanner";
-import ReminderBanner from "@/components/layout/ReminderBanner";
+import NotificationBell from "@/components/layout/NotificationBell";
 import AssignmentNotice from "@/components/layout/AssignmentNotice";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import ChatNotice from "@/features/chat/components/ChatNotice";
@@ -181,6 +181,8 @@ export default function AppShell() {
         <header className="topbar">
           <div className="topbar-spacer" />
           <div className="topbar-user">
+            {/* Reminders as a bell, not banners (client 22 Dec). */}
+            <NotificationBell />
             <span className="avatar" aria-hidden="true">
               {initials}
             </span>
@@ -202,7 +204,6 @@ export default function AppShell() {
           <AssignmentNotice />
           <ChatNotice enabled={canChat} />
           <ArrivalBanner />
-          <ReminderBanner />
           <Outlet />
         </div>
       </div>

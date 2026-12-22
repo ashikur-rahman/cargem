@@ -5,6 +5,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-22 — Reminders bell; Reserved elsewhere as a button (client 09:22)
+
+- **Screens:** the follow-up reminder banners above every page (ACT-R-4, ADR-106) become a **bell** beside the user's name: a red count of unread reminders; a click opens the list (overdue or reminder, type, subject, lead, due time), each with a mark-as-read dot, **Mark all as read** and **Open My day**; Escape or a click outside closes it. Read marks are kept in this browser; the follow-up stays on My day until done. `ReminderBanner.tsx` removed; the customer-arrived and assignment notices are unchanged.
+- **Lead page:** the yellow **Reserved on another lead** box (ADR-136) becomes a **Reserved elsewhere** button with a count beside History in the overview bar; it opens the details in a dialog. The same reservation listed twice is shown once.
+- **Tests:** `e2e/notification-bell.spec.ts` 1/1 passed, axe clean. `crm.spec` updated for the bell, but it now stops earlier at its follow-up step: the Follow-ups card became **Schedule** in 407c287. That is left to the Schedule work.
+- **Docs:** UI_UX_SPECIFICATION.
+
 ## 2026-12-22 — Lead page: the Schedule button sits in the Customer profile card; Diary contrast (client 09:15)
 
 - The **Schedule** button moved from the lead page header into the **Customer profile** card; the **Schedule** card leaves

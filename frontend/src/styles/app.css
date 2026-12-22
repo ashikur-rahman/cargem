@@ -787,3 +787,151 @@ a.button-primary {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 0 16px;
 }
+
+/* The reminders bell beside the user's name (client 22 Dec). */
+.notify {
+  position: relative;
+}
+
+.notify-bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.notify-count {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--color-danger);
+  text-align: center;
+  background: var(--color-danger-soft);
+  border: 1px solid var(--color-danger);
+  border-radius: 999px;
+}
+
+.notify-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, 92vw);
+  max-height: min(520px, 75vh);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.notify-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 8px;
+}
+
+.notify-head h2 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.notify-all {
+  padding: 4px 8px;
+  font-size: var(--text-xs);
+}
+
+.notify-empty {
+  margin: 0;
+  padding: 16px 14px;
+  color: var(--color-text-muted);
+}
+
+.notify-list {
+  flex: 1;
+  margin: 0;
+  padding: 0 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.notify-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 8px;
+  background: var(--color-accent-soft);
+  border-radius: 10px;
+}
+
+.notify-item + .notify-item {
+  margin-top: 4px;
+}
+
+.notify-item.is-read {
+  background: transparent;
+}
+
+.notify-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--color-accent-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.notify-item.is-overdue .notify-icon {
+  color: var(--color-danger);
+}
+
+.notify-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.notify-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+
+.notify-item.is-read .notify-meta {
+  color: var(--color-text-muted);
+}
+
+.notify-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  margin-top: 9px;
+  cursor: pointer;
+  background: var(--color-accent-text);
+  border: 0;
+  border-radius: 999px;
+}
+
+.notify-foot {
+  padding: 10px 14px;
+  font-size: var(--text-sm);
+  text-align: center;
+  border-top: 1px solid var(--color-border);
+}

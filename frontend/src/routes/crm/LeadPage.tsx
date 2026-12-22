@@ -64,6 +64,7 @@ export default function LeadPage() {
   const canSeeCustomer = useCan(P.customersView);
   const canFollowUp = useCan(P.crmManageActivity);
   const [showHistory, setShowHistory] = useState(false);
+  const [showReserved, setShowReserved] = useState(false);
   const customerId = lead.data?.customerPublicId;
   const customer = useQuery({
     queryKey: ["crm", "customer", customerId],
@@ -103,6 +104,16 @@ export default function LeadPage() {
   const lostLabel = (code?: string) =>
     options.data?.lostReasons.find((r) => r.code === code)?.label ?? code;
   const isOpen = !l.wonAt && !l.lostAt;
+  // One line per other lead and reservation: the same one could be listed twice (client 22 Dec).
+  const reservedElsewhere = (l.reservedElsewhere ?? []).filter(
+    (r, i, all) =>
+      all.findIndex(
+        (o) =>
+          o.leadPublicId === r.leadPublicId &&
+          o.registration === r.registration &&
+          o.reservedAt === r.reservedAt,
+      ) === i,
+  );
   // The Actions box shows for an open lead to someone who moves or assigns leads.
   const actionsShown = (canAssign || canMove) && isOpen && !!options.data;
   const history = historyOf(l, stageLabel, changes.data ?? []);
@@ -221,7 +232,35 @@ export default function LeadPage() {
         historyCount={history.length}
         onHistory={() => setShowHistory(true)}
         showFollowUps={canFollowUp}
+        reservedCount={isOpen ? reservedElsewhere.length : 0}
+        onReserved={() => setShowReserved(true)}
       />
+      {/* ADR-136: another lead holds a reservation for this lead's car; its customer is not named.
+          A button beside History opens the details (client 22 Dec). */}
+      <Dialog
+        open={showReserved}
+        title="Reserved on another lead"
+        onClose={() => setShowReserved(false)}
+      >
+        <ul className="reserved-list">
+          {reservedElsewhere.map((r, i) => (
+            <li key={`${r.leadPublicId ?? ""}-${r.registration}-${r.reservedAt}-${i}`}>
+              {r.registration} has a {formatMoney(r.amount)} reservation from{" "}
+              {formatDate(r.reservedAt)}, on a lead{" "}
+              {r.assignedUserName
+                ? `held by ${r.assignedUserName}`
+                : "not assigned yet"}
+              .
+              {r.leadPublicId && (
+                <>
+                  {" "}
+                  <Link to={`/crm/leads/${r.leadPublicId}`}>Open that lead</Link>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Dialog>
       <Dialog
         open={showHistory}
         title="History"
@@ -256,32 +295,6 @@ export default function LeadPage() {
       {outcome === "CREATED" && (
         <div className="notice" role="status">
           New lead created.
-        </div>
-      )}
-      {/* ADR-136: another lead holds a reservation for this lead's car; its customer is not named. */}
-      {isOpen && l.reservedElsewhere && l.reservedElsewhere.length > 0 && (
-        <div className="notice notice-warning reserved-notice" role="status">
-          <strong>Reserved on another lead</strong>
-          <ul>
-            {l.reservedElsewhere.map((r, i) => (
-              <li key={`${r.registration}-${r.reservedAt}-${i}`}>
-                {r.registration} has a {formatMoney(r.amount)} reservation from{" "}
-                {formatDate(r.reservedAt)}, on a lead{" "}
-                {r.assignedUserName
-                  ? `held by ${r.assignedUserName}`
-                  : "not assigned yet"}
-                .
-                {r.leadPublicId && (
-                  <>
-                    {" "}
-                    <Link to={`/crm/leads/${r.leadPublicId}`}>
-                      Open that lead
-                    </Link>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
         </div>
       )}
 

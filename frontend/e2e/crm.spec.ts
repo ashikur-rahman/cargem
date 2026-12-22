@@ -207,12 +207,15 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   // The sidebar link; a reminder banner may also link to My day.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My day" }).click();
   await expect(page.getByRole("heading", { name: "My day", level: 1 })).toBeVisible();
-  // The banner shows three reminders at a time; hide older ones left by other runs until ours shows.
-  const banner = page.getByRole("status").filter({ has: page.locator(".reminder-banner") });
-  for (let i = 0; i < 20 && !(await banner.getByText(`Call back ${run}`).isVisible()); i++) {
-    await banner.getByRole("button", { name: /^Hide reminder:/ }).first().click();
-  }
-  await expect(page.getByRole("status").getByText(`Call back ${run}`)).toBeVisible();
+  // The reminder is in the bell beside the user's name (client 22 Dec), unread until marked.
+  await page.getByRole("button", { name: /^Notifications, \d+ unread$/ }).click();
+  const panel = page.getByRole("region", { name: "Notifications" });
+  await expect(panel.getByText(`Call back ${run}`)).toBeVisible();
+  await expectNoAxeViolations(page);
+  await panel.getByRole("button", { name: `Mark as read: Call back ${run}` }).click();
+  await expect(panel.getByRole("button", { name: `Mark as read: Call back ${run}` })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
   const today = page.getByRole("region", { name: "Overdue and today" });
   const row = today.getByRole("row").filter({ hasText: `Call back ${run}` });
   await expect(row).toBeVisible();
