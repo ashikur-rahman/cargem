@@ -55,7 +55,21 @@ env_get() {  # value of a key in the app's .env (never printed by this script)
 
 compose() {
   local files=(-f "$APP_DIR/docker/compose.yml" -f "$APP_DIR/docs/deployment/compose.server.yml")
-  if [[ -n "$(env_get PUBLIC_DOMAIN)" ]]; then files+=(-f "$APP_DIR/docs/deployment/compose.public.yml"); fi
+
+  local public_domain tunnel_mode
+  public_domain=$(env_get PUBLIC_DOMAIN)
+  tunnel_mode=$(env_get CLOUDFLARE_TUNNEL)
+
+  if [[ -n "$public_domain" && "$tunnel_mode" == "true" ]]; then
+    die "PUBLIC_DOMAIN and CLOUDFLARE_TUNNEL=true cannot be enabled together"
+  fi
+
+  if [[ "$tunnel_mode" == "true" ]]; then
+    files+=(-f "$APP_DIR/docs/deployment/compose.tunnel.yml")
+  elif [[ -n "$public_domain" ]]; then
+    files+=(-f "$APP_DIR/docs/deployment/compose.public.yml")
+  fi
+
   docker compose -p cargem "${files[@]}" --env-file "$APP_DIR/.env" "$@"
 }
 
