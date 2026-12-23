@@ -1,6 +1,6 @@
 # Cargem on Windows Server 2022: installation and automatic updates
 
-**Version 1.1, 22 December 2026.** One guide, start to finish: prepare the Windows server, install Cargem,
+**Version 1.2, 23 December 2026.** One guide, start to finish: prepare the Windows server, install Cargem,
 bring over the current database, put it online, and have every change merged into `main` reach the server by
 itself once GitHub's checks pass.
 
@@ -33,7 +33,7 @@ flowchart LR
   dev[Developer merges<br/>into main] --> gh[GitHub]
   gh --> ci[CI checks<br/>tests, build, docs]
   subgraph server[Windows Server 2022]
-    subgraph vm[Ubuntu VM 'cargem-app' on Hyper-V]
+    subgraph vm[Ubuntu VM 'CARGEM-Ubuntu' on Hyper-V]
       timer[cargemctl autodeploy<br/>every 2 minutes] --> app[Docker: app, backend,<br/>PostgreSQL, Mailpit]
     end
     share[(C:\cargem-backups)]
@@ -77,9 +77,9 @@ personal copy `ashikur-rahman/cargem`, or to any other branch, never reach the s
 | Need | Detail |
 |---|---|
 | Windows Server 2022 | Standard or Datacenter, fully updated, on a **physical** machine. If the server is itself a virtual machine, its host must allow nested virtualisation. |
-| Hardware for Cargem | 4 CPU cores, 12 GB memory and 200 GB disk free for the VM (on top of what the server already uses). SSD strongly recommended. |
+| Hardware for Cargem | 4 CPU cores, 12 GB memory and 150 to 200 GB disk free for the VM (on top of what the server already uses). SSD strongly recommended. |
 | Virtualisation on | Intel VT-x / AMD-V enabled in the BIOS. Check: `systeminfo` → "Hyper-V Requirements" all **Yes** (or "A hypervisor has been detected"). |
-| Office network | A free fixed address for the VM on the office network, e.g. `192.168.1.20`, plus the gateway and DNS of that network. |
+| Office network | A free fixed address for the VM on the office network, reserved in the router (step 4.1). |
 | Internet address | The office's static IP block `81.145.237.80/29` and access to the `cargem.co.uk` DNS at IONOS (step 11B). |
 | Secrets to hand | Microsoft 365 mailbox values (tenant ID, client ID, client secret, mailbox), the EasyPostcodes key. |
 | The current PC | Running Cargem with the database to bring over (step 9). |
@@ -134,6 +134,12 @@ before step 3. The report has no passwords; it does show the server name and off
 
 ## 3. 🪟 Create the virtual machine
 
+There are two ways; both end in the same VM. **The Cargem server was built by hand (3B)** on 22 December 2026;
+its exact values are in Appendix A. This guide's Windows commands use that VM's name, `CARGEM-Ubuntu`; a VM made
+by the script is called `cargem-app` unless you gave `-VmName`.
+
+### 3A. With the script
+
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 ```
@@ -148,42 +154,155 @@ afterwards), creates a network switch so the VM gets its own office address, dow
 start with the server and shut down cleanly with it, and starts the installer.
 
 If the server has more than one network card the script lists them; run it again with the right one, e.g.
-`.\New-CargemVm.ps1 -NetAdapterName 'Ethernet 2'`.
+`.\New-CargemVm.ps1 -NetAdapterName 'Ethernet 2'`. Other values can be given the same way, e.g.
+`-VmName CARGEM-Ubuntu -SwitchName CARGEM-External -DiskGB 150 -UbuntuRelease 26.04`.
+
+### 3B. By hand in Hyper-V Manager (how the Cargem server was built)
+
+1. **Hyper-V role.** Server Manager → **Add Roles and Features** → **Hyper-V** (include the management tools),
+   restart. Check:
+
+   ```powershell
+   Get-WindowsFeature Hyper-V
+   ```
+
+   **Install State** must be `Installed`.
+
+2. **Virtual switch.** Hyper-V Manager → **Virtual Switch Manager** → **New virtual network switch** →
+   **External**. Name `CARGEM-External`, the server's network card,
+   tick **Allow management operating system to share this network adapter**, leave SR-IOV and
+   VLAN off. Creating it **interrupts the server's network for a few seconds**: do it outside opening hours, at
+   the server's console rather than over Remote Desktop. Check:
+
+   ```powershell
+   Get-VMSwitch
+   ```
+
+3. **Ubuntu installer.** Download the **Ubuntu Server** ISO (live-server, amd64) from `ubuntu.com/download/server`
+   and keep it on the server, e.g. `D:\ISO\`. The Cargem server used `ubuntu-26.04.1-live-server-amd64.iso`
+   (about 2.9 GB). Ubuntu 24.04 LTS works the same way.
+
+4. **New virtual machine.** Hyper-V Manager → **New → Virtual Machine**:
+
+   | Wizard page | Value |
+   |---|---|
+   | Name and location | `CARGEM-Ubuntu`, stored e.g. in `D:\Hyper-V\` |
+   | Generation | **Generation 2** |
+   | Memory | **12288 MB**, **untick "Use Dynamic Memory"** (the database wants fixed memory) |
+   | Networking | `CARGEM-External` |
+   | Virtual hard disk | New, `CARGEM-Ubuntu.vhdx`, **150 GB** (200 GB if the host has room) |
+   | Installation options | Install from a bootable image file → the ISO from step 3 |
+
+   Then **Settings** of the VM:
+   - **Processor:** 4 virtual processors.
+   - **Firmware:** the DVD drive **above** the hard disk (for the installation only).
+   - **Security → Secure Boot:** keep it ticked and choose the template **Microsoft UEFI Certificate
+     Authority**. The default *Microsoft Windows* template rejects the Ubuntu ISO; that was the "failed to boot"
+     message on the Cargem server. Only if it still will not boot with that template, untick **Enable Secure Boot**.
+   - **Automatic Start Action:** *Always start this virtual machine automatically*. **Automatic Stop Action:**
+     *Shut down the guest operating system*. So Cargem comes back by itself after a server restart.
+
+   Check from PowerShell:
+
+   ```powershell
+   Get-VMMemory CARGEM-Ubuntu; Get-VMProcessor CARGEM-Ubuntu; Get-VMHardDiskDrive CARGEM-Ubuntu; Get-VMFirmware CARGEM-Ubuntu | Select SecureBoot, SecureBootTemplate
+   ```
+
+5. **Start it:** right-click → **Connect** → **Start**.
 
 ---
 
 ## 4. 🪟 Install Ubuntu in the VM
 
-Open the VM's screen:
+Open the VM's screen (Hyper-V Manager → right-click the VM → **Connect**), or:
 
 ```powershell
-vmconnect.exe localhost cargem-app
+vmconnect.exe localhost CARGEM-Ubuntu
 ```
 
 Answer the installer like this (Tab and Enter to move, Space to tick):
 
 | Screen | Choose |
 |---|---|
-| Language / Keyboard | English / English (UK) |
+| Language / Keyboard | English (UK) / English (UK) |
 | Type of install | **Ubuntu Server** (not minimized) |
-| Network | Select the network card → **Edit IPv4** → **Manual**: Subnet `192.168.1.0/24`, Address `192.168.1.20`, Gateway `192.168.1.1`, Name servers `192.168.1.1`. Use **your** office values. |
-| Proxy / Mirror | Leave as offered |
-| Storage | **Use an entire disk**, keep **Set up this disk as an LVM group** |
-| Storage summary | Select `ubuntu-lv` → **Edit** → set **Size** to the maximum shown → Save. (Otherwise Ubuntu only uses half the disk.) |
-| Profile | Your name, server name `cargem-server`, username `cargemadmin`, a strong password (store it in the password manager) |
+| Network | Leave `eth0` on **DHCP**: it shows an office address (it may differ from the final one). The address is made permanent in step 4.1. |
+| Proxy / Mirror | No proxy; leave the mirror as offered |
+| Storage | **Use an entire disk**, keep **Set up this disk as an LVM group**, no encryption |
+| Storage summary | Select `ubuntu-lv` → **Edit** → set **Size** to the maximum shown → Save. (Otherwise Ubuntu uses only about half the disk; step 5 can still fix it later.) Result on a 150 GB disk: `/` about 147 GB, `/boot` 2 GB, `/boot/efi` about 1 GB. |
+| Profile | Your name (e.g. `CARGEM Administrator`), server name `cargem-server`, username `cargemadmin`, a strong unique password (store it in the password manager) |
 | Ubuntu Pro | Skip |
 | SSH | **Tick "Install OpenSSH server"** |
 | Featured snaps | None |
 
-When it says **Reboot now**, press Enter. Then close the VM window; from now on you use SSH.
+When it says **Reboot now**: in the VM window choose **Media → DVD Drive → Eject**, then press Enter. (Or in
+**Settings → Firmware** move the hard disk to the top.) Otherwise it starts the installer again.
+
+Sign in at the VM's screen as `cargemadmin`, then bring it up to date and note its address:
+
+```bash
+sudo apt update && sudo apt -y upgrade && sudo apt -y autoremove
+```
+
+```bash
+[ -f /var/run/reboot-required ] && sudo reboot
+```
+
+```bash
+ip -br addr
+```
+
+The `eth0` line shows the VM's address, e.g. `192.168.1.20/24`. On the Cargem server it changed
+between installation and the first restart: **a DHCP address can change**, so do step 4.1 before anything points at it.
+
+### 4.1 🪟 Give the VM an address that never changes
+
+Everything later (the router's port forwarding, the office's bookmarks) points at the VM's address, so it must
+stay the same. The simplest way, with the router keeping DHCP:
+
+1. **Fix the VM's network identity** (Hyper-V can otherwise give the VM a new MAC address, and so a new IP,
+   for example after moving it). With the VM **shut down**:
+
+   ```powershell
+   Get-VMNetworkAdapter CARGEM-Ubuntu | Select MacAddress, DynamicMacAddressEnabled
+   ```
+
+   ```powershell
+   Set-VMNetworkAdapter -VMName CARGEM-Ubuntu -StaticMacAddress (Get-VMNetworkAdapter CARGEM-Ubuntu).MacAddress
+   ```
+
+2. **Reserve the address in the router's DHCP** for that MAC address (whoever manages the router: "DHCP
+   reservation" or "static lease"), e.g. `<VM address>`. Start the VM again and check `ip -br addr` shows it.
+
+(The alternative is a fixed address inside Ubuntu with netplan; agree the address with whoever manages the
+network so the router never hands it to another device.)
+
+### 4.2 🪟 Connect over SSH
 
 From the Windows PowerShell window:
 
 ```powershell
-ssh cargemadmin@192.168.1.20
+Test-NetConnection <VM address> -Port 22
 ```
 
-Type `yes` to trust it the first time, then the password. You are now in the 🐧 **VM**.
+`TcpTestSucceeded : True` means SSH answers. Then:
+
+```powershell
+ssh cargemadmin@<VM address>
+```
+
+The first time it shows the VM's key fingerprint: compare it with the one at the VM's screen
+(`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), type `yes`, then the password. You are now in the 🐧 **VM**.
+Close the VM window; from now on you use SSH.
+
+Check the VM is what it should be:
+
+```bash
+lsb_release -a; hostnamectl; nproc; free -h; df -h /; ip -br addr; uptime
+```
+
+Expect: Ubuntu Server, hostname `cargem-server`, `4` processors, about 11 GiB memory total, `/` close to the
+disk's size.
 
 ---
 
@@ -280,7 +399,7 @@ It asks three questions:
 
 | Question | Type |
 |---|---|
-| `Share (e.g. //192.168.1.10/cargem-backups):` | The **Share** line from 6.1, with forward slashes, e.g. `//192.168.128.213/cargem-backups` |
+| `Share (e.g. //192.168.1.10/cargem-backups):` | The **Share** line from 6.1, with forward slashes, e.g. `//192.168.1.10/cargem-backups` |
 | `Username (cargembackup):` | Just press **Enter** |
 | `Password:` | The password from 6.1. Nothing appears while you type or paste; that is normal. |
 
@@ -422,10 +541,10 @@ Anything entered on the PC after this moment is not in the copy.
 address from step 6 with **back**slashes, and press Enter:
 
 ```
-\\192.168.128.213\cargem-backups
+\\<server address>\cargem-backups
 ```
 
-If it asks you to sign in: user name `192.168.128.213\cargembackup` (the server's address, a backslash, then
+If it asks you to sign in: user name `<server address>\cargembackup` (the server's address, a backslash, then
 `cargembackup`) and the password from step 6. Then copy the **two new files** from `C:\cargem-backups` on the PC
 into this window.
 
@@ -555,7 +674,7 @@ alternative: it would mean moving the whole domain's DNS, email records included
    In the IONOS account that holds `cargem.co.uk`: **Domains & SSL → cargem.co.uk → DNS → Add record**, type
    **A**, host name `crm`, points to the static IP you chose (e.g. `81.145.237.81`), TTL 1 hour. Add it only once
    steps 1 to 8 are done and the ISP has confirmed the gateway. Check it from any PC with `nslookup crm.cargem.co.uk`.
-3. **Router:** forward **only** TCP 80, TCP 443 and UDP 443 from `81.145.237.81` to the VM, `192.168.1.20`.
+3. **Router:** forward **only** TCP 80, TCP 443 and UDP 443 from `81.145.237.81` to the VM, `<VM address>`.
    Never forward 22, 8089, 3389 or anything else.
 4. **🐧 VM:** in `.env` set `PUBLIC_DOMAIN=crm.cargem.co.uk` and `APP_BASE_URL=https://crm.cargem.co.uk`, then:
 
@@ -569,7 +688,7 @@ alternative: it would mean moving the whole domain's DNS, email records included
 
    Look for `certificate obtained successfully` (Let's Encrypt, renewed automatically).
 5. If it works on mobile data but not on office PCs, the router lacks "NAT loopback": point `crm.cargem.co.uk` at
-   `192.168.1.20` in the office DNS (or each PC's hosts file).
+   `<VM address>` in the office DNS (or each PC's hosts file).
 
 **Either way, test from a phone on mobile data:** padlock shown, sign-in with authenticator works.
 
@@ -646,7 +765,7 @@ sudo cargemctl restore /mnt/cargem-backups/cargem-db-YYYYMMDD-HHMM-nightly.dump 
 **Once a month, test a restore** on a spare machine. A backup that has never been restored is a hope.
 
 **Before risky work** (e.g. Windows feature updates), a Hyper-V checkpoint of the VM is a quick safety net:
-🪟 `Checkpoint-VM -Name cargem-app -SnapshotName before-update`; delete it afterwards, checkpoints grow.
+🪟 `Checkpoint-VM -Name CARGEM-Ubuntu -SnapshotName before-update`; delete it afterwards, checkpoints grow.
 
 ---
 
@@ -659,7 +778,7 @@ sudo cargemctl restore /mnt/cargem-backups/cargem-db-YYYYMMDD-HHMM-nightly.dump 
 | `New-CargemBackupShare.ps1`: *"character length … too long"* | Old copy of the script. Download the fixed one (step 6.1). |
 | A `.env` change seems ignored | Run `sudo cargemctl apply`; a restart or restore does not reread `.env`. |
 | `df -h /` shows far less than the VM's disk | Step 5, "Give Ubuntu the whole disk". |
-| Nothing loads | 🪟 `Get-VM cargem-app` must be Running. 🐧 `sudo cargemctl status`. |
+| Nothing loads | 🪟 `Get-VM CARGEM-Ubuntu` must be Running. 🐧 `sudo cargemctl status`. |
 | Loads in the office, not outside | 11A: `systemctl status cloudflared`. 11B: DNS, router forwards, `sudo cargemctl logs frontend`. |
 | Everyone's sign-in fails | Time: 🐧 `timedatectl` must show "System clock synchronized: yes". |
 | Lead emails stop arriving | `sudo cargemctl logs | grep -i mailbox`; Microsoft 365 client secret expired? |
@@ -701,3 +820,53 @@ database.
   PC still available as a fallback.
 - **Carried over from the current setup:** the server runs the same Spring profile as the PC (`local`), which is
   the tested configuration; the `prod` profile has never been run.
+
+---
+
+## Appendix A. The Cargem server as built (22 December 2026)
+
+The repository is public, so the office addresses, host name and hardware model are kept in a **private
+as-built record** outside it (in the project library), not here.
+
+| Item | Value |
+|---|---|
+| Physical server | Windows Server 2022 Standard, physical machine, 64 GB memory, 8 logical processors |
+| Host address | Fixed office address (recorded in the private as-built record) |
+| Hyper-V | Role added through Server Manager |
+| Virtual switch | `CARGEM-External`, External, on the server's network card, shared with the host, SR-IOV off, no VLAN |
+| Installer | `ubuntu-26.04.1-live-server-amd64.iso` (about 2.9 GB) |
+| VM | `CARGEM-Ubuntu`, Generation 2, 4 virtual processors, 12288 MB fixed memory (Dynamic Memory off) |
+| VM disk | `CARGEM-Ubuntu.vhdx`, 150 GB; LVM, `/` about 147 GB, `/boot` 2 GB, `/boot/efi` about 1 GB, no encryption |
+| Secure Boot | The default template rejected the ISO. Use **Microsoft UEFI Certificate Authority**; disable Secure Boot only if that still fails. *Confirm which state the VM ended in and record it here.* |
+| Ubuntu | Server name `cargem-server`, user `cargemadmin`, OpenSSH server, no snaps |
+| VM address | From DHCP (it changed once after installation): **reserve it in the router (step 4.1)** |
+| Backup share | `\\<server address>\cargem-backups` → `C:\cargem-backups`, account `cargembackup` |
+| Public address (planned) | `dmsonline.co.uk` (DNS at GoDaddy) on the static block `81.145.237.80/29` |
+
+Passwords are not written here; they are in the company password manager.
+
+## Appendix B. Hyper-V commands for the VM (🪟 Windows)
+
+```powershell
+Get-VM CARGEM-Ubuntu                   # state, memory, uptime
+Start-VM CARGEM-Ubuntu
+Stop-VM CARGEM-Ubuntu                  # clean shut-down of Ubuntu (Cargem stops too)
+Restart-VM CARGEM-Ubuntu
+Get-VMMemory CARGEM-Ubuntu
+Get-VMProcessor CARGEM-Ubuntu
+Get-VMHardDiskDrive CARGEM-Ubuntu
+Get-VMNetworkAdapter CARGEM-Ubuntu     # MAC address and IP
+Checkpoint-VM -Name CARGEM-Ubuntu -SnapshotName before-update
+```
+
+## Appendix C. Server build checklist (steps 1 to 5)
+
+- [ ] **Physical server:** Windows Server 2022 updated, clock right, hardware report has no **NO** (step 1.1).
+- [ ] **Virtual network:** `Get-VMSwitch` shows `CARGEM-External`, External, and the host still has its address.
+- [ ] **VM:** Generation 2, 4 processors, 12288 MB fixed, 150 GB disk, Secure Boot template recorded, automatic
+      start on.
+- [ ] **Ubuntu:** installed, ISO ejected, updated, `cargem-server` / `cargemadmin`, SSH answers on port 22.
+- [ ] **Address:** static MAC set and the address reserved in the router; `ip -br addr` shows it.
+- [ ] **Disk:** `df -h /` shows close to the full disk.
+- [ ] **Survives a restart:** `Restart-VM CARGEM-Ubuntu` (and once, the whole Windows server): the VM comes back
+      by itself with the same address and `ssh` works.
