@@ -22,6 +22,18 @@ in the wrong one fails with "command not found" or "No such file or directory".
 | `PS C:\Users\Administrator>` (blue window) | 🪟 Windows or 💻 PC | The `powershell` boxes: paths like `C:\…`, scripts ending `.ps1` |
 | `cargemadmin@cargem-server:~$` | 🐧 VM | The `bash` boxes: `sudo …`, paths like `/opt/…` |
 
+**The two addresses: do not mix them up.** The Windows Server and the Ubuntu VM inside it are two machines on the
+office network, each with **its own** address. Cargem runs in the VM, so almost everything uses the VM's address.
+
+| Placeholder in this guide | Which machine | How to find it | Used for |
+|---|---|---|---|
+| `<VM address>` | 🐧 The Ubuntu VM | In the VM: `hostname -I` (first number) | **Opening Cargem: `http://<VM address>:8089`**, `ssh`, the router's port forwarding |
+| `<server address>` | 🪟 The Windows Server (Hyper-V host) | On Windows: `ipconfig` → IPv4 Address | **Only** the backup share `\\<server address>\cargem-backups` |
+
+Cargem is **never** opened on the Windows Server's address: `http://<server address>:8089` does not work. Write
+your two addresses here before you start: VM `____________`, Windows Server `____________`. (On the Cargem server
+they are in the private as-built record in the project library.)
+
 Allow about **3 hours** for the first install, outside opening hours for steps 9 and 10.
 
 ---
@@ -80,7 +92,7 @@ personal copy `ashikur-rahman/cargem`, or to any other branch, never reach the s
 | Hardware for Cargem | 4 CPU cores, 12 GB memory and 150 to 200 GB disk free for the VM (on top of what the server already uses). SSD strongly recommended. |
 | Virtualisation on | Intel VT-x / AMD-V enabled in the BIOS. Check: `systeminfo` → "Hyper-V Requirements" all **Yes** (or "A hypervisor has been detected"). |
 | Office network | A free fixed address for the VM on the office network, reserved in the router (step 4.1). |
-| Internet address | The office's static IP block `81.145.237.80/29` and access to the `cargem.co.uk` DNS at IONOS (step 11B). |
+| Internet address | The office's static IP block `81.145.237.80/29` and the domain `dmsonline.co.uk`, DNS at GoDaddy (step 11B). |
 | Secrets to hand | Microsoft 365 mailbox values (tenant ID, client ID, client secret, mailbox), the EasyPostcodes key. |
 | The current PC | Running Cargem with the database to bring over (step 9). |
 
@@ -252,7 +264,7 @@ sudo apt update && sudo apt -y upgrade && sudo apt -y autoremove
 ip -br addr
 ```
 
-The `eth0` line shows the VM's address, e.g. `192.168.1.20/24`. On the Cargem server it changed
+The `eth0` line shows the VM's address, for example `<VM address>/24`: this is your **`<VM address>`** (without `/24`). On the Cargem server it changed
 between installation and the first restart: **a DHCP address can change**, so do step 4.1 before anything points at it.
 
 ### 4.1 🪟 Give the VM an address that never changes
@@ -374,7 +386,7 @@ It creates `C:\cargem-backups`, a Windows account `cargembackup` that can only w
 share, then prints three lines:
 
 ```
-Share:     //192.168.x.x/cargem-backups
+Share:     //<server address>/cargem-backups
 Username:  cargembackup
 Password:  ...   (shown once; store it in the password manager)
 ```
@@ -399,7 +411,7 @@ It asks three questions:
 
 | Question | Type |
 |---|---|
-| `Share (e.g. //192.168.1.10/cargem-backups):` | The **Share** line from 6.1, with forward slashes, e.g. `//192.168.1.10/cargem-backups` |
+| `Share (e.g. //192.168.1.10/cargem-backups):` | The **Share** line from 6.1: `//<server address>/cargem-backups`, the **Windows Server's** address (not the VM's), forward slashes |
 | `Username (cargembackup):` | Just press **Enter** |
 | `Password:` | The password from 6.1. Nothing appears while you type or paste; that is normal. |
 
@@ -425,8 +437,8 @@ sudo nano /opt/cargem/app/.env
 
 | Setting | Value |
 |---|---|
-| `APP_BASE_URL` | The address people will open, e.g. `https://crm.cargem.co.uk` (step 11). Customer links in emails are built from it. |
-| `PUBLIC_DOMAIN` | Empty for the Cloudflare tunnel (11A). The domain name for the office static IP (11B). |
+| `APP_BASE_URL` | The address people open. Office only: `http://<VM address>:8089`. Once online (step 11B): `https://dmsonline.co.uk`. Customer links in emails are built from it. |
+| `PUBLIC_DOMAIN` | **Empty** while Cargem is office only. `dmsonline.co.uk` once it goes online (step 11B). |
 | `EASYPOSTCODES_API_KEY` | The postcode lookup key. |
 | `M365_EMAIL`, `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` | The Microsoft 365 lead mailbox, same values as on the PC. |
 | `M365_ENABLED` | **`false` until switch-over day** (step 9.5). |
@@ -498,7 +510,7 @@ What a healthy result looks like:
 - **Version:** `automatic deploys: on`, and the running commit equals `newest commit with CI passed on main`.
 - **Disk:** `/` has plenty free, and `/mnt/cargem-backups` is listed (step 6).
 
-From any office PC, open `http://<VM address>:8089` (find the address with `hostname -I` in the VM). You should
+From any office PC, open **`http://<VM address>:8089`**: the **VM's** address, port 8089 (find it with `hostname -I` in the VM). You should
 see the Cargem sign-in page. The database is still empty; step 9 brings the real data over.
 
 From now on, automatic deploys are active.
@@ -643,8 +655,8 @@ To disable accounts, once their leads have been reassigned to real staff:
 
 ## 11. Put it online with https
 
-**Cargem uses 11B, the office's static IP**, because the `cargem.co.uk` DNS is at IONOS. 11A is kept only as an
-alternative: it would mean moving the whole domain's DNS, email records included, to Cloudflare.
+**Cargem uses 11B: the office's static IP with the domain `dmsonline.co.uk`** (DNS at GoDaddy). 11A is kept only
+as an alternative and is not used.
 
 ### 11A. Alternative, not used by Cargem: Cloudflare tunnel
 
@@ -666,17 +678,20 @@ alternative: it would mean moving the whole domain's DNS, email records included
    (If the dashboard shows different install commands, use the dashboard's.)
 5. Set `APP_BASE_URL=https://crm.yourdomain.co.uk` in `.env`, then `sudo cargemctl apply`.
 
-### 11B. The office's own static IP (`81.145.237.80/29`)
+### 11B. The office's own static IP (`81.145.237.80/29`) and `dmsonline.co.uk`
 
 1. **Confirm the gateway with the ISP.** The block is `.80` to `.87`; `.80` is the network address, so it cannot
    be the gateway written on the note. On most UK business lines the router uses `.86`.
-2. **DNS at IONOS:** `crm.cargem.co.uk` is a free subdomain of the domain you already own; nothing is bought.
-   In the IONOS account that holds `cargem.co.uk`: **Domains & SSL → cargem.co.uk → DNS → Add record**, type
-   **A**, host name `crm`, points to the static IP you chose (e.g. `81.145.237.81`), TTL 1 hour. Add it only once
-   steps 1 to 8 are done and the ISP has confirmed the gateway. Check it from any PC with `nslookup crm.cargem.co.uk`.
-3. **Router:** forward **only** TCP 80, TCP 443 and UDP 443 from `81.145.237.81` to the VM, `<VM address>`.
-   Never forward 22, 8089, 3389 or anything else.
-4. **🐧 VM:** in `.env` set `PUBLIC_DOMAIN=crm.cargem.co.uk` and `APP_BASE_URL=https://crm.cargem.co.uk`, then:
+2. **DNS at GoDaddy:** the public address is **`dmsonline.co.uk`**. In GoDaddy: **My Products →
+   dmsonline.co.uk → DNS**. Edit the **A** record with name `@` so it points to the static IP you chose (e.g.
+   `81.145.237.81`), TTL 1 hour, and delete any other `@` A record (GoDaddy's parking page). Do this only once
+   steps 1 to 8 are done and the ISP has confirmed the gateway. Check it from any PC with
+   `nslookup dmsonline.co.uk`: it must show your static IP.
+3. **Router:** forward **only** TCP 80, TCP 443 and UDP 443 from `81.145.237.81` to the **VM**, `<VM address>`
+   (not the Windows Server). Never forward 22, 8089, 3389 or anything else. Reserve the VM's address first
+   (step 4.1), otherwise the forwarding breaks the day it changes.
+4. **Before you switch it on:** the test accounts must have new strong passwords or be disabled (step 10).
+5. **🐧 VM:** in `.env` set `PUBLIC_DOMAIN=dmsonline.co.uk` and `APP_BASE_URL=https://dmsonline.co.uk`, then:
 
    ```bash
    sudo cargemctl apply
@@ -687,8 +702,12 @@ alternative: it would mean moving the whole domain's DNS, email records included
    ```
 
    Look for `certificate obtained successfully` (Let's Encrypt, renewed automatically).
-5. If it works on mobile data but not on office PCs, the router lacks "NAT loopback": point `crm.cargem.co.uk` at
-   `<VM address>` in the office DNS (or each PC's hosts file).
+6. **From then on everyone, in the office too, opens `https://dmsonline.co.uk`.** In this mode the office
+   address `http://<VM address>:8089` is closed to other PCs (it stays open only inside the VM, for its health
+   checks). If the domain works on mobile data but not on office PCs, the router lacks "NAT loopback": point
+   `dmsonline.co.uk` at `<VM address>` in the office DNS (or in each PC's hosts file).
+7. To go back to office-only access at `http://<VM address>:8089`, empty `PUBLIC_DOMAIN=` in `.env` and run
+   `sudo cargemctl apply`.
 
 **Either way, test from a phone on mobile data:** padlock shown, sign-in with authenticator works.
 
@@ -793,7 +812,7 @@ database.
 
 ## 15. Go-live checklist
 
-- [ ] `https://crm…` works from a phone on mobile data, padlock shown.
+- [ ] `https://dmsonline.co.uk` works from a phone on mobile data, padlock shown.
 - [ ] Sign-in with authenticator works for two different staff members.
 - [ ] Only real staff accounts are active (step 10).
 - [ ] A test lead email reaches the lead board; postcode lookup works.
