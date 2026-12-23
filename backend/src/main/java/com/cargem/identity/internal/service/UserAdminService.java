@@ -50,6 +50,7 @@ public class UserAdminService {
   private final AuditPort audit;
   private final Clock clock;
   private final SessionRevocationService sessionRevocation;
+  private final ActorDealership actorDealership;
 
   public UserAdminService(
       UserAccountRepository users,
@@ -61,7 +62,8 @@ public class UserAdminService {
       SecurityVersionFilter securityVersionFilter,
       AuditPort audit,
       Clock clock,
-      SessionRevocationService sessionRevocation) {
+      SessionRevocationService sessionRevocation,
+      ActorDealership actorDealership) {
     this.users = users;
     this.roles = roles;
     this.userRoles = userRoles;
@@ -72,6 +74,7 @@ public class UserAdminService {
     this.audit = audit;
     this.clock = clock;
     this.sessionRevocation = sessionRevocation;
+    this.actorDealership = actorDealership;
   }
 
   // --- Queries -------------------------------------------------------------
@@ -198,6 +201,8 @@ public class UserAdminService {
   @Transactional
   public AdminDtos.UserDetail update(long userId, AdminDtos.UpdateUserRequest request) {
     UserAccount user = requireUser(userId);
+    // An administrator may not edit the identity of an account that outranks their own.
+    actorDealership.assertActorOutranks(userId);
     assertVersion(user, request.version());
 
     if (request.username() != null && !request.username().isBlank()) {
@@ -253,6 +258,9 @@ public class UserAdminService {
     }
 
     UserAccount user = requireUser(userId);
+    // Disabling or re-enabling an account that outranks your own is refused for the same reason as
+    // seizing it, and before the version so a stale version cannot mask the refusal.
+    actorDealership.assertActorOutranks(userId);
     assertVersion(user, request.version());
 
     UserStatus target;
@@ -324,6 +332,10 @@ public class UserAdminService {
     if (currentActorId() == userId) {
       throw new DomainException(ErrorCode.SELF_ROLE_CHANGE_FORBIDDEN);
     }
+
+    // You may not change the roles of an account that already outranks your own, which also stops a
+    // lesser administrator stripping a higher administrator's roles (code review finding 3).
+    actorDealership.assertActorOutranks(userId);
 
     if (request.roleIds() == null || request.roleIds().isEmpty()) {
       throw new DomainException(ErrorCode.USER_REQUIRES_ROLE);

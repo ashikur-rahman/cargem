@@ -71,7 +71,7 @@ public class AccountRecoveryService {
   @Transactional
   public AuthDtos.TemporaryPasswordResponse issueTemporaryPassword(long userId, String reason) {
     Instant now = clock.instant();
-    UserAccount user = actorDealership.requireTarget(requireLiveUser(userId));
+    UserAccount user = actorDealership.requireManageable(requireLiveUser(userId));
 
     String raw = generatePassword();
     Instant expiresAt =
@@ -106,7 +106,7 @@ public class AccountRecoveryService {
   @Transactional
   public void resetTotp(long userId, String reason) {
     Instant now = clock.instant();
-    UserAccount user = actorDealership.requireTarget(requireLiveUser(userId));
+    UserAccount user = actorDealership.requireManageable(requireLiveUser(userId));
 
     if (!user.isTotpEnrolled()) {
       // Idempotent by design: an administrator acting on stale information should not have to guess

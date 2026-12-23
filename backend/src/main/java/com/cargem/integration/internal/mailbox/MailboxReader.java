@@ -157,13 +157,34 @@ public class MailboxReader {
           cursor = later(cursor, message.receivedAt());
           continue;
         }
+        byte[] raw;
         try {
-          byte[] raw = source.original(message.id(), MAX_MESSAGE_BYTES);
-          ingestion.ingestFromMailbox(CONNECTOR, PROVIDER, raw);
-          added++;
+          raw = source.original(message.id(), MAX_MESSAGE_BYTES);
         } catch (MailboxSource.TooLarge tooLarge) {
           ingestion.recordTooLarge(
               CONNECTOR, PROVIDER, ref != null ? ref : "graph:" + message.id());
+          failed++;
+          cursor = later(cursor, message.receivedAt());
+          continue;
+        }
+        try {
+          ingestion.ingestFromMailbox(CONNECTOR, PROVIDER, raw);
+          added++;
+        } catch (RuntimeException ex) {
+          // One message we cannot store or process must not block every later message (code review
+          // finding 4): record it as failed so it stays visible, move past it, and carry on. Only
+          // the exception class is logged, never the subject or sender (INT-R-39).
+          log.error(
+              "Mailbox reader: a message could not be processed ({}); recorded as failed",
+              ex.getClass().getSimpleName());
+          try {
+            ingestion.recordUnprocessable(
+                CONNECTOR, PROVIDER, ref != null ? ref : "graph:" + message.id(), raw);
+          } catch (RuntimeException recordEx) {
+            log.error(
+                "Mailbox reader: a message could not even be recorded as failed ({})",
+                recordEx.getClass().getSimpleName());
+          }
           failed++;
         }
         cursor = later(cursor, message.receivedAt());

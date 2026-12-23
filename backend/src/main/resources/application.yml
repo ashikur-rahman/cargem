@@ -1,6 +1,12 @@
 spring:
   application:
     name: cargem-platform
+  task:
+    # Several @Scheduled jobs (mailbox read, lead assignment, Autotrader, nightly) share this pool;
+    # more than one thread stops a slow job from blocking the others (code review finding 4).
+    scheduling:
+      pool:
+        size: ${SCHEDULER_POOL_SIZE:4}
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
   datasource:

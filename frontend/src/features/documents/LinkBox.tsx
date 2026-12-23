@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatDate } from "@/lib/format";
+import { copyText } from "@/lib/browser";
 
 /**
  * A customer link shown once, with a copy button (LINK-R-2). Anyone holding it opens what it points
@@ -18,12 +19,7 @@ export default function LinkBox({
 }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+    setCopied(await copyText(link));
   }
   return (
     <div className="cd-link" role="status">

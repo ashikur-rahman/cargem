@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { copyText } from "@/lib/browser";
 import { type CustomerChange, crmApi } from "@/features/crm/api";
 import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDialog";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
@@ -421,9 +422,9 @@ function ContactLine({
             }
             title={copied ? "Copied" : "Copy"}
             onClick={() => {
-              void navigator.clipboard?.writeText(value).then(() => {
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1500);
+              void copyText(value).then((ok) => {
+                setCopied(ok);
+                if (ok) window.setTimeout(() => setCopied(false), 1500);
               });
             }}
           >

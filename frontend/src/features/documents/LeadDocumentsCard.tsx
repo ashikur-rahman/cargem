@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
+import { copyText } from "@/lib/browser";
 import { P, useCan } from "@/lib/permissions";
 import FieldInput from "./FieldInput";
 import CustomerUploadsPanel from "./CustomerUploadsPanel";
@@ -115,12 +116,7 @@ function IddPanel({
       : null;
 
   async function copy(link: string) {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+    setCopied(await copyText(link));
   }
 
   return (

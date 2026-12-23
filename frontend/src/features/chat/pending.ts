@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { randomId } from "@/lib/browser";
 import {
   accepted,
   compressImage,
@@ -50,7 +51,7 @@ export function usePendingFiles() {
       setError(`Attach at most ${MAX_FILES} files to one message.`);
     }
     const added: PendingFile[] = usable.map((f) => ({
-      key: crypto.randomUUID(),
+      key: randomId(),
       name: f.name,
       originalSize: f.size,
       file: null,

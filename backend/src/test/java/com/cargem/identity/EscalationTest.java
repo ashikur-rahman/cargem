@@ -211,4 +211,82 @@ class EscalationTest extends IntegrationTestBase {
         .as("an INVITED account must not authenticate")
         .isEqualTo(401);
   }
+
+  @Test
+  @DisplayName("a user manager cannot seize an account that holds powers they lack")
+  void cannotSeizeAccountHoldingPowersYouLack() {
+    // A DIRECTOR holds users.manage, so the route admits them — but they lack roles.manage, which
+    // the SYSTEM_ADMIN target holds. Before this guard a DIRECTOR could reset the target's password
+    // or second factor and sign in as them, or strip their roles (code review finding 3).
+    var director = as("rank-director@example.test", "DIRECTOR");
+    long targetId = users.createActive("rank-admin-target@example.test", "SYSTEM_ADMIN").getId();
+
+    ResponseEntity<String> temporaryPassword =
+        director.post(
+            "/api/v1/auth/users/" + targetId + "/temporary-password", "{\"reason\":\"x\"}");
+    assertThat(temporaryPassword.getStatusCode().value())
+        .as(temporaryPassword.getBody())
+        .isEqualTo(403);
+    assertThat(director.problem(temporaryPassword).code()).isEqualTo("PRIVILEGE_ESCALATION");
+
+    ResponseEntity<String> totpReset =
+        director.post("/api/v1/auth/users/" + targetId + "/totp-reset", "{\"reason\":\"x\"}");
+    assertThat(totpReset.getStatusCode().value()).as(totpReset.getBody()).isEqualTo(403);
+    assertThat(director.problem(totpReset).code()).isEqualTo("PRIVILEGE_ESCALATION");
+
+    ResponseEntity<String> stripRoles =
+        director.put(
+            "/api/v1/users/" + targetId + "/roles",
+            "{\"roleIds\":[%d]}".formatted(ids.roleId("SALES_EXECUTIVE")));
+    assertThat(stripRoles.getStatusCode().value()).as(stripRoles.getBody()).isEqualTo(403);
+    assertThat(director.problem(stripRoles).code()).isEqualTo("PRIVILEGE_ESCALATION");
+
+    // Nothing was done to the target: no credential issued, no role stripped.
+    assertThat(users.findRolesForUserAsCodes(targetId)).containsExactly("SYSTEM_ADMIN");
+  }
+
+  @Test
+  @DisplayName("a dealership administrator cannot seize a platform administrator's account")
+  void cannotSeizePlatformAdministrator() {
+    // The exact shape of the two real platform administrators: a SYSTEM_ADMIN who also holds a
+    // platform power. A plain SYSTEM_ADMIN holds every dealership permission but no platform power,
+    // so the platform administrator outranks them and must be out of reach.
+    var admin = as("rank-plain-admin@example.test", "SYSTEM_ADMIN");
+    long platformAdminId =
+        users.createActive("rank-platform-admin@example.test", "SYSTEM_ADMIN").getId();
+    jdbc.update(
+        "INSERT INTO platform_permission_assignments (user_id, permission_code, reason, granted_by)"
+            + " VALUES (?, 'platform.roles.manage', 'test', ?)",
+        platformAdminId,
+        ids.userId("rank-plain-admin@example.test"));
+
+    ResponseEntity<String> temporaryPassword =
+        admin.post(
+            "/api/v1/auth/users/" + platformAdminId + "/temporary-password", "{\"reason\":\"x\"}");
+    assertThat(temporaryPassword.getStatusCode().value())
+        .as(temporaryPassword.getBody())
+        .isEqualTo(403);
+    assertThat(admin.problem(temporaryPassword).code()).isEqualTo("PRIVILEGE_ESCALATION");
+  }
+
+  @Test
+  @DisplayName("an administrator can still recover an account at or below their own rank")
+  void administratorCanRecoverLowerAccount() {
+    var admin = as("rank-recoverer@example.test", "SYSTEM_ADMIN");
+
+    long executiveId = users.createActive("rank-executive@example.test", "SALES_EXECUTIVE").getId();
+    ResponseEntity<String> forExecutive =
+        admin.post(
+            "/api/v1/auth/users/" + executiveId + "/temporary-password", "{\"reason\":\"x\"}");
+    assertThat(forExecutive.getStatusCode().value()).as(forExecutive.getBody()).isEqualTo(200);
+
+    // An equal — a SYSTEM_ADMIN managing another SYSTEM_ADMIN, neither a platform administrator —
+    // is
+    // still allowed, so the guard does not lock administrators out of one another's accounts.
+    long peerAdminId = users.createActive("rank-peer-admin@example.test", "SYSTEM_ADMIN").getId();
+    ResponseEntity<String> forPeer =
+        admin.post(
+            "/api/v1/auth/users/" + peerAdminId + "/temporary-password", "{\"reason\":\"x\"}");
+    assertThat(forPeer.getStatusCode().value()).as(forPeer.getBody()).isEqualTo(200);
+  }
 }

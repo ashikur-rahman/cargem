@@ -10,6 +10,7 @@ import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import type { BoardColumn, LeadCard } from "@/features/crm/types";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
+import { copyText } from "@/lib/browser";
 import { useCan, P } from "@/lib/permissions";
 import Icon from "@/components/ui/Icon";
 import { stageIcon } from "@/features/crm/stageIcons";
@@ -586,9 +587,9 @@ function CopyPlate({ vrm }: { vrm: string }) {
       title={copied ? "Copied" : "Copy registration"}
       onClick={(e) => {
         e.stopPropagation();
-        void navigator.clipboard?.writeText(vrm).then(() => {
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1500);
+        void copyText(vrm).then((ok) => {
+          setCopied(ok);
+          if (ok) window.setTimeout(() => setCopied(false), 1500);
         });
       }}
     >
