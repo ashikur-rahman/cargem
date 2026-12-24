@@ -2,11 +2,18 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-21 · branch `feat/m1-phase4` = `CRM` on both remotes (pushed 21 Dec, 14:07 approval) · the script prints the exact commit.
+> **Last updated:** 2026-12-24 · CRM fixes on `crm-fixes-24dec` (see §0), not pushed · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### Position 2026-12-24: CRM fixes on `crm-fixes-24dec` (`.worktrees/crm-fixes`), committed, not pushed
+
+- The client's 09:34 list is built on `crm-fixes-24dec` = local `CRM` (`feat/m1-phase4`, with the unpushed `8072476`, `7774e2d`) + `origin/main` `1f5bbe8` + `e504f80` (board speed, per-stage sort, follow-ups in days, copy everywhere) + `a3b9dbc` (handover edits, `ADR-139`, `V22_40`, `EP-ACT-012`). Journal: `docs/journal/2026-12-24-crm-fixes.md`.
+- The user's own folder `C:\cargem-platform` is on `feature/cloudflare-tunnel-deployment` `aec46cb`, pushed to both remotes at the user's yes (09:39); `main` is still `1f5bbe8` on both.
+- The shared stack (8089) runs `crm-fixes-24dec`; the database is at `V22.40`.
+- **Next:** on the user's word, fast-forward `CRM` to `crm-fixes-24dec` and push `CRM` and `main` to both remotes.
 
 ### 0.000000000000000000000 Position 2026-12-22 morning: `crm-lead-flow` merged into `CRM` (user 09:06), shared stack rebuilt, not pushed
 
