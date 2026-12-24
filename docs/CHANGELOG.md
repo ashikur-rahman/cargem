@@ -5,6 +5,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-24 — Lead board: square, narrow cards; Mark lost only on the lead (client 14:32)
+
+- Branch `ui-redesign`. New `CompactLeadCard` for the desktop board, `LeadCardFacts` and `shortNames` shared with the phone card; every card starts closed. Amends ADR-141 and that part of ADR-112.
+- Mark lost is on the lead page only (`LeadActions`, and the phone's `LeadPhoneBar`).
+
 ## 2026-12-24 — The Cargem look and a phone layout that works like an app (ADR-141, client 12:41)
 
 - Branch `ui-redesign`, front end only: no change to the server, database, permissions or rules, and no new dependency.

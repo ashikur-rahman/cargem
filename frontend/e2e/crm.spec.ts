@@ -70,7 +70,7 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(page).toHaveURL(/\/crm\/leads\/board/);
   const card = page.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
   await expect(card).toBeVisible();
-  // New Lead cards start collapsed (client 21 Dec); the details open with the small toggle.
+  // Every card starts closed (client 24 Dec); the follow-up button opens the details.
   await expect(card.getByText("E2E Sales")).toBeHidden();
   await card.getByRole("button", { name: `Show details for ${name}` }).click();
   await expect(card.getByText("E2E Sales")).toBeVisible();
@@ -82,7 +82,10 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   const qualified = page.getByRole("region", { name: "Qualified — Communication Started" });
   await expect(qualified.getByRole("link", { name })).toBeVisible();
   const moved = qualified.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
+  // Mark lost is on the lead only, and every card starts closed (client 24 Dec, 14:32).
+  await moved.getByRole("button", { name: `Show details for ${name}` }).click();
   await expect(moved.getByRole("button", { name: "Move back to New Lead" })).toBeVisible();
+  await expect(page.locator(".board").getByRole("button", { name: /Mark lost/ })).toHaveCount(0);
 
   // The customer made from the enquiry, with the enquiry on it.
   await page.goto(leadUrl);

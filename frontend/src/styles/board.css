@@ -370,23 +370,6 @@
   align-items: center;
 }
 
-.board-card-lost {
-  height: 28px;
-  padding: 0 8px;
-  font: inherit;
-  font-size: var(--text-xs);
-  color: var(--color-danger);
-  white-space: nowrap;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: 999px;
-}
-
-.board-card-lost:hover:not(:disabled) {
-  background: var(--color-danger-soft);
-}
-
 .board-arrow {
   display: inline-grid;
   place-items: center;
@@ -417,6 +400,236 @@
 .board-card.is-collapsed .board-card-meta,
 .board-card.is-collapsed .board-card-foot {
   display: none;
+}
+
+/* ---------- The desktop board (client 24 Dec, after their picture): square, narrow, compact ---------- */
+
+@media (min-width: 768px) {
+  .board {
+    grid-auto-columns: minmax(174px, 232px);
+    gap: 0;
+  }
+
+  .board-column {
+    padding: 8px 6px;
+    border-radius: 3px;
+  }
+
+  .board-column-header {
+    gap: 6px;
+  }
+
+  .board-column-header h2 {
+    font-size: var(--text-base);
+  }
+
+  .board-cards {
+    gap: 5px;
+    margin-top: 4px;
+  }
+
+  .board-empty,
+  .board-card,
+  .board-card-title::after,
+  .board-card .reg-plate,
+  .board-card .doc-marker,
+  .board-card .board-copy,
+  .board-arrow {
+    border-radius: 3px;
+  }
+
+  .board-toolbar .board-search-box {
+    border-radius: var(--radius-sm);
+  }
+
+  .board-card {
+    padding: 8px 8px 8px 10px;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-text) 16%, transparent);
+  }
+
+  .board-card-title {
+    display: -webkit-box;
+    padding: 0;
+    font-size: 13.5px;
+    line-height: 1.3;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .board-card-docs {
+    gap: 4px;
+    margin-top: 5px;
+  }
+
+  /* The stage's own sort is an icon here, so the target always has room. */
+  .board-sort {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    color: var(--color-text-muted);
+    border-radius: 3px;
+  }
+
+  .board-sort:hover,
+  .board-sort.is-own {
+    color: var(--color-accent-text);
+    background: var(--color-segment);
+  }
+
+  .board-sort:focus-within {
+    outline: 2px solid var(--color-accent-text);
+  }
+
+  .board-sort .board-column-sort {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  .board-column-sort option {
+    color: var(--color-text);
+    background: var(--color-surface);
+  }
+}
+
+.lead-tile {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.lead-tile-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.lead-tile-line {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 20px;
+  margin-top: 3px;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.lead-tile-line .board-copy {
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+}
+
+.lead-tile-owner {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-segment);
+  border-radius: 999px;
+}
+
+.lead-tile-owner.is-unassigned {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.lead-tile-days.is-at_risk {
+  font-weight: 600;
+  color: var(--color-warning);
+}
+
+.lead-tile-days.is-breached {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.lead-tile-won {
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.lead-tile-source {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The next follow-up: red overdue, green today, grey later, amber none. It also opens the card. */
+.lead-tile-status {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  border-radius: 999px;
+}
+
+.lead-tile-status > span {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--color-surface);
+  background: var(--color-text-subtle);
+  border-radius: 999px;
+}
+
+.lead-tile-status:hover {
+  background: var(--color-surface-muted);
+}
+
+.lead-tile-status.is-overdue > span {
+  background: var(--color-danger);
+}
+
+.lead-tile-status:is(.is-today, .is-won) > span {
+  background: var(--color-success);
+}
+
+.lead-tile-status.is-none > span {
+  color: var(--color-warning);
+  background: transparent;
+}
+
+.lead-tile-more {
+  padding-top: 6px;
+  margin-top: 6px;
+  border-top: 1px solid var(--color-border);
+}
+
+.lead-tile-more .board-card-meta {
+  margin-top: 0;
+  font-size: var(--text-xs);
+}
+
+.lead-tile-detail {
+  margin: 6px 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.lead-tile-more .board-card-actions {
+  justify-content: space-between;
+  margin: 4px 0 -4px;
 }
 
 /* ---------- Search and filters ---------- */

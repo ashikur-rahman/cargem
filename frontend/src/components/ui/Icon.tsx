@@ -167,6 +167,12 @@ const ICONS = {
   "chevron-up": [p("m18 15-6-6-6 6")],
   "chevron-right": [p("m9 18 6-6-6-6")],
   "chevron-left": [p("m15 18-6-6 6-6")],
+  "triangle-alert": [
+    p("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"),
+    p("M12 9v4"),
+    p("M12 17h.01"),
+  ],
+  "arrow-up-down": [p("m21 16-4 4-4-4"), p("M17 20V4"), p("m3 8 4-4 4 4"), p("M7 4v16")],
   ellipsis: [
     { el: "circle", cx: 12, cy: 12, r: 1 },
     { el: "circle", cx: 19, cy: 12, r: 1 },

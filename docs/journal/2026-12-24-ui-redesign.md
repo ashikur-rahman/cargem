@@ -33,6 +33,14 @@ alert, the Diary's Day and Week views and filters, the collapsible menu, dark mo
 - axe on every menu page, a lead and a customer page at 390 px and 1440 px, light and dark: no finding.
 - Not checked: a real iPhone or Android phone, and Apple's system font. The tests ran in Chromium on Linux, which uses Inter.
 
+## Client feedback, 14:32: the lead board
+
+Square, narrow cards and Mark lost only on the lead (ADR-141, amended). Decided here: the picture's round icon stands for
+the next follow-up, as it does in the product the picture comes from, and doubles as the show and hide button; the phone
+board keeps its round cards, because the user called the phone view good, but loses Mark lost too. Checked again: every
+browser test that opens the board or marks a lead lost (`crm`, `reservation`, `lead-dates`, `board-order`,
+`assignment-notice`, `sales-exec`, `phone`) passes; axe on the board, both sizes, no finding.
+
 ## Left for later
 
 - Adding Cargem to a home screen needs the https address (dmsonline.co.uk); on the office network's plain http address a
