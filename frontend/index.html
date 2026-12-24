@@ -2,14 +2,22 @@
 <html lang="en-GB" data-palette="ocean" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
     <title>Cargem</title>
 
+    <!-- Added to a phone's home screen, Cargem opens full screen like an app (ADR-141). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#f5f5f7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Cargem" />
+
     <!--
-      Ocean Teal is the primary palette (client decision 2026-12-08; the skill is authoritative where the
-      design sources conflict). Funnel Display and Schibsted Grotesk per SKILL.md §2 — the skill forbids the
-      "overused AI defaults" (Inter, DM Sans, Plus Jakarta, Figtree).
+      Ocean Teal is the primary palette (client decision 2026-12-08). The type is the device's own system
+      font on Apple devices and Inter everywhere else (ADR-141, SKILL.md §0).
 
       Fonts are SELF-HOSTED from /fonts/ (see src/styles/fonts.css) because the CSP sets
       `font-src 'self' data:`. Linking fonts.googleapis.com would be blocked by the policy, and widening the

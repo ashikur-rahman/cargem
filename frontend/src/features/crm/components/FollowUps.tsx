@@ -161,7 +161,7 @@ function FollowUpRow({
           a.typeCode !== "CALL" &&
           a.typeCode !== "TASK" && (
             <span className="reg-plate-wrap">
-              <span className="chip chip-sm">{a.vehicleRegistration}</span>
+              <span className="reg-plate">{a.vehicleRegistration}</span>
               <CopyButton text={a.vehicleRegistration} />
             </span>
           )}

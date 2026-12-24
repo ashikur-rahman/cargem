@@ -1,4 +1,5 @@
-/* CRM screens (M1 phase 5): the lead board, view switch and lead actions. Tokens only (AGENTS §8c). */
+/* CRM screens (M1 phase 5): the view switch, lead page, inbox and reports; the board is in board.css.
+   Tokens only (AGENTS §8c). */
 
 .page-wide {
   max-width: none;
@@ -14,23 +15,26 @@
 .view-switch {
   display: inline-flex;
   padding: 3px;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  background: var(--color-segment);
+  border-radius: var(--radius-pill);
 }
 
 .view-switch-item {
-  padding: 6px 14px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 14px;
   font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--color-text-muted);
+  color: var(--color-text);
+  white-space: nowrap;
   text-decoration: none;
-  border-radius: calc(var(--radius-sm) - 3px);
+  border-radius: var(--radius-pill);
 }
 
 .view-switch-item.active {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-segment-on);
 }
 
 .badge-danger {
@@ -40,158 +44,18 @@
 
 /* ---------- Board ---------- */
 
-.board {
-  display: grid;
-  grid-auto-columns: minmax(260px, 1fr);
-  grid-auto-flow: column;
-  gap: 16px;
-  padding-bottom: 12px;
-  overflow-x: auto;
-}
-
-.board-column {
-  display: flex;
-  flex-direction: column;
-  min-height: 240px;
-  padding: 14px;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.board-column.is-drop-target {
-  border-color: var(--color-accent-hover);
-  box-shadow: 0 0 0 2px var(--color-accent);
-}
-
-.board-column.skeleton-block {
-  animation: skeleton-pulse 1.4s ease-in-out infinite;
-}
-
-.board-column-header {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.board-stage-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  color: var(--color-on-accent);
-  background: var(--tint);
-  border-radius: 9px;
-}
-
-.board-column-header h2 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.board-count {
-  min-width: 26px;
-  padding: 1px 8px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  text-align: center;
-  color: var(--color-on-accent);
-  background: var(--color-accent);
-  border-radius: 999px;
-}
-
-.board-column-hint {
-  margin: 4px 0 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.board-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 0;
-  margin: 12px 0 0;
-  list-style: none;
-}
-
-.board-card {
-  padding: 12px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-tile);
-  box-shadow: var(--shadow-sm);
-}
-
-.board-card.is-clickable {
-  cursor: pointer;
-}
-
-.board-card.is-clickable:hover {
-  border-color: var(--color-accent-hover);
-}
-
-.board-card[draggable="true"] {
-  cursor: grab;
-}
-
-.board-card-title {
-  font-weight: 600;
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.board-card-title:hover {
-  text-decoration: underline;
-}
-
-.board-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.board-card-owner {
-  margin: 8px 0 0;
-  font-size: var(--text-sm);
-}
-
-.board-card-move {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-top: 10px;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.board-card-move select,
 .lead-action select,
 .lead-action input {
-  flex: 1;
+  flex: 0 0 auto;
   min-width: 0;
-  padding: 5px 8px;
+  min-height: var(--control);
+  padding: 7px 12px;
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--color-text);
-  background: var(--color-surface);
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-chip);
-}
-
-.board-empty {
-  padding: 12px;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  text-align: center;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-tile);
+  border-radius: var(--radius-sm);
 }
 
 /* ---------- Lead actions ---------- */
@@ -210,7 +74,7 @@
 
 .lead-action h3 {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .lead-action label {
@@ -220,18 +84,6 @@
 
 .lead-action .button-secondary {
   align-self: flex-start;
-}
-
-/* In the column of an action the controls keep their own height (flex: 1 made them tall). */
-.lead-action select,
-.lead-action input {
-  flex: 0 0 auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .board-column.skeleton-block {
-    animation: none;
-  }
 }
 
 /* ---------- Toolbar check box (lead filters) ---------- */
@@ -245,14 +97,14 @@
   gap: 8px;
   align-items: center;
   padding-bottom: 9px;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 /* ---------- Lead page grid (after the phase 5 test) ---------- */
 
 .lead-grid {
   display: grid;
-  gap: var(--space-row) 24px;
+  gap: var(--space-row) 20px;
 }
 
 .lead-grid > .card {
@@ -294,8 +146,7 @@
 }
 
 .history-list li {
-  padding-left: 12px;
-  border-left: 2px solid var(--color-border-strong);
+  padding-left: 0;
 }
 
 .history-when {
@@ -324,17 +175,15 @@
 }
 
 .message {
-  padding: 10px 12px;
+  padding: 10px 14px;
   background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-tile);
+  border-radius: 16px;
 }
 
-/* Staff messages: white with an accent edge (muted text on the accent tint fails AA). */
+/* Staff messages sit to the right on the soft teal. */
 .message-outbound {
   margin-left: 32px;
-  background: var(--color-surface);
-  border-left: 3px solid var(--color-accent-hover);
+  background: var(--color-accent-soft);
 }
 
 .message-inbound {
@@ -366,12 +215,13 @@
 .dialog-body textarea,
 .dialog-body input {
   width: 100%;
-  padding: 8px 10px;
+  padding: 8px 12px;
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
+  min-height: var(--control);
 }
 
 .comment-box textarea {
@@ -394,7 +244,9 @@
 .send-actions .button-primary,
 .dialog-footer .button-primary,
 .header-actions .button-primary,
-.form-narrow .button-primary {
+.form-narrow .button-primary,
+.button-row .button-primary,
+.page-header .button-primary {
   width: auto;
 }
 
@@ -404,7 +256,7 @@
   overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-tile);
 }
 
 .rte:focus-within {
@@ -428,20 +280,18 @@
   font: inherit;
   font-size: var(--text-sm);
   color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: transparent;
   border-radius: var(--radius-chip);
   cursor: pointer;
 }
 
 .rte-button:hover {
-  border-color: var(--color-border-strong);
+  background: var(--color-segment);
 }
 
 .rte-button[aria-pressed="true"] {
   color: var(--color-on-accent);
   background: var(--color-accent);
-  border-color: var(--color-accent);
 }
 
 .rte-b {
@@ -497,13 +347,12 @@
   padding: 0;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .dialog::backdrop {
-  background: rgb(16 24 20 / 40%);
+  background: var(--overlay);
 }
 
 .dialog-header,
@@ -512,16 +361,12 @@
   gap: 8px;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
-}
-
-.dialog-header {
-  border-bottom: 1px solid var(--color-border);
+  padding: 16px 24px;
 }
 
 .dialog-header h2 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
 }
 
 .dialog-footer {
@@ -533,11 +378,23 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 4px 24px 24px;
 }
 
 .dialog-body .field {
   margin-bottom: 0;
+}
+
+.dialog-body form > .field {
+  margin-bottom: 14px;
+}
+
+.dialog-body .form-grid {
+  row-gap: 14px;
+}
+
+.dialog-body form > .form-grid {
+  margin-bottom: 14px;
 }
 
 .dialog-body textarea.editor {
@@ -546,10 +403,10 @@
 }
 
 .readonly-value {
-  padding: 8px 10px;
+  padding: 7px 12px;
   background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+  min-height: var(--control);
 }
 
 .field-label {
@@ -557,25 +414,7 @@
   display: block;
   margin-bottom: 6px;
   font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-/* The whole board card is the lead link: the title's ::after covers the card, and the move
-   control is lifted above it so it stays usable. */
-.board-card {
-  position: relative;
-}
-
-.board-card-title::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  border-radius: var(--radius-tile);
-}
-
-.board-card-move {
-  position: relative;
-  z-index: 1;
+  font-weight: 400;
 }
 
 /* My profile forms */
@@ -607,7 +446,7 @@
 
 .followup-list {
   display: grid;
-  gap: 8px;
+  gap: 0;
   padding: 0;
   margin: 0 0 12px;
   list-style: none;
@@ -619,14 +458,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 10px 12px;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.followup-overdue {
-  border-color: var(--color-danger);
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
 }
 
 .followup-closed {
@@ -668,33 +501,35 @@
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 16px;
-}
-
-.stat-card {
-  padding: 16px 18px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0;
+  padding: 8px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
+.stat-card {
+  padding: 14px 16px;
+}
+
 .stat-card-alert {
-  border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .stat-value {
   display: block;
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 
 .stat-label {
   display: block;
   margin-top: 2px;
-  font-weight: 600;
+  font-weight: 400;
+  font-size: var(--text-sm);
 }
 
 .stat-help {
@@ -706,7 +541,7 @@
 
 .stage-bars {
   display: grid;
-  gap: 8px;
+  gap: 14px;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -714,14 +549,14 @@
 
 .stage-bar {
   display: grid;
-  grid-template-columns: minmax(140px, 260px) 1fr 40px;
+  grid-template-columns: minmax(110px, 200px) minmax(60px, 1fr) 32px;
   align-items: center;
   gap: 12px;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .stage-bar-track {
-  height: 10px;
+  height: 8px;
   background: var(--color-surface-muted);
   border-radius: var(--radius-chip);
 }
@@ -739,10 +574,10 @@
   gap: 8px 12px;
   padding: 10px 16px;
   margin-bottom: 16px;
-  color: var(--color-warning);
+  color: var(--color-text);
   background: var(--color-warning-soft);
-  border: 1px solid var(--color-warning);
-  border-radius: var(--radius-sm);
+  border: 0;
+  border-radius: var(--radius-tile);
 }
 
 .reminder-banner a {
@@ -788,7 +623,7 @@
 .report-heading p {
   max-width: 62ch;
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .report-actions {
@@ -830,7 +665,7 @@
   grid-template-columns: minmax(120px, 200px) 1fr 44px;
   gap: 12px;
   align-items: center;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .bar-label {
@@ -842,12 +677,13 @@
 .bar-track {
   display: block;
   width: 100%;
-  height: 22px;
+  height: 12px;
   padding: 0;
   background: var(--color-surface-muted);
   border: 0;
   border-radius: var(--radius-chip);
   text-align: left;
+  overflow: hidden;
 }
 
 button.bar-track {
@@ -868,7 +704,6 @@ button.bar-track:focus-visible {
   display: block;
   height: 100%;
   min-width: 2px;
-  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-chip);
 }
 
@@ -926,7 +761,7 @@ button.bar-track:focus-visible {
 .donut-track,
 .donut-slice {
   fill: none;
-  stroke-width: 34;
+  stroke-width: 26;
 }
 
 .donut-track {
@@ -988,7 +823,6 @@ button.legend-item:hover {
 .legend-swatch {
   width: 14px;
   height: 14px;
-  border: 1px solid var(--color-border-strong);
   border-radius: 4px;
 }
 
@@ -1015,7 +849,8 @@ button.legend-item:hover {
 .monthly-table tfoot th,
 .monthly-table tfoot td {
   font-weight: 600;
-  background: var(--color-surface-muted);
+  background: transparent;
+  border-top: 1px solid var(--color-border-strong);
 }
 
 .monthly-table tbody th {
@@ -1103,6 +938,8 @@ button.legend-item:hover {
 
   .sidebar,
   .topbar,
+  .tabbar,
+  .lead-bar,
   .reminder-banner,
   .no-print,
   .report-page .notice,
@@ -1165,7 +1002,6 @@ button.legend-item:hover {
 }
 
 /* Room for the shared drop-down chevron wherever a select sets its own padding (app.css). */
-.board-card-move select,
 .lead-action select,
 .dialog-body select,
 .field select,
@@ -1315,7 +1151,7 @@ button.legend-item:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -1381,15 +1217,6 @@ button.legend-item:hover {
   margin: 0;
 }
 
-/* Mark lost on a board card (ADR-112): small, beside Move to. */
-.board-card-lost {
-  flex: 0 0 auto;
-  padding: 3px 8px;
-  min-height: 0;
-  font-size: var(--text-xs);
-  color: var(--color-danger);
-}
-
 /* Lead emails / Finance emails tabs (ADR-113). */
 .intake-tabs {
   margin: 0;
@@ -1428,7 +1255,7 @@ button.legend-item:hover {
 }
 
 .intake-tabs button.view-switch-item.active {
-  background: var(--color-accent);
+  background: var(--color-segment-on);
 }
 
 /* Postcode lookup in the customer form (ADR-114). */
@@ -1446,14 +1273,6 @@ button.legend-item:hover {
 
 .postcode-lookup .postcode-results {
   flex: 1 1 100%;
-}
-
-.board-card-lost-row {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 6px;
 }
 
 /* One Postcode field with Find address beside it (ADR-114). */
@@ -1504,10 +1323,8 @@ button.legend-item:hover {
 }
 
 .mailbox-facts dt {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .mailbox-facts dd {
@@ -1518,9 +1335,6 @@ button.legend-item:hover {
 /* New enquiry beside the List / Board switch: the same height as its neighbours. */
 .button-primary.page-action-button {
   width: auto;
-  padding: 7px 14px;
-  font-size: var(--text-sm);
-  line-height: 1.2;
   white-space: nowrap;
 }
 
@@ -1536,7 +1350,7 @@ button.legend-item:hover {
 }
 
 .kpi-card.kpi-link:hover {
-  border-color: var(--color-border-strong);
+  background: var(--color-surface-muted);
 }
 
 /* Enquiry beside customer documents on the lead page (client 17 Dec). */
@@ -1549,96 +1363,13 @@ button.legend-item:hover {
 /* The number of leads in the chosen received dates, beside the filter. */
 .received-count {
   align-self: flex-end;
-  margin: 0 0 8px;
-  padding: 6px 12px;
+  margin: 0;
+  padding: 0;
   font-size: var(--text-sm);
-  color: var(--color-text);
-  background: var(--color-accent-soft);
-  border-radius: var(--radius-chip);
-}
-
-/* Board restyle (client 17 Dec): search and filters above, richer cards. */
-.board-toolbar {
-  flex-wrap: wrap;
-  align-items: flex-end;
-  margin-bottom: 14px;
-}
-
-.board-search-box {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-width: 260px;
-  padding: 0 10px;
   color: var(--color-text-muted);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-}
-
-.board-search-box input {
-  flex: 1;
-  min-width: 0;
-  padding: 8px 0;
-  font: inherit;
-  color: var(--color-text);
   background: transparent;
-  border: 0;
-  outline: none;
-}
-
-.board-search-box:focus-within {
-  border-color: var(--color-accent-hover);
-  box-shadow: 0 0 0 2px var(--color-accent);
-}
-
-.board-card-title {
-  display: block;
-}
-
-.board-card-plate {
-  display: inline-block;
-  margin-top: 6px;
-  font-size: var(--text-xs);
-}
-
-.board-card-site {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-}
-
-.board-card-followup {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  margin: 8px 0 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.board-card-followup.is-overdue {
-  font-weight: 600;
-  color: var(--color-danger);
-}
-
-.board-card-owner {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.board-avatar {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--color-on-accent);
-  background: var(--color-accent);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
+  line-height: var(--control);
 }
 
 /* Inbox (EP-LBC-023, client 17 Dec): conversations on the left, the chosen one on the right. */
@@ -1658,7 +1389,7 @@ button.legend-item:hover {
   flex-direction: column;
   gap: 10px;
   max-height: calc(100vh - 220px);
-  padding: 14px;
+  padding: 14px 10px;
   overflow: hidden;
 }
 
@@ -1674,7 +1405,7 @@ button.legend-item:hover {
 }
 
 .inbox-channels button.view-switch-item.active {
-  background: var(--color-accent);
+  background: var(--color-segment-on);
 }
 
 .inbox-search {
@@ -1702,7 +1433,7 @@ button.legend-item:hover {
   text-align: left;
   cursor: pointer;
   background: transparent;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--radius-tile);
 }
 
@@ -1712,7 +1443,6 @@ button.legend-item:hover {
 
 .inbox-row.is-active {
   background: var(--color-accent-soft);
-  border-color: var(--color-accent-hover);
 }
 
 .inbox-row-top {
@@ -1784,7 +1514,7 @@ button.legend-item:hover {
   min-height: 240px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px) and (min-width: 768px) {
   .inbox {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1827,8 +1557,8 @@ button.legend-item:hover {
   padding: 1px 8px;
   font-size: var(--text-xs);
   text-align: center;
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  color: var(--color-text);
+  background: var(--color-surface-muted);
   border-radius: 999px;
 }
 
@@ -1856,7 +1586,7 @@ button.legend-item:hover {
   place-items: center;
   width: 32px;
   height: 32px;
-  color: var(--color-on-accent);
+  color: var(--color-accent-text);
   background: var(--tint);
   border-radius: 10px;
 }
@@ -1888,8 +1618,6 @@ button.legend-item:hover {
 .activity-type {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .activity-subject {
@@ -1952,118 +1680,17 @@ button.legend-item:hover {
   }
 }
 
-/* Board cards, client 18 Dec: one row of tags, arrows at the bottom, flagged cards stand out. */
-.board-card-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  align-items: center;
-  margin-top: 6px;
-}
-
-.board-card-tags .board-card-plate {
-  margin-top: 0;
-}
-
-.board-card-chip {
-  padding: 2px 7px;
-  font-size: 11px;
-}
-
-.board-card {
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.board-card.is-clickable:hover {
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
-}
-
-.board-card.is-flagged {
-  border-color: var(--color-warning);
-  box-shadow: 0 0 0 1px var(--color-warning);
-}
-
-.board-card.is-flagged:hover {
-  border-color: var(--color-warning);
-  box-shadow:
-    0 0 0 2px var(--color-warning),
-    var(--shadow-md);
-}
-
-.board-card-actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border);
-}
-
-.board-card-actions .board-card-lost {
-  padding: 2px 6px;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.board-arrow {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  color: var(--color-accent-text);
-  cursor: pointer;
-  background: var(--color-accent-soft);
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.board-arrow:hover:not(:disabled) {
-  background: var(--color-accent);
-  border-color: var(--color-accent-hover);
-  color: var(--color-on-accent);
-}
-
-.board-arrow:disabled {
-  cursor: progress;
-  opacity: 0.6;
-}
-
-.board-arrow-spacer {
-  width: 24px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .board-card,
-  .board-card.is-clickable:hover {
-    transition: none;
-    transform: none;
-  }
-}
-
 /* "A lead was assigned to you" (client 18 Dec), above the reminders on every page. */
 .assigned-notice {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 12px 16px;
+  padding: 14px 16px;
   margin-bottom: 16px;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-accent-hover);
-  border-left: 4px solid var(--color-accent-hover);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
-  border-radius: var(--radius-sm);
   animation: assigned-in 0.25s ease-out;
 }
 
@@ -2073,8 +1700,8 @@ button.legend-item:hover {
   place-items: center;
   width: 32px;
   height: 32px;
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
   border-radius: 10px;
 }
 
@@ -2139,8 +1766,8 @@ button.legend-item:hover {
 /* Lead page header, client 18 Dec: name | enquiry | badges and actions. */
 .page-header.lead-head {
   display: grid;
-  grid-template-columns: minmax(200px, auto) minmax(0, 1fr) auto;
-  gap: 16px 24px;
+  grid-template-columns: minmax(240px, 0.9fr) minmax(0, 2fr) auto;
+  gap: 16px 20px;
   align-items: start;
 }
 
@@ -2174,19 +1801,18 @@ button.legend-item:hover {
 .icon-button {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: var(--control);
+  height: var(--control);
   padding: 0;
-  color: var(--color-accent-text);
+  color: var(--color-text);
   cursor: pointer;
-  background: var(--color-accent-soft);
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
 }
 
 .icon-button:hover {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  background: var(--color-surface-muted);
 }
 
 .card-heading .card-heading-icon {
@@ -2197,38 +1823,35 @@ button.legend-item:hover {
 .lead-overview {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   padding: 6px;
   margin: 0 0 var(--space-row);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-md);
 }
 
 .lead-overview-item {
   display: inline-flex;
+  gap: 8px;
   align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
+  min-height: var(--control);
+  padding: 0 12px;
   font: inherit;
-  font-size: var(--text-sm);
   color: var(--color-text);
   cursor: pointer;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
+  border: 0;
+  border-radius: var(--radius-tile);
+  transition: background-color 0.15s ease;
 }
 
 .lead-overview-item:hover:not(.is-static) {
-  background: var(--color-accent-soft);
-  border-color: var(--color-border);
+  background: var(--color-surface-muted);
 }
 
 .lead-overview-item.is-static {
+  font-weight: 600;
+  color: var(--color-accent-text);
   cursor: default;
   background: var(--color-accent-soft);
 }
@@ -2238,17 +1861,6 @@ button.legend-item:hover {
 }
 
 .lead-overview-count,
-.lead-overview-value {
-  min-width: 20px;
-  padding: 1px 7px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  text-align: center;
-  color: var(--color-on-accent);
-  background: var(--color-accent);
-  border-radius: 10px;
-}
-
 .lead-overview-value {
   font-weight: 500;
 }
@@ -2276,7 +1888,7 @@ button.legend-item:hover {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .contact-line > svg {
@@ -2303,8 +1915,8 @@ button.legend-item:hover {
 }
 
 .lead-actions-card .lead-actions {
-  gap: 14px 24px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 14px 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
 }
 
 .lead-actions-card .lead-action {
@@ -2313,13 +1925,11 @@ button.legend-item:hover {
 
 .lead-actions-card .lead-action h3 {
   display: inline-flex;
-  align-items: center;
   gap: 6px;
-  font-size: var(--text-xs);
-  font-weight: 600;
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 400;
   color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .lead-action-row {
@@ -2343,341 +1953,6 @@ button.legend-item:hover {
   .lead-actions-card .lead-actions {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* Board card after the client's example (18 Dec, 16:27). Layout and look only. */
-.board-card {
-  padding: 14px;
-  border-radius: 16px;
-}
-
-.board-card-head {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-}
-
-.board-card-initials {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--color-accent-text);
-  background: var(--color-accent-soft);
-  border-radius: 11px;
-}
-
-.board-card-who {
-  flex: 1;
-  min-width: 0;
-  padding-left: 10px;
-  border-left: 1px solid var(--color-border);
-}
-
-.board-card-who .board-card-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.board-card-tags .board-card-plate,
-.board-card-tags .board-card-chip {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-}
-
-.board-card-docs {
-  margin-top: 8px;
-}
-
-.board-card-docs .doc-markers {
-  margin: 0;
-  flex-wrap: wrap;
-}
-
-/* "Reserved by Ashi" stays on one line; several of them wrap as whole markers (user 21 Dec 15:29). */
-.doc-marker.reserved-elsewhere-marker {
-  white-space: nowrap;
-}
-
-.board-card .board-card-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 0;
-  margin-top: 10px;
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.board-card-age {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--color-text-muted);
-}
-
-.board-card-meta .board-card-followup {
-  margin: 0;
-}
-
-.board-card .board-card-owner {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 8px 0 0;
-}
-
-.board-card .board-card-actions {
-  padding-top: 8px;
-  margin-top: 8px;
-}
-
-.board-card-actions .board-card-lost {
-  display: inline-flex;
-  flex: 1;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  height: 26px;
-  padding: 0 10px;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-danger);
-  cursor: pointer;
-  background: var(--color-danger-soft);
-  border: 1px solid transparent;
-  border-radius: 8px;
-}
-
-.board-card-actions .board-card-lost:hover:not(:disabled) {
-  border-color: var(--color-danger);
-}
-
-.board-card-actions .board-arrow {
-  width: 30px;
-  height: 26px;
-  border-radius: 8px;
-}
-
-.board-card-actions .board-arrow-spacer {
-  width: 30px;
-}
-
-.board-card-docs:empty {
-  display: none;
-}
-
-/* Copy the registration from a board card (client 18 Dec). */
-.board-card-plate-wrap {
-  display: inline-flex;
-  gap: 2px;
-  align-items: center;
-}
-
-.board-copy {
-  position: relative;
-  z-index: 1;
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
-}
-
-.board-copy:hover {
-  color: var(--color-text);
-  background: var(--color-accent-soft);
-  border-color: var(--color-border);
-}
-
-/* Board card, client's second example (18 Dec, 16:41): name beside the initials, tags below,
-   stage time and follow-up on one line. */
-.board-card-head {
-  align-items: center;
-}
-
-.board-card-initials {
-  width: 40px;
-  height: 40px;
-  font-size: var(--text-base);
-  border-radius: 12px;
-}
-
-.board-card-who .board-card-title {
-  font-size: var(--text-base);
-  font-weight: 700;
-}
-
-.board-card > .board-card-tags {
-  margin-top: 10px;
-}
-
-.board-copy {
-  width: 24px;
-  height: 24px;
-  background: var(--color-surface-muted);
-  border-color: var(--color-border);
-  border-radius: 7px;
-}
-
-.board-card .board-card-meta {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  align-items: center;
-}
-
-/* The column is too narrow for both on one line, so the follow-up wraps beneath, aligned. */
-.board-card-meta .board-card-followup {
-  gap: 6px;
-  font-size: var(--text-sm);
-}
-
-.board-card-age .badge-muted {
-  padding: 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  background: none;
-}
-
-.board-card .board-card-owner .board-avatar {
-  width: 30px;
-  height: 30px;
-}
-
-.board-card-actions .board-card-lost {
-  height: 30px;
-  font-size: var(--text-xs);
-  border-radius: 9px;
-}
-
-.board-card-actions .board-arrow {
-  width: 34px;
-  height: 30px;
-  border-radius: 9px;
-}
-
-.board-card-actions .board-arrow-spacer {
-  width: 34px;
-}
-
-/* Board card, client's third example (18 Dec, 16:46): tags beside the initials, stage time
-   and follow-up side by side with the date in bold under its label. */
-.board-card-head {
-  align-items: flex-start;
-}
-
-.board-card-who .board-card-tags {
-  margin-top: 6px;
-}
-
-.board-card-who .board-card-plate-wrap {
-  flex-basis: 100%;
-}
-
-.board-card .board-card-meta {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-}
-
-.board-card .board-card-meta .board-card-followup {
-  padding-left: 8px;
-  border-left: 1px solid var(--color-border);
-}
-
-.board-card-meta .board-card-age {
-  min-width: 0;
-}
-
-.board-card-age .badge {
-  white-space: normal;
-}
-
-.board-card-followup-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.board-card-followup-label {
-  font-size: var(--text-xs);
-}
-
-.board-card-followup-text time {
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.board-card-followup.is-overdue .board-card-followup-text time,
-.board-card-followup.is-overdue .board-card-followup-label {
-  color: var(--color-danger);
-}
-
-.board-card-age strong {
-  color: var(--color-text);
-}
-
-.board-card-age.is-at_risk .board-card-followup-label,
-.board-card-age.is-at_risk strong {
-  color: var(--color-warning);
-}
-
-.board-card-age.is-breached .board-card-followup-label,
-.board-card-age.is-breached strong {
-  color: var(--color-danger);
-}
-
-/* Show and hide a board card's details (client 21 Dec, on trial). */
-.board-card {
-  position: relative;
-}
-
-.board-card-toggle {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
-}
-
-.board-card-toggle:hover {
-  color: var(--color-text);
-  background: var(--color-accent-soft);
-  border-color: var(--color-border);
-}
-
-.board-card .board-card-who {
-  padding-right: 18px;
-}
-
-.board-card.is-collapsed .board-card-meta,
-.board-card.is-collapsed .board-card-owner,
-.board-card.is-collapsed .board-card-actions {
-  display: none;
 }
 
 /* Lead API gateway (ADR-132): one provider card, then what it received. */
@@ -2708,9 +1983,8 @@ button.legend-item:hover {
 }
 
 .previous-enquiry {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-tile);
   background: var(--color-surface-muted);
+  border-radius: var(--radius-tile);
 }
 
 .previous-enquiry > summary {
@@ -2736,48 +2010,6 @@ button.legend-item:hover {
   font-size: var(--text-sm);
 }
 
-/* ADR-136 (client 21 Dec): the reservation markers sit beside IDD and finance on a board card.
-   "£99" is green (user 14:02), "Reserved elsewhere" takes the info colours with an outline, so
-   neither reads as an IDD or finance state. */
-.board-card-docs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-}
-
-.doc-marker.reserved-marker {
-  color: var(--color-success);
-  background: var(--color-success-soft);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--color-success) 35%, transparent);
-}
-
-.doc-marker.reserved-elsewhere-marker {
-  color: var(--color-info);
-  background: var(--color-info-soft);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--color-info) 35%, transparent);
-}
-
-/* Beside "£99" on a reserved lead: the other open leads on that car (user 21 Dec 15:29). */
-.doc-marker.open-elsewhere-marker {
-  flex-wrap: wrap;
-  color: var(--color-text-muted);
-  background: var(--color-surface-muted);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--color-text-muted) 30%, transparent);
-}
-
-.open-elsewhere-name + .open-elsewhere-name::before {
-  content: "·";
-  margin-right: 4px;
-}
-
-.open-elsewhere-name a {
-  color: var(--color-accent-text);
-}
-
 /* On the lead page the marker sits under the customer's name and status line (user 14:02). */
 .lead-head-markers {
   display: flex;
@@ -2788,31 +2020,12 @@ button.legend-item:hover {
 
 .lead-head-markers .doc-marker {
   padding: 3px 9px;
-  font-size: 12.5px;
+  font-size: var(--text-xs);
 }
 
 .reserved-notice ul {
   margin: 6px 0 0;
   padding-left: 18px;
-}
-
-/* A smaller salesperson row with less space around it (client 21 Dec, 15:03). */
-.board-card .board-card-owner {
-  gap: 6px;
-  margin: 5px 0 0;
-  font-size: var(--text-xs);
-  line-height: 1.2;
-}
-
-.board-card .board-card-owner .board-avatar {
-  width: 22px;
-  height: 22px;
-  font-size: 9px;
-}
-
-.board-card .board-card-actions {
-  padding-top: 5px;
-  margin-top: 5px;
 }
 
 /* Hide from board beside the Actions title (client 21 Dec, 15:45). */
@@ -2821,6 +2034,7 @@ button.legend-item:hover {
   gap: 12px;
   align-items: center;
   justify-content: space-between;
+  margin-bottom: 12px;
 }
 
 .lead-actions-head h2 {
@@ -2831,7 +2045,6 @@ button.legend-item:hover {
 .lead-overview-item.is-warning {
   color: var(--color-warning-text, var(--color-text));
   background: var(--color-warning-soft);
-  border-color: var(--color-warning);
 }
 
 .reserved-list {
@@ -2862,43 +2075,3 @@ button.legend-item:hover {
   align-items: baseline;
 }
 
-/* Each stage sorts on its own (client 24 Dec): a small select in the column header. */
-.board-column-sort {
-  flex: none;
-  max-width: 132px;
-  padding: 2px 4px;
-  font-size: var(--text-xs);
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-/* The column's end: more cards load as it scrolls into view (client 24 Dec). */
-.board-more {
-  display: flex;
-  justify-content: center;
-  padding: 4px 0;
-  list-style: none;
-}
-
-.board-column-tools {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 4px;
-}
-
-.board-column-tools .board-column-hint {
-  margin: 0;
-}
-
-/* Where a dragged card will land in a stage (client 24 Dec, 10:47). */
-.board-card.is-drop-before {
-  box-shadow: 0 -3px 0 0 var(--color-accent-text);
-}
-
-.board-card.is-drop-after {
-  box-shadow: 0 3px 0 0 var(--color-accent-text);
-}

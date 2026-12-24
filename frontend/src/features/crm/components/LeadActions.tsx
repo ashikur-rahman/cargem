@@ -5,6 +5,7 @@ import { crmApi } from "@/features/crm/api";
 import { confirmMoveBack } from "@/features/crm/confirmMoveBack";
 import type { LeadDetail, LeadOptions } from "@/features/crm/types";
 import { useCan, P } from "@/lib/permissions";
+import { useNarrow } from "@/lib/useNarrow";
 
 /**
  * What a salesperson does to an open lead (EP-LBC-004…006): move its stage, mark it lost with a
@@ -25,6 +26,9 @@ export default function LeadActions({
   const canMove = useCan(P.crmMoveLead);
   const canAssign = useCan(P.crmAssignLead) && options.assignees !== undefined;
 
+  // A phone has Move stage and Mark lost in the bar at the foot of the page (LeadPhoneBar).
+  const showMoves = !useNarrow() && canMove;
+
   const [stage, setStage] = useState(lead.stageCode);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
@@ -43,7 +47,7 @@ export default function LeadActions({
     onSettled: done,
   });
 
-  if (!canMove && !canAssign) return null;
+  if (!showMoves && !canAssign && !extra) return null;
 
   const error = [move.error, lost.error, assign.error].find(Boolean);
 
@@ -64,7 +68,7 @@ export default function LeadActions({
         </p>
       )}
       <div className="lead-actions">
-        {canMove && (
+        {showMoves && (
           <form className="lead-action" onSubmit={(e) =>
               submit(e, () => {
                 if (confirmMoveBack(lead, stage, options.stages.map((s) => s.code)))
@@ -125,7 +129,7 @@ export default function LeadActions({
           </form>
         )}
 
-        {canMove && (
+        {showMoves && (
           <form className="lead-action" onSubmit={(e) => submit(e, () => lost.mutate())}>
             <h3>
               <Icon name="x-circle" size={14} />

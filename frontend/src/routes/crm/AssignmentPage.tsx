@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import TableScroll from "@/components/ui/TableScroll";
 import { SourceHealthTable } from "@/features/crm/components/QuietSources";
 import { useEffect, useState } from "react";
 import { assignmentApi, type AssignmentStatus } from "@/features/crm/assignment";
@@ -157,7 +158,7 @@ export default function AssignmentPage() {
             Executive.
           </p>
         ) : (
-          <div className="table-wrap">
+          <TableScroll label="Salespeople who can receive leads">
             <table className="data-table">
               <thead>
                 <tr>
@@ -184,7 +185,7 @@ export default function AssignmentPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </section>
       <SourceHealthTable />

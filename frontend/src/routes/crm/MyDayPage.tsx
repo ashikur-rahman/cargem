@@ -137,7 +137,7 @@ function FollowUpTable({
   if (items.length === 0) return <p className="text-muted">{empty}</p>;
   return (
     <div className="table-wrap">
-      <table className="data-table">
+      <table className="data-table phone-rows day-table">
         <thead>
           <tr>
             <th scope="col">When</th>

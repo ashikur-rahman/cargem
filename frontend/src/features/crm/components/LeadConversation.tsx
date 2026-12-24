@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Dialog from "@/components/ui/Dialog";
 import { crmApi } from "@/features/crm/api";
@@ -70,12 +70,22 @@ export function MessageTimeline({ messages, label }: { messages: MessageItem[]; 
  * (ADR-085); without one the dialog says so and links to My profile (CRM-R-103). SMS and WhatsApp
  * have no provider yet, so the dialog records the message and says it was not sent.
  */
-export default function LeadConversation({ lead }: { lead: LeadDetail }) {
+export default function LeadConversation({
+  lead,
+  emailRequests = 0,
+}: {
+  lead: LeadDetail;
+  /** Counts presses of the phone's Email button (LeadPhoneActions); each opens the email form. */
+  emailRequests?: number;
+}) {
   const queryClient = useQueryClient();
   const session = useSession();
   const canWrite = useCan(P.crmManageActivity);
   const [comment, setComment] = useState("");
   const [composer, setComposer] = useState<Composer>(null);
+  useEffect(() => {
+    if (emailRequests > 0) setComposer("EMAIL");
+  }, [emailRequests]);
 
   const key = ["crm", "lead", lead.publicId, "messages"];
   const messages = useQuery({ queryKey: key, queryFn: () => crmApi.messages(lead.publicId) });

@@ -27,6 +27,10 @@ What changed: the accent is **Ocean Teal**, the typeface is **Schibsted Grotesk 
 **18px**, the sidebar is **228px**, and **animated counters and confetti are now permitted** — the skill requires
 them, and `ADR-072` records the reversal explicitly rather than leaving two documents in disagreement.
 
+**Amended 2026-12-24 by `ADR-141`** (client, 12:41): the typeface is the device's system font with self-hosted Inter
+elsewhere, the accent is a deep teal, cards have no border or shadow, buttons are pills, and phones get their own
+app-like layout (§8). `SKILL.md` §0 holds the rules.
+
 What must still be avoided: gradient buttons, glassmorphism, drop shadows deeper than `--shadow-md`, more than
 three accent colours, tables with vertical grid lines, coloured left-borders marking a selected row, and
 zero-padded numbers under 10.
@@ -78,7 +82,7 @@ Status badge colours (semantic, never the only signal — each badge has a text 
 | Commercial | `SOLD`, `AWAITING_DELIVERY`, `DELIVERED` | `text-muted` on `surface-muted` |
 | Terminal | `ARCHIVED` | `text-subtle` on transparent, dashed border |
 
-### 2.2 Typography
+### 2.2 Typography (superseded by `ADR-141` — see `tokens.css`)
 
 | Token | Value | Use |
 |---|---|---|
@@ -95,7 +99,7 @@ Status badge colours (semantic, never the only signal — each badge has a text 
 
 Numerals use `font-variant-numeric: tabular-nums` in tables and KPI cards.
 
-### 2.3 Spacing, radius, elevation
+### 2.3 Spacing, radius, elevation (superseded by `ADR-141` — see `tokens.css`)
 
 | Token | Value |
 |---|---|
@@ -389,9 +393,21 @@ Rules: no page styles a raw `<table>`, `<input>` or `<button>` directly; a missi
 | ≥ 1280 px | Full shell, 4-column KPI grid, 2-column charts, detail two-column | Full columns | Expanded, collapsible |
 | 1024–1279 px | 2-column KPI, 1-column charts | Hide secondary columns (colour, updated) | Collapsed by default |
 | 768–1023 px | Single-column KPI, 1-column charts | Horizontal scroll with sticky first column | Drawer |
-| < 768 px | Single column, stacked detail sections | Card list per row: title, VRM, status badge, key metrics; tap opens detail | Drawer |
+| < 768 px | Phone layout (`ADR-141`) | Leads, Customers, My day and the 48-hour review: stacked rows that open on tap. Administration tables scroll inside their card | Bottom tabs: My day, Leads, Diary, Messages, More |
 
 Mobile is read-and-respond: staff can search, view a vehicle, upload a photo, reserve or mark an inspection. Complex forms (intake wizard) are usable but not optimised below 768 px.
+
+### 8.1 Phone layout (`ADR-141`)
+
+| Page | On a phone |
+|---|---|
+| Menu | Tabs at the foot, filtered by permission. **More** (`/more`) lists every other permitted page, My profile and Log out |
+| Lead board | Stage pills with counts, one stage's cards at a time, closed until opened. **Move stage** opens a list of stages in place of dragging and the arrows, and asks the same question before a reserved lead goes back. Filters sit behind a **Filters** button |
+| Lead page | Call, WhatsApp, Email and Schedule under the name (Call, WhatsApp and Email are absent for a do-not-contact customer); **Mark lost** and **Move stage** in a bar at the foot, in place of the tabs. Assign and Hide from board stay in the Actions card |
+| Inbox, Chat | **Customers** and **Team chat** under the Messages tab; the list or the conversation, with a way back |
+| Diary | Opens on the day with the week as a strip; **Week** lists all seven days |
+| Dialogs | Sheets from the bottom |
+| Home screen | `manifest.webmanifest` and icons; opens full screen. No offline copy is kept |
 
 ## 9. Accessibility requirements
 

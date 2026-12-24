@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import Icon from "@/components/ui/Icon";
+import MessagesSwitch from "@/components/layout/MessagesSwitch";
 import { crmApi } from "@/features/crm/api";
 import LeadConversation from "@/features/crm/components/LeadConversation";
 import {
@@ -58,7 +59,7 @@ export default function InboxPage() {
   });
 
   return (
-    <main className="page page-wide">
+    <main className={`page page-wide messages${chosen ? " has-open" : ""}`}>
       <header className="page-header">
         <div>
           <h1>Inbox</h1>
@@ -67,6 +68,7 @@ export default function InboxPage() {
           </p>
         </div>
       </header>
+      <MessagesSwitch />
 
       <p className="notice inbox-notice" role="note">
         <strong>WhatsApp and SMS are not connected.</strong> Messages on those
@@ -142,6 +144,16 @@ export default function InboxPage() {
         </section>
 
         <div className="inbox-pane">
+          {/* On a phone the list and the conversation take turns (ADR-141). */}
+          {chosen && (
+            <button
+              type="button"
+              className="button-ghost phone-back"
+              onClick={() => set("lead", "")}
+            >
+              <Icon name="chevron-left" size={22} /> Messages
+            </button>
+          )}
           {!chosen && (
             <EmptyState
               title="Choose a conversation"

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import TableScroll from "@/components/ui/TableScroll";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { formatDate } from "@/lib/format";
 import CustomerUploadsPanel from "./CustomerUploadsPanel";
@@ -145,7 +146,7 @@ function Issued({
               : "No documents match these filters."}
         </p>
       ) : (
-        <div className="table-wrap">
+        <TableScroll label="Documents">
           <table className="data-table">
             <thead>
               <tr>
@@ -186,7 +187,7 @@ function Issued({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   );
@@ -206,7 +207,7 @@ function History({ data }: { data: CustomerDocuments }) {
     return <p className="text-subtle">Nothing has been sent yet.</p>;
   }
   return (
-    <div className="table-wrap">
+    <TableScroll label="Sent to the customer">
       <table className="data-table">
         <thead>
           <tr>
@@ -227,7 +228,7 @@ function History({ data }: { data: CustomerDocuments }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 

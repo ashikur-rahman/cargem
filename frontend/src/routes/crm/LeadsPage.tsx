@@ -16,6 +16,7 @@ import {
 import { ApiError } from "@/lib/api-client";
 import { formatDate, londonDay, receivedRange } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
+import PhoneFilters from "@/components/ui/PhoneFilters";
 import { useStepLimit } from "@/lib/useStepLimit";
 
 const UNASSIGNED = "none";
@@ -143,6 +144,12 @@ export default function LeadsPage() {
 
       {board.data && (
         <div className="toolbar">
+          <PhoneFilters
+            active={
+              [source, stage, assignee, status, first || last].filter(Boolean)
+                .length + (includeHidden ? 1 : 0)
+            }
+          >
           <div className="field toolbar-field">
             <label htmlFor="lead-status">Status</label>
             <select
@@ -232,6 +239,7 @@ export default function LeadsPage() {
               )}
             </>
           )}
+          </PhoneFilters>
           {filtered && (
             <button
               type="button"
@@ -288,7 +296,7 @@ export default function LeadsPage() {
       )}
       {leads.length > 0 && (
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table phone-rows leads-table">
             <thead>
               <tr>
                 <th scope="col">Name</th>

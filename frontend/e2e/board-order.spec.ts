@@ -41,7 +41,7 @@ test("a stage opens longest-waiting first, and a dropped card stays where it was
   const days = await second
     .locator(".board-card")
     .evaluateAll((cards) =>
-      cards.map((c) => Number(c.textContent?.match(/In stage\s*(\d+) day/)?.[1] ?? NaN)),
+      cards.map((c) => Number(c.textContent?.match(/(?:In stage|Stage overdue|Stage due soon)\s*(\d+) day/)?.[1] ?? NaN)),
     );
   const known = days.filter((d) => !Number.isNaN(d));
   expect(known).toEqual([...known].sort((a, b) => b - a));

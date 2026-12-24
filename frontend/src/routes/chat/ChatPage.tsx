@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import Icon from "@/components/ui/Icon";
+import MessagesSwitch from "@/components/layout/MessagesSwitch";
 import {
   chatApi,
   plainPreview,
@@ -61,7 +62,7 @@ export default function ChatPage() {
   );
 
   return (
-    <main className="page page-wide">
+    <main className={`page page-wide messages${open ? " has-open" : ""}`}>
       <header className="page-header">
         <div>
           <h1>Chat</h1>
@@ -88,6 +89,7 @@ export default function ChatPage() {
           )}
         </div>
       </header>
+      <MessagesSwitch />
 
       <div className="inbox chat">
         <section className="card inbox-list" aria-labelledby="chat-list-title">
@@ -156,6 +158,16 @@ export default function ChatPage() {
         </section>
 
         <div className="inbox-pane">
+          {/* On a phone the list and the conversation take turns (ADR-141). */}
+          {open > 0 && (
+            <button
+              type="button"
+              className="button-ghost phone-back"
+              onClick={() => set("c", "")}
+            >
+              <Icon name="chevron-left" size={22} /> Messages
+            </button>
+          )}
           {!open ? (
             <EmptyState
               title="Choose a conversation"

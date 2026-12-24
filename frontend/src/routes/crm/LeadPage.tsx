@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import TableScroll from "@/components/ui/TableScroll";
 import { copyText } from "@/lib/browser";
 import { type CustomerChange, crmApi } from "@/features/crm/api";
 import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDialog";
@@ -19,6 +20,11 @@ import FollowUps from "@/features/crm/components/FollowUps";
 import ScheduleButton from "@/features/crm/components/ScheduleButton";
 import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
 import LeadActions from "@/features/crm/components/LeadActions";
+import {
+  LeadPhoneActions,
+  LeadPhoneBar,
+} from "@/features/crm/components/LeadPhone";
+import { useNarrow } from "@/lib/useNarrow";
 import LeadConversation from "@/features/crm/components/LeadConversation";
 import LeadDocumentsCard from "@/features/documents/LeadDocumentsCard";
 import type {
@@ -64,6 +70,8 @@ export default function LeadPage() {
   });
   const canSeeCustomer = useCan(P.customersView);
   const canFollowUp = useCan(P.crmManageActivity);
+  const narrow = useNarrow();
+  const [emailRequests, setEmailRequests] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
   const [showReserved, setShowReserved] = useState(false);
   const customerId = lead.data?.customerPublicId;
@@ -147,6 +155,9 @@ export default function LeadPage() {
       <Link to="/crm/leads" className="back-link">
         Back to leads
       </Link>
+      {narrow && canMove && isOpen && options.data && (
+        <LeadPhoneBar lead={l} options={options.data} />
+      )}
       {/* The enquiry sits beside the customer's name, the stage badges on the right (client 18 Dec). */}
       <header className="page-header lead-head">
         <div className="lead-head-who">
@@ -188,6 +199,22 @@ export default function LeadPage() {
               )}
             </div>
           )}
+          {narrow && (
+            <LeadPhoneActions
+              lead={l}
+              onEmail={
+                canFollowUp ? () => setEmailRequests((n) => n + 1) : undefined
+              }
+              schedule={
+                canFollowUp ? (
+                  <ScheduleButton
+                    target={scheduleTarget}
+                    className="lead-quick-item"
+                  />
+                ) : undefined
+              }
+            />
+          )}
         </div>
         <div className="lead-head-enquiry">
           <EnquiryCard
@@ -197,7 +224,7 @@ export default function LeadPage() {
             onShowHistory={() => setShowHistory(true)}
             // Also on a won or lost lead, as the follow-up form was: a handover comes after the sale.
             schedule={
-              canFollowUp ? (
+              canFollowUp && !narrow ? (
                 <ScheduleButton target={scheduleTarget} />
               ) : undefined
             }
@@ -326,13 +353,13 @@ export default function LeadPage() {
       {/* Left: communication, follow-ups, sources and other enquiries; right: documents (client 18 Dec). */}
       <div className="lead-grid lead-grid-halves lead-top">
         <div className="lead-stack">
-          <LeadConversation lead={l} />
+          <LeadConversation lead={l} emailRequests={emailRequests} />
 
           {canFollowUp && <FollowUps target={scheduleTarget} onLeadPage />}
 
           <section className="card" aria-labelledby="sources-title">
             <h2 id="sources-title">Sources on this lead</h2>
-            <div className="table-wrap">
+            <TableScroll label="Sources on this lead">
               <table className="data-table">
                 <thead>
                   <tr>
@@ -353,7 +380,7 @@ export default function LeadPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </section>
 
           <PreviousEnquiries lead={l} />

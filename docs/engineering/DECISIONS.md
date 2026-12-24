@@ -136,6 +136,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page); earlier emails applied once, approved 14:07; several reservations on one car shown as "Reserved by" each holder, 15:29; amended 22 Dec 11:34 (user): "Also open" shows on every open lead, not only a reserved one; "Reserved elsewhere" stays a button beside History (11:42) | MS-2 |
 | ADR-137 | Schedule: one booking dialog with a tab per kind (meeting, test drive, follow-up call, vehicle handover, task, note) on the lead and the customer; bookings stay in `crm_activities`; a shared Diary (`diary.use`) for reception and managers; reception marks a customer arrived and the salesperson is alerted | Accepted 2026-12-21 (user, 16:25) | MS-2 |
 | ADR-138 | Logistics and Workshop roles with the diary; the arrival alert also reaches holders of `diary.arrival_alerts` (System Admin, Sales Controller), each dismissing their own; a Schedule note is a task in the diary; reception adds a walk-in customer while booking | Accepted 2026-12-21 (user, 16:55) | MS-2 |
+| ADR-141 | The Cargem look: the device's system font with Inter elsewhere, one deep teal for actions, quiet grey canvas, borderless white cards, pill buttons; below 768 px the web app is laid out as an installable phone app with bottom tabs | Accepted 2026-12-24 (user, 12:41) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1744,6 +1745,31 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-141 — The Cargem look, and a phone layout that works like an app
+
+**Status:** Accepted 2026-12-24. The user asked (12:26) for the CRM to be *"more clean, nice and smooth"*, after an Apple
+design file, with a phone version that *"feels like an mobile application"*, and accepted the preview (12:41: *"i want all
+the functionality works but i like your proposed design, for both mobile and desktop"*). Amends `ADR-072`: its precedence
+rule and Ocean Teal stay; its typefaces and pastel accent do not.
+
+**Decision.**
+1. **Type.** Apple devices use their own system font. Everywhere else uses Inter, self-hosted (OFL) as the fonts before it
+   were. Apple's fonts are licensed only for apps on Apple devices, so they are never served. Funnel Display and
+   Schibsted Grotesk go.
+2. **Colour.** One deep teal (`--color-accent`) marks what can be pressed or is chosen. Registrations are number-plate
+   yellow. Red and amber mean late and due soon. Everything else is black, grey or white.
+3. **Shape.** White cards without border or shadow on a grey canvas, 18 px corners, pill buttons, no capitals headings.
+4. **Phone (below 768 px).** Bottom tabs (My day, Leads, Diary, Messages, More) replace the sidebar; the board shows one
+   stage at a time and cards move with **Move stage** instead of dragging; the lead page has Call, WhatsApp, Email and
+   Schedule under the name and Mark lost and Move stage at the foot; dialogs open as sheets; the inbox and chat show the
+   list or the conversation; the Diary opens on the day with the week as a strip.
+5. **Home screen.** A web manifest and icons let staff add Cargem to a phone's home screen. There is no service worker:
+   nothing is cached offline, so customer data is not left on a lost phone.
+6. The rules live in `SKILL.md` §0, the values in `tokens.css`, the phone layout in `phone.css`.
+
+**Unchanged.** Every function, permission, route, API and business rule. No dependency was added. The phone calls the same
+endpoints with the same checks; Email opens the lead's own form, so what is sent is still recorded.
 
 ### ADR-140 — Only reception and managers book for someone else
 

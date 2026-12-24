@@ -18,7 +18,7 @@ export default function ScheduleButton({
   return (
     <>
       <button type="button" className={`${className} schedule-button`} onClick={() => setOpen(true)}>
-        <Icon name="calendar-check" size={15} /> {label}
+        <Icon name="calendar-check" size={className === "lead-quick-item" ? 22 : 15} /> {label}
       </button>
       <ScheduleDialog
         open={open}

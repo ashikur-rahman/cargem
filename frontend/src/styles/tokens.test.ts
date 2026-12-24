@@ -101,6 +101,15 @@ describe.each(["light", "dark"] as const)("Ocean Teal palette (%s)", (theme) => 
     expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("a chosen menu item and a danger button meet AA", () => {
+    for (const [fg, bg] of [
+      ["color-accent-text", "color-accent-soft"],
+      ["color-on-danger", "color-danger"],
+    ] as const) {
+      expect(contrast(resolve(vars, fg), resolve(vars, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("semantic text meets AA on its soft background", () => {
     for (const [fg, bg] of [
       ["color-danger", "color-danger-soft"],
