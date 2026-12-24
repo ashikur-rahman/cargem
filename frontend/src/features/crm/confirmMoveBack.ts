@@ -10,7 +10,7 @@ const RESERVED_STAGE = "RESERVED_DEPOSIT";
  * the move; this guards against a slip of the mouse.
  */
 export function confirmMoveBack(
-  lead: { reservation?: { amount?: string } },
+  lead: { reservation?: { amount?: string } | undefined },
   to: string,
   stageOrder: string[],
 ): boolean {

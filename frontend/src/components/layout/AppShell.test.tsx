@@ -1,11 +1,13 @@
+import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AppShell from "./AppShell";
+import TabBar from "./TabBar";
 import { P, SessionContext, type Session } from "@/lib/permissions";
 
-function render(permissions: string[]) {
+function render(permissions: string[], page: ReactElement = <AppShell />) {
   const session: Session = {
     user: {
       username: "test",
@@ -22,7 +24,7 @@ function render(permissions: string[]) {
     <QueryClientProvider client={new QueryClient()}>
       <SessionContext.Provider value={session}>
         <MemoryRouter initialEntries={["/crm/leads"]}>
-          <AppShell />
+          {page}
         </MemoryRouter>
       </SessionContext.Provider>
     </QueryClientProvider>,
@@ -93,5 +95,27 @@ describe("AppShell sidebar", () => {
     expect(html).toContain('aria-label="Expand sidebar"');
     // Collapsed links keep their label in the accessibility tree and gain a tooltip.
     expect(html).toMatch(/title="Leads"[^>]*>.*<span class="nav-label">Leads<\/span>/);
+  });
+});
+
+describe("TabBar on a phone", () => {
+  /** The phone's tabs for these permissions, rendered on the lead list. */
+  function tabs(permissions: string[]): string[] {
+    return [...render(permissions, <TabBar />).matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1] ?? "");
+  }
+
+  it("shows the four daily pages and More", () => {
+    expect(tabs([P.crmViewLead, P.crmManageActivity, P.diaryUse, P.chatUse])).toEqual([
+      "My day",
+      "Leads",
+      "Diary",
+      "Messages",
+      "More",
+    ]);
+  });
+
+  it("leaves out a tab the person may not open", () => {
+    expect(tabs([P.chatUse])).not.toContain("Leads");
+    expect(tabs([P.chatUse])).toContain("More");
   });
 });

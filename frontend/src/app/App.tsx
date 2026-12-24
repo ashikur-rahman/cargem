@@ -7,6 +7,7 @@ import AppShell from "@/components/layout/AppShell";
 import RequirePermission from "@/components/layout/RequirePermission";
 import LoginPage from "@/routes/login/LoginPage";
 import AccountSetupPage from "@/routes/login/AccountSetupPage";
+import MorePage from "@/routes/more/MorePage";
 import DashboardPage from "@/routes/dashboard/DashboardPage";
 import UsersPage from "@/routes/admin/UsersPage";
 import NewUserPage from "@/routes/admin/NewUserPage";
@@ -105,6 +106,8 @@ export default function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           {/* Every signed-in user, whatever their role: their own account only. */}
           <Route path="/account" element={<ProfilePage />} />
+          {/* The phone's last tab: every page without a tab of its own (ADR-141). */}
+          <Route path="/more" element={<MorePage />} />
 
           {/* CRM (M1 phase 3). New enquiry is declared before :publicId so it is not read as an id. */}
           <Route

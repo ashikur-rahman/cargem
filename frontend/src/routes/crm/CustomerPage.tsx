@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import TableScroll from "@/components/ui/TableScroll";
 import FollowUps from "@/features/crm/components/FollowUps";
 import CustomerContacts from "@/features/crm/components/CustomerContacts";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
@@ -189,7 +190,7 @@ export default function CustomerPage() {
       {c.enquiries && (
         <section className="card">
           <h2>Enquiries</h2>
-          <div className="table-wrap">
+          <TableScroll label="Enquiries">
             <table className="data-table">
               <thead>
                 <tr>
@@ -240,14 +241,14 @@ export default function CustomerPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </section>
       )}
 
       {c.sources && (
         <section className="card">
           <h2>Sources that brought this customer in</h2>
-          <div className="table-wrap">
+          <TableScroll label="Sources">
             <table className="data-table">
               <thead>
                 <tr>
@@ -275,7 +276,7 @@ export default function CustomerPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </section>
       )}
     </main>

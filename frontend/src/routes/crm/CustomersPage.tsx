@@ -165,7 +165,7 @@ export default function CustomersPage() {
       {data && data.data.length > 0 && (
         <section className="card">
           <div className="table-wrap">
-            <table className="data-table customers-table">
+            <table className="data-table phone-rows customers-table">
               <thead>
                 <tr>
                   <th scope="col">Name</th>

@@ -37,7 +37,7 @@ export function ReviewDueCard({ limit }: { limit?: number }) {
         <p className="text-muted">No lead is waiting for review.</p>
       ) : (
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table phone-rows review-table">
             <thead>
               <tr>
                 <th scope="col">Lead</th>

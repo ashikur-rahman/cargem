@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import TableScroll from "@/components/ui/TableScroll";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
@@ -513,7 +514,7 @@ function SentList({ card }: { card: LeadDocuments }) {
   return (
     <div className="cd-block">
       <h3 className="cd-title">Sent to the customer</h3>
-      <div className="table-wrap">
+      <TableScroll label="Sent to the customer">
         <table className="data-table">
           <thead>
             <tr>
@@ -538,7 +539,7 @@ function SentList({ card }: { card: LeadDocuments }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

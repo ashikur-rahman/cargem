@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import TableScroll from "@/components/ui/TableScroll";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { BarChart, Donut } from "@/features/crm/components/reports/Charts";
 import { MonthlyTable } from "@/features/crm/components/reports/MonthlyTable";
@@ -425,7 +426,7 @@ function SourceOutcomeSection({ overview, print }: { overview: Overview; print: 
       {rows.length === 0 ? (
         <p className="text-muted">No lead was won or lost in this period.</p>
       ) : (
-        <div className="table-wrap">
+        <TableScroll label="Sold and lost by source">
           <table className="data-table source-outcomes">
             <thead>
               <tr>
@@ -464,7 +465,7 @@ function SourceOutcomeSection({ overview, print }: { overview: Overview; print: 
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </ReportSection>
   );

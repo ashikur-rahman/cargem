@@ -165,6 +165,15 @@ const ICONS = {
   bell: [p("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"), p("M10.3 21a1.94 1.94 0 0 0 3.4 0")],
   "chevron-down": [p("m6 9 6 6 6-6")],
   "chevron-up": [p("m18 15-6-6-6 6")],
+  "chevron-right": [p("m9 18 6-6-6-6")],
+  "chevron-left": [p("m15 18-6-6 6-6")],
+  ellipsis: [
+    { el: "circle", cx: 12, cy: 12, r: 1 },
+    { el: "circle", cx: 19, cy: 12, r: 1 },
+    { el: "circle", cx: 5, cy: 12, r: 1 },
+  ],
+  sliders: [p("M4 7h10"), p("M18 7h2"), p("M4 17h2"), p("M10 17h10"), { el: "circle", cx: 16, cy: 7, r: 2 }, { el: "circle", cx: 8, cy: 17, r: 2 }],
+  plus: [p("M5 12h14"), p("M12 5v14")],
   "x-circle": [{ el: "circle", cx: 12, cy: 12, r: 10 }, p("m15 9-6 6"), p("m9 9 6 6")],
   landmark: [
     p("M10 18v-7"),

@@ -13,6 +13,7 @@ import ScheduleButton from "@/features/crm/components/ScheduleButton";
 import { ApiError } from "@/lib/api-client";
 import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
+import { useNarrow } from "@/lib/useNarrow";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import CopyButton from "@/components/ui/CopyButton";
 
@@ -61,7 +62,12 @@ export default function DiaryPage() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const today = londonDay(new Date());
-  const view = params.get("view") === "day" ? "day" : "week";
+  // A phone opens on the day, with the week as a strip of days above it (ADR-141); Week still lists
+  // all seven.
+  const narrow = useNarrow();
+  const viewParam = params.get("view");
+  const view =
+    viewParam === "day" || (narrow && viewParam !== "week") ? "day" : "week";
   const day = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "")
     ? params.get("date")!
     : today;
@@ -149,7 +155,7 @@ export default function DiaryPage() {
             className={
               view === "week" ? "view-switch-item active" : "view-switch-item"
             }
-            onClick={() => set({ view: "" })}
+            onClick={() => set({ view: "week" })}
           >
             Week
           </button>
@@ -180,6 +186,25 @@ export default function DiaryPage() {
           </button>
           <strong className="diary-heading">{heading}</strong>
         </div>
+        {narrow && view === "day" && (
+          <div className="day-strip" role="group" aria-label="Day">
+            {Array.from({ length: 7 }, (_, i) => shift(monday(day), i)).map(
+              (d) => (
+                <button
+                  key={d}
+                  type="button"
+                  className={d === today ? "day-strip-day is-today" : "day-strip-day"}
+                  aria-pressed={d === day}
+                  aria-label={shortDay(d)}
+                  onClick={() => set({ view: "day", date: d })}
+                >
+                  <span>{shortDay(d).slice(0, 3)}</span>
+                  <strong>{Number(d.slice(8))}</strong>
+                </button>
+              ),
+            )}
+          </div>
+        )}
         <div className="diary-filters" role="group" aria-label="Type">
           <button
             type="button"
@@ -351,7 +376,7 @@ function DiaryEntry({
           a.typeCode !== "CALL" &&
           a.typeCode !== "TASK" && (
             <span className="reg-plate-wrap">
-              <span className="chip chip-sm">{a.vehicleRegistration}</span>
+              <span className="reg-plate">{a.vehicleRegistration}</span>
               <CopyButton text={a.vehicleRegistration} />
             </span>
           )}

@@ -8,9 +8,11 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/admin.css";
 import "./styles/crm.css";
+import "./styles/board.css";
 import "./styles/schedule.css";
 import "./styles/dashboard.css";
 import "./styles/chat.css";
+import "./styles/phone.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

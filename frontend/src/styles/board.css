@@ -1,0 +1,472 @@
+/*
+ * The lead board (EP-LBC-001) in the look of ADR-141: columns are headings on the canvas, cards are
+ * white and borderless, and only what needs attention has a colour. Phone rules are at the end.
+ */
+
+.board {
+  display: grid;
+  grid-auto-columns: minmax(268px, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  margin: 0 -8px;
+  overflow-x: auto;
+}
+
+.board-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 240px;
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  transition: background-color 150ms var(--ease);
+}
+
+/* Where a dragged card would land. */
+.board-column.is-drop-target {
+  background: var(--color-accent-soft);
+}
+
+.board-column.skeleton-block {
+  background: var(--color-segment);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.board-column-header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 4px;
+}
+
+.board-stage-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
+.board-column-header h2 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  letter-spacing: -0.012em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-count {
+  color: var(--color-text-muted);
+}
+
+.board-column-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  padding: 0 0 0 4px;
+}
+
+.board-column-hint {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Each stage sorts on its own (client 24 Dec): quiet text until it is pointed at. */
+.board-column-sort {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 142px;
+  min-height: 26px;
+  padding: 2px 20px 2px 8px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  background-color: transparent;
+  background-position:
+    calc(100% - 11px) 55%,
+    calc(100% - 7px) 55%;
+  background-size: 4px 4px;
+  border-color: transparent;
+  border-radius: 999px;
+}
+
+.board-column-sort:hover:not(:disabled) {
+  color: var(--color-text);
+  background-color: var(--color-segment);
+  border-color: transparent;
+}
+
+.board-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+
+.board-empty {
+  padding: 16px 12px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 16px;
+}
+
+/* The column's end: more cards load as it scrolls into view (client 24 Dec). */
+.board-more {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+  list-style: none;
+}
+
+/* ---------- Card ---------- */
+
+.board-card {
+  position: relative;
+  padding: 14px 14px 12px;
+  background: var(--color-surface);
+  /* Square, unlike every other card (client 24 Dec, ADR-141). */
+  border-radius: 0;
+  transition: box-shadow 0.15s ease;
+}
+
+.board-card.is-clickable {
+  cursor: pointer;
+}
+
+.board-card.is-clickable:hover {
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+}
+
+.board-card[draggable="true"] {
+  cursor: grab;
+}
+
+/* Nobody holds this lead yet, or it is new to the salesperson. */
+.board-card.is-flagged {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-warning) 45%, transparent);
+}
+
+.board-card.is-flagged:hover {
+  box-shadow: 0 0 0 1.5px var(--color-warning);
+}
+
+/* Where a dragged card will land in a stage (client 24 Dec, 10:47). */
+.board-card.is-drop-before {
+  box-shadow: 0 -3px 0 0 var(--color-accent-text);
+}
+
+.board-card.is-drop-after {
+  box-shadow: 0 3px 0 0 var(--color-accent-text);
+}
+
+/* The whole card is the lead link: the title's ::after covers it, and every control on the card is
+   lifted above. */
+.board-card-title {
+  display: block;
+  padding-right: 24px;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.board-card-title::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.board-card-title:hover {
+  text-decoration: underline;
+}
+
+/* Show and hide a card's details (client 21 Dec). */
+.board-card-toggle {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.board-copy {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.board-card-toggle:hover,
+.board-copy:hover {
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+}
+
+/* Registration and copy on the left, where the lead came from on the right. */
+.board-card-tags {
+  display: flex;
+  gap: 4px 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  margin-top: 6px;
+}
+
+.board-card-plate-wrap {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+}
+
+.board-card-origin {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* IDD and finance, then the reservation markers (ADR-136). */
+.board-card-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.board-card-docs:empty {
+  display: none;
+}
+
+.board-card-docs .doc-markers {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+/* "£99" is green, "Reserved by" takes the info colours, so neither reads as an IDD or finance
+   state (user 21 Dec). */
+.doc-marker.reserved-marker {
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.doc-marker.reserved-elsewhere-marker {
+  color: var(--color-info);
+  white-space: nowrap;
+  background: var(--color-info-soft);
+}
+
+/* Time in stage and the next follow-up, side by side. */
+.board-card-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  margin-top: 10px;
+  font-size: var(--text-sm);
+}
+
+.board-card-fact {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.board-card-fact-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.board-card-fact strong,
+.board-card-fact time {
+  font-weight: 400;
+}
+
+.board-card-fact.is-at_risk strong,
+.board-card-fact.is-breached strong,
+.board-card-fact.is-overdue time {
+  font-weight: 600;
+}
+
+.board-card-fact.is-at_risk strong {
+  color: var(--color-warning);
+}
+
+.board-card-fact.is-breached strong,
+.board-card-fact.is-overdue time {
+  color: var(--color-danger);
+}
+
+/* The salesperson, then the moves. */
+.board-card-foot {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  min-height: 30px;
+  padding-top: 6px;
+  margin-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.board-card-owner {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-card-owner.is-unassigned {
+  color: var(--color-warning);
+}
+
+.board-card-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.board-card-lost {
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.board-card-lost:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+}
+
+.board-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-text);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.board-arrow:hover:not(:disabled) {
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
+}
+
+.board-card-actions button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.board-arrow-spacer {
+  width: 28px;
+}
+
+.board-card.is-collapsed .board-card-meta,
+.board-card.is-collapsed .board-card-foot {
+  display: none;
+}
+
+/* ---------- Search and filters ---------- */
+
+.board-toolbar {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.board-search {
+  flex: 0 1 280px;
+}
+
+.board-search-box {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: var(--control);
+  padding: 0 14px;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
+.board-search-box input,
+.toolbar-field .board-search-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.board-search-box:focus-within {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-column,
+  .board-card {
+    transition: none;
+  }
+
+  .board-column.skeleton-block {
+    animation: none;
+  }
+}

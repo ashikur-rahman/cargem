@@ -7,6 +7,9 @@ import ReceivedFilter from "@/features/crm/components/ReceivedFilter";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
 import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
+import MoveStageDialog from "@/features/crm/components/MoveStageDialog";
+import PhoneFilters from "@/components/ui/PhoneFilters";
+import { useNarrow } from "@/lib/useNarrow";
 import type { BoardColumn, LeadCard } from "@/features/crm/types";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
@@ -114,6 +117,8 @@ export default function LeadBoardPage() {
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [losing, setLosing] = useState<LeadCard | null>(null);
+  const [movingLead, setMovingLead] = useState<LeadCard | null>(null);
+  const narrow = useNarrow();
   // Search, filters and sort live in the URL (AGENTS.md §7), and only narrow what the board shows.
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
@@ -217,6 +222,12 @@ export default function LeadBoardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [columns, q, source, owner, sort, firstDay, lastDay, params, placed],
   );
+
+  // A phone shows one stage at a time, chosen above the cards (ADR-141).
+  const stageParam = params.get("stage");
+  const phoneStage =
+    shown.find((c) => c.code === stageParam)?.code ?? shown[0]?.code;
+  const visible = narrow ? shown.filter((c) => c.code === phoneStage) : shown;
 
   function onDrop(e: DragEvent, column: BoardColumn) {
     if (!canMove) return;
@@ -322,6 +333,11 @@ export default function LeadBoardPage() {
               />
             </span>
           </div>
+          <PhoneFilters
+            active={
+              [source, owner, firstDay || lastDay].filter(Boolean).length
+            }
+          >
           <ReceivedFilter
             idPrefix="board"
             received={received}
@@ -382,6 +398,7 @@ export default function LeadBoardPage() {
               ))}
             </select>
           </div>
+          </PhoneFilters>
           {filtering && (
             <button
               type="button"
@@ -400,8 +417,24 @@ export default function LeadBoardPage() {
         </div>
       )}
       {board.data && board.data.totalOpen > 0 && (
+        <>
+        {narrow && (
+          <div className="stage-pills" role="group" aria-label="Stage">
+            {shown.map((c) => (
+              <button
+                key={c.code}
+                type="button"
+                className="stage-pill"
+                aria-pressed={c.code === phoneStage}
+                onClick={() => setParam("stage", c.code)}
+              >
+                {c.label} <span>{filtering ? c.leads.length : c.count}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="board">
-          {shown.map((column) => (
+          {visible.map((column) => (
             <section
               key={column.code}
               className={`board-column${dropTarget === column.code ? " is-drop-target" : ""}`}
@@ -493,8 +526,12 @@ export default function LeadBoardPage() {
                       marker={markers.get(lead.publicId)}
                       columns={columns}
                       canMove={canMove && lead.open}
-                      // New Lead cards start collapsed (client 21 Dec, on trial).
-                      startCollapsed={lead.stageCode === columns[0]?.code}
+                      // New Lead cards start collapsed (client 21 Dec, on trial); on a phone all do.
+                      startCollapsed={
+                        narrow || lead.stageCode === columns[0]?.code
+                      }
+                      narrow={narrow}
+                      onChooseStage={() => setMovingLead(lead)}
                       flagged={
                         lead.open &&
                         (canAssign
@@ -528,6 +565,14 @@ export default function LeadBoardPage() {
             </section>
           ))}
         </div>
+        </>
+      )}
+      {movingLead && (
+        <MoveStageDialog
+          lead={movingLead}
+          stages={columns}
+          onClose={() => setMovingLead(null)}
+        />
       )}
       {losing && (
         <MarkLostDialog lead={losing} onClose={() => setLosing(null)} />
@@ -575,6 +620,8 @@ function BoardCard({
   columns,
   canMove,
   startCollapsed,
+  narrow,
+  onChooseStage,
   flagged,
   moving,
   onMove,
@@ -591,6 +638,9 @@ function BoardCard({
   columns: BoardColumn[];
   canMove: boolean;
   startCollapsed: boolean;
+  /** On a phone the moves are one Move stage button, and a closed card sums itself up. */
+  narrow: boolean;
+  onChooseStage: () => void;
   flagged: boolean;
   moving: boolean;
   onMove: (stage: string) => void;
@@ -607,7 +657,7 @@ function BoardCard({
   return (
     <li
       className={`board-card is-clickable${flagged ? " is-flagged" : ""}${collapsed ? " is-collapsed" : ""}${dropMark ? ` is-drop-${dropMark}` : ""}`}
-      draggable={canMove}
+      draggable={canMove && !narrow}
       onDragOver={onDragOverCard}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", lead.publicId);
@@ -618,8 +668,6 @@ function BoardCard({
     >
       {/* The title link stretches over the whole card (crm.css), so a click anywhere opens the
           lead and the keyboard reaches it as one link; the arrows sit above it. */}
-      {/* Layout after the client's example card (18 Dec, 16:27): initials, name and tags; the
-          documents; time in stage and follow-up; the salesperson; then the moves. */}
       <button
         type="button"
         className="board-card-toggle"
@@ -634,47 +682,39 @@ function BoardCard({
       >
         <Icon name={collapsed ? "chevron-down" : "chevron-up"} size={14} />
       </button>
-      <div className="board-card-head">
-        <span className="board-card-initials" aria-hidden="true">
-          {initials(lead.customerName)}
+      <Link
+        className="board-card-title"
+        to={`/crm/leads/${lead.publicId}`}
+        draggable={false}
+      >
+        {lead.customerName}
+      </Link>
+      {/* Plate and copy on the left; source and site on the right (client 18 Dec, ADR-141). */}
+      <div className="board-card-tags">
+        {lead.vehicleRegistration ? (
+          <span className="board-card-plate-wrap">
+            <span className="reg-plate">{lead.vehicleRegistration}</span>
+            <CopyButton text={lead.vehicleRegistration} className="board-copy" />
+          </span>
+        ) : (
+          <span className="board-card-origin">No registration</span>
+        )}
+        <span
+          className="board-card-origin"
+          title={[lead.sourceCode, lead.siteName].filter(Boolean).join(", ")}
+        >
+          <span aria-hidden="true">
+            {[
+              shortSource(lead.sourceCode),
+              lead.siteName && shortSite(lead.siteName),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <span className="visually-hidden">
+            {[lead.sourceCode, lead.siteName].filter(Boolean).join(", ")}
+          </span>
         </span>
-        <div className="board-card-who">
-          <Link
-            className="board-card-title"
-            to={`/crm/leads/${lead.publicId}`}
-            draggable={false}
-          >
-            {lead.customerName}
-          </Link>
-          {/* Plate and copy on one line, source and site on the next (client 18 Dec). */}
-          <div className="board-card-tags">
-            {lead.vehicleRegistration && (
-              <span className="board-card-plate-wrap">
-                <span className="reg-plate board-card-plate">
-                  {lead.vehicleRegistration}
-                </span>
-                <CopyButton
-                  text={lead.vehicleRegistration}
-                  className="board-copy"
-                />
-              </span>
-            )}
-            <span className="chip board-card-chip" title={lead.sourceCode}>
-              <span aria-hidden="true">{shortSource(lead.sourceCode)}</span>
-              <span className="visually-hidden">{lead.sourceCode}</span>
-            </span>
-            {lead.siteName && (
-              <span
-                className="chip board-card-chip board-card-site"
-                title={lead.siteName}
-              >
-                <Icon name="map-pin" size={11} />
-                <span aria-hidden="true">{shortSite(lead.siteName)}</span>
-                <span className="visually-hidden">{lead.siteName}</span>
-              </span>
-            )}
-          </div>
-        </div>
       </div>
       {/* IDD and finance, then the reservation markers beside them (ADR-136, client 21 Dec). A
           collapsed card keeps the reservation markers: they warn about the car itself. */}
@@ -691,77 +731,92 @@ function BoardCard({
       )}
       <div className="board-card-meta">
         {lead.open ? (
-          <span className={`board-card-age is-${lead.ageing.toLowerCase()}`}>
-            <Icon name="clock" size={16} />
-            <span className="board-card-followup-text">
-              <span className="board-card-followup-label">
-                {lead.ageing === "BREACHED"
-                  ? "In stage, overdue"
-                  : lead.ageing === "AT_RISK"
-                    ? "In stage, due soon"
-                    : "In stage"}
-              </span>
-              <strong>
-                {lead.daysInStage} {lead.daysInStage === 1 ? "day" : "days"}
-              </strong>
-            </span>
-          </span>
+          <InStage lead={lead} />
         ) : (
           <span className="badge badge-success">Won</span>
         )}
         {lead.open && <FollowUp at={lead.nextFollowUpAt} />}
       </div>
-      <p className="board-card-owner">
-        <span className="board-avatar" aria-hidden="true">
-          {initials(lead.assignedUserName)}
-        </span>
-        {lead.assignedUserName ?? (
-          <span className="text-subtle">Unassigned</span>
+      <div className="board-card-foot">
+        <p
+          className={`board-card-owner${lead.assignedUserName ? "" : " is-unassigned"}`}
+        >
+          {lead.assignedUserName ?? "Unassigned"}
+        </p>
+        {/* Back and forward one stage; the server decides (EP-LBC-004). Won leads have no moves. */}
+        {canMove && (
+          <div className="board-card-actions">
+            <button
+              type="button"
+              className="board-card-lost"
+              disabled={moving}
+              onClick={onLost}
+            >
+              Mark lost
+            </button>
+            {narrow ? (
+              <button
+                type="button"
+                className="button-secondary board-card-stage"
+                disabled={moving}
+                onClick={onChooseStage}
+              >
+                Move stage
+              </button>
+            ) : (
+              <>
+                {prev ? (
+                  <button
+                    type="button"
+                    className="board-arrow"
+                    disabled={moving}
+                    aria-label={`Move back to ${prev.label}`}
+                    title={`Back to ${prev.label}`}
+                    onClick={() => onMove(prev.code)}
+                  >
+                    <Icon name="arrow-left" size={16} />
+                  </button>
+                ) : (
+                  <span className="board-arrow-spacer" />
+                )}
+                {next ? (
+                  <button
+                    type="button"
+                    className="board-arrow"
+                    disabled={moving}
+                    aria-label={`Move on to ${next.label}`}
+                    title={`On to ${next.label}`}
+                    onClick={() => onMove(next.code)}
+                  >
+                    <Icon name="arrow-right" size={16} />
+                  </button>
+                ) : (
+                  <span className="board-arrow-spacer" />
+                )}
+              </>
+            )}
+          </div>
         )}
-      </p>
-      {/* Back and forward one stage; the server decides (EP-LBC-004). Won leads have no arrows. */}
-      {canMove && (
-        <div className="board-card-actions">
-          {prev ? (
-            <button
-              type="button"
-              className="board-arrow"
-              disabled={moving}
-              aria-label={`Move back to ${prev.label}`}
-              title={`Back to ${prev.label}`}
-              onClick={() => onMove(prev.code)}
-            >
-              <Icon name="arrow-left" size={14} />
-            </button>
-          ) : (
-            <span className="board-arrow-spacer" />
-          )}
-          <button
-            type="button"
-            className="board-card-lost"
-            disabled={moving}
-            onClick={onLost}
-          >
-            <Icon name="x-circle" size={13} />
-            Mark lost
-          </button>
-          {next ? (
-            <button
-              type="button"
-              className="board-arrow"
-              disabled={moving}
-              aria-label={`Move on to ${next.label}`}
-              title={`On to ${next.label}`}
-              onClick={() => onMove(next.code)}
-            >
-              <Icon name="arrow-right" size={14} />
-            </button>
-          ) : (
-            <span className="board-arrow-spacer" />
-          )}
-        </div>
-      )}
+      </div>
     </li>
+  );
+}
+
+/** Days in this stage; a lead near or past the stage's limit is named, not only coloured. */
+function InStage({ lead }: { lead: LeadCard }) {
+  return (
+    <p className={`board-card-fact is-${lead.ageing.toLowerCase()}`}>
+      <span className="board-card-fact-label">
+        {lead.ageing === "BREACHED"
+          ? "Stage overdue"
+          : lead.ageing === "AT_RISK"
+            ? "Stage due soon"
+            : "In stage"}
+      </span>
+      <strong>
+        {lead.daysInStage} {lead.daysInStage === 1 ? "day" : "days"}
+      </strong>
+    </p>
   );
 }
 
@@ -769,28 +824,22 @@ function BoardCard({
 function FollowUp({ at }: { at?: string | null | undefined }) {
   if (!at) {
     return (
-      <p className="board-card-followup">
-        <Icon name="calendar-check" size={16} />
-        <span className="board-card-followup-text">
-          <span className="board-card-followup-label">Follow-up</span>
-          <span className="text-subtle">None</span>
-        </span>
+      <p className="board-card-fact">
+        <span className="board-card-fact-label">Follow-up</span>
+        <span className="text-subtle">None</span>
       </p>
     );
   }
   const overdue = Date.parse(at) < Date.now();
   return (
-    <p className={`board-card-followup${overdue ? " is-overdue" : ""}`}>
-      <Icon name="calendar-check" size={16} />
-      <span className="board-card-followup-text">
-        <span className="board-card-followup-label">
-          {overdue ? "Overdue" : "Follow-up"}
-        </span>
-        {/* Days from today, not the date (client 24 Dec); the date and time on hover. */}
-        <time dateTime={at} title={formatShort(at)}>
-          {relativeDays(at)}
-        </time>
+    <p className={`board-card-fact${overdue ? " is-overdue" : ""}`}>
+      <span className="board-card-fact-label">
+        {overdue ? "Overdue" : "Follow-up"}
       </span>
+      {/* Days from today, not the date (client 24 Dec); the date and time on hover. */}
+      <time dateTime={at} title={formatShort(at)}>
+        {relativeDays(at)}
+      </time>
     </p>
   );
 }
@@ -808,14 +857,4 @@ function shortSource(code: string): string {
 
 function shortSite(name: string): string {
   return name.replace(/\s+/g, "").slice(0, 3);
-}
-
-function initials(name?: string | null): string {
-  if (!name) return "?";
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("");
 }

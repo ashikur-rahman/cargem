@@ -149,7 +149,7 @@ test("issue a reservation confirmation, ask for a licence, the customer uploads,
   // The customer uploads a photo without logging in.
   const phoneContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
-    baseURL: "http://localhost:5173",
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:5173",
   });
   const phone = await phoneContext.newPage();
   await phone.goto(new URL(uploadLink).pathname);

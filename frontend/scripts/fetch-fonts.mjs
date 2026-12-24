@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
@@ -6,10 +6,12 @@ const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 
 const families =
-  "family=Funnel+Display:wght@500;600&family=Schibsted+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500";
+  "family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500";
 const url = `https://fonts.googleapis.com/css2?${families}&display=swap`;
 
 const outDir = join("public", "fonts");
+// Start clean, so files of a family that is no longer used do not stay behind.
+rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
 const res = await fetch(url, { headers: { "User-Agent": UA } });
@@ -43,8 +45,8 @@ const header = `/*
  * fonts.googleapis.com would send every visitor's IP to Google — not appropriate for a
  * dealership handling customer data. Keeping the control, moving the files.
  *
- * Families: Funnel Display (display), Schibsted Grotesk (UI), JetBrains Mono (money).
- * SKILL.md §2 forbids the "overused AI defaults" (Inter, DM Sans, Plus Jakarta, Figtree).
+ * Families: Inter (all text where the device has no Apple system font), JetBrains Mono (codes).
+ * Apple devices use their own system font, which may not be served from here (ADR-141).
  *
  * Regenerate: node scripts/fetch-fonts.mjs   (from frontend/)
  */

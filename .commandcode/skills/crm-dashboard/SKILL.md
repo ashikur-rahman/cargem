@@ -11,6 +11,26 @@ Research behind the feature set: reps hate CRMs that feel like data-entry for ma
 
 ---
 
+## 0. The Cargem look (ADR-141, wins over the rest of this file)
+
+The client approved this on 2026-12-24. For Cargem it replaces the typefaces, pastel colors, button shape and mobile
+layout described below; everything it does not mention still applies. Values live in `frontend/src/styles/tokens.css`.
+
+- **Type**: the system font on Apple devices, self-hosted Inter elsewhere. One family. Page title 28px/600, section heading
+  17px/600, body 14px, smallest text 12px (count badges 11px). Tighter letter spacing as text grows. Never uppercase
+  headings or labels. On a phone: title 32px/700, body 17px, fields at least 16px so iPhones do not zoom.
+- **Color**: canvas `#f5f5f7`, white cards, ink `#1d1d1f`, secondary text `#66666b`. One accent, deep teal `#0b6472` with
+  white text, only for what can be pressed or is chosen. Red means overdue, amber due soon, plate yellow a registration.
+- **Shape**: cards 18px corners with no border or shadow; only what floats has a shadow. Buttons are 36px pills. One
+  primary button per area.
+- **Lead cards on the board** are the exception: square corners.
+- **Phone (below 768px)**: bottom tabs instead of the sidebar, large titles, touch targets of 44px, dialogs as sheets from
+  the bottom, the page's main action in a bar at the foot, no dragging and no hover-only controls, no sideways scrolling
+  of the page. Layout differences go in `phone.css`; `useNarrow` is only for controls that differ.
+- **Dark mode**: every token has a dark value; check both themes.
+
+---
+
 ## 1. Ask before building
 
 Ask these in one short message (offer the defaults so the user can just say "defaults"). Skip anything they already answered.
