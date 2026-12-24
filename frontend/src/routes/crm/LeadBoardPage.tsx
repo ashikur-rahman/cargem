@@ -28,6 +28,7 @@ import {
 } from "@/features/documents/useBoardMarkers";
 import "@/styles/documents.css";
 import CopyButton from "@/components/ui/CopyButton";
+import { confirmMoveBack } from "@/features/crm/confirmMoveBack";
 
 /**
  * Board sort orders. Longest in stage is the default (client 24 Dec, 10:47): the leads that have
@@ -227,6 +228,17 @@ export default function LeadBoardPage() {
     setDropAt(null);
     const from = columns.find((c) => c.leads.some((l) => l.publicId === lead));
     if (!lead || !from) return;
+    const card = from.leads.find((l) => l.publicId === lead);
+    if (
+      card &&
+      from.code !== column.code &&
+      !confirmMoveBack(
+        card,
+        column.code,
+        columns.map((c) => c.code),
+      )
+    )
+      return;
     // The card goes where it was dropped, in this stage, until the next load (client 24 Dec).
     const ids = column.leads.map((l) => l.publicId);
     const was = ids.indexOf(lead);
@@ -452,57 +464,66 @@ export default function LeadBoardPage() {
                 total={column.leads.length}
                 empty={filtering ? "No matching leads" : "No leads"}
               >
-                {(limit) => column.leads.slice(0, limit).map((lead, i) => (
-                  <BoardCard
-                    key={lead.publicId}
-                    lead={lead}
-                    dropMark={
-                      dragging && dropAt?.code === column.code
-                        ? dropAt.index === i
-                          ? "before"
-                          : dropAt.index === i + 1 &&
-                              i === Math.min(limit, column.leads.length) - 1
-                            ? "after"
-                            : null
-                        : null
-                    }
-                    onDragOverCard={(e) => {
-                      if (!canMove || !dragging) return;
-                      const box = e.currentTarget.getBoundingClientRect();
-                      const after = e.clientY > box.top + box.height / 2;
-                      const index = i + (after ? 1 : 0);
-                      setDropAt((d) =>
-                        d?.code === column.code && d.index === index
-                          ? d
-                          : { code: column.code, index },
-                      );
-                    }}
-                    marker={markers.get(lead.publicId)}
-                    columns={columns}
-                    canMove={canMove && lead.open}
-                    // New Lead cards start collapsed (client 21 Dec, on trial).
-                    startCollapsed={lead.stageCode === columns[0]?.code}
-                    flagged={
-                      lead.open &&
-                      (canAssign
-                        ? !lead.assignedUserName
-                        : lead.stageCode === columns[0]?.code)
-                    }
-                    moving={
-                      move.isPending && move.variables?.lead === lead.publicId
-                    }
-                    onMove={(stage) =>
-                      move.mutate({ lead: lead.publicId, stage })
-                    }
-                    onLost={() => setLosing(lead)}
-                    onDragStart={() => setDragging(lead.publicId)}
-                    onDragEnd={() => {
-                      setDragging(null);
-                      setDropTarget(null);
-                      setDropAt(null);
-                    }}
-                  />
-                ))}
+                {(limit) =>
+                  column.leads.slice(0, limit).map((lead, i) => (
+                    <BoardCard
+                      key={lead.publicId}
+                      lead={lead}
+                      dropMark={
+                        dragging && dropAt?.code === column.code
+                          ? dropAt.index === i
+                            ? "before"
+                            : dropAt.index === i + 1 &&
+                                i === Math.min(limit, column.leads.length) - 1
+                              ? "after"
+                              : null
+                          : null
+                      }
+                      onDragOverCard={(e) => {
+                        if (!canMove || !dragging) return;
+                        const box = e.currentTarget.getBoundingClientRect();
+                        const after = e.clientY > box.top + box.height / 2;
+                        const index = i + (after ? 1 : 0);
+                        setDropAt((d) =>
+                          d?.code === column.code && d.index === index
+                            ? d
+                            : { code: column.code, index },
+                        );
+                      }}
+                      marker={markers.get(lead.publicId)}
+                      columns={columns}
+                      canMove={canMove && lead.open}
+                      // New Lead cards start collapsed (client 21 Dec, on trial).
+                      startCollapsed={lead.stageCode === columns[0]?.code}
+                      flagged={
+                        lead.open &&
+                        (canAssign
+                          ? !lead.assignedUserName
+                          : lead.stageCode === columns[0]?.code)
+                      }
+                      moving={
+                        move.isPending && move.variables?.lead === lead.publicId
+                      }
+                      onMove={(stage) => {
+                        if (
+                          confirmMoveBack(
+                            lead,
+                            stage,
+                            columns.map((c) => c.code),
+                          )
+                        )
+                          move.mutate({ lead: lead.publicId, stage });
+                      }}
+                      onLost={() => setLosing(lead)}
+                      onDragStart={() => setDragging(lead.publicId)}
+                      onDragEnd={() => {
+                        setDragging(null);
+                        setDropTarget(null);
+                        setDropAt(null);
+                      }}
+                    />
+                  ))
+                }
               </ColumnCards>
             </section>
           ))}
@@ -632,7 +653,10 @@ function BoardCard({
                 <span className="reg-plate board-card-plate">
                   {lead.vehicleRegistration}
                 </span>
-                <CopyButton text={lead.vehicleRegistration} className="board-copy" />
+                <CopyButton
+                  text={lead.vehicleRegistration}
+                  className="board-copy"
+                />
               </span>
             )}
             <span className="chip board-card-chip" title={lead.sourceCode}>
@@ -640,7 +664,10 @@ function BoardCard({
               <span className="visually-hidden">{lead.sourceCode}</span>
             </span>
             {lead.siteName && (
-              <span className="chip board-card-chip board-card-site" title={lead.siteName}>
+              <span
+                className="chip board-card-chip board-card-site"
+                title={lead.siteName}
+              >
                 <Icon name="map-pin" size={11} />
                 <span aria-hidden="true">{shortSite(lead.siteName)}</span>
                 <span className="visually-hidden">{lead.siteName}</span>
@@ -651,7 +678,9 @@ function BoardCard({
       </div>
       {/* IDD and finance, then the reservation markers beside them (ADR-136, client 21 Dec). A
           collapsed card keeps the reservation markers: they warn about the car itself. */}
-      {((!collapsed && marker) || lead.reservation || (lead.reservedElsewhere?.length ?? 0) > 0) && (
+      {((!collapsed && marker) ||
+        lead.reservation ||
+        (lead.reservedElsewhere?.length ?? 0) > 0) && (
         <div className="board-card-docs">
           {!collapsed && <DocMarkers m={marker} />}
           <ReservationMarkers
@@ -666,7 +695,11 @@ function BoardCard({
             <Icon name="clock" size={16} />
             <span className="board-card-followup-text">
               <span className="board-card-followup-label">
-                {lead.ageing === "BREACHED" ? "In stage, overdue" : lead.ageing === "AT_RISK" ? "In stage, due soon" : "In stage"}
+                {lead.ageing === "BREACHED"
+                  ? "In stage, overdue"
+                  : lead.ageing === "AT_RISK"
+                    ? "In stage, due soon"
+                    : "In stage"}
               </span>
               <strong>
                 {lead.daysInStage} {lead.daysInStage === 1 ? "day" : "days"}
@@ -750,7 +783,9 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
     <p className={`board-card-followup${overdue ? " is-overdue" : ""}`}>
       <Icon name="calendar-check" size={16} />
       <span className="board-card-followup-text">
-        <span className="board-card-followup-label">{overdue ? "Overdue" : "Follow-up"}</span>
+        <span className="board-card-followup-label">
+          {overdue ? "Overdue" : "Follow-up"}
+        </span>
         {/* Days from today, not the date (client 24 Dec); the date and time on hover. */}
         <time dateTime={at} title={formatShort(at)}>
           {relativeDays(at)}
@@ -764,7 +799,10 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
 /** Board cards only (client 18 Dec): AUTOTRADER shows as AUTOTR; the stored code and every other screen are unchanged. */
 function shortSource(code: string): string {
   // Shorter names on the card only (client 18 and 21 Dec).
-  const SHORT: Record<string, string> = { AUTOTRADER: "AUTOTR", CARGURUS: "CARGUR" };
+  const SHORT: Record<string, string> = {
+    AUTOTRADER: "AUTOTR",
+    CARGURUS: "CARGUR",
+  };
   return SHORT[code] ?? code;
 }
 
