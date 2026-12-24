@@ -29,11 +29,14 @@ import {
 import "@/styles/documents.css";
 import CopyButton from "@/components/ui/CopyButton";
 
-/** Board sort orders; the board API returns newest first. */
+/**
+ * Board sort orders. Longest in stage is the default (client 24 Dec, 10:47): the leads that have
+ * waited longest come first. The board API returns newest first.
+ */
 const SORTS = {
+  stage: "Longest in stage",
   newest: "Newest first",
   oldest: "Oldest first",
-  stage: "Longest in stage",
   followup: "Next follow-up",
   name: "Name A to Z",
 } as const;
@@ -46,10 +49,32 @@ function isSortKey(v: string | null): v is SortKey {
 /** Cards a column draws at first and adds each time its end scrolls into view (client 24 Dec). */
 const CARDS_PER_STEP = 30;
 
-function sortCards(cards: LeadCard[], sort: SortKey): LeadCard[] {
+function sortCards(
+  cards: LeadCard[],
+  sort: SortKey,
+  placed?: string[],
+): LeadCard[] {
+  return placeCards(sortedBy(cards, sort), placed);
+}
+
+/** Cards the user dropped by hand keep that order; any others follow in the sort's order. */
+function placeCards(cards: LeadCard[], placed?: string[]): LeadCard[] {
+  if (!placed?.length) return cards;
+  const rank = new Map(placed.map((id, i) => [id, i]));
+  return [...cards].sort(
+    (a, b) =>
+      (rank.get(a.publicId) ?? Infinity) - (rank.get(b.publicId) ?? Infinity),
+  );
+}
+
+function sortedBy(cards: LeadCard[], sort: SortKey): LeadCard[] {
   const by = [...cards];
   if (sort === "oldest") by.reverse();
-  if (sort === "stage") by.sort((a, b) => b.daysInStage - a.daysInStage);
+  if (sort === "stage")
+    by.sort(
+      (a, b) =>
+        b.daysInStage - a.daysInStage || a.createdAt.localeCompare(b.createdAt),
+    );
   if (sort === "name")
     by.sort((a, b) =>
       a.customerName.localeCompare(b.customerName, "en-GB", {
@@ -93,19 +118,29 @@ export default function LeadBoardPage() {
   const q = params.get("q") ?? "";
   const source = params.get("source") ?? "";
   const owner = params.get("owner") ?? "";
-  const sortParam = params.get("sort") ?? "newest";
+  const sortParam = params.get("sort");
   // When the lead arrived: a quick choice, one date or a range (client 21 Dec).
   const received = params.get("received") ?? "";
   const fromDay = params.get("from") ?? "";
   const toDay = params.get("to") ?? "";
   const [firstDay, lastDay] = receivedRange(received, fromDay, toDay);
-  const sort: SortKey = isSortKey(sortParam) ? sortParam : "newest";
+  const sort: SortKey = isSortKey(sortParam) ? sortParam : "stage";
+  // Where the user dropped cards, per stage (client 24 Dec, 10:47): a dragged card stays where it
+  // was put, in this view only; the next load sorts again.
+  const [placed, setPlaced] = useState<Record<string, string[]>>({});
+  const [dropAt, setDropAt] = useState<{ code: string; index: number } | null>(
+    null,
+  );
   // A stage's own sort, when chosen in its column (client 24 Dec); otherwise the board's.
   const sortOf = (code: string): SortKey => {
     const own = params.get(`sort.${code}`);
     return isSortKey(own) ? own : sort;
   };
   function setParam(key: string, value: string) {
+    // A new sort replaces the hand-placed order of the stages it covers.
+    if (key === "sort") setPlaced({});
+    else if (key.startsWith("sort."))
+      setPlaced(({ [key.slice(5)]: _gone, ...rest }) => rest);
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
@@ -174,22 +209,33 @@ export default function LeadBoardPage() {
                   : l.assignedUserName === owner)),
           ),
           sortOf(c.code),
+          placed[c.code],
         ),
       })),
     // sortOf reads params, which every sort choice changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [columns, q, source, owner, sort, firstDay, lastDay, params],
+    [columns, q, source, owner, sort, firstDay, lastDay, params, placed],
   );
 
   function onDrop(e: DragEvent, column: BoardColumn) {
     if (!canMove) return;
     e.preventDefault();
     const lead = e.dataTransfer.getData("text/plain");
+    const at = dropAt?.code === column.code ? dropAt.index : null;
     setDropTarget(null);
     setDragging(null);
+    setDropAt(null);
     const from = columns.find((c) => c.leads.some((l) => l.publicId === lead));
-    if (lead && from && from.code !== column.code)
-      move.mutate({ lead, stage: column.code });
+    if (!lead || !from) return;
+    // The card goes where it was dropped, in this stage, until the next load (client 24 Dec).
+    const ids = column.leads.map((l) => l.publicId);
+    const was = ids.indexOf(lead);
+    const rest = ids.filter((id) => id !== lead);
+    let index = at ?? rest.length;
+    if (was >= 0 && at != null && was < at) index -= 1;
+    rest.splice(Math.max(0, Math.min(index, rest.length)), 0, lead);
+    setPlaced((p) => ({ ...p, [column.code]: rest }));
+    if (from.code !== column.code) move.mutate({ lead, stage: column.code });
   }
 
   return (
@@ -313,7 +359,7 @@ export default function LeadBoardPage() {
               onChange={(e) =>
                 setParam(
                   "sort",
-                  e.target.value === "newest" ? "" : e.target.value,
+                  e.target.value === "stage" ? "" : e.target.value,
                 )
               }
             >
@@ -406,10 +452,31 @@ export default function LeadBoardPage() {
                 total={column.leads.length}
                 empty={filtering ? "No matching leads" : "No leads"}
               >
-                {(limit) => column.leads.slice(0, limit).map((lead) => (
+                {(limit) => column.leads.slice(0, limit).map((lead, i) => (
                   <BoardCard
                     key={lead.publicId}
                     lead={lead}
+                    dropMark={
+                      dragging && dropAt?.code === column.code
+                        ? dropAt.index === i
+                          ? "before"
+                          : dropAt.index === i + 1 &&
+                              i === Math.min(limit, column.leads.length) - 1
+                            ? "after"
+                            : null
+                        : null
+                    }
+                    onDragOverCard={(e) => {
+                      if (!canMove || !dragging) return;
+                      const box = e.currentTarget.getBoundingClientRect();
+                      const after = e.clientY > box.top + box.height / 2;
+                      const index = i + (after ? 1 : 0);
+                      setDropAt((d) =>
+                        d?.code === column.code && d.index === index
+                          ? d
+                          : { code: column.code, index },
+                      );
+                    }}
                     marker={markers.get(lead.publicId)}
                     columns={columns}
                     canMove={canMove && lead.open}
@@ -432,6 +499,7 @@ export default function LeadBoardPage() {
                     onDragEnd={() => {
                       setDragging(null);
                       setDropTarget(null);
+                      setDropAt(null);
                     }}
                   />
                 ))}
@@ -492,7 +560,11 @@ function BoardCard({
   onLost,
   onDragStart,
   onDragEnd,
+  dropMark = null,
+  onDragOverCard,
 }: {
+  dropMark?: "before" | "after" | null;
+  onDragOverCard?: (e: DragEvent<HTMLLIElement>) => void;
   lead: LeadCard;
   marker: BoardMarker | undefined;
   columns: BoardColumn[];
@@ -513,8 +585,9 @@ function BoardCard({
   const [collapsed, setCollapsed] = useState(startCollapsed);
   return (
     <li
-      className={`board-card is-clickable${flagged ? " is-flagged" : ""}${collapsed ? " is-collapsed" : ""}`}
+      className={`board-card is-clickable${flagged ? " is-flagged" : ""}${collapsed ? " is-collapsed" : ""}${dropMark ? ` is-drop-${dropMark}` : ""}`}
       draggable={canMove}
+      onDragOver={onDragOverCard}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", lead.publicId);
         e.dataTransfer.effectAllowed = "move";

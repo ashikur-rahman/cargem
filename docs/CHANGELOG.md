@@ -5,6 +5,12 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-24 — Board opens longest-in-stage first; a dragged card lands where it is dropped (client 10:47)
+
+- **Default order:** every stage opens with the leads that have waited longest first (ties: the older lead first). "Longest in stage" is now the board's default Sort and the first choice in each stage's sort.
+- **Drag and drop:** a card dragged into a stage, or within it, lands where it is dropped; a line shows where. The hand-placed order lasts until the board is loaded again (or that stage's sort is changed), then the stage sorts by time in stage again. Nothing is stored.
+- **Tests:** new `e2e/board-order.spec.ts` (default order, drop position, order after a reload) passes; vitest 43/43.
+
 ## 2026-12-24 — Edit a handover with a reason; every edit kept (ADR-139, client 09:34)
 
 - **Schedule and Diary:** an open vehicle handover has **Edit**: date, start and end time, vehicle and notes, with a required reason. The dialog lists every earlier edit: when, who, why and what changed.

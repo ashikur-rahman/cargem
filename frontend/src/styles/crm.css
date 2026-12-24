@@ -2893,3 +2893,12 @@ button.legend-item:hover {
 .board-column-tools .board-column-hint {
   margin: 0;
 }
+
+/* Where a dragged card will land in a stage (client 24 Dec, 10:47). */
+.board-card.is-drop-before {
+  box-shadow: 0 -3px 0 0 var(--color-accent-text);
+}
+
+.board-card.is-drop-after {
+  box-shadow: 0 3px 0 0 var(--color-accent-text);
+}
