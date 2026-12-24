@@ -5,6 +5,10 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-24 — Every page starts at the same gap from the menu (client 12:07)
+
+- `.page` no longer centres a 1440 px column: every page starts 24 px from the menu and uses the full width, as Leads, the Diary, Chat and Inbox already did (`page-wide`). Checked in a browser at 1900 px: the title of Dashboard, Chat, My day, Sales performance, Lead assignment, Leads, the board, Diary, Inbox, Users, Customers and My profile all start at x = 252.
+
 ## 2026-12-24 — Only reception and managers book for someone else (ADR-140, client 11:32/11:36)
 
 - New capability `diary.book_for_others` (`V22_41`, catalog 53 → 54), granted to Receptionist, Sales Manager, Sales Controller and System Administrator. Only they see the booking form's **With** choice; Logistics, Workshop and everyone else book as themselves (`ActivityService.responsible`).

@@ -504,8 +504,10 @@ a.button-primary {
 }
 
 .page {
-  max-width: var(--content-max);
-  margin: 0 auto;
+  /* Every page starts at the same gap from the menu and uses the full width, as Leads and the Diary do
+     (client 24 Dec, 12:07). */
+  max-width: none;
+  margin: 0;
 }
 
 .page-header {
