@@ -304,6 +304,32 @@ function DiaryEntry({
   const [editing, setEditing] = useState(false);
   return (
     <li className={classes.join(" ")}>
+      {/* Side by side at the top of the card (client 24 Dec, 11:24). */}
+      {(canArrive || canEdit) && (
+        <div className="diary-entry-actions">
+          {canArrive && (
+            <button
+              type="button"
+              className="button-secondary diary-arrived"
+              disabled={busy}
+              onClick={onArrived}
+            >
+              <Icon name="user-check" size={14} /> Customer arrived
+            </button>
+          )}
+          {canEdit && (
+            <button
+              type="button"
+              className="button-ghost diary-edit"
+              aria-label="Edit handover"
+              title="Edit"
+              onClick={() => setEditing(true)}
+            >
+              <Icon name="pencil" size={14} />
+            </button>
+          )}
+        </div>
+      )}
       <div className="diary-entry-time">
         {formatTime(a.dueAt)}
         {a.endsAt ? `–${formatTime(a.endsAt)}` : ""}
@@ -347,25 +373,6 @@ function DiaryEntry({
           Arrived {formatTime(a.arrivedAt)}
           {a.arrivedByName ? ` · ${a.arrivedByName}` : ""}
         </span>
-      )}
-      {canArrive && (
-        <button
-          type="button"
-          className="button-secondary diary-arrived"
-          disabled={busy}
-          onClick={onArrived}
-        >
-          <Icon name="user-check" size={14} /> Customer arrived
-        </button>
-      )}
-      {canEdit && (
-        <button
-          type="button"
-          className="button-ghost diary-edit"
-          onClick={() => setEditing(true)}
-        >
-          <Icon name="pencil" size={14} /> Edit
-        </button>
       )}
       {editing && (
         <EditBookingDialog item={a} onClose={() => setEditing(false)} />

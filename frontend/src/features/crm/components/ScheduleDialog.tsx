@@ -601,7 +601,19 @@ function CustomerPicker({
   }
   return (
     <div className="field">
-      <label htmlFor="sch-customer">Customer *</label>
+      {/* New walk-in beside the label, in colour (client 24 Dec, 11:24). */}
+      <div className="schedule-customer-label">
+        <label htmlFor="sch-customer">Customer *</label>
+        {canCreate && !adding && (
+          <button
+            type="button"
+            className="schedule-walkin-button"
+            onClick={() => setAdding(true)}
+          >
+            <Icon name="user-plus" size={14} /> New walk-in customer
+          </button>
+        )}
+      </div>
       <input
         id="sch-customer"
         value={q}
@@ -611,15 +623,6 @@ function CustomerPicker({
       />
       {term.length >= 2 && found.isSuccess && results.length === 0 && (
         <p className="field-hint">No customer found.</p>
-      )}
-      {canCreate && !adding && (
-        <button
-          type="button"
-          className="button-ghost"
-          onClick={() => setAdding(true)}
-        >
-          <Icon name="user-plus" /> New walk-in customer
-        </button>
       )}
       {canCreate && adding && (
         <WalkInForm

@@ -387,3 +387,64 @@
   margin: 4px 0 0;
   padding-left: 18px;
 }
+
+/* Customer arrived and Edit side by side at the top of a diary card (client 24 Dec, 11:24). */
+.diary-entry-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.diary-entry-actions .diary-arrived {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 3px 8px;
+}
+
+/* A pencil only, so it fits beside Customer arrived in a narrow week column. */
+.diary-edit {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  margin-left: auto;
+}
+
+/* New walk-in customer beside the Customer label, in the accent colour (client 24 Dec, 11:24). */
+.schedule-customer-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.schedule-walkin-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.schedule-walkin-button:hover {
+  border-color: var(--color-accent-text);
+}
+
+/* In a narrow column the label wraps between its words, never inside one; the icon gives way. */
+.diary-entry-actions .diary-arrived {
+  overflow-wrap: normal;
+  word-break: keep-all;
+  line-height: 1.25;
+}
+
+.diary-entry-actions .diary-arrived svg {
+  flex: 0 0 auto;
+}

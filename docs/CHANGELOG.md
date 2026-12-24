@@ -5,6 +5,12 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-24 — Diary card buttons at the top; walk-in beside the Customer label (client 11:24)
+
+- Diary: Customer arrived and Edit sit side by side at the top of a card; Edit is a pencil (titled Edit, named "Edit handover") so both fit a week column.
+- Schedule dialog: New walk-in customer sits beside the Customer label as an accent-coloured button.
+- **Tests:** `schedule.spec`, `handover-edit.spec` pass on 8089; axe clean on the dialog.
+
 ## 2026-12-24 — Ask before a reserved lead goes back before Reserved / Deposit (client 11:12)
 
 - Moving a lead with a reservation (the £99 marker) to a stage before Reserved / Deposit now asks *"This lead has a £99 reservation. Move it back anyway?"* first: by drag, by the card's back arrow and by Move stage on the lead page (`features/crm/confirmMoveBack.ts`). Forward moves and Handover → Reserved do not ask. A browser guard only; the server still accepts the move.
