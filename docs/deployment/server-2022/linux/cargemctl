@@ -50,7 +50,7 @@ need_root() { [[ $EUID -eq 0 ]] || die "run it with sudo: sudo cargemctl $*"; }
 env_get() {  # value of a key in the app's .env (never printed by this script)
   local key=$1 file="$APP_DIR/.env"
   [[ -f $file ]] || return 0
-  grep -E "^${key}=" "$file" | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+  { grep -E "^${key}=" "$file" || true; } | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
 }
 
 compose() {
