@@ -2,11 +2,56 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-24 · CRM fixes on `crm-fixes-24dec` (see §0), not pushed · the script prints the exact commit.
+> **Last updated:** 2026-12-24 end of day · `CRM` = `main` = `e9282d7` on both remotes, live on the server · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### Position 2026-12-24 end of day: `e9282d7` live on the server; restart here on Monday 28 Dec
+
+**Read first.** Then `node scripts/session-start.mjs` and `docs/journal/2026-12-24-crm-fixes.md`.
+
+- **Branches.** `CRM` and `main` = `e9282d7` on both remotes; the server auto-deployed it and the user confirmed it
+  running (16:51). Database at `V22.41` (`V22_40` handover edit history, `V22_41` `diary.book_for_others`).
+- **The look.** The new Cargem design (`ADR-141`) is live. The previous look is kept as branch `previous-design`
+  (`da5ea2c`, today's features with the old look) on both remotes. `git revert -m 1 e9282d7` brings the old look back;
+  the merge is frontend, docs and the design skill only, so the revert keeps the permission and the database.
+- **The PC.** Port 8089 still runs `da5ea2c` (old look); 8091 runs the redesign as a separate container
+  (`cargem-frontend-redesign`, built from `.worktrees/ui-redesign`). To bring 8089 to `e9282d7`: from
+  `.worktrees/crm-fixes` (branch `crm-fixes-24dec` = `e9282d7`) run
+  `docker compose --env-file ../../.env -f docker/compose.yml up --build -d frontend`, then remove the extra copy with
+  `docker rm -f cargem-frontend-redesign`. The backend on 8089 is already at `V22.41`. Local `feat/m1-phase4` = `e9282d7`.
+  The user's own folder stays on their branch `feature/cloudflare-tunnel-deployment` (`aec46cb`, pushed).
+- **Built today** (all live): board draws 30 cards per stage as it scrolls and shares one load with Leads; each stage
+  sorts on its own and opens longest-in-stage first; a dragged card lands where it is dropped until the next load;
+  follow-ups in days; copy beside every registration; a handover is edited with a reason and every edit kept (`ADR-139`);
+  moving a reserved lead back before Reserved / Deposit asks first; diary card buttons small, coloured, at the top;
+  walk-in beside the Customer label; only reception and managers book for someone else (`ADR-140`); every page starts at
+  the same gap from the menu and uses the full width; the new design (`ADR-141`).
+
+**Still open (most urgent first).**
+1. **Before the public domain opens:** upgrade the out-of-date libraries (Spring Boot 3.5 no longer gets free security
+   updates); check the hard-coded Docker address in `Caddyfile.tunnel`; make both repos private and give the server its
+   own GitHub access; disable the e2e test accounts on the PC and take their details out of the repo; make the final copy
+   of the PC's data to the server.
+2. **Autodeploy silently missed updates** on 24 Dec: git refused the app folder ("dubious ownership") and `cargemctl`
+   exits without logging a failure. Fixed on the server with a system-wide git `safe.directory`; the server setup guide
+   and `cargemctl` do not cover it yet (add the setting to setup, and make `cargemctl` log the failure).
+3. The 23 Dec code review's medium findings are not done (among them the 500-card cap on `EP-LBC-001`).
+4. The phone layout has not been confirmed on a real iPhone or Android.
+5. One lead has "Email:" and the text after it saved in the customer's name (an intake parsing case); the user was asked
+   whether to look into it and has not answered.
+6. Unanswered client questions: form pages (Invite user and others) now stretch to the full width, offered to cap only the
+   forms; the CARGUR source name; keep New Lead cards collapsed; arrival and assignment alerts into the bell; quiet
+   sources on Leads into a bell.
+7. Not checked by hand: dragging a reserved lead back (the arrow and the lead page were checked; drag uses the same check).
+   Inbox rows have no copy button (the row is itself a button).
+8. Test leads left on the PC's database by today's checks ("Reserve Back…", "Drag Test…", "Hana Edit…"); harmless, and the
+   PC's data is still to be copied to the server (point 1), so tidy them first.
+9. The production build serves a public JavaScript source map; consider switching it off.
+10. Spare worktrees: `.worktrees/main-merge` (merged, can go), `.worktrees/ui-redesign` (merged, keep until 8091 is removed).
+
 
 ### Position 2026-12-24: CRM fixes on `crm-fixes-24dec` (`.worktrees/crm-fixes`), committed, not pushed
 

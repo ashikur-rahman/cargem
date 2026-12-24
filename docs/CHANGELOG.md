@@ -5,6 +5,12 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-24 — End of day: new design live; previous design kept
+
+- `CRM` and `main` = `e9282d7` on both remotes, live on the server (confirmed 16:51): the new Cargem design (`ADR-141`) merged as one revertible commit on top of today's CRM work, the handover edit history (`V22_40`) and `diary.book_for_others` (`V22_41`).
+- The previous look is kept as branch `previous-design` (`da5ea2c`); `git revert -m 1 e9282d7` restores it without touching the database.
+- Handoff §0 lists what is still open for Monday 28 Dec.
+
 ## 2026-12-24 — Lead cards on the board have square corners (client 14:45)
 
 - Branch `ui-redesign`, `board.css` only. The narrower card of 14:32 was withdrawn at the user's request.
