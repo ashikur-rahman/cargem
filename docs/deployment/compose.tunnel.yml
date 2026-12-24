@@ -1,0 +1,5 @@
+
+services:
+  frontend:
+    volumes:
+      - ../docs/deployment/Caddyfile.tunnel:/etc/caddy/Caddyfile:ro

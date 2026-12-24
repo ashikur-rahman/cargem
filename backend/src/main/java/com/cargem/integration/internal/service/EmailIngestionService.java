@@ -129,6 +129,33 @@ public class EmailIngestionService {
   }
 
   /**
+   * A message that was fetched but could not be stored or processed (for example a control
+   * character the database rejects) is still recorded, as FAILED, so it is visible and the mailbox
+   * reader can move past it instead of retrying it forever (code review finding 4). The raw bytes
+   * are kept so it can be read again, and its content stays in the mailbox.
+   */
+  @Transactional
+  public void recordUnprocessable(
+      String connectorCode, String provider, String externalRef, byte[] raw) {
+    IntegrationConnector connector = connectorFor(connectorCode, provider, "ACTIVE");
+    String ref = truncate(externalRef, 255);
+    if (items.findByConnectorIdAndExternalRef(connector.getId(), ref).isPresent()) {
+      return;
+    }
+    Instant now = clock.instant();
+    Map<String, Object> p = new LinkedHashMap<>();
+    p.put("messageId", externalRef);
+    p.put("mimeBase64", raw == null ? "" : Base64.getEncoder().encodeToString(raw));
+    IngestionItem item;
+    try {
+      item = items.save(new IngestionItem(connector.getId(), ref, json.writeValueAsString(p), now));
+    } catch (JsonProcessingException ex) {
+      throw new IllegalStateException("payload could not be serialised", ex);
+    }
+    item.fail("COULD_NOT_PROCESS");
+  }
+
+  /**
    * Whether any connector of this dealership already holds the message, so the mailbox reader
    * neither downloads it again nor makes a second lead from a message also uploaded by hand.
    */

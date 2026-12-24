@@ -28,10 +28,17 @@ public final class MimeReader {
       Pattern.compile("(?is)<(script|style|head)[^>]*>.*?</\\1>");
   private static final Pattern BREAK =
       Pattern.compile("(?i)<br\\s*/?>|</(p|div|tr|li|h\\d|table)>");
-  private static final Pattern TAG = Pattern.compile("<[^>]+>");
   private static final Pattern LINK =
       Pattern.compile(
           "(?is)<a\\s[^>]*href\\s*=\\s*[\"']((?:mailto|tel):[^\"']+)[\"'][^>]*>(.*?)</a>");
+
+  /**
+   * PostgreSQL text columns reject U+0000; we also cap length defensively (code review finding 4).
+   */
+  private static final int MAX_TEXT = 200_000;
+
+  /** An HTML part longer than this is truncated before flattening, to bound the work. */
+  private static final int MAX_HTML = 500_000;
 
   private MimeReader() {}
 
@@ -54,11 +61,11 @@ public final class MimeReader {
       String[] plain = new String[1];
       String[] html = new String[1];
       collect(message, plain, html);
-      String text = plain[0] != null ? plain[0] : html[0] != null ? htmlToText(html[0]) : "";
+      String text = clean(plain[0] != null ? plain[0] : html[0] != null ? htmlToText(html[0]) : "");
       return new MailMessage(
           message.getMessageID(),
           from,
-          message.getSubject(),
+          clean(message.getSubject()),
           sent,
           text.replace("\r\n", "\n").replace(' ', ' '));
     } catch (MessagingException | IOException | RuntimeException ex) {
@@ -88,12 +95,15 @@ public final class MimeReader {
 
   /** Text only: tags dropped, common entities decoded. The result is never rendered as HTML. */
   static String htmlToText(String html) {
+    if (html.length() > MAX_HTML) {
+      html = html.substring(0, MAX_HTML);
+    }
     String text = SCRIPT_STYLE.matcher(html).replaceAll(" ");
     // Keep mailto:/tel: targets as text, the way a plain-text part shows them ("Call Sam <tel:…>").
     // Web links are dropped: never followed, not needed (INT-R-37).
     text = LINK.matcher(text).replaceAll("$2 \u0001$1\u0002");
     text = BREAK.matcher(text).replaceAll("\n");
-    text = TAG.matcher(text).replaceAll(" ").replace('\u0001', '<').replace('\u0002', '>');
+    text = stripTags(text).replace('\u0001', '<').replace('\u0002', '>');
     text =
         text.replace("&nbsp;", " ")
             .replace("&pound;", "£")
@@ -103,5 +113,40 @@ public final class MimeReader {
             .replace("&quot;", "\"")
             .replace("&#39;", "'");
     return text.replaceAll("[ \\t]+", " ").replaceAll("\\n\\s*\\n+", "\n");
+  }
+
+  /**
+   * Removes U+0000 and other C0 control characters (keeping tab, newline and carriage return) that
+   * a PostgreSQL text column rejects, and caps the length (code review finding 4).
+   */
+  private static String clean(String s) {
+    if (s == null) {
+      return null;
+    }
+    int limit = Math.min(s.length(), MAX_TEXT);
+    StringBuilder b = new StringBuilder(limit);
+    for (int i = 0; i < limit; i++) {
+      char c = s.charAt(i);
+      b.append(c == '\t' || c == '\n' || c == '\r' || c >= ' ' ? c : ' ');
+    }
+    return b.toString();
+  }
+
+  /** Drops HTML tags in one linear pass; a regexp did this in quadratic time on a hostile body. */
+  private static String stripTags(String html) {
+    StringBuilder out = new StringBuilder(html.length());
+    boolean inTag = false;
+    for (int i = 0; i < html.length(); i++) {
+      char c = html.charAt(i);
+      if (c == '<') {
+        inTag = true;
+        out.append(' ');
+      } else if (c == '>') {
+        inTag = false;
+      } else if (!inTag) {
+        out.append(c);
+      }
+    }
+    return out.toString();
   }
 }

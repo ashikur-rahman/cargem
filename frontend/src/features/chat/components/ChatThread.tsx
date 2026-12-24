@@ -6,6 +6,7 @@ import RichTextEditor from "@/features/crm/components/RichTextEditor";
 import { ACCEPT, MAX_FILES } from "@/features/chat/compress";
 import { usePendingFiles } from "@/features/chat/pending";
 import PendingFiles from "@/features/chat/components/PendingFiles";
+import { randomId } from "@/lib/browser";
 import {
   chatApi,
   initials,
@@ -104,8 +105,8 @@ export default function ChatThread({ id }: { id: number }) {
   const send = useMutation({
     mutationFn: ({ body, files }: { body: string; files: File[] }) =>
       files.length > 0
-        ? chatApi.sendWithFiles(id, body, crypto.randomUUID(), files)
-        : chatApi.send(id, body, crypto.randomUUID()),
+        ? chatApi.sendWithFiles(id, body, randomId(), files)
+        : chatApi.send(id, body, randomId()),
     onSuccess: () => {
       pending.clear();
       setText("");

@@ -369,7 +369,7 @@ export default function UserDetailPage() {
 function describeError(error: ApiError): string {
   switch (error.code) {
     case "PRIVILEGE_ESCALATION":
-      return "You cannot grant a role that has permissions you do not hold yourself.";
+      return "You cannot manage an account, or grant a role, with permissions you do not hold yourself.";
     case "SELF_ROLE_CHANGE_FORBIDDEN":
       return "You cannot change your own roles or status.";
     case "LAST_ADMIN_PROTECTED":
