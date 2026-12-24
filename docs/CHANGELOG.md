@@ -5,10 +5,9 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
-## 2026-12-24 — Lead board: square, narrow cards; Mark lost only on the lead (client 14:32)
+## 2026-12-24 — Lead cards on the board have square corners (client 14:45)
 
-- Branch `ui-redesign`. New `CompactLeadCard` for the desktop board, `LeadCardFacts` and `shortNames` shared with the phone card; every card starts closed. Amends ADR-141 and that part of ADR-112.
-- Mark lost is on the lead page only (`LeadActions`, and the phone's `LeadPhoneBar`).
+- Branch `ui-redesign`, `board.css` only. The narrower card of 14:32 was withdrawn at the user's request.
 
 ## 2026-12-24 — The Cargem look and a phone layout that works like an app (ADR-141, client 12:41)
 

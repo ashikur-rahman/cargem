@@ -23,8 +23,7 @@ layout described below; everything it does not mention still applies. Values liv
   white text, only for what can be pressed or is chosen. Red means overdue, amber due soon, plate yellow a registration.
 - **Shape**: cards 18px corners with no border or shadow; only what floats has a shadow. Buttons are 36px pills. One
   primary button per area.
-- **Lead board on a computer**: the exception to round cards. Cards have 3px corners and a hairline shadow, are narrow
-  (174-232px) and closed, so many leads show at once. Mark lost is never on a card.
+- **Lead cards on the board** are the exception: square corners.
 - **Phone (below 768px)**: bottom tabs instead of the sidebar, large titles, touch targets of 44px, dialogs as sheets from
   the bottom, the page's main action in a bar at the foot, no dragging and no hover-only controls, no sideways scrolling
   of the page. Layout differences go in `phone.css`; `useNarrow` is only for controls that differ.

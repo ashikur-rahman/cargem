@@ -1768,14 +1768,9 @@ rule and Ocean Teal stay; its typefaces and pastel accent do not.
    nothing is cached offline, so customer data is not left on a lost phone.
 6. The rules live in `SKILL.md` §0, the values in `tokens.css`, the phone layout in `phone.css`.
 
-**Amended 2026-12-24** (client feedback, 14:32: *"client do not like rounded corner on lead board"*, Mark lost *"should go
-inside the lead"*, *"more narrow leads view as so user can see many leads at a glance"*, with a picture).
-- On a computer the board's cards are square, narrow and closed: name, registration, the salesperson's initials, days in
-  stage, source, and the document and reservation markers. All six stages fit a 1440 px screen.
-- One round button shows the next follow-up (red overdue, green today, grey later, amber triangle none) and opens the
-  card: site, dates and the arrows. This replaces the show and hide arrow.
-- **Mark lost** leaves the board card, on a phone too, and stays on the lead page. Supersedes that part of `ADR-112`.
-- The phone board is otherwise as it was; the user called it good.
+**Amended 2026-12-24** (client, 14:32 and 14:45): the lead cards on the board have square corners, on a computer and a
+phone; nothing else on the page does. A narrower card without Mark lost (`00de17b`) was tried and withdrawn at the user's
+request, so `ADR-112` stands: Mark lost stays on the board card.
 
 **Unchanged.** Every function, permission, route, API and business rule. No dependency was added. The phone calls the same
 endpoints with the same checks; Email opens the lead's own form, so what is sent is still recorded.

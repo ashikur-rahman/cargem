@@ -6,8 +6,7 @@ import LeadCounts from "@/features/crm/components/LeadCounts";
 import ReceivedFilter from "@/features/crm/components/ReceivedFilter";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
-import CompactLeadCard from "@/features/crm/components/CompactLeadCard";
-import { FollowUp, InStage } from "@/features/crm/components/LeadCardFacts";
+import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import MoveStageDialog from "@/features/crm/components/MoveStageDialog";
 import PhoneFilters from "@/components/ui/PhoneFilters";
 import { useNarrow } from "@/lib/useNarrow";
@@ -18,7 +17,12 @@ import { useStepLimit } from "@/lib/useStepLimit";
 import { useCan, P } from "@/lib/permissions";
 import Icon from "@/components/ui/Icon";
 import { stageIcon } from "@/features/crm/stageIcons";
-import { londonDay, receivedRange } from "@/lib/format";
+import {
+  formatShort,
+  londonDay,
+  receivedRange,
+  relativeDays,
+} from "@/lib/format";
 import { DocMarkers } from "@/features/documents/BoardDocMarkers";
 import { ReservationMarkers } from "@/features/crm/components/ReservationMarkers";
 import {
@@ -27,7 +31,6 @@ import {
 } from "@/features/documents/useBoardMarkers";
 import "@/styles/documents.css";
 import CopyButton from "@/components/ui/CopyButton";
-import { shortSite, shortSource } from "@/features/crm/shortNames";
 import { confirmMoveBack } from "@/features/crm/confirmMoveBack";
 
 /**
@@ -113,6 +116,7 @@ export default function LeadBoardPage() {
   const canAssign = useCan(P.crmAssignLead);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [losing, setLosing] = useState<LeadCard | null>(null);
   const [movingLead, setMovingLead] = useState<LeadCard | null>(null);
   const narrow = useNarrow();
   // Search, filters and sort live in the URL (AGENTS.md §7), and only narrow what the board shows.
@@ -330,68 +334,70 @@ export default function LeadBoardPage() {
             </span>
           </div>
           <PhoneFilters
-            active={[source, owner, firstDay || lastDay].filter(Boolean).length}
+            active={
+              [source, owner, firstDay || lastDay].filter(Boolean).length
+            }
           >
-            <ReceivedFilter
-              idPrefix="board"
-              received={received}
-              fromDay={fromDay}
-              toDay={toDay}
-              countFor={countFor}
-              onChange={setParam}
-            />
+          <ReceivedFilter
+            idPrefix="board"
+            received={received}
+            fromDay={fromDay}
+            toDay={toDay}
+            countFor={countFor}
+            onChange={setParam}
+          />
+          <div className="toolbar-field">
+            <label htmlFor="board-source">Source</label>
+            <select
+              id="board-source"
+              value={source}
+              onChange={(e) => setParam("source", e.target.value)}
+            >
+              <option value="">All sources</option>
+              {sources.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+          {owners.length > 1 && (
             <div className="toolbar-field">
-              <label htmlFor="board-source">Source</label>
+              <label htmlFor="board-owner">Assigned to</label>
               <select
-                id="board-source"
-                value={source}
-                onChange={(e) => setParam("source", e.target.value)}
+                id="board-owner"
+                value={owner}
+                onChange={(e) => setParam("owner", e.target.value)}
               >
-                <option value="">All sources</option>
-                {sources.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                <option value="">Everyone</option>
+                <option value="-">Unassigned</option>
+                {owners.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
                   </option>
                 ))}
               </select>
             </div>
-            {owners.length > 1 && (
-              <div className="toolbar-field">
-                <label htmlFor="board-owner">Assigned to</label>
-                <select
-                  id="board-owner"
-                  value={owner}
-                  onChange={(e) => setParam("owner", e.target.value)}
-                >
-                  <option value="">Everyone</option>
-                  <option value="-">Unassigned</option>
-                  {owners.map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="toolbar-field">
-              <label htmlFor="board-sort">Sort</label>
-              <select
-                id="board-sort"
-                value={sort}
-                onChange={(e) =>
-                  setParam(
-                    "sort",
-                    e.target.value === "stage" ? "" : e.target.value,
-                  )
-                }
-              >
-                {Object.entries(SORTS).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
+          )}
+          <div className="toolbar-field">
+            <label htmlFor="board-sort">Sort</label>
+            <select
+              id="board-sort"
+              value={sort}
+              onChange={(e) =>
+                setParam(
+                  "sort",
+                  e.target.value === "stage" ? "" : e.target.value,
+                )
+              }
+            >
+              {Object.entries(SORTS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
           </PhoneFilters>
           {filtering && (
             <button
@@ -412,156 +418,153 @@ export default function LeadBoardPage() {
       )}
       {board.data && board.data.totalOpen > 0 && (
         <>
-          {narrow && (
-            <div className="stage-pills" role="group" aria-label="Stage">
-              {shown.map((c) => (
-                <button
-                  key={c.code}
-                  type="button"
-                  className="stage-pill"
-                  aria-pressed={c.code === phoneStage}
-                  onClick={() => setParam("stage", c.code)}
-                >
-                  {c.label} <span>{filtering ? c.leads.length : c.count}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="board">
-            {visible.map((column) => (
-              <section
-                key={column.code}
-                className={`board-column${dropTarget === column.code ? " is-drop-target" : ""}`}
-                aria-labelledby={`col-${column.code}`}
-                onDragOver={(e) => {
-                  if (!canMove || !dragging) return;
-                  e.preventDefault();
-                  setDropTarget(column.code);
-                }}
-                onDragLeave={() =>
-                  setDropTarget((t) => (t === column.code ? null : t))
-                }
-                onDrop={(e) => onDrop(e, column)}
+        {narrow && (
+          <div className="stage-pills" role="group" aria-label="Stage">
+            {shown.map((c) => (
+              <button
+                key={c.code}
+                type="button"
+                className="stage-pill"
+                aria-pressed={c.code === phoneStage}
+                onClick={() => setParam("stage", c.code)}
               >
-                <header className="board-column-header">
-                  <span className="board-stage-icon" aria-hidden="true">
-                    <Icon name={stageIcon(column.code)} size={16} />
-                  </span>
-                  <h2 id={`col-${column.code}`} title={column.label}>
-                    {column.label}
-                  </h2>
-                  <span
-                    className="board-count"
-                    aria-label={
-                      filtering
-                        ? `${column.leads.length} of ${column.count} leads`
-                        : `${column.count} leads`
-                    }
-                  >
-                    {filtering ? column.leads.length : column.count}
-                  </span>
-                </header>
-                <div className="board-column-tools">
-                  <p className="board-column-hint">
-                    {column.maxDays != null
-                      ? `Target: ${column.maxDays} days`
-                      : "\u00a0"}
-                  </p>
-                  {/* Sort this stage on its own (client 24 Dec); the cards are already loaded, so
-                    it costs nothing. */}
-                  <span
-                    className={`board-sort${params.get(`sort.${column.code}`) ? " is-own" : ""}`}
-                  >
-                    {!narrow && <Icon name="arrow-up-down" size={14} />}
-                    <select
-                      className="board-column-sort"
-                      aria-label={`Sort ${column.label}`}
-                      title={`Sort ${column.label}: ${SORTS[sortOf(column.code)]}`}
-                      value={sortOf(column.code)}
-                      onChange={(e) =>
-                        setParam(
-                          `sort.${column.code}`,
-                          e.target.value === sort ? "" : e.target.value,
-                        )
-                      }
-                    >
-                      {Object.entries(SORTS).map(([k, label]) => (
-                        <option key={k} value={k}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </span>
-                </div>
-                <ColumnCards
-                  key={`${column.code}-${sortOf(column.code)}-${q}-${source}-${owner}-${firstDay}-${lastDay}`}
-                  total={column.leads.length}
-                  empty={filtering ? "No matching leads" : "No leads"}
-                >
-                  {(limit) =>
-                    column.leads.slice(0, limit).map((lead, i) => (
-                      <BoardCard
-                        key={lead.publicId}
-                        lead={lead}
-                        dropMark={
-                          dragging && dropAt?.code === column.code
-                            ? dropAt.index === i
-                              ? "before"
-                              : dropAt.index === i + 1 &&
-                                  i === Math.min(limit, column.leads.length) - 1
-                                ? "after"
-                                : null
-                            : null
-                        }
-                        onDragOverCard={(e) => {
-                          if (!canMove || !dragging) return;
-                          const box = e.currentTarget.getBoundingClientRect();
-                          const after = e.clientY > box.top + box.height / 2;
-                          const index = i + (after ? 1 : 0);
-                          setDropAt((d) =>
-                            d?.code === column.code && d.index === index
-                              ? d
-                              : { code: column.code, index },
-                          );
-                        }}
-                        marker={markers.get(lead.publicId)}
-                        columns={columns}
-                        canMove={canMove && lead.open}
-                        narrow={narrow}
-                        onChooseStage={() => setMovingLead(lead)}
-                        flagged={
-                          lead.open &&
-                          (canAssign
-                            ? !lead.assignedUserName
-                            : lead.stageCode === columns[0]?.code)
-                        }
-                        moving={
-                          move.isPending &&
-                          move.variables?.lead === lead.publicId
-                        }
-                        onMove={(stage) => {
-                          if (
-                            confirmMoveBack(
-                              lead,
-                              stage,
-                              columns.map((c) => c.code),
-                            )
-                          )
-                            move.mutate({ lead: lead.publicId, stage });
-                        }}
-                        onDragStart={() => setDragging(lead.publicId)}
-                        onDragEnd={() => {
-                          setDragging(null);
-                          setDropTarget(null);
-                          setDropAt(null);
-                        }}
-                      />
-                    ))
-                  }
-                </ColumnCards>
-              </section>
+                {c.label} <span>{filtering ? c.leads.length : c.count}</span>
+              </button>
             ))}
           </div>
+        )}
+        <div className="board">
+          {visible.map((column) => (
+            <section
+              key={column.code}
+              className={`board-column${dropTarget === column.code ? " is-drop-target" : ""}`}
+              aria-labelledby={`col-${column.code}`}
+              onDragOver={(e) => {
+                if (!canMove || !dragging) return;
+                e.preventDefault();
+                setDropTarget(column.code);
+              }}
+              onDragLeave={() =>
+                setDropTarget((t) => (t === column.code ? null : t))
+              }
+              onDrop={(e) => onDrop(e, column)}
+            >
+              <header className="board-column-header">
+                <span className="board-stage-icon" aria-hidden="true">
+                  <Icon name={stageIcon(column.code)} size={16} />
+                </span>
+                <h2 id={`col-${column.code}`}>{column.label}</h2>
+                <span
+                  className="board-count"
+                  aria-label={
+                    filtering
+                      ? `${column.leads.length} of ${column.count} leads`
+                      : `${column.count} leads`
+                  }
+                >
+                  {filtering ? column.leads.length : column.count}
+                </span>
+              </header>
+              <div className="board-column-tools">
+                <p className="board-column-hint">
+                  {column.maxDays != null
+                    ? `Target: ${column.maxDays} days`
+                    : "\u00a0"}
+                </p>
+                {/* Sort this stage on its own (client 24 Dec); the cards are already loaded, so
+                    it costs nothing. */}
+                <select
+                  className="board-column-sort"
+                  aria-label={`Sort ${column.label}`}
+                  title={`Sort ${column.label}`}
+                  value={sortOf(column.code)}
+                  onChange={(e) =>
+                    setParam(
+                      `sort.${column.code}`,
+                      e.target.value === sort ? "" : e.target.value,
+                    )
+                  }
+                >
+                  {Object.entries(SORTS).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <ColumnCards
+                key={`${column.code}-${sortOf(column.code)}-${q}-${source}-${owner}-${firstDay}-${lastDay}`}
+                total={column.leads.length}
+                empty={filtering ? "No matching leads" : "No leads"}
+              >
+                {(limit) =>
+                  column.leads.slice(0, limit).map((lead, i) => (
+                    <BoardCard
+                      key={lead.publicId}
+                      lead={lead}
+                      dropMark={
+                        dragging && dropAt?.code === column.code
+                          ? dropAt.index === i
+                            ? "before"
+                            : dropAt.index === i + 1 &&
+                                i === Math.min(limit, column.leads.length) - 1
+                              ? "after"
+                              : null
+                          : null
+                      }
+                      onDragOverCard={(e) => {
+                        if (!canMove || !dragging) return;
+                        const box = e.currentTarget.getBoundingClientRect();
+                        const after = e.clientY > box.top + box.height / 2;
+                        const index = i + (after ? 1 : 0);
+                        setDropAt((d) =>
+                          d?.code === column.code && d.index === index
+                            ? d
+                            : { code: column.code, index },
+                        );
+                      }}
+                      marker={markers.get(lead.publicId)}
+                      columns={columns}
+                      canMove={canMove && lead.open}
+                      // New Lead cards start collapsed (client 21 Dec, on trial); on a phone all do.
+                      startCollapsed={
+                        narrow || lead.stageCode === columns[0]?.code
+                      }
+                      narrow={narrow}
+                      onChooseStage={() => setMovingLead(lead)}
+                      flagged={
+                        lead.open &&
+                        (canAssign
+                          ? !lead.assignedUserName
+                          : lead.stageCode === columns[0]?.code)
+                      }
+                      moving={
+                        move.isPending && move.variables?.lead === lead.publicId
+                      }
+                      onMove={(stage) => {
+                        if (
+                          confirmMoveBack(
+                            lead,
+                            stage,
+                            columns.map((c) => c.code),
+                          )
+                        )
+                          move.mutate({ lead: lead.publicId, stage });
+                      }}
+                      onLost={() => setLosing(lead)}
+                      onDragStart={() => setDragging(lead.publicId)}
+                      onDragEnd={() => {
+                        setDragging(null);
+                        setDropTarget(null);
+                        setDropAt(null);
+                      }}
+                    />
+                  ))
+                }
+              </ColumnCards>
+            </section>
+          ))}
+        </div>
         </>
       )}
       {movingLead && (
@@ -570,6 +573,9 @@ export default function LeadBoardPage() {
           stages={columns}
           onClose={() => setMovingLead(null)}
         />
+      )}
+      {losing && (
+        <MarkLostDialog lead={losing} onClose={() => setLosing(null)} />
       )}
     </main>
   );
@@ -613,11 +619,13 @@ function BoardCard({
   marker,
   columns,
   canMove,
+  startCollapsed,
   narrow,
   onChooseStage,
   flagged,
   moving,
   onMove,
+  onLost,
   onDragStart,
   onDragEnd,
   dropMark = null,
@@ -629,18 +637,23 @@ function BoardCard({
   marker: BoardMarker | undefined;
   columns: BoardColumn[];
   canMove: boolean;
+  startCollapsed: boolean;
   /** On a phone the moves are one Move stage button, and a closed card sums itself up. */
   narrow: boolean;
   onChooseStage: () => void;
   flagged: boolean;
   moving: boolean;
   onMove: (stage: string) => void;
+  onLost: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
 }) {
-  // Every card starts closed, so many leads show at a glance (client 24 Dec); a card opens for this
-  // browser view only.
-  const [collapsed, setCollapsed] = useState(true);
+  // The stage before and after this one; a won lead has neither (client 18 Dec).
+  const at = columns.findIndex((c) => c.code === lead.stageCode);
+  const prev = at > 0 ? columns[at - 1] : undefined;
+  const next = at >= 0 && at < columns.length - 1 ? columns[at + 1] : undefined;
+  // Show or hide everything below the name and tags; this browser view only (client 21 Dec).
+  const [collapsed, setCollapsed] = useState(startCollapsed);
   return (
     <li
       className={`board-card is-clickable${flagged ? " is-flagged" : ""}${collapsed ? " is-collapsed" : ""}${dropMark ? ` is-drop-${dropMark}` : ""}`}
@@ -653,117 +666,195 @@ function BoardCard({
       }}
       onDragEnd={onDragEnd}
     >
-      {narrow ? (
-        <>
-          {/* The title link stretches over the whole card (crm.css), so a click anywhere opens the
-          lead and the keyboard reaches it as one link; the buttons sit above it. */}
-          <button
-            type="button"
-            className="board-card-toggle"
-            draggable={false}
-            aria-expanded={!collapsed}
-            aria-label={`${collapsed ? "Show" : "Hide"} details for ${lead.customerName}`}
-            title={collapsed ? "Show details" : "Hide details"}
-            onClick={(e) => {
-              e.stopPropagation();
-              setCollapsed((c) => !c);
-            }}
-          >
-            <Icon name={collapsed ? "chevron-down" : "chevron-up"} size={14} />
-          </button>
-          <Link
-            className="board-card-title"
-            to={`/crm/leads/${lead.publicId}`}
-            draggable={false}
-          >
-            {lead.customerName}
-          </Link>
-          {/* Plate and copy on the left; source and site on the right (client 18 Dec, ADR-141). */}
-          <div className="board-card-tags">
-            {lead.vehicleRegistration ? (
-              <span className="board-card-plate-wrap">
-                <span className="reg-plate">{lead.vehicleRegistration}</span>
-                <CopyButton
-                  text={lead.vehicleRegistration}
-                  className="board-copy"
-                />
-              </span>
-            ) : (
-              <span className="board-card-origin">No registration</span>
-            )}
-            <span
-              className="board-card-origin"
-              title={[lead.sourceCode, lead.siteName]
-                .filter(Boolean)
-                .join(", ")}
-            >
-              <span aria-hidden="true">
-                {[
-                  shortSource(lead.sourceCode),
-                  lead.siteName && shortSite(lead.siteName),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-              <span className="visually-hidden">
-                {[lead.sourceCode, lead.siteName].filter(Boolean).join(", ")}
-              </span>
-            </span>
-          </div>
-          {/* IDD and finance, then the reservation markers beside them (ADR-136, client 21 Dec). A
+      {/* The title link stretches over the whole card (crm.css), so a click anywhere opens the
+          lead and the keyboard reaches it as one link; the arrows sit above it. */}
+      <button
+        type="button"
+        className="board-card-toggle"
+        draggable={false}
+        aria-expanded={!collapsed}
+        aria-label={`${collapsed ? "Show" : "Hide"} details for ${lead.customerName}`}
+        title={collapsed ? "Show details" : "Hide details"}
+        onClick={(e) => {
+          e.stopPropagation();
+          setCollapsed((c) => !c);
+        }}
+      >
+        <Icon name={collapsed ? "chevron-down" : "chevron-up"} size={14} />
+      </button>
+      <Link
+        className="board-card-title"
+        to={`/crm/leads/${lead.publicId}`}
+        draggable={false}
+      >
+        {lead.customerName}
+      </Link>
+      {/* Plate and copy on the left; source and site on the right (client 18 Dec, ADR-141). */}
+      <div className="board-card-tags">
+        {lead.vehicleRegistration ? (
+          <span className="board-card-plate-wrap">
+            <span className="reg-plate">{lead.vehicleRegistration}</span>
+            <CopyButton text={lead.vehicleRegistration} className="board-copy" />
+          </span>
+        ) : (
+          <span className="board-card-origin">No registration</span>
+        )}
+        <span
+          className="board-card-origin"
+          title={[lead.sourceCode, lead.siteName].filter(Boolean).join(", ")}
+        >
+          <span aria-hidden="true">
+            {[
+              shortSource(lead.sourceCode),
+              lead.siteName && shortSite(lead.siteName),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <span className="visually-hidden">
+            {[lead.sourceCode, lead.siteName].filter(Boolean).join(", ")}
+          </span>
+        </span>
+      </div>
+      {/* IDD and finance, then the reservation markers beside them (ADR-136, client 21 Dec). A
           collapsed card keeps the reservation markers: they warn about the car itself. */}
-          {((!collapsed && marker) ||
-            lead.reservation ||
-            (lead.reservedElsewhere?.length ?? 0) > 0) && (
-            <div className="board-card-docs">
-              {!collapsed && <DocMarkers m={marker} />}
-              <ReservationMarkers
-                reservation={lead.reservation}
-                elsewhere={lead.reservedElsewhere}
-              />
-            </div>
-          )}
-          <div className="board-card-meta">
-            {lead.open ? (
-              <InStage lead={lead} />
-            ) : (
-              <span className="badge badge-success">Won</span>
-            )}
-            {lead.open && <FollowUp at={lead.nextFollowUpAt} />}
-          </div>
-          <div className="board-card-foot">
-            <p
-              className={`board-card-owner${lead.assignedUserName ? "" : " is-unassigned"}`}
-            >
-              {lead.assignedUserName ?? "Unassigned"}
-            </p>
-            {/* Mark lost is on the lead itself (client 24 Dec). Won leads have no moves. */}
-            {canMove && (
-              <div className="board-card-actions">
-                <button
-                  type="button"
-                  className="button-secondary board-card-stage"
-                  disabled={moving}
-                  onClick={onChooseStage}
-                >
-                  Move stage
-                </button>
-              </div>
-            )}
-          </div>
-        </>
-      ) : (
-        <CompactLeadCard
-          lead={lead}
-          marker={marker}
-          columns={columns}
-          canMove={canMove}
-          moving={moving}
-          open={!collapsed}
-          onToggle={() => setCollapsed((c) => !c)}
-          onMove={onMove}
-        />
+      {((!collapsed && marker) ||
+        lead.reservation ||
+        (lead.reservedElsewhere?.length ?? 0) > 0) && (
+        <div className="board-card-docs">
+          {!collapsed && <DocMarkers m={marker} />}
+          <ReservationMarkers
+            reservation={lead.reservation}
+            elsewhere={lead.reservedElsewhere}
+          />
+        </div>
       )}
+      <div className="board-card-meta">
+        {lead.open ? (
+          <InStage lead={lead} />
+        ) : (
+          <span className="badge badge-success">Won</span>
+        )}
+        {lead.open && <FollowUp at={lead.nextFollowUpAt} />}
+      </div>
+      <div className="board-card-foot">
+        <p
+          className={`board-card-owner${lead.assignedUserName ? "" : " is-unassigned"}`}
+        >
+          {lead.assignedUserName ?? "Unassigned"}
+        </p>
+        {/* Back and forward one stage; the server decides (EP-LBC-004). Won leads have no moves. */}
+        {canMove && (
+          <div className="board-card-actions">
+            <button
+              type="button"
+              className="board-card-lost"
+              disabled={moving}
+              onClick={onLost}
+            >
+              Mark lost
+            </button>
+            {narrow ? (
+              <button
+                type="button"
+                className="button-secondary board-card-stage"
+                disabled={moving}
+                onClick={onChooseStage}
+              >
+                Move stage
+              </button>
+            ) : (
+              <>
+                {prev ? (
+                  <button
+                    type="button"
+                    className="board-arrow"
+                    disabled={moving}
+                    aria-label={`Move back to ${prev.label}`}
+                    title={`Back to ${prev.label}`}
+                    onClick={() => onMove(prev.code)}
+                  >
+                    <Icon name="arrow-left" size={16} />
+                  </button>
+                ) : (
+                  <span className="board-arrow-spacer" />
+                )}
+                {next ? (
+                  <button
+                    type="button"
+                    className="board-arrow"
+                    disabled={moving}
+                    aria-label={`Move on to ${next.label}`}
+                    title={`On to ${next.label}`}
+                    onClick={() => onMove(next.code)}
+                  >
+                    <Icon name="arrow-right" size={16} />
+                  </button>
+                ) : (
+                  <span className="board-arrow-spacer" />
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </li>
   );
+}
+
+/** Days in this stage; a lead near or past the stage's limit is named, not only coloured. */
+function InStage({ lead }: { lead: LeadCard }) {
+  return (
+    <p className={`board-card-fact is-${lead.ageing.toLowerCase()}`}>
+      <span className="board-card-fact-label">
+        {lead.ageing === "BREACHED"
+          ? "Stage overdue"
+          : lead.ageing === "AT_RISK"
+            ? "Stage due soon"
+            : "In stage"}
+      </span>
+      <strong>
+        {lead.daysInStage} {lead.daysInStage === 1 ? "day" : "days"}
+      </strong>
+    </p>
+  );
+}
+
+/** The next open follow-up on a card; overdue ones are marked, not only coloured. */
+function FollowUp({ at }: { at?: string | null | undefined }) {
+  if (!at) {
+    return (
+      <p className="board-card-fact">
+        <span className="board-card-fact-label">Follow-up</span>
+        <span className="text-subtle">None</span>
+      </p>
+    );
+  }
+  const overdue = Date.parse(at) < Date.now();
+  return (
+    <p className={`board-card-fact${overdue ? " is-overdue" : ""}`}>
+      <span className="board-card-fact-label">
+        {overdue ? "Overdue" : "Follow-up"}
+      </span>
+      {/* Days from today, not the date (client 24 Dec); the date and time on hover. */}
+      <time dateTime={at} title={formatShort(at)}>
+        {relativeDays(at)}
+      </time>
+    </p>
+  );
+}
+
+/** A site's first three letters, e.g. Rainham → Rai; the full name stays in the title and for screen readers. */
+/** Board cards only (client 18 Dec): AUTOTRADER shows as AUTOTR; the stored code and every other screen are unchanged. */
+function shortSource(code: string): string {
+  // Shorter names on the card only (client 18 and 21 Dec).
+  const SHORT: Record<string, string> = {
+    AUTOTRADER: "AUTOTR",
+    CARGURUS: "CARGUR",
+  };
+  return SHORT[code] ?? code;
+}
+
+function shortSite(name: string): string {
+  return name.replace(/\s+/g, "").slice(0, 3);
 }
