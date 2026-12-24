@@ -81,6 +81,7 @@ export const P = {
   // Schedule and the shared diary (ADR-137)
   diaryUse: "diary.use",
   diaryArrivalAlerts: "diary.arrival_alerts",
+  diaryBookForOthers: "diary.book_for_others",
   documentsReadTemplates: "documents.read_templates",
   documentsManageTemplates: "documents.manage_templates",
   documentsGenerate: "documents.generate",

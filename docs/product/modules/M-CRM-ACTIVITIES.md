@@ -96,6 +96,7 @@ Answered by the user 2026-12-21 16:55 (`ADR-138`, closing `OD-ACT-4…6`):
 | ACT-R-20 | An arrival is also shown to every holder of `diary.arrival_alerts` (System Admin, Sales Controller). Each person acknowledges it for themselves. No chat message. Amends `ACT-R-17`. |
 | ACT-R-21 | A **Note** from the Schedule dialog is a task in the diary (title "Note" unless given, the note as its description, a date and a time), not a comment on the lead. Amends `ACT-R-9`. |
 | ACT-R-22 | Reception books for walk-ins: when the customer is not found, the dialog adds them (a name and a mobile or email, duplicates refused) and books on them. Confirms `ACT-R-15`. |
+| ACT-R-23 | Only holders of `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin) see the booking form's **With** choice and may book for someone else. Everyone else, Logistics and Workshop included, books as themselves (`ADR-140`, 2026-12-24). Amends `ACT-R-19`. |
 
 ### 2.2 What is deliberately not built
 

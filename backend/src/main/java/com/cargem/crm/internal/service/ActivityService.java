@@ -166,7 +166,7 @@ public class ActivityService {
           }
         });
     List<CrmDtos.Assignee> responsible =
-        canSeeAll(me)
+        canBookForOthers(me)
             ? bookableStaff(me).stream().map(s -> new CrmDtos.Assignee(s.id(), s.name())).toList()
             : List.of();
     return new CrmDtos.ActivityOptions(types, responsible, onPremises);
@@ -852,8 +852,11 @@ public class ActivityService {
    */
   private long responsible(IdentityPort.CurrentUser me, Long requested, Long leadOwner) {
     boolean worksFollowUps = me.permissions().contains(Permissions.CRM_MANAGE_ACTIVITY);
+    boolean usesDiary = me.permissions().contains(Permissions.DIARY_USE);
+    boolean forOthers = canBookForOthers(me);
     if (requested == null) {
-      if (worksFollowUps) {
+      if (worksFollowUps || (usesDiary && !forOthers)) {
+        // Whoever books without the "With" choice books as themselves (ADR-140).
         return me.id();
       }
       if (leadOwner != null) {
@@ -861,10 +864,10 @@ public class ActivityService {
       }
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "Choose who the appointment is with");
     }
-    if (requested == me.id() && worksFollowUps) {
+    if (requested == me.id() && (worksFollowUps || usesDiary)) {
       return me.id();
     }
-    if (!canSeeAll(me)) {
+    if (!forOthers) {
       throw new DomainException(
           ErrorCode.VALIDATION_FAILED, "You can only schedule follow-ups for yourself");
     }
@@ -890,6 +893,11 @@ public class ActivityService {
     return staff.values().stream()
         .sorted(Comparator.comparing(IdentityPort.StaffMember::name))
         .toList();
+  }
+
+  /** The booking form's "With" choice: reception and managers only (ADR-140). */
+  private static boolean canBookForOthers(IdentityPort.CurrentUser me) {
+    return me.permissions().contains(Permissions.DIARY_BOOK_FOR_OTHERS);
   }
 
   private static boolean canSeeAll(IdentityPort.CurrentUser me) {

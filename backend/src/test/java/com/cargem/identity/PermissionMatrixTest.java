@@ -133,7 +133,8 @@ class PermissionMatrixTest extends IntegrationTestBase {
             "chat.use",
             "chat.create_group",
             "diary.use",
-            "diary.arrival_alerts");
+            "diary.arrival_alerts",
+            "diary.book_for_others");
     assertThat(grantsOf("RECEPTIONIST"))
         .containsExactlyInAnyOrder(
             "customers.view",
@@ -141,7 +142,8 @@ class PermissionMatrixTest extends IntegrationTestBase {
             "customers.edit_details",
             "dashboard.view",
             "chat.use",
-            "diary.use");
+            "diary.use",
+            "diary.book_for_others");
   }
 
   @Test
@@ -218,6 +220,21 @@ class PermissionMatrixTest extends IntegrationTestBase {
           .as(role)
           .containsExactlyInAnyOrder("dashboard.view", "inventory.view", "chat.use", "diary.use");
     }
+  }
+
+  @Test
+  @DisplayName(
+      "diary.book_for_others is held by exactly Reception, Sales Manager, Sales Controller and"
+          + " System Admin (ADR-140)")
+  void bookForOthersHolders() {
+    assertThat(
+            jdbc.queryForList(
+                "SELECT r.code FROM roles r JOIN role_permissions rp ON rp.role_id = r.id"
+                    + " JOIN permissions p ON p.id = rp.permission_id"
+                    + " WHERE p.code = 'diary.book_for_others'",
+                String.class))
+        .containsExactlyInAnyOrder(
+            "RECEPTIONIST", "SALES_MANAGER", "SALES_CONTROLLER", "SYSTEM_ADMIN");
   }
 
   @Test

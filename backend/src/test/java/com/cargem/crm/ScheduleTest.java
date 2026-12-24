@@ -335,6 +335,45 @@ class ScheduleTest extends IntegrationTestBase {
 
   @Test
   @DisplayName(
+      "only reception and managers book for someone else; Logistics books as themselves (ADR-140)")
+  void onlyReceptionAndManagersBookForOthers() throws Exception {
+    String logisticsEmail = "sch.lg" + run + "@example.test";
+    HttpSession logistics = as(logisticsEmail, "LOGISTICS");
+    String customer = customerOf(lead(exec, "07700 902701", "LM12 NOP").get("publicId").asText());
+
+    // The "With" choice is offered to reception, not to Logistics.
+    assertThat(
+            mapper.readTree(reception.getRaw(ACTIVITIES + "/options").getBody()).get("responsible"))
+        .isNotEmpty();
+    assertThat(
+            mapper.readTree(logistics.getRaw(ACTIVITIES + "/options").getBody()).get("responsible"))
+        .isEmpty();
+
+    Map<String, Object> body = new HashMap<>();
+    body.put("customerPublicId", customer);
+    body.put("typeCode", "HANDOVER");
+    body.put("dueAt", at(4).toString());
+
+    // Logistics books as themselves, even on a lead with a salesperson...
+    var own = logistics.post(ACTIVITIES, body);
+    assertThat(own.getStatusCode().value()).as(own.getBody()).isEqualTo(201);
+    assertThat(mapper.readTree(own.getBody()).get("responsibleUserId").asLong())
+        .isEqualTo(userId(logisticsEmail));
+
+    // ...and cannot name someone else.
+    body.put("dueAt", at(6).toString());
+    body.put("responsibleUserId", userId(execEmail));
+    assertThat(logistics.post(ACTIVITIES, body).getStatusCode().value()).isEqualTo(422);
+
+    // Reception can.
+    var forExec = reception.post(ACTIVITIES, body);
+    assertThat(forExec.getStatusCode().value()).as(forExec.getBody()).isEqualTo(201);
+    assertThat(mapper.readTree(forExec.getBody()).get("responsibleUserId").asLong())
+        .isEqualTo(userId(execEmail));
+  }
+
+  @Test
+  @DisplayName(
       "a handover is edited only with a reason, every edit is kept, and another dealership cannot"
           + " read them (ADR-139)")
   void handoverEditsNeedAReasonAndAreKept() throws Exception {

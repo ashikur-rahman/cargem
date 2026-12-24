@@ -136,6 +136,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page); earlier emails applied once, approved 14:07; several reservations on one car shown as "Reserved by" each holder, 15:29; amended 22 Dec 11:34 (user): "Also open" shows on every open lead, not only a reserved one; "Reserved elsewhere" stays a button beside History (11:42) | MS-2 |
 | ADR-137 | Schedule: one booking dialog with a tab per kind (meeting, test drive, follow-up call, vehicle handover, task, note) on the lead and the customer; bookings stay in `crm_activities`; a shared Diary (`diary.use`) for reception and managers; reception marks a customer arrived and the salesperson is alerted | Accepted 2026-12-21 (user, 16:25) | MS-2 |
 | ADR-138 | Logistics and Workshop roles with the diary; the arrival alert also reaches holders of `diary.arrival_alerts` (System Admin, Sales Controller), each dismissing their own; a Schedule note is a task in the diary; reception adds a walk-in customer while booking | Accepted 2026-12-21 (user, 16:55) | MS-2 |
+| ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1743,6 +1744,25 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-140 — Only reception and managers book for someone else
+
+**Status:** Accepted 2026-12-24 (the user, 11:24: *"What ever type of booking is done it needs to be done by the user who
+logged in so i am not sure about the with dropdown option"*; 11:32: *"it for reception and managers only"*; 11:36: *"yes"*
+to the new capability held by Receptionist, Sales Manager, Sales Controller and System Administrator). A new capability
+and its grants are a security change (AGENTS §11.2); these answers are its approval. Amends `ADR-137` and `ADR-138`.
+
+**Decision.**
+1. New capability `diary.book_for_others` (`V22_41`), granted to Receptionist, Sales Manager, Sales Controller and System
+   Administrator. An administrator may grant it to another role (ADR-042).
+2. Only its holders get the booking form's **With** choice (`EP-ACT-001` returns no `responsible` list otherwise) and may
+   name someone else on `EP-ACT-002` (`422` otherwise).
+3. Everyone else books as themselves: Logistics and Workshop (who hold `diary.use` only) and salespeople. A holder who
+   leaves **With** empty keeps the earlier rule: themselves if they work follow-ups, else the lead's salesperson.
+4. Who made a booking was already kept (`created_by`); this decides only who it is **with**.
+
+**Before.** Since `ADR-138` every holder of `diary.use` or `crm.assign_lead` had the choice, so Logistics and Workshop
+could book for anyone, and a Logistics booking without a choice went to the lead's salesperson.
 
 ### ADR-139 — A handover is edited with a reason, and every edit is kept
 

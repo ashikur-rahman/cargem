@@ -537,6 +537,10 @@ and reminder. A salesperson sees and schedules only on leads assigned to them an
 (assigners only). Each item carries `overdue` and `remindAt`, computed by the server. `GET /api/v1/crm/activities/options`
 (the types, and for an assigner who may be made responsible) is part of `EP-ACT-002`, as `EP-LBC-007` is for leads.
 
+**Amended 2026-12-24 (`ADR-140`).** Only a holder of `diary.book_for_others` gets the `responsible` list from the options
+and may send `responsibleUserId` naming someone else on `EP-ACT-002` (`422 VALIDATION_FAILED` otherwise); everyone else
+books as themselves.
+
 **Amended 2026-12-21 (`ADR-137`, Schedule).** `EP-ACT-001…005` also accept `diary.use`, whose holder sees every booking as
 an assigner does. A booking belongs to a lead or, when the customer has no open lead, to the customer: `EP-ACT-002` takes
 `leadPublicId` or `customerPublicId` (a booking on a customer with an open lead goes onto it), optional `endsAt` (after

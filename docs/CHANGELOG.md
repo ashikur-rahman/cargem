@@ -5,6 +5,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-24 — Only reception and managers book for someone else (ADR-140, client 11:32/11:36)
+
+- New capability `diary.book_for_others` (`V22_41`, catalog 53 → 54), granted to Receptionist, Sales Manager, Sales Controller and System Administrator. Only they see the booking form's **With** choice; Logistics, Workshop and everyone else book as themselves (`ActivityService.responsible`).
+- **Tests:** `ScheduleTest` 9/9 (new: options and 422 for Logistics, own booking, reception books for a salesperson), `ActivityTest` 7/7, `PermissionsCatalogTest` 5/5, `PermissionMatrixTest` 19/19 (new: exactly four holders).
+
 ## 2026-12-24 — Diary card buttons at the top; walk-in beside the Customer label (client 11:24)
 
 - Diary: Customer arrived and Edit sit side by side at the top of a card; Edit is a pencil (titled Edit, named "Edit handover") so both fit a week column.

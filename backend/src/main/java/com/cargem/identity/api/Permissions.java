@@ -88,5 +88,8 @@ public final class Permissions {
   public static final String DIARY_USE = "diary.use";
   public static final String DIARY_ARRIVAL_ALERTS = "diary.arrival_alerts";
 
+  // the booking form's "With" choice (ADR-140, 2026-12-24)
+  public static final String DIARY_BOOK_FOR_OTHERS = "diary.book_for_others";
+
   private Permissions() {}
 }
