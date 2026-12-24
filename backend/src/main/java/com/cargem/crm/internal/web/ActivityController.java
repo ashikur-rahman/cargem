@@ -116,6 +116,13 @@ public class ActivityController {
     return activities.update(id, body);
   }
 
+  /** EP-ACT-012 (ADR-139): a booking's recorded edits, newest first. */
+  @GetMapping("/activities/{id}/edits")
+  @PreAuthorize(BOOKS)
+  public java.util.List<CrmDtos.ActivityEdit> edits(@PathVariable long id) {
+    return activities.edits(id);
+  }
+
   /** EP-ACT-004. */
   @PostMapping("/activities/{id}/complete")
   @PreAuthorize(BOOKS)

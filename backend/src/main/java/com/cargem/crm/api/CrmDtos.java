@@ -504,7 +504,27 @@ public final class CrmDtos {
           @jakarta.validation.constraints.Max(10080)
           Integer reminderMinutes,
       @jakarta.validation.constraints.NotNull Long version,
-      java.time.Instant endsAt) {}
+      java.time.Instant endsAt,
+      // ADR-139 (client 24 Dec): why it changed, required for a vehicle handover; the notes and
+      // the vehicle, each left as they are when absent (blank clears the notes).
+      @jakarta.validation.constraints.Size(max = 500) String reason,
+      @jakarta.validation.constraints.Size(max = 2000) String description,
+      @jakarta.validation.constraints.Size(max = 12) String vehicleRegistration) {}
+
+  /** EP-ACT-012 (ADR-139): one recorded edit of a booking, newest first. */
+  public record ActivityEdit(
+      java.time.Instant editedAt,
+      String editedByName,
+      String reason,
+      java.time.Instant oldDueAt,
+      java.time.Instant newDueAt,
+      java.time.Instant oldEndsAt,
+      java.time.Instant newEndsAt,
+      String oldVehicleRegistration,
+      String newVehicleRegistration,
+      String oldSubject,
+      String newSubject,
+      boolean descriptionChanged) {}
 
   /** EP-ACT-004. */
   public record CompleteActivityRequest(

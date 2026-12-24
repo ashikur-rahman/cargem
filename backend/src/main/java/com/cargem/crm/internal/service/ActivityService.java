@@ -292,6 +292,28 @@ public class ActivityService {
   public CrmDtos.ActivityItem update(long id, CrmDtos.UpdateActivityRequest request) {
     IdentityPort.CurrentUser me = me();
     CrmDtos.ActivityItem current = requireOpen(me, id);
+    String reason =
+        request.reason() == null || request.reason().isBlank() ? null : request.reason().trim();
+    // ADR-139 (client 24 Dec): a vehicle handover is edited only with a reason, and every edit is
+    // kept.
+    if (reason == null && "HANDOVER".equals(current.typeCode())) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "Give a reason for changing this handover");
+    }
+    Map<String, Object> before =
+        jdbc.queryForMap(
+            "SELECT due_at, ends_at, vehicle_registration, subject, description FROM crm_activities"
+                + " WHERE id = ? AND dealership_id = ?",
+            id,
+            me.dealershipId());
+    String description =
+        request.description() == null
+            ? (String) before.get("description")
+            : request.description().isBlank() ? null : request.description().trim();
+    String vehicle =
+        request.vehicleRegistration() == null
+            ? (String) before.get("vehicle_registration")
+            : normaliseVrm(request.vehicleRegistration());
     Instant endsAt = request.endsAt();
     if (endsAt == null && current.endsAt() != null) {
       // Moving a booking keeps its length.
@@ -303,12 +325,15 @@ public class ActivityService {
     int rows =
         jdbc.update(
             "UPDATE crm_activities SET subject = ?, due_at = ?, ends_at = ?,"
-                + " reminder_lead_minutes = ?, version = version + 1, updated_at = ?"
+                + " reminder_lead_minutes = ?, description = ?, vehicle_registration = ?,"
+                + " version = version + 1, updated_at = ?"
                 + " WHERE id = ? AND dealership_id = ? AND version = ?",
             request.subject().trim(),
             Timestamp.from(request.dueAt()),
             endsAt == null ? null : Timestamp.from(endsAt),
             request.reminderMinutes(),
+            description,
+            vehicle,
             Timestamp.from(clock.instant()),
             id,
             me.dealershipId(),
@@ -316,14 +341,80 @@ public class ActivityService {
     if (rows == 0) {
       throw new DomainException(ErrorCode.VERSION_CONFLICT);
     }
+    if (reason != null) {
+      jdbc.update(
+          "INSERT INTO crm_activity_edits (dealership_id, activity_id, edited_by, edited_at, reason,"
+              + " old_due_at, new_due_at, old_ends_at, new_ends_at, old_vehicle_registration,"
+              + " new_vehicle_registration, old_subject, new_subject, old_description,"
+              + " new_description) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          me.dealershipId(),
+          id,
+          me.id(),
+          Timestamp.from(clock.instant()),
+          reason,
+          before.get("due_at"),
+          Timestamp.from(request.dueAt()),
+          before.get("ends_at"),
+          endsAt == null ? null : Timestamp.from(endsAt),
+          before.get("vehicle_registration"),
+          vehicle,
+          before.get("subject"),
+          request.subject().trim(),
+          before.get("description"),
+          description);
+    }
     audit.record(
         AuditAction.ACTIVITY_UPDATED,
         "CRM_ACTIVITY",
         id,
         null,
         null,
-        Map.of("changed", true, "dueAtChanged", !current.dueAt().equals(request.dueAt())));
+        Map.of(
+            "changed",
+            true,
+            "dueAtChanged",
+            !current.dueAt().equals(request.dueAt()),
+            "reasonGiven",
+            reason != null));
     return require(me, id);
+  }
+
+  /**
+   * EP-ACT-012 (ADR-139): the recorded edits of a booking the caller may see, newest first: who,
+   * when, why, and what changed.
+   */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.ActivityEdit> edits(long id) {
+    IdentityPort.CurrentUser me = me();
+    require(me, id);
+    return jdbc.query(
+        "SELECT e.edited_at, NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), '') AS name,"
+            + " e.reason, e.old_due_at, e.new_due_at, e.old_ends_at, e.new_ends_at,"
+            + " e.old_vehicle_registration, e.new_vehicle_registration, e.old_subject,"
+            + " e.new_subject, e.old_description IS DISTINCT FROM e.new_description AS notes"
+            + " FROM crm_activity_edits e LEFT JOIN users u ON u.id = e.edited_by"
+            + " WHERE e.dealership_id = ? AND e.activity_id = ?"
+            + " ORDER BY e.edited_at DESC, e.id DESC",
+        (rs, i) ->
+            new CrmDtos.ActivityEdit(
+                rs.getTimestamp("edited_at").toInstant(),
+                rs.getString("name"),
+                rs.getString("reason"),
+                rs.getTimestamp("old_due_at").toInstant(),
+                rs.getTimestamp("new_due_at").toInstant(),
+                instant(rs.getTimestamp("old_ends_at")),
+                instant(rs.getTimestamp("new_ends_at")),
+                rs.getString("old_vehicle_registration"),
+                rs.getString("new_vehicle_registration"),
+                rs.getString("old_subject"),
+                rs.getString("new_subject"),
+                rs.getBoolean("notes")),
+        me.dealershipId(),
+        id);
+  }
+
+  private static Instant instant(Timestamp t) {
+    return t == null ? null : t.toInstant();
   }
 
   @Transactional

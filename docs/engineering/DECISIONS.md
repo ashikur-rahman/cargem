@@ -136,6 +136,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-136 | A reservation email (ClickDealer "A customer made a reservation!") is recorded on the lead it lands on, which moves forward to Reserved / Deposit; the lead shows "£99 reserved" beside IDD, and every other open lead on that registration shows "Reserved elsewhere" and a notice; no stock reservation | Accepted 2026-12-21 (user, 13:05); the marker's look amended 14:02 (a green "£99", under the name on the lead page); earlier emails applied once, approved 14:07; several reservations on one car shown as "Reserved by" each holder, 15:29; amended 22 Dec 11:34 (user): "Also open" shows on every open lead, not only a reserved one; "Reserved elsewhere" stays a button beside History (11:42) | MS-2 |
 | ADR-137 | Schedule: one booking dialog with a tab per kind (meeting, test drive, follow-up call, vehicle handover, task, note) on the lead and the customer; bookings stay in `crm_activities`; a shared Diary (`diary.use`) for reception and managers; reception marks a customer arrived and the salesperson is alerted | Accepted 2026-12-21 (user, 16:25) | MS-2 |
 | ADR-138 | Logistics and Workshop roles with the diary; the arrival alert also reaches holders of `diary.arrival_alerts` (System Admin, Sales Controller), each dismissing their own; a Schedule note is a task in the diary; reception adds a walk-in customer while booking | Accepted 2026-12-21 (user, 16:55) | MS-2 |
+| ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
@@ -1742,6 +1743,24 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-139 — A handover is edited with a reason, and every edit is kept
+
+**Status:** Accepted 2026-12-24 (the user, 09:34: *"Add Edit functionality in Schedule functionality for Handover categories
+also add the reason for edit and keep the history of edit"*).
+
+**Decision.**
+1. A vehicle handover that is still open has an **Edit** button on the lead's Schedule card and in the Diary. It changes the
+   date, start and end time, vehicle registration and notes. The responsible person and the type are not edited here.
+2. A **reason is required** for a handover (`EP-ACT-003` refuses one without it, `422 VALIDATION_FAILED`). Any other
+   booking may send a reason; without one it is rescheduled as before and nothing is kept.
+3. Every edit with a reason is kept in `crm_activity_edits` (`V22_40`) in the same transaction: who, when, the reason,
+   and the start, end, vehicle, title and notes before and after. `EP-ACT-012` lists them newest first to anyone who may
+   see the booking; the dialog shows them under the form.
+4. The audit event stays `ACTIVITY_UPDATED` with `{"changed": true, "dueAtChanged", "reasonGiven"}`; the reason and
+   notes are never in the audit trail (SECURITY_DESIGN §7.2).
+
+**Legacy.** No equivalent is recorded for the FileMaker system; the history is new.
 
 ### ADR-138 — Logistics and Workshop roles, the arrival alert to the Sales Controller and System Admin, notes as tasks, walk-ins
 

@@ -1,3 +1,4 @@
+import EditBookingDialog from "@/features/crm/components/EditBookingDialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -144,6 +145,8 @@ function FollowUpRow({
   onConfirm: () => void;
   onAbort: () => void;
 }) {
+  // A handover is edited with a reason, and every edit is kept (ADR-139, client 24 Dec).
+  const [editing, setEditing] = useState(false);
   return (
     <li
       className={a.overdue ? "followup-item followup-overdue" : "followup-item"}
@@ -202,6 +205,15 @@ function FollowUpRow({
           >
             Done
           </button>
+          {a.typeCode === "HANDOVER" && (
+            <button
+              type="button"
+              className="button-ghost"
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </button>
+          )}
           <button
             type="button"
             className="button-ghost"
@@ -210,6 +222,9 @@ function FollowUpRow({
             Cancel
           </button>
         </div>
+      )}
+      {editing && (
+        <EditBookingDialog item={a} onClose={() => setEditing(false)} />
       )}
     </li>
   );

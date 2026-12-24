@@ -332,4 +332,68 @@ class ScheduleTest extends IntegrationTestBase {
     reception.post(ACTIVITIES + "/" + id + "/arrived", Map.of());
     assertThat(mapper.readTree(logistics.getRaw(ARRIVALS).getBody())).hasSize(1);
   }
+
+  @Test
+  @DisplayName(
+      "a handover is edited only with a reason, every edit is kept, and another dealership cannot"
+          + " read them (ADR-139)")
+  void handoverEditsNeedAReasonAndAreKept() throws Exception {
+    String leadId = lead(exec, "07700 902701", "PQ12 RST").get("publicId").asText();
+    Instant start = at(5);
+    Map<String, Object> body = new HashMap<>();
+    body.put("leadPublicId", leadId);
+    body.put("typeCode", "HANDOVER");
+    body.put("dueAt", start.toString());
+    body.put("endsAt", start.plus(Duration.ofHours(1)).toString());
+    body.put("description", "Valet first");
+    var booked = exec.post(ACTIVITIES, body);
+    assertThat(booked.getStatusCode().value()).as(booked.getBody()).isEqualTo(201);
+    JsonNode a = mapper.readTree(booked.getBody());
+    long id = a.get("id").asLong();
+
+    Map<String, Object> edit = new HashMap<>();
+    edit.put("subject", a.get("subject").asText());
+    edit.put("dueAt", start.plus(Duration.ofDays(1)).toString());
+    edit.put("reminderMinutes", a.get("reminderMinutes").asInt());
+    edit.put("version", a.get("version").asLong());
+    edit.put("vehicleRegistration", "uv34 wxy");
+    // No reason: refused, nothing changes.
+    assertThat(exec.patch(ACTIVITIES + "/" + id, edit).getStatusCode().value()).isEqualTo(422);
+    assertThat(count("crm_activity_edits")).isZero();
+
+    edit.put("reason", "Customer asked for Saturday");
+    var saved = exec.patch(ACTIVITIES + "/" + id, edit);
+    assertThat(saved.getStatusCode().value()).as(saved.getBody()).isEqualTo(200);
+    JsonNode after = mapper.readTree(saved.getBody());
+    assertThat(after.get("vehicleRegistration").asText()).isEqualTo("UV34WXY");
+    // Moving it keeps its length, and the notes stay.
+    assertThat(Instant.parse(after.get("endsAt").asText()))
+        .isEqualTo(start.plus(Duration.ofDays(1)).plus(Duration.ofHours(1)));
+    assertThat(after.get("description").asText()).isEqualTo("Valet first");
+
+    JsonNode edits = mapper.readTree(exec.getRaw(ACTIVITIES + "/" + id + "/edits").getBody());
+    assertThat(edits).hasSize(1);
+    JsonNode e = edits.get(0);
+    assertThat(e.get("reason").asText()).isEqualTo("Customer asked for Saturday");
+    assertThat(Instant.parse(e.get("oldDueAt").asText())).isEqualTo(start);
+    assertThat(Instant.parse(e.get("newDueAt").asText())).isEqualTo(start.plus(Duration.ofDays(1)));
+    assertThat(e.get("oldVehicleRegistration").asText()).isEqualTo("PQ12RST");
+    assertThat(e.get("newVehicleRegistration").asText()).isEqualTo("UV34WXY");
+    assertThat(e.get("descriptionChanged").asBoolean()).isFalse();
+    assertThat(e.hasNonNull("editedByName")).isTrue();
+
+    // Reception sees the history from the diary; another dealership gets 404.
+    assertThat(mapper.readTree(reception.getRaw(ACTIVITIES + "/" + id + "/edits").getBody()))
+        .hasSize(1);
+    var other = dealerships.create();
+    users.createActiveIn(other.id(), "sch.their" + run + "@example.test", "RECEPTIONIST");
+    HttpSession theirs = new HttpSession(rest, mapper);
+    theirs.login("sch.their" + run + "@example.test", TestUserFactory.PASSWORD);
+    assertThat(theirs.getRaw(ACTIVITIES + "/" + id + "/edits").getStatusCode().value())
+        .isEqualTo(404);
+  }
+
+  private long count(String table) {
+    return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class);
+  }
 }

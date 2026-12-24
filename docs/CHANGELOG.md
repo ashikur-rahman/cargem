@@ -5,6 +5,12 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-24 — Edit a handover with a reason; every edit kept (ADR-139, client 09:34)
+
+- **Schedule and Diary:** an open vehicle handover has **Edit**: date, start and end time, vehicle and notes, with a required reason. The dialog lists every earlier edit: when, who, why and what changed.
+- **Backend:** `EP-ACT-003` takes `reason`, `description` and `vehicleRegistration` (absent = unchanged) and refuses a handover edit without a reason (422); an edit with a reason is kept in `crm_activity_edits` (`V22_40`, additive). New `EP-ACT-012` `GET /crm/activities/{id}/edits` (`crm.manage_activity` or `diary.use`), with a dealership isolation check in `ScheduleTest`.
+- **Tests:** `ScheduleTest` 8/8 and `ActivityTest` 7/7; new `e2e/handover-edit.spec.ts` passes, axe clean on the dialog.
+
 ## 2026-12-24 — Lead board: faster, sort each stage, follow-ups in days; copy beside every registration (client 09:34)
 
 - **Faster Leads:** a board column draws 30 cards and adds 30 more as its end scrolls into view (or on "Show more"); the list view draws 50 rows at a time the same way. Every lead is still loaded once, so search, filters, counts and sorting cover the whole stage. Locally, 454 cards went from about 26,000 page elements to 5,900 and the first card from about 680 ms to 530 ms. The board, the list and the dashboard now share one board load instead of two. The 500-card limit on the board API is unchanged.

@@ -1940,6 +1940,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/activities/{id}/edits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["edits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/activities/vehicle-clashes": {
         parameters: {
             query?: never;
@@ -3466,6 +3482,9 @@ export interface components {
             version: number;
             /** Format: date-time */
             endsAt?: string;
+            reason?: string;
+            description?: string;
+            vehicleRegistration?: string;
         };
         UpdateGroup: {
             name?: string;
@@ -4018,6 +4037,25 @@ export interface components {
             assignedAt?: string;
             actorName?: string;
         };
+        ActivityEdit: {
+            /** Format: date-time */
+            editedAt?: string;
+            editedByName?: string;
+            reason?: string;
+            /** Format: date-time */
+            oldDueAt?: string;
+            /** Format: date-time */
+            newDueAt?: string;
+            /** Format: date-time */
+            oldEndsAt?: string;
+            /** Format: date-time */
+            newEndsAt?: string;
+            oldVehicleRegistration?: string;
+            newVehicleRegistration?: string;
+            oldSubject?: string;
+            newSubject?: string;
+            descriptionChanged?: boolean;
+        };
         VehicleClash: {
             /** Format: int64 */
             id?: number;
@@ -4138,9 +4176,9 @@ export interface components {
             days?: components["schemas"]["Day"][];
         };
         CsrfToken: {
-            parameterName?: string;
-            token?: string;
             headerName?: string;
+            token?: string;
+            parameterName?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -7442,6 +7480,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ActivityItem"][];
+                };
+            };
+        };
+    };
+    edits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityEdit"][];
                 };
             };
         };

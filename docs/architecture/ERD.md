@@ -1023,6 +1023,12 @@ customer arrived; FKs to `users`, `ON DELETE SET NULL`), `arrival_seen_at` (the 
 marks the types where the customer comes in (`MEETING`, `TEST_DRIVE`, `HANDOVER`); `TEST_DRIVE` and `HANDOVER` are new, and
 `CALL` is labelled "Follow-up call".
 
+**Booking edits (`V22_40`, 2026-12-24, `ADR-139`).** `crm_activity_edits`: `id`, `dealership_id` (FK → `dealerships`,
+`ON DELETE RESTRICT`), `activity_id` (FK → `crm_activities`, `ON DELETE CASCADE`), `edited_by` (FK → `users`, `ON DELETE SET
+NULL`), `edited_at`, `reason` (500, not blank: `ck_crm_activity_edits_reason`), and before and after for `due_at`, `ends_at`,
+`vehicle_registration`, `subject` and `description`. Index `ix_crm_activity_edits_activity (dealership_id, activity_id,
+edited_at)`. Append-only in practice: the application only inserts and reads.
+
 **Arrival acknowledgements (`V22_39`, 2026-12-21, `ADR-138`).** `crm_arrival_seen`: `activity_id` (FK → `crm_activities`,
 `ON DELETE CASCADE`), `user_id` (FK → `users`, `ON DELETE CASCADE`), `seen_at`; primary key `(activity_id, user_id)`. Each
 person told of an arrival acknowledges it for themselves. `crm_activities.arrival_seen_at` is no longer read and is kept.

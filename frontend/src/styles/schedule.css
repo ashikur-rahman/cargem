@@ -365,3 +365,25 @@
 .diary-entry .badge {
   white-space: normal;
 }
+
+/* Editing a handover (client 24 Dec): the form, then its kept edits. */
+.edit-booking {
+  display: grid;
+  gap: 12px;
+}
+
+.edit-history {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.edit-history h3 {
+  margin: 0 0 8px;
+  font-size: var(--text-sm);
+}
+
+.edit-history ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

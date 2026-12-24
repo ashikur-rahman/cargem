@@ -1,5 +1,6 @@
+import EditBookingDialog from "@/features/crm/components/EditBookingDialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   EmptyState,
@@ -298,6 +299,9 @@ function DiaryEntry({
   if (a.status !== "OPEN") classes.push("is-closed");
   if (a.arrivedAt) classes.push("is-arrived");
   const canArrive = a.onPremises && a.status === "OPEN" && !a.arrivedAt;
+  // A handover is edited with a reason, and every edit is kept (ADR-139, client 24 Dec).
+  const canEdit = a.typeCode === "HANDOVER" && a.status === "OPEN";
+  const [editing, setEditing] = useState(false);
   return (
     <li className={classes.join(" ")}>
       <div className="diary-entry-time">
@@ -353,6 +357,18 @@ function DiaryEntry({
         >
           <Icon name="user-check" size={14} /> Customer arrived
         </button>
+      )}
+      {canEdit && (
+        <button
+          type="button"
+          className="button-ghost diary-edit"
+          onClick={() => setEditing(true)}
+        >
+          <Icon name="pencil" size={14} /> Edit
+        </button>
+      )}
+      {editing && (
+        <EditBookingDialog item={a} onClose={() => setEditing(false)} />
       )}
     </li>
   );

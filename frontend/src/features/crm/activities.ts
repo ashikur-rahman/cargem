@@ -41,6 +41,31 @@ export type ActivityItem = Required<
   createdByName?: string;
 };
 
+/** What an edit sends (ADR-139); the notes and vehicle stay as they are when left out. */
+export type BookingEdit = {
+  dueAt: string;
+  endsAt?: string;
+  vehicleRegistration?: string;
+  description?: string;
+  reason: string;
+};
+
+/** EP-ACT-012: one kept edit of a booking. */
+export type ActivityEdit = {
+  editedAt: string;
+  editedByName?: string;
+  reason: string;
+  oldDueAt: string;
+  newDueAt: string;
+  oldEndsAt?: string;
+  newEndsAt?: string;
+  oldVehicleRegistration?: string;
+  newVehicleRegistration?: string;
+  oldSubject: string;
+  newSubject: string;
+  descriptionChanged: boolean;
+};
+
 export type ActivityOptions = {
   types: { code: string; label: string }[];
   responsible: { id: number; name: string }[];
@@ -88,7 +113,9 @@ export type MyDay = Required<
 
 export const activitiesApi = {
   forLead: (leadPublicId: string) =>
-    api.get<ActivityItem[]>(`/crm/activities?leadPublicId=${encodeURIComponent(leadPublicId)}`),
+    api.get<ActivityItem[]>(
+      `/crm/activities?leadPublicId=${encodeURIComponent(leadPublicId)}`,
+    ),
   /** A customer's bookings, for the customer profile (ADR-137). */
   forCustomer: (customerPublicId: string) =>
     api.get<ActivityItem[]>(
@@ -96,7 +123,9 @@ export const activitiesApi = {
     ),
   /** The caller's open follow-ups due before `to`, for the reminder banner. */
   openBefore: (to: string) =>
-    api.get<ActivityItem[]>(`/crm/activities?status=OPEN&to=${encodeURIComponent(to)}`),
+    api.get<ActivityItem[]>(
+      `/crm/activities?status=OPEN&to=${encodeURIComponent(to)}`,
+    ),
   /** EP-ACT-001 over a due-date window, for the Activities page. */
   between: (from: string, to: string, status?: string, userId?: number) => {
     const q = new URLSearchParams({ from, to });
@@ -105,7 +134,8 @@ export const activitiesApi = {
     return api.get<ActivityItem[]>(`/crm/activities?${q.toString()}`);
   },
   options: () => api.get<ActivityOptions>("/crm/activities/options"),
-  schedule: (body: ScheduleBody) => api.post<ActivityItem>("/crm/activities", body),
+  schedule: (body: ScheduleBody) =>
+    api.post<ActivityItem>("/crm/activities", body),
   reschedule: (a: ActivityItem, dueAt: string) =>
     api.patch<ActivityItem>(`/crm/activities/${a.id}`, {
       subject: a.subject,
@@ -113,8 +143,21 @@ export const activitiesApi = {
       reminderMinutes: a.reminderMinutes,
       version: a.version,
     }),
+  /** EP-ACT-003 with a reason (ADR-139): required for a handover, and the edit is kept. */
+  edit: (a: ActivityItem, body: BookingEdit) =>
+    api.patch<ActivityItem>(`/crm/activities/${a.id}`, {
+      subject: a.subject,
+      reminderMinutes: a.reminderMinutes,
+      version: a.version,
+      ...body,
+    }),
+  /** EP-ACT-012 (ADR-139): a booking's recorded edits, newest first. */
+  edits: (id: number) => api.get<ActivityEdit[]>(`/crm/activities/${id}/edits`),
   complete: (id: number, outcome?: string) =>
-    api.post<ActivityItem>(`/crm/activities/${id}/complete`, outcome ? { outcome } : {}),
+    api.post<ActivityItem>(
+      `/crm/activities/${id}/complete`,
+      outcome ? { outcome } : {},
+    ),
   cancel: (id: number, reason: string) =>
     api.post<ActivityItem>(`/crm/activities/${id}/cancel`, { reason }),
   myDay: (userId?: number) =>
@@ -129,18 +172,27 @@ export const activitiesApi = {
   findCustomers: (q: string) =>
     api.get<DiaryCustomer[]>(`/crm/diary/customers?q=${encodeURIComponent(q)}`),
   /** EP-ACT-007: reception marks the customer arrived. */
-  arrived: (id: number) => api.post<ActivityItem>(`/crm/activities/${id}/arrived`, {}),
+  arrived: (id: number) =>
+    api.post<ActivityItem>(`/crm/activities/${id}/arrived`, {}),
   /** EP-ACT-008: other bookings of the same car at overlapping times. */
-  clashes: (registration: string, from: string, to?: string, excludeId?: number) => {
+  clashes: (
+    registration: string,
+    from: string,
+    to?: string,
+    excludeId?: number,
+  ) => {
     const q = new URLSearchParams({ registration, from });
     if (to) q.set("to", to);
     if (excludeId) q.set("excludeId", String(excludeId));
-    return api.get<VehicleClash[]>(`/crm/activities/vehicle-clashes?${q.toString()}`);
+    return api.get<VehicleClash[]>(
+      `/crm/activities/vehicle-clashes?${q.toString()}`,
+    );
   },
   /** EP-ACT-009: the caller's customers who have arrived. */
   arrivals: () => api.get<ActivityItem[]>("/crm/arrivals"),
   /** EP-ACT-010. */
-  arrivalSeen: (id: number) => api.post<void>(`/crm/activities/${id}/arrival-seen`, {}),
+  arrivalSeen: (id: number) =>
+    api.post<void>(`/crm/activities/${id}/arrival-seen`, {}),
 };
 
 /** Where a booking is opened from: its lead when it has one, otherwise its customer. */
@@ -164,5 +216,7 @@ export function isoToLocalInput(iso: string): string {
 
 /** When a booking happens: its start, and its end when it has one (London time). */
 export function bookingWhen(a: ActivityItem): string {
-  return a.endsAt ? `${formatDate(a.dueAt)}–${formatTime(a.endsAt)}` : formatDate(a.dueAt);
+  return a.endsAt
+    ? `${formatDate(a.dueAt)}–${formatTime(a.endsAt)}`
+    : formatDate(a.dueAt);
 }
