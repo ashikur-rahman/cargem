@@ -7,6 +7,7 @@ import { type ActivityItem, activitiesApi, bookingLink } from "@/features/crm/ac
 import { ApiError } from "@/lib/api-client";
 import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
+import CopyButton from "@/components/ui/CopyButton";
 
 const DAY = 86_400_000;
 
@@ -235,8 +236,11 @@ function ActivityRow({ a }: { a: ActivityItem }) {
         <p className="activity-meta">
           <Link to={bookingLink(a) ?? "/crm/my-day"}>{a.leadName}</Link>
           {a.vehicleRegistration && (
-            <span className="reg-plate inbox-plate">
-              {a.vehicleRegistration}
+            <span className="reg-plate-wrap">
+              <span className="reg-plate inbox-plate">
+                {a.vehicleRegistration}
+              </span>
+              <CopyButton text={a.vehicleRegistration} />
             </span>
           )}
           <span>{a.responsibleName}</span>

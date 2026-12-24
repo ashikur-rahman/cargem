@@ -5,6 +5,14 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-24 — Lead board: faster, sort each stage, follow-ups in days; copy beside every registration (client 09:34)
+
+- **Faster Leads:** a board column draws 30 cards and adds 30 more as its end scrolls into view (or on "Show more"); the list view draws 50 rows at a time the same way. Every lead is still loaded once, so search, filters, counts and sorting cover the whole stage. Locally, 454 cards went from about 26,000 page elements to 5,900 and the first card from about 680 ms to 530 ms. The board, the list and the dashboard now share one board load instead of two. The 500-card limit on the board API is unchanged.
+- **Sort each stage:** a small sort beside each stage's target (Newest, Oldest, Longest in stage, Next follow-up, Name A to Z), kept in the address; the board-wide Sort is the default for the rest. Two new board-wide choices: Oldest first and Name A to Z.
+- **Follow-ups in days:** a board card says "Overdue 5 days", "Overdue today", "Follow-up tomorrow" or "Follow-up in 2 days" on the London calendar; the date and time show on hover (`relativeDays` in `lib/format.ts`, unit-tested).
+- **Copy:** the board copy button already worked over plain http (d4bba81, confirmed by the client 09:43). A shared `CopyButton` now sits beside every registration that had none: lead page plates, vehicles dialog, previous enquiries, assignment notice, arrival banner, Schedule card, Diary, Activities, My day, review list and the sales report. Inbox rows are buttons themselves, so they have none.
+- **Tests:** vitest 43/43; `crm.spec` and `lead-dates.spec` pass against the rebuilt stack; axe clean on the board.
+
 ## 2026-12-22 — "Reserved elsewhere" back in the lead bar beside History (client 11:42)
 
 - **Lead page:** the £ count button under the name is gone again; "Reserved elsewhere" is back as the button beside History that opens the details, as at 09:22. "Also open" still shows on every open lead.

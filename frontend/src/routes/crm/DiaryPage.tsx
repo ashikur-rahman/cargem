@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api-client";
 import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
+import CopyButton from "@/components/ui/CopyButton";
 
 /** The diary's type filters; each is a filter over one list, not a screen (M-BOOKING §1). */
 const TYPES: { code: string; label: string; icon: IconName }[] = [
@@ -319,7 +320,10 @@ function DiaryEntry({
         {a.vehicleRegistration &&
           a.typeCode !== "CALL" &&
           a.typeCode !== "TASK" && (
-            <span className="chip chip-sm">{a.vehicleRegistration}</span>
+            <span className="reg-plate-wrap">
+              <span className="chip chip-sm">{a.vehicleRegistration}</span>
+              <CopyButton text={a.vehicleRegistration} />
+            </span>
           )}
       </div>
       <div className="text-muted diary-entry-with">

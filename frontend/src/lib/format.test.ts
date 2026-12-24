@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney } from "./format";
+import { formatMoney, relativeDays } from "./format";
 
 describe("formatMoney", () => {
   it("drops the pence of whole pounds, as on the reservation marker (ADR-136)", () => {
@@ -16,5 +16,16 @@ describe("formatMoney", () => {
 
   it("shows a negative amount with its sign", () => {
     expect(formatMoney("-20.00")).toBe("-£20");
+  });
+});
+
+describe("relativeDays", () => {
+  const now = new Date("2026-12-24T09:30:00Z");
+  it("counts London calendar days from today", () => {
+    expect(relativeDays("2026-12-24T18:00:00Z", now)).toBe("today");
+    expect(relativeDays("2026-12-25T08:00:00Z", now)).toBe("tomorrow");
+    expect(relativeDays("2026-12-26T10:00:00Z", now)).toBe("in 2 days");
+    expect(relativeDays("2026-12-23T10:00:00Z", now)).toBe("1 day");
+    expect(relativeDays("2026-12-19T19:30:00Z", now)).toBe("5 days");
   });
 });

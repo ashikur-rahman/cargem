@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useCan, P } from "@/lib/permissions";
 import { formatDate } from "@/lib/format";
 import { REVIEW_KEY as KEY, reviewApi, useReviewDue } from "@/features/crm/reviews";
+import CopyButton from "@/components/ui/CopyButton";
 
 
 /** The list a manager works through: each lead, who holds it, for how long, and a Reviewed button. */
@@ -51,7 +52,12 @@ export function ReviewDueCard({ limit }: { limit?: number }) {
                 <tr key={r.publicId}>
                   <td>
                     <Link to={`/crm/leads/${r.publicId}`}>{r.name}</Link>
-                    {r.vehicleRegistration && <span className="text-muted"> · {r.vehicleRegistration}</span>}
+                    {r.vehicleRegistration && (
+                      <span className="text-muted">
+                        {" "}
+                        · {r.vehicleRegistration} <CopyButton text={r.vehicleRegistration} />
+                      </span>
+                    )}
                     {r.siteName && <span className="text-muted"> · {r.siteName}</span>}
                   </td>
                   <td>{r.assignedUserName}</td>

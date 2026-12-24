@@ -2861,3 +2861,35 @@ button.legend-item:hover {
   gap: 8px;
   align-items: baseline;
 }
+
+/* Each stage sorts on its own (client 24 Dec): a small select in the column header. */
+.board-column-sort {
+  flex: none;
+  max-width: 132px;
+  padding: 2px 4px;
+  font-size: var(--text-xs);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+/* The column's end: more cards load as it scrolls into view (client 24 Dec). */
+.board-more {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.board-column-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.board-column-tools .board-column-hint {
+  margin: 0;
+}

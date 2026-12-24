@@ -8,6 +8,7 @@ import {
 import ScheduleButton from "@/features/crm/components/ScheduleButton";
 import type { ScheduleTarget } from "@/features/crm/components/ScheduleDialog";
 import { formatTime } from "@/lib/format";
+import CopyButton from "@/components/ui/CopyButton";
 
 /**
  * The Schedule card on a lead or a customer profile (ADR-106, ADR-137, EP-ACT-001…005): what is
@@ -156,7 +157,10 @@ function FollowUpRow({
         {a.vehicleRegistration &&
           a.typeCode !== "CALL" &&
           a.typeCode !== "TASK" && (
-            <span className="chip chip-sm">{a.vehicleRegistration}</span>
+            <span className="reg-plate-wrap">
+              <span className="chip chip-sm">{a.vehicleRegistration}</span>
+              <CopyButton text={a.vehicleRegistration} />
+            </span>
           )}
         <span className="text-muted">{a.responsibleName}</span>
         {a.arrivedAt && (

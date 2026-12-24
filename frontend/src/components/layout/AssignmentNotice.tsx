@@ -5,6 +5,7 @@ import Icon from "@/components/ui/Icon";
 import { assignedToMeApi, seenKey } from "@/features/crm/assignedToMe";
 import { formatShort } from "@/lib/format";
 import { useCan, useSession, P } from "@/lib/permissions";
+import CopyButton from "@/components/ui/CopyButton";
 
 /** How often the app asks for new hand-offs; also asked again whenever the window regains focus. */
 const POLL_MS = 15_000;
@@ -81,7 +82,12 @@ export default function AssignmentNotice() {
               <Link to={`/crm/leads/${i.leadPublicId}`} onClick={acknowledge}>
                 {i.leadName}
               </Link>
-              {i.vehicleRegistration && <span className="reg-plate inbox-plate">{i.vehicleRegistration}</span>}
+              {i.vehicleRegistration && (
+                <span className="reg-plate-wrap">
+                  <span className="reg-plate inbox-plate">{i.vehicleRegistration}</span>
+                  <CopyButton text={i.vehicleRegistration} />
+                </span>
+              )}
               <span className="text-muted">
                 {i.actorName ? `by ${i.actorName}, ` : ""}
                 {formatShort(i.assignedAt)}

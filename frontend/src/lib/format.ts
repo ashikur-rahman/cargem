@@ -68,6 +68,21 @@ export function londonDay(iso: string | Date): string {
 }
 
 /** A received-date choice as a first and last London day, both inclusive; null is no limit. */
+/**
+ * A follow-up as days from today on the London calendar (client 24 Dec): "today", "tomorrow",
+ * "in 3 days", "yesterday", "5 days" (overdue). The exact date stays with the caller for hover.
+ */
+export function relativeDays(iso: string, now: Date = new Date()): string {
+  const days = Math.round(
+    (Date.parse(londonDay(iso)) - Date.parse(londonDay(now))) / 86_400_000,
+  );
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days > 1) return `in ${days} days`;
+  if (days === -1) return "1 day";
+  return `${-days} days`;
+}
+
 export function receivedRange(
   choice: string,
   from: string,

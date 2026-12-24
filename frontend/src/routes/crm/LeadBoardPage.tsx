@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type DragEvent, useMemo, useState } from "react";
+import { type DragEvent, type ReactNode, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import LeadCounts from "@/features/crm/components/LeadCounts";
@@ -10,11 +10,16 @@ import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import type { BoardColumn, LeadCard } from "@/features/crm/types";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
-import { copyText } from "@/lib/browser";
+import { useStepLimit } from "@/lib/useStepLimit";
 import { useCan, P } from "@/lib/permissions";
 import Icon from "@/components/ui/Icon";
 import { stageIcon } from "@/features/crm/stageIcons";
-import { formatShort, londonDay, receivedRange } from "@/lib/format";
+import {
+  formatShort,
+  londonDay,
+  receivedRange,
+  relativeDays,
+} from "@/lib/format";
 import { DocMarkers } from "@/features/documents/BoardDocMarkers";
 import { ReservationMarkers } from "@/features/crm/components/ReservationMarkers";
 import {
@@ -22,18 +27,35 @@ import {
   type BoardMarker,
 } from "@/features/documents/useBoardMarkers";
 import "@/styles/documents.css";
+import CopyButton from "@/components/ui/CopyButton";
 
 /** Board sort orders; the board API returns newest first. */
 const SORTS = {
   newest: "Newest first",
+  oldest: "Oldest first",
   stage: "Longest in stage",
   followup: "Next follow-up",
+  name: "Name A to Z",
 } as const;
 type SortKey = keyof typeof SORTS;
 
+function isSortKey(v: string | null): v is SortKey {
+  return v != null && v in SORTS;
+}
+
+/** Cards a column draws at first and adds each time its end scrolls into view (client 24 Dec). */
+const CARDS_PER_STEP = 30;
+
 function sortCards(cards: LeadCard[], sort: SortKey): LeadCard[] {
   const by = [...cards];
+  if (sort === "oldest") by.reverse();
   if (sort === "stage") by.sort((a, b) => b.daysInStage - a.daysInStage);
+  if (sort === "name")
+    by.sort((a, b) =>
+      a.customerName.localeCompare(b.customerName, "en-GB", {
+        sensitivity: "base",
+      }),
+    );
   if (sort === "followup")
     by.sort((a, b) => {
       const x = a.nextFollowUpAt ? Date.parse(a.nextFollowUpAt) : Infinity;
@@ -77,7 +99,12 @@ export default function LeadBoardPage() {
   const fromDay = params.get("from") ?? "";
   const toDay = params.get("to") ?? "";
   const [firstDay, lastDay] = receivedRange(received, fromDay, toDay);
-  const sort: SortKey = sortParam in SORTS ? (sortParam as SortKey) : "newest";
+  const sort: SortKey = isSortKey(sortParam) ? sortParam : "newest";
+  // A stage's own sort, when chosen in its column (client 24 Dec); otherwise the board's.
+  const sortOf = (code: string): SortKey => {
+    const own = params.get(`sort.${code}`);
+    return isSortKey(own) ? own : sort;
+  };
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -86,7 +113,8 @@ export default function LeadBoardPage() {
   }
 
   const board = useQuery({
-    queryKey: ["crm", "board"],
+    // The same key as Leads and the dashboard, so moving between them reuses one load (client 24 Dec).
+    queryKey: ["crm", "board", false],
     queryFn: () => crmApi.board(),
   });
   // IDD and finance markers for every card, in one request (EP-DOC-031).
@@ -145,10 +173,12 @@ export default function LeadBoardPage() {
                   ? !l.assignedUserName
                   : l.assignedUserName === owner)),
           ),
-          sort,
+          sortOf(c.code),
         ),
       })),
-    [columns, q, source, owner, sort, firstDay, lastDay],
+    // sortOf reads params, which every sort choice changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [columns, q, source, owner, sort, firstDay, lastDay, params],
   );
 
   function onDrop(e: DragEvent, column: BoardColumn) {
@@ -344,13 +374,39 @@ export default function LeadBoardPage() {
                   {filtering ? column.leads.length : column.count}
                 </span>
               </header>
-              {column.maxDays != null && (
+              <div className="board-column-tools">
                 <p className="board-column-hint">
-                  Target: {column.maxDays} days
+                  {column.maxDays != null
+                    ? `Target: ${column.maxDays} days`
+                    : "\u00a0"}
                 </p>
-              )}
-              <ul className="board-cards">
-                {column.leads.map((lead) => (
+                {/* Sort this stage on its own (client 24 Dec); the cards are already loaded, so
+                    it costs nothing. */}
+                <select
+                  className="board-column-sort"
+                  aria-label={`Sort ${column.label}`}
+                  title={`Sort ${column.label}`}
+                  value={sortOf(column.code)}
+                  onChange={(e) =>
+                    setParam(
+                      `sort.${column.code}`,
+                      e.target.value === sort ? "" : e.target.value,
+                    )
+                  }
+                >
+                  {Object.entries(SORTS).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <ColumnCards
+                key={`${column.code}-${sortOf(column.code)}-${q}-${source}-${owner}-${firstDay}-${lastDay}`}
+                total={column.leads.length}
+                empty={filtering ? "No matching leads" : "No leads"}
+              >
+                {(limit) => column.leads.slice(0, limit).map((lead) => (
                   <BoardCard
                     key={lead.publicId}
                     lead={lead}
@@ -379,12 +435,7 @@ export default function LeadBoardPage() {
                     }}
                   />
                 ))}
-                {column.leads.length === 0 && (
-                  <li className="board-empty">
-                    {filtering ? "No matching leads" : "No leads"}
-                  </li>
-                )}
-              </ul>
+              </ColumnCards>
             </section>
           ))}
         </div>
@@ -393,6 +444,39 @@ export default function LeadBoardPage() {
         <MarkLostDialog lead={losing} onClose={() => setLosing(null)} />
       )}
     </main>
+  );
+}
+
+/**
+ * A column's cards, drawn a step at a time (client 24 Dec): the first {@link CARDS_PER_STEP}, then
+ * more whenever the end of the list scrolls into view, or on "Show more" from the keyboard. Every
+ * card is already loaded, so search, filters, counts and sorting still cover the whole stage.
+ */
+function ColumnCards({
+  total,
+  empty,
+  children,
+}: {
+  total: number;
+  empty: string;
+  children: (limit: number) => ReactNode;
+}) {
+  const { limit, more, endRef, showMore, left } = useStepLimit<HTMLLIElement>(
+    total,
+    CARDS_PER_STEP,
+  );
+  return (
+    <ul className="board-cards">
+      {children(limit)}
+      {total === 0 && <li className="board-empty">{empty}</li>}
+      {more && (
+        <li ref={endRef} className="board-more">
+          <button type="button" className="button-ghost" onClick={showMore}>
+            Show {Math.min(CARDS_PER_STEP, left)} more of {left}
+          </button>
+        </li>
+      )}
+    </ul>
   );
 }
 
@@ -475,7 +559,7 @@ function BoardCard({
                 <span className="reg-plate board-card-plate">
                   {lead.vehicleRegistration}
                 </span>
-                <CopyPlate vrm={lead.vehicleRegistration} />
+                <CopyButton text={lead.vehicleRegistration} className="board-copy" />
               </span>
             )}
             <span className="chip board-card-chip" title={lead.sourceCode}>
@@ -575,29 +659,6 @@ function BoardCard({
   );
 }
 
-/** Copies the registration (client 18 Dec); sits above the card's link so it does not open the lead. */
-function CopyPlate({ vrm }: { vrm: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className="board-copy"
-      draggable={false}
-      aria-label={copied ? `${vrm} copied` : `Copy registration ${vrm}`}
-      title={copied ? "Copied" : "Copy registration"}
-      onClick={(e) => {
-        e.stopPropagation();
-        void copyText(vrm).then((ok) => {
-          setCopied(ok);
-          if (ok) window.setTimeout(() => setCopied(false), 1500);
-        });
-      }}
-    >
-      <Icon name={copied ? "check" : "copy"} size={12} />
-    </button>
-  );
-}
-
 /** The next open follow-up on a card; overdue ones are marked, not only coloured. */
 function FollowUp({ at }: { at?: string | null | undefined }) {
   if (!at) {
@@ -617,7 +678,10 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
       <Icon name="calendar-check" size={16} />
       <span className="board-card-followup-text">
         <span className="board-card-followup-label">{overdue ? "Overdue" : "Follow-up"}</span>
-        <time dateTime={at}>{formatShort(at)}</time>
+        {/* Days from today, not the date (client 24 Dec); the date and time on hover. */}
+        <time dateTime={at} title={formatShort(at)}>
+          {relativeDays(at)}
+        </time>
       </span>
     </p>
   );

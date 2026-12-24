@@ -951,3 +951,33 @@ a.button-primary {
 .notify-list-last {
   padding-bottom: 6px;
 }
+
+/* A copy button beside a value, such as a registration (client 24 Dec; the board's own look stays). */
+.copy-button {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  vertical-align: middle;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.copy-button:hover,
+.copy-button:focus-visible {
+  color: var(--color-text);
+  background: var(--color-accent-soft);
+  border-color: var(--color-border);
+}
+
+.reg-plate-wrap {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}

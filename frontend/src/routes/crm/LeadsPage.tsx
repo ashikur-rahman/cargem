@@ -16,6 +16,7 @@ import {
 import { ApiError } from "@/lib/api-client";
 import { formatDate, londonDay, receivedRange } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
+import { useStepLimit } from "@/lib/useStepLimit";
 
 const UNASSIGNED = "none";
 
@@ -104,8 +105,11 @@ export default function LeadsPage() {
   const filtered = Boolean(
     source || stage || assignee || status || first || last,
   );
+  // Rows drawn a step at a time as the list scrolls (client 24 Dec); every lead is already loaded.
+  const rows = useStepLimit<HTMLDivElement>(leads.length, 50, params.toString());
 
   if (toBoard) return <Navigate to="/crm/leads/board" replace />;
+
 
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -297,7 +301,7 @@ export default function LeadsPage() {
               </tr>
             </thead>
             <tbody>
-              {leads.map((lead) => (
+              {leads.slice(0, rows.limit).map((lead) => (
                 <tr key={lead.publicId}>
                   <td>
                     <Link
@@ -341,6 +345,17 @@ export default function LeadsPage() {
               ))}
             </tbody>
           </table>
+          {rows.more && (
+            <div ref={rows.endRef} className="board-more">
+              <button
+                type="button"
+                className="button-ghost"
+                onClick={rows.showMore}
+              >
+                Show {Math.min(50, rows.left)} more of {rows.left}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </main>

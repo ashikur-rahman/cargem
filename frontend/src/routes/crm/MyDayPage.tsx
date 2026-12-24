@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import { StatCard } from "@/features/crm/components/StatCard";
+import CopyButton from "@/components/ui/CopyButton";
 
 /**
  * My day (US-CRM-044, EP-LBC-016, ADR-106). Every number says what it counts (FR-CRM-068). Someone
@@ -156,7 +157,12 @@ function FollowUpTable({
               </td>
               <td>
                 <Link to={bookingLink(a) ?? "/crm/my-day"}>{a.leadName}</Link>
-                {a.vehicleRegistration && <span className="text-muted"> · {a.vehicleRegistration}</span>}
+                {a.vehicleRegistration && (
+                  <span className="text-muted">
+                    {" "}
+                    · {a.vehicleRegistration} <CopyButton text={a.vehicleRegistration} />
+                  </span>
+                )}
               </td>
               {onDone && (
                 <td>

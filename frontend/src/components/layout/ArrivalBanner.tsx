@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { activitiesApi, bookingLink } from "@/features/crm/activities";
 import { formatTime } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
+import CopyButton from "@/components/ui/CopyButton";
 
 /**
  * "Your customer has arrived" (ADR-137, EP-ACT-009/010): when reception marks a customer arrived,
@@ -40,7 +41,13 @@ export default function ArrivalBanner() {
               {link ? <Link to={link}>{a.leadName}</Link> : a.leadName} is here
               for the {a.typeLabel.toLowerCase()} at {formatTime(a.dueAt)}
               {a.responsibleName ? ` with ${a.responsibleName}` : ""}
-              {a.vehicleRegistration ? ` (${a.vehicleRegistration})` : ""}
+              {a.vehicleRegistration && (
+                <>
+                  {" "}
+                  ({a.vehicleRegistration}{" "}
+                  <CopyButton text={a.vehicleRegistration} />)
+                </>
+              )}
               {a.arrivedAt ? `, arrived ${formatTime(a.arrivedAt)}` : ""}
               {a.arrivedByName ? `, told by ${a.arrivedByName}` : ""}.
             </span>

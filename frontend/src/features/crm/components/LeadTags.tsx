@@ -1,3 +1,5 @@
+import CopyButton from "@/components/ui/CopyButton";
+
 /**
  * The highlights under a lead's name (client request 2026-12-16): registrations styled like a
  * number plate, and each source in its own soft colour. Colours come from tokens only; a source
@@ -24,16 +26,20 @@ export function RegPlate({
   vrm: string;
   primary?: boolean;
 }) {
+  // With a copy button beside it, as on the board (client 24 Dec).
   return (
-    <span
-      className={primary ? "reg-plate reg-plate-primary" : "reg-plate"}
-      title={
-        primary
-          ? "Registration on this enquiry"
-          : "Another vehicle this customer asked about"
-      }
-    >
-      {formatPlate(vrm)}
+    <span className="reg-plate-wrap">
+      <span
+        className={primary ? "reg-plate reg-plate-primary" : "reg-plate"}
+        title={
+          primary
+            ? "Registration on this enquiry"
+            : "Another vehicle this customer asked about"
+        }
+      >
+        {formatPlate(vrm)}
+      </span>
+      <CopyButton text={formatPlate(vrm)} />
     </span>
   );
 }

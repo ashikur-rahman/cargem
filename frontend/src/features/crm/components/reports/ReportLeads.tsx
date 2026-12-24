@@ -6,6 +6,7 @@ import Dialog from "@/components/ui/Dialog";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { formatDate } from "@/lib/format";
 import { ACTION_LABELS, type Drill, elapsedText, type ReportLead, reportsApi } from "@/features/crm/reports";
+import CopyButton from "@/components/ui/CopyButton";
 
 /**
  * The leads behind a figure, in a table. `mode` decides the last columns: the slowest-moving list
@@ -53,7 +54,7 @@ export function LeadTable({ leads, mode }: { leads: ReportLead[]; mode: "slow" |
                   <span className="text-muted">None</span>
                 )}
               </td>
-              <td>{l.vehicleVrm ? <span className="reg-plate">{l.vehicleVrm}</span> : <span className="text-muted">None</span>}</td>
+              <td>{l.vehicleVrm ? <span className="reg-plate-wrap"><span className="reg-plate">{l.vehicleVrm}</span><CopyButton text={l.vehicleVrm} /></span> : <span className="text-muted">None</span>}</td>
               <td>{l.sourceLabel}</td>
               <td>{l.stageLabel}</td>
               <td>{l.assignedUserName ?? <span className="text-muted">Unassigned</span>}</td>
