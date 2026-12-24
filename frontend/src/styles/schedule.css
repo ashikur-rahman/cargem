@@ -448,3 +448,53 @@
 .diary-entry-actions .diary-arrived svg {
   flex: 0 0 auto;
 }
+
+/* Smaller and in colour (client 24 Dec, 11:32): arrived in green, edit in the accent. */
+.diary-entry-actions {
+  align-items: center;
+  gap: 5px;
+}
+
+.diary-entry-actions .diary-arrived {
+  flex: 0 1 auto;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: calc(var(--text-xs) - 1px);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-success);
+  white-space: nowrap;
+  background: var(--color-success-soft);
+  border: 1px solid transparent;
+}
+
+.diary-entry-actions .diary-arrived:hover:not(:disabled) {
+  border-color: var(--color-success);
+}
+
+.diary-entry-actions .diary-arrived svg {
+  display: none;
+}
+
+.diary-entry-actions .diary-edit {
+  padding: 3px 6px;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border: 1px solid transparent;
+}
+
+.diary-entry-actions .diary-edit:hover {
+  border-color: var(--color-accent-text);
+}
+
+/* Both fit a narrow week column: tighter padding; the label wraps between its words only if it must. */
+.diary-entry-actions .diary-arrived {
+  min-width: 0;
+  padding: 2px 6px;
+  text-align: center;
+  white-space: normal;
+}
+
+.diary-entry-actions .diary-edit {
+  padding: 3px 4px;
+}

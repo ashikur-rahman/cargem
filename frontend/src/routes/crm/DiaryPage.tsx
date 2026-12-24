@@ -325,7 +325,7 @@ function DiaryEntry({
               title="Edit"
               onClick={() => setEditing(true)}
             >
-              <Icon name="pencil" size={14} />
+              <Icon name="pencil" size={12} />
             </button>
           )}
         </div>
