@@ -6,6 +6,7 @@ import FollowUps from "@/features/crm/components/FollowUps";
 import CustomerContacts from "@/features/crm/components/CustomerContacts";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
 import CustomerDocumentsSection from "@/features/documents/CustomerDocumentsSection";
+import { RegPlate } from "@/features/crm/components/LeadTags";
 import { useCan, P } from "@/lib/permissions";
 import { crmApi } from "@/features/crm/api";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
@@ -136,7 +137,11 @@ export default function CustomerPage() {
             <dt>Vehicles of interest</dt>
             <dd>
               {c.vrms.length > 0 ? (
-                c.vrms.join(", ")
+                <span className="plate-list">
+                  {c.vrms.map((v) => (
+                    <RegPlate key={v} vrm={v} />
+                  ))}
+                </span>
               ) : (
                 <span className="text-subtle">None</span>
               )}
@@ -217,7 +222,11 @@ export default function CustomerPage() {
                         className="row-link"
                         to={`/crm/leads/${e.publicId}`}
                       >
-                        {e.vehicleRegistration ?? "None"}
+                        {e.vehicleRegistration ? (
+                          <span className="reg-plate">{e.vehicleRegistration}</span>
+                        ) : (
+                          "None"
+                        )}
                       </Link>
                     </td>
                     <td>{e.sourceCode}</td>

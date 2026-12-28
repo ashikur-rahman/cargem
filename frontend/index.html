@@ -16,7 +16,7 @@
     <meta name="apple-mobile-web-app-title" content="Cargem" />
 
     <!--
-      Ocean Teal is the primary palette (client decision 2026-12-08). The type is the device's own system
+      Ocean Teal is the default palette (client decision 2026-12-08); staff can choose another (ADR-147). The type is the device's own system
       font on Apple devices and Inter everywhere else (ADR-141, SKILL.md §0).
 
       Fonts are SELF-HOSTED from /fonts/ (see src/styles/fonts.css) because the CSP sets
@@ -31,8 +31,10 @@
     <script>
       (function () {
         try {
-          var p = localStorage.getItem("cargem.palette") || "ocean";
-          var t = localStorage.getItem("cargem.theme") || "light";
+          // The same keys and choices as src/lib/theme.ts.
+          var p = localStorage.getItem("cargem.palette");
+          if (["lime", "lilac", "peach"].indexOf(p) < 0) p = "ocean";
+          var t = localStorage.getItem("cargem.theme") === "dark" ? "dark" : "light";
           document.documentElement.setAttribute("data-palette", p);
           document.documentElement.setAttribute("data-theme", t);
         } catch (e) {

@@ -142,6 +142,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-144 | On the lead board Reserved / Deposit comes before Booking / Viewing | Accepted 2026-12-28 (user, 13:04) | Continuous |
 | ADR-145 | A stage asks for its details when a lead is moved into it, kept with the move: how the customer was contacted, the deposit and how it was paid, the viewing and the handover (both in the diary); a board card has one forward arrow and no Mark lost | Accepted 2026-12-28 (user, 13:41, 13:49 and 13:54) | Continuous |
 | ADR-146 | A deposit typed in by hand is corrected by a Sales Manager or System Admin, with a reason; what was typed first and every correction stay in the lead's history | Accepted 2026-12-28 (user, 16:06) | Continuous |
+| ADR-147 | Staff choose one of four colour schemes and light or dark in the top bar, kept in their browser; status colours never change; a registration is a white plate with a blue band | Accepted 2026-12-28 (user, 16:05 and 16:10) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1929,6 +1930,35 @@ built. Whether Reserved / Deposit comes before Booking / Viewing was asked and i
 
 **Consequences.** Migration `V22_42`, additive. No new permission. The stuck-lead query (`findOlderThan`) still reads
 `max_days` and has no caller.
+
+### ADR-147 — Colour schemes, dark mode, and the registration plate
+
+**Status:** Accepted 2026-12-28. The user asked (16:05) for *"color scheme and light and dark mood switching on the top"*,
+with a picture of a Theme pill holding four two-tone swatches and a sun switch, and (16:10) for registrations drawn like
+a white plate with a blue band. Amends `ADR-072` (Ocean Teal is the default, no longer the only palette in use) and
+`ADR-141` §2 (the plate is no longer yellow).
+
+**Decision.**
+1. **Four schemes**, those of `SKILL.md` §3: Lime, Lilac, Peach and Teal, each in light and dark. Light Teal stays the
+   default and is unchanged.
+2. **`ADR-141` still holds in each scheme**: one accent, deep enough to carry white text in light mode, on near-neutral
+   surfaces. The pastels of the skill are the swatches, soft fills and chart series; as button colours they fail contrast.
+3. **Status colours are the same in every scheme**: red late, amber due soon, green reserved or done. Peach takes a brown
+   accent so that it is not read as red or amber.
+4. **The control** is in the top bar left of the bell. A phone has it on **More**, because its top bar is for the bell
+   and the profile. From 768 to 1099px the profile and Log out buttons show their icons only, to make room.
+5. **Kept in the browser** (`cargem.palette`, `cargem.theme`), as the collapsed sidebar is; the choice does not follow a
+   person to another device, and people who share a browser share it. Applied before the first paint.
+6. **Paper is always light**: dark values are inside `@media screen`.
+7. **The plate** is white with a blue band and black letters in every theme, wherever a registration stands on its own. A
+   registration inside a sentence stays text. The zero has no slash, as on a real plate.
+
+**Alternatives.** Keeping the choice on the user's account: needs a migration and an endpoint; can be added later without
+changing the control. Following the device's own dark setting: not asked for, and it would change the look for people who
+chose nothing.
+
+**Consequences.** Frontend only: no migration, endpoint, permission or dependency. `tokens.test.ts` checks the contrast
+rules for all eight combinations. The count on a bell now passes contrast in dark mode, which it did not before.
 
 ### ADR-141 — The Cargem look, and a phone layout that works like an app
 

@@ -20,14 +20,18 @@ layout described below; everything it does not mention still applies. Values liv
   17px/600, body 14px, smallest text 12px (count badges 11px). Tighter letter spacing as text grows. Never uppercase
   headings or labels. On a phone: title 32px/700, body 17px, fields at least 16px so iPhones do not zoom.
 - **Color**: canvas `#f5f5f7`, white cards, ink `#1d1d1f`, secondary text `#66666b`. One accent, deep teal `#0b6472` with
-  white text, only for what can be pressed or is chosen. Red means overdue, amber due soon, plate yellow a registration.
+  white text, only for what can be pressed or is chosen. Red means overdue, amber due soon.
+- **Schemes (ADR-147)**: Teal is the default; Lime, Lilac and Peach are a person's own choice, from the swatches in the top
+  bar. Each has one deep accent. The pastels of section 3 are for swatches, soft fills and charts, not for buttons. Status
+  colors are shared and never change with the scheme.
+- **Registration**: a white plate, blue band on the left, black bold letters (`.reg-plate`), the same in every theme.
 - **Shape**: cards 18px corners with no border or shadow; only what floats has a shadow. Buttons are 36px pills. One
   primary button per area.
 - **Lead cards on the board** are the exception: square corners.
 - **Phone (below 768px)**: bottom tabs instead of the sidebar, large titles, touch targets of 44px, dialogs as sheets from
   the bottom, the page's main action in a bar at the foot, no dragging and no hover-only controls, no sideways scrolling
   of the page. Layout differences go in `phone.css`; `useNarrow` is only for controls that differ.
-- **Dark mode**: every token has a dark value; check both themes.
+- **Dark mode**: every token has a dark value; check both themes in all four schemes. Paper is always light.
 
 ---
 

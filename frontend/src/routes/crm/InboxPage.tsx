@@ -234,7 +234,7 @@ function InboxRow({
             <span className="badge badge-danger">Not sent</span>
           )}
           {row.vehicleRegistration && (
-            <span className="reg-plate inbox-plate">
+            <span className="reg-plate">
               {row.vehicleRegistration}
             </span>
           )}

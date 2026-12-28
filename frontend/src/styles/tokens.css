@@ -4,8 +4,10 @@
  * CANONICAL SOURCE: `.commandcode/skills/crm-dashboard/SKILL.md` §0 (the Cargem look approved by the
  * client on 2026-12-24, ADR-141). Where another design source conflicts, that section wins.
  *
- * Palette is selected by two attributes on <html>: data-palette and data-theme. Ocean Teal is the only
- * palette wired.
+ * Two attributes on <html> choose the colours (ADR-147): data-palette (lime, lilac, peach or ocean, the
+ * default) and data-theme (light or dark). lib/theme.ts sets them. Status colours are the same in every
+ * palette, so red always means overdue; only surfaces, the accent and the chart series change. Dark
+ * values apply on a screen only: a printed page is always the light one.
  *
  * A raw hex value anywhere OUTSIDE this file is a review rejection.
  */
@@ -25,9 +27,22 @@
   --qr-light: #ffffff;
   --qr-dark: #111111;
 
-  /* A registration plate is yellow with dark letters in both themes, like the real one. */
-  --plate-bg: #fbe9a9;
-  --plate-fg: #1d1d1f;
+  /* A registration plate (user 2026-12-28): white, a blue band on the left, black letters. The same in
+     every theme. */
+  --plate-bg: #ffffff;
+  --plate-fg: #111113;
+  --plate-band: #0b3fc4;
+  --plate-border: #9db1e6;
+
+  /* The two halves of each swatch in the theme control, the same in light and dark. */
+  --swatch-lime-1: #e4f58a;
+  --swatch-lime-2: #9ccfbf;
+  --swatch-lilac-1: #dcd6ff;
+  --swatch-lilac-2: #9dc4f0;
+  --swatch-peach-1: #ffd9c2;
+  --swatch-peach-2: #e2cda2;
+  --swatch-ocean-1: #bdebf0;
+  --swatch-ocean-2: #8fd3c7;
 
   /* Type scale: body 14 on a computer and 17 on a phone (phone.css); nothing below 12 except a
      count badge (11). */
@@ -68,29 +83,16 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Ocean Teal — light (primary theme): white cards on a neutral grey canvas, one deep teal for
- * everything a person can act on.
+ * Light: what every palette shares.
  * ------------------------------------------------------------------------- */
-html[data-palette="ocean"][data-theme="light"] {
-  /* Surfaces */
-  --color-canvas: #f5f5f7;
+html {
   --color-surface: #ffffff;
-  --color-surface-muted: #f2f2f4;
-  --color-segment: #e6e6ea;
   --color-segment-on: #ffffff;
-  --color-border: #ebebed;
-  --color-border-strong: #d9d9de;
 
-  /* Text. Muted is above 4.5:1 on the surface, the canvas and the soft accent (tokens.test.ts). */
+  /* Text. Muted is above 4.5:1 on every light surface (tokens.test.ts). */
   --color-text: #1d1d1f;
   --color-text-muted: #66666b;
   --color-text-subtle: #9a9aa0;
-
-  /* Accent: a deep teal that carries white text and is itself readable as text. */
-  --color-accent: #0b6472;
-  --color-accent-hover: #08505b;
-  --color-accent-soft: #e2f1f3;
-  --color-accent-text: #0b6472;
   --color-on-accent: #ffffff;
 
   /* Semantic: soft fills with matching readable text. */
@@ -105,15 +107,6 @@ html[data-palette="ocean"][data-theme="light"] {
   --color-info: #2f5f73;
   --color-info-soft: #e8f0f4;
 
-  /* Chart series. Bars and slices only; never a text colour. */
-  --hl: #7fb6bf;
-  --hl2: #4b95a2;
-  --ink: #0e2a2e;
-  --c1: #a9d5cc;
-  --c2: #0b6472;
-  --c3: #8fb4c8;
-  --c4: #dfe9ec;
-  --tint: #e2f1f3;
   --ok: var(--color-success);
   --up-bg: #e4f3dc;
   --up-fg: #2c641d;
@@ -125,72 +118,226 @@ html[data-palette="ocean"][data-theme="light"] {
   --warn-bg: #fdf1d6;
   --warn-fg: #8a5200;
   --dot: #c4342b;
+  /* Text on --dot. */
+  --on-dot: #ffffff;
   --overlay: rgb(0 0 0 / 32%);
-  --bar-blur: rgb(255 255 255 / 92%);
+  --bar-blur: color-mix(in srgb, var(--color-surface) 92%, transparent);
 
   color-scheme: light;
 }
 
-/* ---------------------------------------------------------------------------
- * Ocean Teal — dark
- * ------------------------------------------------------------------------- */
-html[data-palette="ocean"][data-theme="dark"] {
-  --color-canvas: #101113;
-  --color-surface: #1c1d20;
-  --color-surface-muted: #27282c;
-  --color-segment: #2b2c31;
-  --color-segment-on: #4a4c53;
-  --color-border: #2c2d32;
-  --color-border-strong: #404249;
-
-  --color-text: #f2f2f4;
-  --color-text-muted: #a5a5ad;
-  --color-text-subtle: #7b7b83;
-
-  --color-accent: #6fd3e0;
-  --color-accent-hover: #93e0ea;
-  --color-accent-soft: #15353b;
-  --color-accent-text: #7cd8e4;
-  --color-on-accent: #06191c;
-
-  --color-danger: #ff938b;
-  --color-danger-soft: #42211f;
-  --color-warning: #f2c14e;
-  --color-warning-soft: #3a2e12;
-  --color-success: #9bdb6a;
-  --color-success-soft: #1f3317;
-  --color-info: #9fc4dd;
-  --color-info-soft: #1f2f36;
-
-  --hl: #3f8c98;
-  --hl2: #55b0be;
-  --ink: #06191c;
-  --c1: #4dbfae;
-  --c2: #6fd3e0;
-  --c3: #6c98b3;
-  --c4: #2f3a3e;
-  --tint: #15353b;
-  --ok: var(--c1);
-  --up-bg: #1f3317;
-  --up-fg: #9bdb6a;
-  --down-bg: #42211f;
-  --down-fg: #ff938b;
-  /* Chart fills for good and bad outcomes: soft tints of the status colours (ADR-108). */
-  --chart-good: color-mix(in srgb, var(--color-success) 30%, var(--color-success-soft));
-  --chart-bad: color-mix(in srgb, var(--color-danger) 30%, var(--color-danger-soft));
-  --warn-bg: #3a2e12;
-  --warn-fg: #f2c14e;
-  --dot: #d6453b;
-  --overlay: rgb(0 0 0 / 55%);
-  --bar-blur: rgb(24 25 28 / 92%);
-  --color-on-danger: #2a0d0b;
-
-  --shadow-md: 0 18px 40px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 6%);
-
-  color-scheme: dark;
+/* Ocean Teal — the default: a neutral grey canvas, one deep teal for everything a person can act on. */
+html[data-palette="ocean"] {
+  --color-canvas: #f5f5f7;
+  --color-surface-muted: #f2f2f4;
+  --color-segment: #e6e6ea;
+  --color-border: #ebebed;
+  --color-border-strong: #d9d9de;
+  --color-accent: #0b6472;
+  --color-accent-hover: #08505b;
+  --color-accent-soft: #e2f1f3;
+  --color-accent-text: #0b6472;
+  --hl: #7fb6bf;
+  --hl2: #4b95a2;
+  --ink: #0e2a2e;
+  --c1: #a9d5cc;
+  --c2: #0b6472;
+  --c3: #8fb4c8;
+  --c4: #dfe9ec;
+  --tint: #e2f1f3;
 }
 
-/* Fallback: if data-theme is absent, light Ocean Teal applies. */
-html[data-palette="ocean"]:not([data-theme]) {
-  color-scheme: light;
+/* Lime Mint — olive accent on lime tints, mint in the charts. */
+html[data-palette="lime"] {
+  --color-canvas: #f4f6f0;
+  --color-surface-muted: #f1f3ec;
+  --color-segment: #e5e9dd;
+  --color-border: #e9ece3;
+  --color-border-strong: #d6dbcd;
+  --color-accent: #4f6411;
+  --color-accent-hover: #3e4f0c;
+  --color-accent-soft: #eaf5c0;
+  --color-accent-text: #4f6411;
+  --hl: #b9d05a;
+  --hl2: #8fab35;
+  --ink: #1e2321;
+  --c1: #b5dccb;
+  --c2: #5a7212;
+  --c3: #7fb59f;
+  --c4: #e4eadb;
+  --tint: #eaf5c0;
+}
+
+/* Lilac Sky — violet accent, sky blue in the charts. */
+html[data-palette="lilac"] {
+  --color-canvas: #f5f5f9;
+  --color-surface-muted: #f2f2f8;
+  --color-segment: #e5e4ee;
+  --color-border: #ebebf2;
+  --color-border-strong: #d8d7e4;
+  --color-accent: #5546b0;
+  --color-accent-hover: #43368f;
+  --color-accent-soft: #e9e6fd;
+  --color-accent-text: #5546b0;
+  --hl: #a79cec;
+  --hl2: #7c8fdb;
+  --ink: #1f1b3a;
+  --c1: #b9d4f3;
+  --c2: #5546b0;
+  --c3: #8fb0e0;
+  --c4: #e5e6f3;
+  --tint: #e9e6fd;
+}
+
+/* Peach Sand — a brown accent, kept clear of the red and amber that mean late and due soon. */
+html[data-palette="peach"] {
+  --color-canvas: #f8f5f2;
+  --color-surface-muted: #f5f1ed;
+  --color-segment: #ebe5df;
+  --color-border: #eee9e4;
+  --color-border-strong: #ddd5cd;
+  --color-accent: #80472c;
+  --color-accent-hover: #673821;
+  --color-accent-soft: #ffe3cf;
+  --color-accent-text: #80472c;
+  --hl: #f0b796;
+  --hl2: #d6946a;
+  --ink: #3a1f12;
+  --c1: #ead2a6;
+  --c2: #8f5436;
+  --c3: #dfb49c;
+  --c4: #f1e9df;
+  --tint: #ffe3cf;
+}
+
+@media screen {
+  /* ---------- Dark: what every palette shares ---------- */
+  html[data-theme="dark"] {
+    --color-text: #f2f2f4;
+    --color-text-muted: #a5a5ad;
+    --color-text-subtle: #7b7b83;
+
+    --color-danger: #ff938b;
+    --color-on-danger: #2a0d0b;
+    --color-danger-soft: #42211f;
+    --color-warning: #f2c14e;
+    --color-warning-soft: #3a2e12;
+    --color-success: #9bdb6a;
+    --color-success-soft: #1f3317;
+    --color-info: #9fc4dd;
+    --color-info-soft: #1f2f36;
+
+    --ok: var(--c1);
+    --up-bg: #1f3317;
+    --up-fg: #9bdb6a;
+    --down-bg: #42211f;
+    --down-fg: #ff938b;
+    --chart-good: color-mix(in srgb, var(--color-success) 30%, var(--color-success-soft));
+    --chart-bad: color-mix(in srgb, var(--color-danger) 30%, var(--color-danger-soft));
+    --warn-bg: #3a2e12;
+    --warn-fg: #f2c14e;
+    --dot: #cf3d33;
+    --on-dot: #ffffff;
+    --overlay: rgb(0 0 0 / 55%);
+    --bar-blur: color-mix(in srgb, var(--color-surface) 92%, transparent);
+    --shadow-md: 0 18px 40px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 6%);
+
+    color-scheme: dark;
+  }
+
+  /* Ocean Teal */
+  html[data-palette="ocean"][data-theme="dark"] {
+    --color-canvas: #101113;
+    --color-surface-muted: #27282c;
+    --color-segment: #2b2c31;
+    --color-border: #2c2d32;
+    --color-border-strong: #404249;
+    --color-accent: #6fd3e0;
+    --color-accent-hover: #93e0ea;
+    --color-accent-soft: #15353b;
+    --color-accent-text: #7cd8e4;
+    --hl: #3f8c98;
+    --hl2: #55b0be;
+    --ink: #06191c;
+    --c1: #4dbfae;
+    --c2: #6fd3e0;
+    --c3: #6c98b3;
+    --c4: #2f3a3e;
+    --tint: #15353b;
+    --color-surface: #1c1d20;
+    --color-segment-on: #4a4c53;
+    --color-on-accent: #06191c;
+  }
+
+  /* Lime Mint */
+  html[data-palette="lime"][data-theme="dark"] {
+    --color-canvas: #10120f;
+    --color-surface-muted: #272a22;
+    --color-segment: #2b2f27;
+    --color-border: #2c3028;
+    --color-border-strong: #41473a;
+    --color-accent: #d4ea5a;
+    --color-accent-hover: #e2f285;
+    --color-accent-soft: #2f3714;
+    --color-accent-text: #d4ea5a;
+    --hl: #55692a;
+    --hl2: #7fa01f;
+    --ink: #10130f;
+    --c1: #5cc4a6;
+    --c2: #d4ea5a;
+    --c3: #8fa86a;
+    --c4: #33392c;
+    --tint: #2f3714;
+    --color-surface: #1b1e18;
+    --color-segment-on: #495043;
+    --color-on-accent: #10130f;
+  }
+
+  /* Lilac Sky */
+  html[data-palette="lilac"][data-theme="dark"] {
+    --color-canvas: #101015;
+    --color-surface-muted: #27272f;
+    --color-segment: #2c2c36;
+    --color-border: #2d2d37;
+    --color-border-strong: #42424f;
+    --color-accent: #b3a7ff;
+    --color-accent-hover: #c9c0ff;
+    --color-accent-soft: #2b2650;
+    --color-accent-text: #bbb0ff;
+    --hl: #7468c4;
+    --hl2: #8f84d6;
+    --ink: #0f0c22;
+    --c1: #5c9de8;
+    --c2: #b3a7ff;
+    --c3: #5f86c4;
+    --c4: #31313f;
+    --tint: #2b2650;
+    --color-surface: #1c1c23;
+    --color-segment-on: #4b4b5a;
+    --color-on-accent: #0f0c22;
+  }
+
+  /* Peach Sand */
+  html[data-palette="peach"][data-theme="dark"] {
+    --color-canvas: #13110f;
+    --color-surface-muted: #2b2723;
+    --color-segment: #302b27;
+    --color-border: #302b26;
+    --color-border-strong: #473f38;
+    --color-accent: #ffbe8c;
+    --color-accent-hover: #ffd1ac;
+    --color-accent-soft: #402b18;
+    --color-accent-text: #ffc599;
+    --hl: #b57a52;
+    --hl2: #d99c70;
+    --ink: #2a1408;
+    --c1: #d9b97a;
+    --c2: #ffbe8c;
+    --c3: #c98f78;
+    --c4: #3a322b;
+    --tint: #402b18;
+    --color-surface: #1f1c19;
+    --color-segment-on: #524a43;
+    --color-on-accent: #2a1408;
+  }
 }

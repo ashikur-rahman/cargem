@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
  * contrast. A screenshot does not catch it and a code review reads the hex, not the ratio. So the ratios are
  * asserted here, against the real token file.
  *
- * Ocean Teal is the primary palette (client decision 2026-12-08, SKILL.md authoritative).
+ * Ocean Teal is the default palette (client decision 2026-12-08, SKILL.md authoritative); lime, lilac and
+ * peach are a person's own choice (ADR-147).
  * Three of the skill's own light-mode foregrounds measured below WCAG AA and are corrected in tokens.css —
  * this test is what proves the correction holds.
  *
@@ -21,23 +22,30 @@ import { describe, expect, it } from "vitest";
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(join(here, "tokens.css"), "utf8");
 
-/** Extract the declarations of one `html[data-palette="ocean"][data-theme="…"]` block. */
-function palette(theme: "light" | "dark"): Record<string, string> {
-  const marker = `html[data-palette="ocean"][data-theme="${theme}"]`;
-  const start = css.indexOf(marker);
-  if (start === -1) throw new Error(`palette block not found: ${theme}`);
+const PALETTES = ["ocean", "lime", "lilac", "peach"] as const;
+type PaletteId = (typeof PALETTES)[number];
 
+/** The declarations of the block with exactly this selector. */
+function block(selector: string): Record<string, string> {
+  const start = css.search(new RegExp(`^ *${selector.replace(/[[\]]/g, "\\$&")} \\{`, "m"));
+  if (start === -1) throw new Error(`block not found: ${selector}`);
   const open = css.indexOf("{", start);
-  const close = css.indexOf("}", open);
-  const body = css.slice(open + 1, close);
-
   const vars: Record<string, string> = {};
-  for (const m of body.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)) {
-    const name = m[1];
-    const value = m[2];
-    if (name && value) vars[name] = value.trim();
+  for (const m of css.slice(open + 1, css.indexOf("}", open)).matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    if (m[1] && m[2]) vars[m[1]] = m[2].trim();
   }
   return vars;
+}
+
+/** What a page gets for this choice, in cascade order: dark is laid over light. */
+function palette(id: PaletteId, theme: "light" | "dark"): Record<string, string> {
+  const light = { ...block("html"), ...block(`html[data-palette="${id}"]`) };
+  if (theme === "light") return light;
+  return {
+    ...light,
+    ...block('html[data-theme="dark"]'),
+    ...block(`html[data-palette="${id}"][data-theme="dark"]`),
+  };
 }
 
 /** Relative luminance per WCAG 2.1. */
@@ -55,6 +63,13 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Straight-line distance between two colours, in 0-255 RGB. */
+function distance(a: string, b: string): number {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const other = rgb(b);
+  return Math.hypot(...rgb(a).map((v, i) => v - (other[i] ?? 0)));
+}
+
 /** Resolve a token that may be a hex literal or a `var(--other)` reference. */
 function resolve(vars: Record<string, string>, name: string): string {
   const value = vars[name];
@@ -68,8 +83,10 @@ function resolve(vars: Record<string, string>, name: string): string {
   return resolved;
 }
 
-describe.each(["light", "dark"] as const)("Ocean Teal palette (%s)", (theme) => {
-  const vars = palette(theme);
+const CHOICES = PALETTES.flatMap((id) => (["light", "dark"] as const).map((theme) => ({ id, theme })));
+
+describe.each(CHOICES)("palette $id, $theme", ({ id, theme }) => {
+  const vars = palette(id, theme);
 
   it("defines the core surface and text tokens", () => {
     for (const token of ["color-canvas", "color-surface", "color-text", "color-accent", "color-on-accent"]) {
@@ -110,8 +127,21 @@ describe.each(["light", "dark"] as const)("Ocean Teal palette (%s)", (theme) => 
     for (const [fg, bg] of [
       ["color-accent-text", "color-accent-soft"],
       ["color-on-danger", "color-danger"],
+      ["on-dot", "dot"],
     ] as const) {
       expect(contrast(resolve(vars, fg), resolve(vars, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("secondary text meets AA on muted surfaces and a chosen row", () => {
+    for (const bg of ["color-surface-muted", "color-accent-soft"]) {
+      expect(contrast(resolve(vars, "color-text-muted"), resolve(vars, bg)), bg).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("the accent is not mistaken for the overdue or due-soon colour", () => {
+    for (const status of ["color-danger", "color-warning"]) {
+      expect(distance(resolve(vars, "color-accent"), resolve(vars, status)), status).toBeGreaterThan(40);
     }
   });
 
@@ -128,15 +158,29 @@ describe.each(["light", "dark"] as const)("Ocean Teal palette (%s)", (theme) => 
 });
 
 describe("theme contract", () => {
-  it("every token defined in light is also defined in dark", () => {
+  it("every palette sets the same colours, in light and in dark", () => {
     /*
-     * One-directional on purpose. A token present in light but missing in dark would silently keep its
-     * light value when the theme switches — the classic "white card on a dark page". The reverse is
-     * legitimate: dark defines its own shadows, because elevation reads differently on a dark canvas.
+     * A colour missing from one dark palette would silently keep its light value: the classic "white
+     * card on a dark page".
      */
-    const light = Object.keys(palette("light"));
-    const dark = new Set(Object.keys(palette("dark")));
-    const missing = light.filter((token) => !dark.has(token));
-    expect(missing, `missing from the dark palette: ${missing.join(", ")}`).toEqual([]);
+    const names = (id: PaletteId, dark: string) => Object.keys(block(`html[data-palette="${id}"]${dark}`)).sort();
+    for (const id of PALETTES) {
+      expect(names(id, ""), id).toEqual(names("ocean", ""));
+      expect(names(id, '[data-theme="dark"]'), `${id} dark`).toEqual(names("ocean", '[data-theme="dark"]'));
+    }
+  });
+
+  it("every colour defined in light is also defined in dark", () => {
+    const light = Object.keys(palette("ocean", "light"));
+    const dark = { ...block('html[data-theme="dark"]'), ...block('html[data-palette="ocean"][data-theme="dark"]') };
+    expect(light.filter((token) => !(token in dark))).toEqual([]);
+  });
+
+  it("a registration plate is readable, and the same in every theme", () => {
+    const root = block(":root");
+    expect(contrast(resolve(root, "plate-fg"), resolve(root, "plate-bg"))).toBeGreaterThanOrEqual(7);
+    for (const { id, theme } of CHOICES) {
+      expect(Object.keys(palette(id, theme)).filter((t) => t.startsWith("plate-"))).toEqual([]);
+    }
   });
 });

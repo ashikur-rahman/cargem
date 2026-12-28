@@ -6,6 +6,7 @@ import ArrivalBanner from "@/components/layout/ArrivalBanner";
 import NotificationBell from "@/components/layout/NotificationBell";
 import AssignmentNotice from "@/components/layout/AssignmentNotice";
 import { useNavigation, type NavItem } from "@/components/layout/navigation";
+import ThemeControl from "@/components/layout/ThemeControl";
 import TabBar from "@/components/layout/TabBar";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import ChatNotice from "@/features/chat/components/ChatNotice";
@@ -133,6 +134,8 @@ export default function AppShell() {
           {narrow && <span className="topbar-brand">Cargem</span>}
           <div className="topbar-spacer" />
           <div className="topbar-user">
+            {/* On a phone it is on the More tab. */}
+            {!narrow && <ThemeControl />}
             {/* Reminders as a bell, not banners (client 22 Dec). */}
             <NotificationBell />
             {narrow ? (
@@ -148,11 +151,11 @@ export default function AppShell() {
                 <span className="topbar-name">
                   {session.user.firstName} {session.user.lastName}
                 </span>
-                <NavLink to="/account" className="button-ghost topbar-action">
+                <NavLink to="/account" className="button-ghost topbar-action" title="My profile">
                   <Icon name="user" size={16} />
                   <span>My profile</span>
                 </NavLink>
-                <button type="button" className="button-ghost topbar-action" onClick={onLogout}>
+                <button type="button" className="button-ghost topbar-action" title="Log out" onClick={onLogout}>
                   <Icon name="log-out" size={16} />
                   <span>Log out</span>
                 </button>

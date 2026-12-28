@@ -40,7 +40,7 @@ zero-padded numbers under 10.
 Defined once in `src/styles/tokens.css` and consumed by every stylesheet. No page may hardcode a hex value.
 
 **The canonical palette is now Ocean Teal, selected by two attributes on `<html>`: `data-palette="ocean"` and
-`data-theme="light|dark"`.** The table below records the *superseded* green palette for history; see
+`data-theme="light|dark"`.** Since `ADR-147` a person can choose `lime`, `lilac` or `peach` instead. The table below records the *superseded* green palette for history; see
 `tokens.css` for the live values and `ADR-072` for the decision.
 
 ### 2.1 Colour (superseded — retained for history)
@@ -546,6 +546,8 @@ A hidden element must never be the only protection: the corresponding API call i
 | Stage bars (2026-12-28, user 14:51) | `/crm/leads/board`: each stage's title, count, target and sort sit on a grey bar that points to the next stage; the first starts straight and the last ends straight. Only the background: the title still opens the list and the sort works as before. A phone keeps its stage pills | as the board |
 | Stage pop-ups (2026-12-28, user 13:49, `ADR-145`) | Moving a lead opens the pop-up of the stage it lands in, from the arrow, a drag, the lead's **Move stage** or a phone's: **Commu. Started** has four tiles with an icon and a check box (Email, SMS, WhatsApp, Call) and an optional note; **Reserved / Deposit** the amount and four tiles (Card machine, Bank transfer, Stripe link, Cash); **Viewing** and **Handover** a month calendar (Monday first, arrow keys, today ringed) and a time every 15 minutes, with a line saying who, which car and that it goes in the diary. A payment or booking already there is shown with a tick box to add another. A past time and a car already booked then are warnings. What is missing is said in the pop-up after the first try. **Cancel** leaves the lead where it was; a dragged card is placed once the move is saved. On a phone the pop-up is a sheet | `crm.move_lead` |
 | Correct deposit (2026-12-28, user 16:06, `ADR-146`) | `/crm/leads/:publicId`: a small **Correct deposit** button beside the deposit's amount, also on a won, lost or moved-back lead, when a deposit on it was typed by hand. The pop-up says what the deposit says now, who typed it and when, and has the amount, the four ways of paying and **Reason for the correction**; it asks which deposit when there are several. If a colleague corrected it first, it says so, shows the new figure and keeps what was typed. Each correction is a step in the lead's **History** (**Deposit corrected**: the old figure, the new one, the reason and who), and in **Previous enquiries** on the customer's next lead. On a phone the pop-up is a sheet | `crm.configure` |
+| Theme control (2026-12-28, user 16:05, `ADR-147`) | Top bar, left of the bell: four swatches (Lime, Lilac, Peach, Teal) and a light and dark switch; on a phone, a **Theme** row on More. It applies at once and is kept in the browser. | any |
+| Registration plate (2026-12-28, user 16:10, `ADR-147`) | White with a blue band on the left and black bold letters, in every theme: lead page, board, Diary, Activities, Inbox, My day, reports, customer list and customer page. | any |
 | `/sales/pipeline` | Deal pipeline board | `sales.move_deal` |
 | `/crm/config/stages` | Stage settings: name, probability, rotting days, order | `crm.configure` |
 | `/crm/config/fields` | Custom field builder for leads and deals | `crm.configure` |

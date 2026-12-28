@@ -8,6 +8,12 @@
 
 ## 0. Where to start, right now
 
+### 2026-12-28 16:30: colour schemes, dark mode and white plates, on branch `colour-themes`, not pushed
+
+- `ADR-147`, from `f2d532f`, frontend only. The user is to try it on 8089 before anything is pushed. The deposit correction
+  is a separate branch from the same commit; both add to the top of this file, `CHANGELOG` and `DECISIONS`.
+- Journal: `2026-12-28-colour-themes.md`.
+
 ### 2026-12-28 afternoon: lead board stages and pop-ups, pushed to `main` (15:11)
 
 - **Where things are.** `CRM` = `main` = `board-stages-28dec` on both remotes, at the user's word. The PC's 8089 runs the same
