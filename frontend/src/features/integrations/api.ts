@@ -9,25 +9,25 @@ import type {
   GatewayItemList,
 } from "./types";
 
+/** The tabs of Email intake; the server decides which emails each one holds. */
+export type EmailTab = "lead" | "review" | "finance";
+
 export const emailIntakeApi = {
   /** EP-MAIL-001: one page of 30 (ADR-109); without a state, deleted emails are left out. */
   items: (
     state: string | undefined,
     page: number,
-    finance = false,
+    tab: EmailTab = "lead",
     today = false,
   ) => {
     const q = new URLSearchParams();
     if (state) q.set("state", state);
     // Only what arrived since midnight, London time.
     if (today) q.set("received", "today");
-    // ADR-113: the Finance emails tab.
-    if (finance) q.set("category", "FINANCE");
+    // Lead, Review (INT-R-51) or Finance emails (ADR-113).
+    q.set("category", tab.toUpperCase());
     if (page > 0) q.set("page", String(page));
-    const s = q.toString();
-    return api.get<IngestionList>(
-      `/integrations/email/items${s ? `?${s}` : ""}`,
-    );
+    return api.get<IngestionList>(`/integrations/email/items?${q.toString()}`);
   },
   item: (id: number) =>
     api.get<IngestionDetail>(`/integrations/email/items/${id}`),

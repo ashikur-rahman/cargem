@@ -40,9 +40,11 @@ test("a sales manager reviews lead emails: paged, compact, opening inside the ro
   test.skip(count === 0, "no received emails on this database");
   expect(count).toBeLessThanOrEqual(30);
 
-  await page.getByLabel("State").selectOption("NEEDS_REVIEW");
-  await expect(page).toHaveURL(/state=NEEDS_REVIEW/);
-  await expect(rows.first().or(page.getByText("No emails received"))).toBeVisible();
+  // Lead emails holds no email in review; those have their own tab (INT-R-51).
+  await expect(rows.locator(".badge", { hasText: /^(Review|Duplicate)$/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Review emails" }).click();
+  await expect(page).toHaveURL(/tab=review/);
+  await expect(rows.first().or(page.getByText("Nothing to review"))).toBeVisible();
   const first = page.locator(".intake-table > tbody > tr").first();
   if ((await first.count()) > 0) {
     await first.getByRole("button", { name: "Details" }).click();

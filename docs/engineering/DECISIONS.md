@@ -2453,7 +2453,8 @@ declined proposals) write to the sales mailbox and crowd the review list. **Deci
 contains "finance" (case ignored, in the name or the domain) is a **finance email**: listed only under a **Finance
 emails** tab, left out of the main list. It is processed exactly as before (an unknown sender stays in review); the
 tab changes where it is shown, nothing else. `integration_ingestion.is_finance` (`V22_21`, filled from the stored original, set on arrival)
-makes the split a query rather than a scan.
+makes the split a query rather than a scan. **Amended 2026-12-28 (user, 13:16):** a third tab, **Review emails**, holds
+what waits for review; Lead emails leaves those out, and finance emails stay in their own tab (`INT-R-51`).
 
 ### ADR-112 — Handover stage, Mark lost on the board, Duplicate lost reason
 

@@ -100,6 +100,7 @@ entry is the durable record.
 | 2026-12-28 | [decisions-and-corrections](./../journal/2026-12-28-decisions-and-corrections.md) | Documents only: the user's answers recorded (`MD-16…MD-23`, `MD-07`), contradictions corrected to the working system, conflicts `C-1…C-6` listed |
 | 2026-12-28 | [crm-fixes](./../journal/2026-12-28-crm-fixes.md) | Board without a limit, hide several, reopen, follow-ups follow the lead, one customer per phone, "Email:" names, diary search (`ADR-142`) | see entry |
 | 2026-12-28 | [lead-email-text](./../journal/2026-12-28-lead-email-text.md) | Lead emails keep only the enquiry: the fixed text of Click Dealer, Autotrader, CarGurus and AA Cars is removed (`INT-R-50`) | see entry |
+| 2026-12-28 | [review-emails-tab](./../journal/2026-12-28-review-emails-tab.md) | Email intake: emails waiting for review have their own tab (`INT-R-51`) | see entry |
 
 ## Conventions
 

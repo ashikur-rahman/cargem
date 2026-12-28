@@ -22,6 +22,12 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - **Still in conflict:** `C-1…C-6` in `MANAGEMENT_DECISIONS`.
 - Files: `MANAGEMENT_DECISIONS` (`MD-16…MD-23`, corrections to `MD-03`, `MD-06`, `MD-07`, conflicts `C-1…C-6`), `CLARIFICATION_REGISTER`, `DECISIONS`, `PRODUCT_REQUIREMENTS`, `USER_STORIES`, `M-CRM`, `M-CRM-CONFIG`, `M-CRM-ACTIVITIES`, `M-CRM-ENGAGEMENT`, `M-LEAD-LIFECYCLE`, `M-LEAD-INTAKE-API`, `M-INTEGRATION`, `STAKEHOLDER_REQUIREMENTS_2026-12-09`, `ERD`, `MULTI_TENANCY`, `HANDOFF`, `SESSION_JOURNAL`.
 
+## 2026-12-28 — Review emails have their own tab (INT-R-51, client 13:16)
+
+- Email intake: **Review emails** between Lead emails and Finance emails; Lead emails no longer shows emails in review. Finance emails stay in their tab.
+- `EP-MAIL-001` takes `category=LEAD` and `category=REVIEW`. No migration, no permission change. Branch `email-review-tab`, not pushed.
+- Docs: M-INTEGRATION, DECISIONS (`ADR-113` amended), API_SPECIFICATION, `docs/journal/2026-12-28-review-emails-tab.md`.
+
 ## 2026-12-28 — Lead emails keep only the enquiry (INT-R-50, client 11:01)
 
 - `LeadEmailText` (new) removes the fixed text Click Dealer, Autotrader, CarGurus and AA Cars put around an enquiry; used for the lead's message, Add as lead and the Email intake page. The stored original is unchanged; no migration and no screen change.
