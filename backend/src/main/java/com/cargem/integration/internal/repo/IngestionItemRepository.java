@@ -36,9 +36,14 @@ public interface IngestionItemRepository extends JpaRepository<IngestionItem, Lo
       findPageByChannelAndStateAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
           String channel, String state, boolean finance, java.time.Instant since, Pageable page);
 
+  /** EP-MAIL-001, the Lead emails tab: every state but the ones named (INT-R-51). */
   org.springframework.data.domain.Page<IngestionItem>
-      findPageByChannelAndStateNotAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
-          String channel, String state, boolean finance, java.time.Instant since, Pageable page);
+      findPageByChannelAndStateNotInAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+          String channel,
+          java.util.Collection<String> states,
+          boolean finance,
+          java.time.Instant since,
+          Pageable page);
 
   boolean existsByExternalRef(String externalRef);
 

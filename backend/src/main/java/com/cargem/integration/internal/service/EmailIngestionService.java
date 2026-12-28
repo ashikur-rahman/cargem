@@ -164,21 +164,20 @@ public class EmailIngestionService {
     return externalRef != null && items.existsByExternalRef(truncate(externalRef.trim(), 255));
   }
 
-  @Transactional(readOnly = true)
-  public EmailIntakeDtos.IngestionList list(String state, int page) {
-    return list(state, page, false);
-  }
-
-  /** EP-MAIL-001; {@code finance} picks the Finance emails tab or the main list (ADR-113). */
-  @Transactional(readOnly = true)
-  public EmailIntakeDtos.IngestionList list(String state, int page, boolean finance) {
-    return list(state, page, finance, false);
-  }
-
-  /** EP-MAIL-001; {@code today} keeps only what arrived since midnight, London time (17 Dec). */
+  /**
+   * EP-MAIL-001, by {@code category}: {@code FINANCE} is the Finance emails tab (ADR-113), {@code
+   * REVIEW} what still waits for a reviewer and {@code LEAD} everything else (INT-R-51); without
+   * one, every email but finance. {@code today} keeps only what arrived since midnight, London
+   * time.
+   */
   @Transactional(readOnly = true)
   public EmailIntakeDtos.IngestionList list(
-      String state, int page, boolean finance, boolean today) {
+      String state, int page, String category, boolean today) {
+    boolean finance = "FINANCE".equalsIgnoreCase(category);
+    boolean leadTab = "LEAD".equalsIgnoreCase(category);
+    if ("REVIEW".equalsIgnoreCase(category)) {
+      state = IngestionItem.State.NEEDS_REVIEW.name();
+    }
     PageRequest request = PageRequest.of(Math.max(0, page), PAGE_SIZE);
     Instant since =
         today
@@ -187,15 +186,15 @@ public class EmailIngestionService {
                 .toInstant()
             : Instant.EPOCH;
     // Without a state the list is the worklist and history, never what was deleted (ADR-109).
+    List<String> leftOut =
+        leadTab
+            ? List.of(IngestionItem.State.IGNORED.name(), IngestionItem.State.NEEDS_REVIEW.name())
+            : List.of(IngestionItem.State.IGNORED.name());
     org.springframework.data.domain.Page<IngestionItem> found =
         state == null || state.isBlank()
             ? items
-                .findPageByChannelAndStateNotAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
-                    IngestionItem.CHANNEL_EMAIL,
-                    IngestionItem.State.IGNORED.name(),
-                    finance,
-                    since,
-                    request)
+                .findPageByChannelAndStateNotInAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
+                    IngestionItem.CHANNEL_EMAIL, leftOut, finance, since, request)
             : items
                 .findPageByChannelAndStateAndFinanceAndReceivedAtGreaterThanEqualOrderByReceivedAtDescIdDesc(
                     IngestionItem.CHANNEL_EMAIL,

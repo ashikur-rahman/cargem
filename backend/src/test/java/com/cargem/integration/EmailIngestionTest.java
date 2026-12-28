@@ -147,6 +147,42 @@ class EmailIngestionTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName(
+      "an email waiting for review is listed only under Review emails; once deleted it leaves that"
+          + " tab, and a finance email never joins it (INT-R-51)")
+  void reviewEmailsHaveTheirOwnTab() throws Exception {
+    long lead = upload("cargurus-web.eml", fixture("cargurus-web.eml")).get("id").asLong();
+    long review = upload("unknown-sender.eml", fixture("unknown-sender.eml")).get("id").asLong();
+    long finance =
+        upload(
+                "finance.eml",
+                fixture("unknown-sender.eml")
+                    .replace("newsletter@example.org", "payouts@examplefinance.example.com")
+                    .replace("fx-unknown-1@", "fx-finance-2@"))
+            .get("id")
+            .asLong();
+
+    assertThat(ids("?category=LEAD")).containsExactly(lead);
+    assertThat(ids("?category=REVIEW")).containsExactly(review);
+    assertThat(ids("?category=REVIEW&received=today")).containsExactly(review);
+    assertThat(ids("?category=FINANCE")).containsExactly(finance);
+
+    admin.post(ITEMS + "/" + review + "/dismiss", Map.of());
+    assertThat(ids("?category=REVIEW")).isEmpty();
+    assertThat(ids("?category=LEAD")).containsExactly(lead);
+    assertThat(ids("?category=LEAD&state=IGNORED")).containsExactly(review);
+  }
+
+  private java.util.List<Long> ids(String query) throws Exception {
+    java.util.List<Long> ids = new java.util.ArrayList<>();
+    mapper
+        .readTree(admin.getRaw(ITEMS + query).getBody())
+        .get("items")
+        .forEach(i -> ids.add(i.get("id").asLong()));
+    return ids;
+  }
+
+  @Test
   @DisplayName("Received today leaves out what arrived before midnight, London time")
   void receivedToday() throws Exception {
     upload("unknown-sender.eml", fixture("unknown-sender.eml"));

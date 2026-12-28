@@ -1258,6 +1258,13 @@ button.legend-item:hover {
   background: var(--color-segment-on);
 }
 
+/* Three tabs fit side by side on a narrow phone. */
+@media (max-width: 480px) {
+  .intake-tabs button.view-switch-item {
+    padding: 0 9px;
+  }
+}
+
 /* Postcode lookup in the customer form (ADR-114). */
 .postcode-lookup {
   display: flex;

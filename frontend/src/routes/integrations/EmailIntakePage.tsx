@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ChangeEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { emailIntakeApi } from "@/features/integrations/api";
+import { emailIntakeApi, type EmailTab } from "@/features/integrations/api";
 import type { IngestionItem } from "@/features/integrations/types";
 import {
   EmptyState,
@@ -173,6 +173,12 @@ const STATE_BADGE: Record<string, [string, string]> = {
  * Controller) can add an email as a lead or delete it. The mailbox card and hand upload stay with
  * integrations.view and integrations.manage.
  */
+const TABS: [EmailTab, string][] = [
+  ["lead", "Lead emails"],
+  ["review", "Review emails"],
+  ["finance", "Finance emails"],
+];
+
 /** The State list's "Received today" choice (client 17 Dec). */
 const TODAY = "TODAY";
 
@@ -183,8 +189,16 @@ export default function EmailIntakePage() {
   const canReview = useCan(P.crmAssignLead);
   const canAct = canManage || canReview;
   const [params, setParams] = useSearchParams();
-  const state = params.get("state") ?? "";
-  const finance = params.get("tab") === "finance";
+  // A link kept from before the Review emails tab still opens the emails waiting for review.
+  const asked = params.get("state") ?? "";
+  const tab: EmailTab =
+    params.get("tab") === "finance"
+      ? "finance"
+      : params.get("tab") === "review" || asked === "NEEDS_REVIEW"
+        ? "review"
+        : "lead";
+  // Every email on the Review tab has the same state; only "Received today" narrows it.
+  const state = tab === "review" && asked !== TODAY ? "" : asked;
   const page = Math.max(0, Number(params.get("page") ?? "0") || 0);
   const [uploading, setUploading] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -193,22 +207,23 @@ export default function EmailIntakePage() {
   >([]);
 
   const list = useQuery({
-    queryKey: ["integrations", "email", state, page, finance],
+    queryKey: ["integrations", "email", state, page, tab],
     // "Received today" sits in the State list but is a time filter, not a state.
     queryFn: () =>
       emailIntakeApi.items(
         state && state !== TODAY ? state : undefined,
         page,
-        finance,
+        tab,
         state === TODAY,
       ),
   });
 
-  function go(next: { state?: string; page?: number; finance?: boolean }) {
+  function go(next: { state?: string; page?: number; tab?: EmailTab }) {
     const q: Record<string, string> = {};
     const st = next.state ?? state;
     const pg = next.page ?? 0;
-    if (next.finance ?? finance) q.tab = "finance";
+    const tb = next.tab ?? tab;
+    if (tb !== "lead") q.tab = tb;
     if (st) q.state = st;
     if (pg > 0) q.page = String(pg);
     setOpenId(null);
@@ -297,22 +312,17 @@ export default function EmailIntakePage() {
       {/* The tabs and the State filter share one row (client 17 Dec). */}
       <div className="intake-bar">
         <nav className="view-switch intake-tabs" aria-label="Email lists">
-          <button
-            type="button"
-            className={`view-switch-item${finance ? "" : " active"}`}
-            aria-current={finance ? undefined : "page"}
-            onClick={() => go({ finance: false, state: "" })}
-          >
-            Lead emails
-          </button>
-          <button
-            type="button"
-            className={`view-switch-item${finance ? " active" : ""}`}
-            aria-current={finance ? "page" : undefined}
-            onClick={() => go({ finance: true, state: "" })}
-          >
-            Finance emails
-          </button>
+          {TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`view-switch-item${tab === key ? " active" : ""}`}
+              aria-current={tab === key ? "page" : undefined}
+              onClick={() => go({ tab: key, state: "" })}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
         <div className="intake-filter">
           <label htmlFor="state">State</label>
@@ -321,16 +331,30 @@ export default function EmailIntakePage() {
             value={state}
             onChange={(e) => go({ state: e.target.value })}
           >
-            <option value="">All but deleted</option>
+            <option value="">
+              {tab === "review" ? "All waiting" : "All but deleted"}
+            </option>
             <option value={TODAY}>Received today</option>
-            <option value="NEEDS_REVIEW">Needs review</option>
-            <option value="IMPORTED">Became a lead</option>
-            <option value="FAILED">Failed</option>
-            <option value="IGNORED">Deleted</option>
+            {tab !== "review" && (
+              <>
+                {tab === "finance" && (
+                  <option value="NEEDS_REVIEW">Needs review</option>
+                )}
+                <option value="IMPORTED">Became a lead</option>
+                <option value="FAILED">Failed</option>
+                <option value="IGNORED">Deleted</option>
+              </>
+            )}
           </select>
         </div>
       </div>
-      {finance && (
+      {tab === "review" && (
+        <p className="text-muted">
+          Emails that did not become a lead by themselves. Open one to add it as
+          a lead or delete it; it then leaves this list.
+        </p>
+      )}
+      {tab === "finance" && (
         <p className="text-muted">
           Emails from senders with "finance" in their address: payouts,
           proposals, agreements.
@@ -351,8 +375,14 @@ export default function EmailIntakePage() {
       )}
       {list.data && list.data.items.length === 0 && (
         <EmptyState
-          title="No emails received"
-          description="Nothing has arrived yet in this view."
+          title={
+            tab === "review" ? "Nothing to review" : "No emails received"
+          }
+          description={
+            tab === "review"
+              ? "No email is waiting for review in this view."
+              : "Nothing has arrived yet in this view."
+          }
         />
       )}
       {list.data && list.data.items.length > 0 && (
