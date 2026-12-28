@@ -61,7 +61,8 @@ export const crmApi = {
       warningHours: number;
       version: number;
     }[],
-  ) => api.put<StageSetting[]>("/crm/stages", { stages }),
+    order?: string[],
+  ) => api.put<StageSetting[]>("/crm/stages", order ? { stages, order } : { stages }),
   /** EP-LBC-029 (ADR-142): open a lead again that was won or lost by mistake. */
   reopen: (publicId: string) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/reopen`, {}),

@@ -555,3 +555,21 @@ label.board-card-title input {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+/* Up and down beside each working stage (user 28 Dec 13:13). */
+.stage-targets-order {
+  white-space: nowrap;
+}
+
+.stage-move {
+  padding: 4px;
+}
+
+.stage-targets .form-warning {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: var(--text-sm);
+}

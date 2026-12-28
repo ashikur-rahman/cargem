@@ -15,8 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * ADR-143 (user 28 Dec 12:36): the lead board's stages, their titles and their targets in clock
- * hours, read and changed by a holder of {@code crm.configure}. The order and the codes are not
- * changed here: a stage's place in the flow is a business rule, not a setting.
+ * hours, read and changed by a holder of {@code crm.configure}. Since 28 Dec 13:13 the order of the
+ * working stages is a setting too; a final stage stays last and codes never change.
  */
 @Service
 public class StageSettingsService {
@@ -128,7 +128,64 @@ public class StageSettingsService {
       audit.record(
           AuditAction.SETTING_CHANGED, "CRM_STAGE", dealership, null, "lead stage", changes);
     }
+    if (request.order() != null) {
+      reorder(dealership, current, request);
+    }
     return list();
+  }
+
+  /**
+   * The working stages in the order given, numbered from 1; the final stages keep their order after
+   * them. Every stage named must have come with its version in the same request.
+   */
+  private void reorder(
+      long dealership,
+      Map<String, CrmDtos.StageSetting> current,
+      CrmDtos.StageSettingsUpdate request) {
+    List<String> working =
+        current.values().stream()
+            .filter(s -> !s.terminal())
+            .map(CrmDtos.StageSetting::code)
+            .toList();
+    List<String> order = request.order();
+    if (order.size() != working.size()
+        || new java.util.HashSet<>(order).size() != order.size()
+        || !new java.util.HashSet<>(order).equals(new java.util.HashSet<>(working))) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "The order must name every working stage once");
+    }
+    java.util.Set<String> versioned = new java.util.HashSet<>();
+    request.stages().forEach(c -> versioned.add(c.code()));
+    if (!versioned.containsAll(order)) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "Send each reordered stage with its version");
+    }
+    if (order.equals(working)) {
+      return;
+    }
+    List<String> all = new java.util.ArrayList<>(order);
+    current.values().stream()
+        .filter(CrmDtos.StageSetting::terminal)
+        .map(CrmDtos.StageSetting::code)
+        .forEach(all::add);
+    for (int i = 0; i < all.size(); i++) {
+      short position = (short) (i + 1);
+      if (current.get(all.get(i)).position() != position) {
+        jdbc.update(
+            "UPDATE pipeline_stages SET position = ?, version = version + 1"
+                + " WHERE dealership_id = ? AND board = 'LEAD' AND code = ?",
+            position,
+            dealership,
+            all.get(i));
+      }
+    }
+    audit.record(
+        AuditAction.SETTING_CHANGED,
+        "CRM_STAGE",
+        dealership,
+        null,
+        "lead stage order",
+        Map.of("order", String.join(",", working) + " -> " + String.join(",", order)));
   }
 
   private List<CrmDtos.StageSetting> lockAll(long dealership) {

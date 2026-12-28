@@ -35,17 +35,20 @@ class StageSettingsTest extends IntegrationTestBase {
   void keepStages() {
     saved =
         jdbc.queryForList(
-            "SELECT id, label, target_hours, warning_hours FROM pipeline_stages WHERE board = 'LEAD'");
+            "SELECT id, label, target_hours, warning_hours, position FROM pipeline_stages"
+                + " WHERE board = 'LEAD'");
   }
 
   @AfterEach
   void restoreStages() {
     for (Map<String, Object> s : saved) {
       jdbc.update(
-          "UPDATE pipeline_stages SET label = ?, target_hours = ?, warning_hours = ? WHERE id = ?",
+          "UPDATE pipeline_stages SET label = ?, target_hours = ?, warning_hours = ?, position = ?"
+              + " WHERE id = ?",
           s.get("label"),
           s.get("target_hours"),
           s.get("warning_hours"),
+          s.get("position"),
           s.get("id"));
     }
     dealerships.removeAllButCargem();
@@ -142,6 +145,49 @@ class StageSettingsTest extends IntegrationTestBase {
     assertThat(put(admin, "NO_SUCH", "X", 48, 0)).isEqualTo(404);
     assertThat(stage(json(admin.getRaw(STAGES)), "NEW_LEAD").get("targetHours").asInt())
         .isEqualTo(48);
+  }
+
+  @Test
+  @DisplayName("The working stages are reordered; Won stays last; a partial order is refused")
+  void reorder() throws Exception {
+    HttpSession admin = as("stage.ord" + RUN.incrementAndGet() + "@example.test", "SYSTEM_ADMIN");
+    JsonNode list = json(admin.getRaw(STAGES));
+    List<Map<String, Object>> all = new java.util.ArrayList<>();
+    List<String> working = new java.util.ArrayList<>();
+    for (JsonNode st : list) {
+      Map<String, Object> change = new java.util.HashMap<>();
+      change.put("code", st.get("code").asText());
+      change.put("label", st.get("label").asText());
+      change.put(
+          "targetHours", st.path("targetHours").isNumber() ? st.get("targetHours").asInt() : null);
+      change.put("version", st.get("version").asInt());
+      all.add(change);
+      if (!st.get("terminal").asBoolean()) {
+        working.add(st.get("code").asText());
+      }
+    }
+    List<String> reversed = new java.util.ArrayList<>(working);
+    java.util.Collections.reverse(reversed);
+
+    assertThat(
+            admin
+                .put(STAGES, Map.of("stages", all, "order", working.subList(1, working.size())))
+                .getStatusCode()
+                .value())
+        .isEqualTo(422);
+    ResponseEntity<String> r = admin.put(STAGES, Map.of("stages", all, "order", reversed));
+    assertThat(r.getStatusCode().value()).isEqualTo(200);
+    List<String> codes = new java.util.ArrayList<>();
+    json(r).forEach(st -> codes.add(st.get("code").asText()));
+    List<String> expected = new java.util.ArrayList<>(reversed);
+    expected.add("WON");
+    assertThat(codes).isEqualTo(expected);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM audit_logs WHERE action = 'SETTING_CHANGED'"
+                    + " AND entity_type = 'CRM_STAGE' AND changes ? 'order'",
+                Integer.class))
+        .isGreaterThanOrEqualTo(1);
   }
 
   @Test

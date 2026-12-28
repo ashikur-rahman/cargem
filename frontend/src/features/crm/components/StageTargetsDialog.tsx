@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { crmApi } from "@/features/crm/api";
 import type { StageSetting } from "@/features/crm/types";
+import Icon from "@/components/ui/Icon";
 
 type Row = { label: string; target: string; warning: string };
 
@@ -10,7 +11,8 @@ const EMPTY: Row = { label: "", target: "", warning: "" };
 
 /**
  * ADR-143 (user 28 Dec 12:36): each stage's title and its target in clock hours, for a holder of
- * crm.configure. A final stage has no target. The order is not changed here.
+ * crm.configure, and the order of the working stages (user 28 Dec 13:13). A final stage has no
+ * target and stays last.
  */
 export default function StageTargetsDialog({
   onClose,
@@ -23,9 +25,11 @@ export default function StageTargetsDialog({
     queryFn: () => crmApi.stages(),
   });
   const [rows, setRows] = useState<Record<string, Row>>({});
+  const [order, setOrder] = useState<string[]>([]);
 
   useEffect(() => {
     if (!stages.data) return;
+    setOrder(stages.data.filter((s) => !s.terminal).map((s) => s.code));
     setRows(
       Object.fromEntries(
         stages.data.map((s) => [
@@ -54,12 +58,34 @@ export default function StageTargetsDialog({
             version: s.version,
           };
         }),
+        reordered ? order : undefined,
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["crm"] });
       onClose();
     },
   });
+
+  const original = (stages.data ?? [])
+    .filter((s) => !s.terminal)
+    .map((s) => s.code);
+  const reordered = order.join(",") !== original.join(",");
+  const byCode = new Map((stages.data ?? []).map((s) => [s.code, s]));
+  const shown = [
+    ...order
+      .map((code) => byCode.get(code))
+      .filter((s): s is StageSetting => !!s),
+    ...(stages.data ?? []).filter((s) => s.terminal),
+  ];
+  const move = (code: string, by: -1 | 1) =>
+    setOrder((o) => {
+      const i = o.indexOf(code);
+      const j = i + by;
+      if (i < 0 || j < 0 || j >= o.length) return o;
+      const next = [...o];
+      [next[i], next[j]] = [next[j] as string, next[i] as string];
+      return next;
+    });
 
   const set = (code: string, field: keyof Row, value: string) =>
     setRows((r) => ({
@@ -106,16 +132,48 @@ export default function StageTargetsDialog({
           <table className="data-table stage-targets-table">
             <thead>
               <tr>
+                <th scope="col">
+                  <span className="visually-hidden">Order</span>
+                </th>
                 <th scope="col">Stage</th>
                 <th scope="col">Target (hours)</th>
                 <th scope="col">Warn (hours left)</th>
               </tr>
             </thead>
             <tbody>
-              {stages.data.map((s) => {
+              {shown.map((s) => {
                 const row = rows[s.code];
+                const at = order.indexOf(s.code);
                 return row ? (
                   <tr key={s.code}>
+                    <td className="stage-targets-order">
+                      {s.terminal ? (
+                        <span className="stage-targets-none">Last</span>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="button-ghost stage-move"
+                            aria-label={`Move ${row.label || s.label} up`}
+                            title="Move up"
+                            disabled={at <= 0}
+                            onClick={() => move(s.code, -1)}
+                          >
+                            <Icon name="chevron-up" size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="button-ghost stage-move"
+                            aria-label={`Move ${row.label || s.label} down`}
+                            title="Move down"
+                            disabled={at < 0 || at >= order.length - 1}
+                            onClick={() => move(s.code, 1)}
+                          >
+                            <Icon name="chevron-down" size={14} />
+                          </button>
+                        </>
+                      )}
+                    </td>
                     <td>
                       <input
                         aria-label={`Title of ${s.label}`}
@@ -165,6 +223,13 @@ export default function StageTargetsDialog({
               })}
             </tbody>
           </table>
+        )}
+        {reordered && (
+          <p className="form-warning" role="status">
+            The new order changes what counts as moving a lead on or back, and a
+            reservation email only moves a lead on to Reserved / Deposit. Every
+            lead keeps its stage.
+          </p>
         )}
         {save.isError && (
           <p className="form-error" role="alert">

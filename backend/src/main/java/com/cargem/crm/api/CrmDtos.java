@@ -101,8 +101,11 @@ public final class CrmDtos {
   public record StageSettingChange(
       String code, String label, Short targetHours, Short warningHours, Integer version) {}
 
-  /** EP-LBC-032 request. */
-  public record StageSettingsUpdate(List<StageSettingChange> stages) {}
+  /**
+   * EP-LBC-032 request. {@code order}, when present, is every working stage's code in its new order
+   * (user 28 Dec 13:13); a final stage always stays last.
+   */
+  public record StageSettingsUpdate(List<StageSettingChange> stages, List<String> order) {}
 
   public record LeadBoard(List<BoardColumn> columns, long totalOpen, Instant asOf) {}
 

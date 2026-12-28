@@ -1814,6 +1814,11 @@ history and probabilities are unchanged.
 - The lead History no longer labels a move "onward" or "back", because older moves were made under the old order
   (`CFG-R-18`).
 
+**Amended the same day (user 13:13).** The order of the working stages is also a setting: the Stage targets screen
+moves a stage up or down (`EP-LBC-032` `order`), warns that the order decides what counts as moving on or back, and
+keeps a final stage last. The change is audited `SETTING_CHANGED`. This replaces `ADR-143` §2's "the order is not a
+setting".
+
 ### ADR-143 — Lead stage targets in clock hours, set on screen
 
 **Status:** Accepted 2026-12-28 (user, 12:36). Amends `ADR-084` for the lead board.
