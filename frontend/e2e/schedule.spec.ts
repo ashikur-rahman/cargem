@@ -76,7 +76,7 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await expect(dialog.getByLabel("Event title")).toBeVisible();
   await shot(page, "1-schedule-meeting");
 
-  await dialog.getByRole("radio", { name: "Test drive" }).check();
+  await dialog.getByRole("radio", { name: "Test Drive / Viewing" }).check();
   await expect(dialog.getByLabel("Event title")).toHaveCount(0);
   await expect(dialog.getByRole("combobox", { name: "Vehicle *" })).toHaveValue(vrm);
   await dialog.getByLabel("Date *").fill(tomorrow);
@@ -85,10 +85,10 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await dialog.getByLabel("Description").fill("Bring driving licence");
   await shot(page, "2-schedule-test-drive");
   await expectNoAxeViolations(page, "dialog");
-  await dialog.getByRole("button", { name: "Book test drive" }).click();
+  await dialog.getByRole("button", { name: "Book test drive / viewing" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const card = page.locator("section", { has: page.getByRole("heading", { name: "Schedule", level: 2 }) });
-  await expect(card.getByText("Test drive").first()).toBeVisible();
+  await expect(card.getByText("Test Drive / Viewing").first()).toBeVisible();
   await expect(card.getByText(vrm)).toBeVisible();
 
   // The Task tab asks for a title and a single time.
@@ -106,7 +106,7 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await expect(page.getByRole("heading", { name: "Diary", level: 1 })).toBeVisible();
   await page.goto(`/crm/diary?date=${tomorrow}`);
   const entry = page.locator("li.diary-entry", { hasText: `John ${last}` });
-  await expect(entry).toContainText("Test drive");
+  await expect(entry).toContainText("Test Drive / Viewing");
   await expect(entry).toContainText("10:00–10:30");
   await expect(entry).toContainText(vrm);
   await expectNoAxeViolations(page, "main");

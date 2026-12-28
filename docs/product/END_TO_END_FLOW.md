@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.35 · **Last updated:** 2026-12-22
+> **Version:** 1.36 · **Last updated:** 2026-12-28
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -85,10 +85,11 @@ flowchart TD
         LSRC["Lead arrives<br/>Email to sales@cargem.co.uk (6 sources)<br/>AutoTrader deals via the lead API gateway + email, phone, walk-in"]
         LMATCH["Matched to vehicle and customer<br/>routed by source weight"]
         LMSG["Conversation stored<br/>AI summary and likelihood, advisory"]
-        VIEWING["Viewing booking<br/>no hold, several per car"]
-        LSRC --> LMATCH --> LMSG
-        LMSG --> BOOK
-        LMSG --> VIEWING
+        LBOARD["Lead board<br/>each stage asks for its details:<br/>contact, deposit, viewing, handover"]
+        VIEWING["Viewing booking<br/>no hold, several per car, in the diary"]
+        LSRC --> LMATCH --> LMSG --> LBOARD
+        LBOARD --> BOOK
+        LBOARD --> VIEWING
     end
 
     subgraph SSALES["STOCK — saleable"]
@@ -171,6 +172,7 @@ flowchart TD
     TRANSIT -.-> JOB
     WORK -.-> JOB
     INSTOCK -.-> JOB
+    LBOARD -. "handover day and time<br/>in the diary" .-> DELIVER
 ```
 
 **Reading the diagram.** The vertical path is one vehicle's life. The dotted links to LOGISTICS mean the
@@ -200,13 +202,13 @@ same four sites are involved at several stages — not that logistics happens on
 | 18 | Move to Rainham | Logistics | Priced and ready | Arrival recorded | Movement, location | `In Stock` |
 | 18a | **Transfer between sites** *(TR)* | Logistics | A move between sites is needed — workshop, storage, or sales | Approved, collected and received | `vehicle_transfers` record plus the movement job; **never** a new vehicle or purchase | unchanged |
 | 19 | Available for sale | Stock | At Rainham | Customer interest | Listing, leads | `In Stock` |
-| 19a | **Lead intake** *(CRM)* | CRM | Vehicle is live, or an enquiry arrives — email to `sales@cargem.co.uk`, the Auto Trader API, phone or walk-in | Lead captured, matched to vehicle and customer, routed by source weight. **2026-12-21 (`ADR-135`):** a known customer with an open lead gets the enquiry on that lead (source, registration, message), never a second lead; after a win or a loss the next enquiry is a new lead on the same profile, showing the earlier ones | `leads` record, intake record with **source and channel**, customer profile, conversation store, AI summary | unchanged |
+| 19a | **Lead intake** *(CRM)* | CRM | Vehicle is live, or an enquiry arrives — email to `sales@cargem.co.uk`, the Auto Trader API, phone or walk-in | Lead captured, matched to vehicle and customer, routed by source weight. **2026-12-21 (`ADR-135`):** a known customer with an open lead gets the enquiry on that lead (source, registration, message), never a second lead; after a win or a loss the next enquiry is a new lead on the same profile, showing the earlier ones. **2026-12-28 (`ADR-145`):** moving the lead into Commu. Started records how the customer was contacted, and into Reserved / Deposit what was paid and how | `leads` record, intake record with **source and channel**, customer profile, conversation store, AI summary | unchanged |
 | 19a-i | **Email intake** *(ACQ)* | CRM / Integration | A provider email lands in `sales@cargem.co.uk` | Source resolved, message archived, parser applied. **2026-12-21 (`ADR-136`):** a ClickDealer reservation email (the customer paid online) also records the reservation on its lead, which moves forward to Reserved / Deposit; the other open leads on that registration are told | Intake item, raw message and attachments, **source ≠ channel**, parser result; lead reservation (registration, amount, date) | unchanged |
 | 19a-ii | **Auto Trader dual channel** *(ACQ)* | CRM / Integration | The same enquiry arrives by API **and** email | One lead exists; the second is recorded as a duplicate | Duplicate link on the intake item | unchanged |
 | 19a-iii | **Third-party push** *(API)* | CRM / Integration | A partner posts to `/api/v1/integration/leads` | API key authenticated, idempotency checked, customer matched | Intake record, customer, lead, initial message; `cgk_test_` stays in sandbox | unchanged |
 | 19a-iv | **Marketplace API pull** *(API)* | CRM / Integration | The lead API gateway fetches a provider's records (Autotrader deals, every 5 minutes or on Poll now; `ADR-132`) | Each version archived once; the first becomes a lead by the same capture rule, later versions are noted on that lead only | Ingestion record (channel API), customer, lead, Marketplace message; sandbox records make sandbox leads | unchanged |
 | 19b | **Lost lead returns** *(CRM)* | CRM | A lost customer re-engages | A **new** lead is created against the same customer | New lead linked to the customer; the lost lead and its details remain in the timeline | unchanged |
-| 20 | Booking | CRM / Booking | Enquiry becomes an appointment | Date, time and kind chosen. **2026-12-21 (`ADR-137`):** booked in the **Schedule** dialog (meeting, test drive, follow-up call, vehicle handover, task) from the lead or the customer; every booking shows in the shared **Diary**, where reception marks the customer arrived and the salesperson is alerted | **Viewing** (no hold) or **reservation** (deposit, 2-day hold) | `In Stock` or `Reserved` |
+| 20 | Booking | CRM / Booking | Enquiry becomes an appointment | Date, time and kind chosen. **2026-12-21 (`ADR-137`):** booked in the **Schedule** dialog (meeting, test drive, follow-up call, vehicle handover, task) from the lead or the customer; every booking shows in the shared **Diary**, where reception marks the customer arrived and the salesperson is alerted. **2026-12-28 (`ADR-145`):** moving a lead into Viewing asks for the day and time and books it there | **Viewing** (no hold) or **reservation** (deposit, 2-day hold) | `In Stock` or `Reserved` |
 | 20a | **Multiple reservations** *(RSV)* | CRM / Sales | Another customer wants to hold the same car | A **dated queue** forms; position 1 holds the car, the rest wait | `vehicle_reservations` with `queue_position`; deposit per position | unchanged |
 | 20a-i | **First declines, queue advances** *(RSV)* | CRM / Finance | The holder is not interested | Position 2 is promoted with a **fresh 2-day window**; the released £99 is refunded in full via Stripe; the rest are told a rep will call | queue recompacted, refund transaction, notifications | unchanged |
 | 20a-ii | **Manager reorders the queue** *(RSV)* | CRM | A manager decides the order should change | Order changes with actor, previous order, reason and timestamp | queue history entry; affected customers informed | unchanged |
@@ -221,7 +223,7 @@ same four sites are involved at several stages — not that logistics happens on
 | 24b | **Settle the balance** *(PAY)* | Sales / Finance | Deal agreed | Balance due reaches zero | Cash and bank transfer payments; PX, discount and the £99 each deducted as lines | unchanged |
 | 24c | **Invoice issued** *(PAY)* | Finance | **Balance is zero** | Invoice created, immutable | Invoice, tax point date, the transactions that settled it | unchanged |
 | 25 | Delivered | Stock / Sales | Handover complete | — | Delivery record, document pack locked | `Delivered` |
-| 26 | **Handover preparation** *(CRM, workshop)* — between 23 and 25 in time | CRM / Workshop | Deposit paid; the lead is in **Handover** (`ADR-112`) | Car washed and final inspection done; the customer collects | Lead in Handover; workshop wash and final-inspection tasks (**workshop not built**) | `Reserved` |
+| 26 | **Handover preparation** *(CRM, workshop)* — between 23 and 25 in time | CRM / Workshop | Deposit paid; the lead is in **Handover** (`ADR-112`). **2026-12-28 (`ADR-145`):** moving it there asks for the day and time and books the handover in the diary | Car washed and final inspection done; the customer collects | Lead in Handover; workshop wash and final-inspection tasks (**workshop not built**) | `Reserved` |
 | 25a | **After-sales and re-engagement** *(CRM)* | CRM | Vehicle delivered | The customer re-enters at 19b, or the record closes | Follow-up nudges, lost-lead stock matching, full timeline | unchanged |
 | 27 | **Credit-check consent (IDD) and customer documents** *(DOC)* — alongside 19a–24 in time | Sales | Customer wants finance, or a document is due (reservation, deposit, collection) | IDD acknowledged; documents signed; uploads verified | IDD issued from a template and acknowledged by link with IP and time (**not finance approval**); finance application tracker gated on it; documents signed online; licence and proof of address uploaded and verified; all on the customer profile ([M-CUSTOMER-DOCUMENTS](modules/M-CUSTOMER-DOCUMENTS.md), `ADR-120…124`) | unchanged |
 | — | **Admin metrics board** *(MET)* | Dashboard | Always available | Period chosen | Washes, cash recorded, Due-In, cars sold and value, stock ageing, refunds failed — each drillable to its rows | unchanged |
@@ -305,6 +307,7 @@ labels staff use (`New In`, `Due In`, `On Stock`, `Reserve`, `Sold`, `Archived`)
 | **Booking, diary, part exchange** | [M-BOOKING](modules/M-BOOKING.md) | Walkthrough complete |
 | **CRM, leads and routing** | [M-CRM](modules/M-CRM.md) | Walkthrough complete — booking amended to two kinds |
 | **Assignment history, 48-hour review, customer origin** | [DECISIONS](../engineering/DECISIONS.md) `ADR-116…118`, [MANAGEMENT_DECISIONS](../engineering/MANAGEMENT_DECISIONS.md) `MD-07`, `MD-15` | **Built 2026-12-17**, tested (automated, incl. browser); invoicing by customer and vehicle-based routing recorded, not built |
+| **Lead board: targets, order and what each stage asks for** | [M-LEAD-LIFECYCLE](modules/M-LEAD-LIFECYCLE.md) `LEAD-R-36…41`, [DECISIONS](../engineering/DECISIONS.md) `ADR-142…145` | **Implemented and tested 2026-12-28** (automated, incl. browser). A deposit is not required before Won (`MD-16`), and there is no viewing report (`MD-20`) |
 | **Lead acquisition — email first** | [M-LEAD-ACQUISITION](modules/M-LEAD-ACQUISITION.md), [M-INTEGRATION](modules/M-INTEGRATION.md) §4 | Specified 2026-12-10 — only Auto Trader has an API; six sources email `sales@cargem.co.uk` (`ADR-091`). Parsers **blocked on one real message per source** (`Q-065`) |
 | **Lead API gateway (marketplace APIs)** | [M-INTEGRATION](modules/M-INTEGRATION.md) §4b, `ADR-132` | **Implemented and tested (automated) 2026-12-21** for G1 (core) and G2 (Autotrader polling); demonstrated against a fake Autotrader and authenticated against the Autotrader sandbox, which had no deals yet. CarGurus push, webhooks and write-back not built |
 | **Customer identity, timeline, follow-up, lost matching** | [M-CRM-ENGAGEMENT](modules/M-CRM-ENGAGEMENT.md) | Specified 2026-12-10 — not built |
@@ -380,6 +383,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.36 | 2026-12-28 | **The lead board over stages 19a, 20 and 26 (`ADR-142…145`).** Reserved / Deposit now comes before Viewing on the board. Moving a lead records how the customer was contacted, what deposit was paid and how, and when the viewing and the handover are; the last two are booked in the diary for reception. Lead board added to the diagram. No stage added, renumbered or removed | Board stages, stage pop-ups |
 | 1.35 | 2026-12-21 | **Several reservations on one car (`ADR-136` amended, user 15:29).** Cards show "Reserved by" and the first four letters of each other reserving lead's salesperson; a reserved lead lists the other open leads on its car beside £99. No stage added, renumbered or removed | Board, lead page |
 | 1.34 | 2026-12-21 | **The user's answers on Schedule (`ADR-138`).** Logistics and Workshop roles share the diary; the arrival alert also reaches the Sales Controller and System Admin, each acknowledging their own; a note from the Schedule dialog is a task in the diary; reception adds a walk-in customer while booking. Stage 20 is unchanged in shape. |
 | 1.33 | 2026-12-21 | **Schedule and the shared diary over stage 20 (`ADR-137`).** One Schedule dialog books a meeting, test drive, follow-up call, vehicle handover or task on a lead or a customer, with the primary car filled in; the Diary shows every booking to reception and managers; reception marks the customer arrived and the person it is for is alerted. Bookings stay follow-ups (`crm_activities`). | Schedule |

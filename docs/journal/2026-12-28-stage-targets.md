@@ -23,12 +23,18 @@ hours, Leads stage filter for everyone, styles, regenerated client; `e2e/crm.spe
 Handover title opens `/crm/leads?stage=HANDOVER` with 14 rows; the timeline renders. The Stage targets dialog was opened
 and cancelled, not saved.
 
-**Open.** Whether Reserved / Deposit should come before Booking / Viewing, and whether that stage is called "Viewing":
-asked, not answered; not changed. The 48-hour review in business hours is separate and not built. Many leads now show
+**Later the same day.** The user answered the order (13:04): Reserved / Deposit before Booking / Viewing (`ADR-144`, `V22_43`,
+`74e19f5`), and asked for the order to be a setting (13:13): up and down buttons on the Stage targets screen (`583ec18`,
+`41b685a`). The Review emails tab was merged in (`89f8e45`). Backend 153 / 223 / 118, 0 failures; vitest 58/58. On the PC the
+stage was retitled "Viewing" on that screen; the shipped title stays "Booking / Viewing". The board card and the stage
+pop-ups followed: [stage-details](./2026-12-28-stage-details.md).
+
+**Open.** The 48-hour review in business hours is separate and not built. Many leads now show
 "Stage overdue" because the targets are shorter than the old day limits.
 
-**Deployed.** PC 8089 only (DB now `V22.42`; backup `cargem-before-v22-42-20261228.dump`). Not pushed.
+**Deployed.** PC 8089 only (DB `V22.43` after the order change; backups `cargem-before-v22-42-20261228.dump` and
+`cargem-before-v22-43-20261228.dump`). Not pushed.
 
 ## Next step
 
-Answer the order and title questions; push `board-stages-28dec` when the user asks.
+See [stage-details](./2026-12-28-stage-details.md).

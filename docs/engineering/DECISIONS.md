@@ -140,12 +140,13 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-142 | The board has no limit and leads leave it by hand, one or several at once; follow-ups go with a reassigned lead and close with a lost one; a lead won or lost by mistake is reopened; one customer per email and phone, and forms fill from the record | Accepted 2026-12-28 (user, 10:49) | Continuous |
 | ADR-143 | Lead stage targets are clock hours a Sales Manager or System Admin sets; stage titles open the list; Qualified is "Commu. Started" | Accepted 2026-12-28 (user, 12:36) | Continuous |
 | ADR-144 | On the lead board Reserved / Deposit comes before Booking / Viewing | Accepted 2026-12-28 (user, 13:04) | Continuous |
+| ADR-145 | A stage asks for its details when a lead is moved into it, kept with the move: how the customer was contacted, the deposit and how it was paid, the viewing and the handover (both in the diary); a board card has one forward arrow and no Mark lost | Accepted 2026-12-28 (user, 13:41, 13:49 and 13:54) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
 | ADR-114 | Postcode address lookup through EasyPostcodes, called from the server only with the key from the environment; fills a customer's address lines, town and county | Accepted 2026-12-17 (client, 09:12) | M2 |
 | ADR-113 | Lead emails: a Finance emails tab for senders whose address contains "finance"; the main list leaves them out | Accepted 2026-12-17 (client, 09:12) | M2 |
-| ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12) | M2 |
+| ADR-112 | Lead board: a Handover stage between Reserved / Deposit and Won (deposit paid, customer collecting; the workshop washes and does the final inspection); Mark lost on each board card; a Duplicate lost reason | Accepted 2026-12-17 (client, 09:12); §2 superseded by ADR-145 (Mark lost is on the lead, not on the card) | M2 |
 | ADR-111 | Automatic email intake: an enquiry whose phone or email is already on a customer makes no new lead; it waits for review (Duplicate), where it is added as a lead or deleted. Amends `LEAD-R-11`/`INT-R-28` for automatic email intake only | Accepted 2026-12-16 (client, 16:36); §1 superseded by ADR-135 (only an email matching several customers waits) | M2 |
 | ADR-110 | Sales teams and staff leave: managers create teams of sales executives (one team each), a team bar chart in Sales performance, and leave (a day or a range) that stops automatic assignment; interim until HR | Accepted 2026-12-16 (client, 16:12) | M2 |
 | ADR-109 | Email intake review: labelled-field reading for known lead senders, Cazoo and Carwow as sources, Delete (`IGNORED`) and Add as lead for System Admin, Sales Manager and Sales Controller, 30 per page | Accepted 2026-12-16 (client, 14:36) | M2 |
@@ -1796,6 +1797,50 @@ can no longer hide leads; no seeded role is like that. Follow-ups already left w
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
 
+### ADR-145 — A stage asks for its details when a lead is moved into it
+
+**Status:** Accepted 2026-12-28 (user, 13:41 and 13:49; questions answered 13:54). Supersedes `ADR-112` §2.
+
+**Context.** A move recorded only who moved the lead and when. The user asked that it also record what happened: how the
+customer was contacted, what deposit was paid and how, and when the viewing and the handover are, with reception seeing
+the last two in the diary.
+
+**Decision.**
+1. **The pop-up belongs to the stage a lead lands in, not to the move.** What a stage asks for is fixed by its code, so it
+   holds after the order or a title is changed (`ADR-144`). A stage that is skipped asks nothing.
+
+   | Stage | Asks for | Kept in |
+   |---|---|---|
+   | `QUALIFIED` (Commu. Started) | At least one of email, SMS, WhatsApp and call; an optional note | The stage history row |
+   | `RESERVED_DEPOSIT` | An amount above £0, and card machine, bank transfer, Stripe link or cash | `lead_reservations`, with who recorded it |
+   | `BOOKING_VIEWING` | A day and a time | A booking of type `TEST_DRIVE`, now titled **Test Drive / Viewing**, 30 minutes |
+   | `HANDOVER` | A day and a time | A booking of type `HANDOVER`, 60 minutes |
+   | `NEW_LEAD`, `WON` | Nothing | |
+
+2. **One step.** The details and the move are saved in one transaction by the existing stage command (`EP-LBC-004`), which
+   refuses a move without them. Cancelling the pop-up leaves the lead where it was. The arrow, a drag, the lead's page and
+   **Move stage** on a phone all open the same pop-up.
+3. **Nothing is recorded twice by accident.** A payment already on the lead, or a viewing or handover already booked from
+   today on, is shown instead of asked for, with a tick box to add another. How the customer was contacted is asked every
+   time a lead lands in Commu. Started.
+4. **The bookings are Schedule bookings** (`ADR-137`), made by the same service: with the lead's salesperson, or with
+   whoever moves the lead when it has none who can be booked, for the lead's primary registration. Reception sees them in
+   the diary, marks the customer arrived and edits them as any other. A lead without a registration can still be booked
+   this way, and the same car at the same time is a warning (`ACT-R-18`).
+5. **No new permission.** Whoever may move a lead (`crm.move_lead`) may record these details, cash included. This settles
+   `C-2` for the deposit typed on a lead; entering cash on an invoice stays with Sales Managers (`MD-15`).
+6. **A reservation email** still moves its lead by itself and asks nothing, because it records the money (`ADR-136`).
+7. **The board card** has one arrow, forward, in the middle of its foot. A lead goes back by dragging, or with Move stage,
+   and still asks first. **Mark lost** is under the names on the lead's page.
+
+**Not part of this.** A deposit is not required before Won (`MD-16`, waiting for `C-1`); there is no viewing report and no
+48-hour gap between viewings (`MD-20`).
+
+**Consequences.** Migration `V22_44`, additive. No new endpoint, permission or dependency; the calendar is our own
+component. A caller of `EP-LBC-004` that sends only a stage code is refused for these four stages. The green amount on a
+lead is its latest payment, not a total. A payment typed wrongly cannot be corrected on screen; the way to correct one is
+still to be decided (`OD-STAGE-2`).
+
 ### ADR-144 — Reserved / Deposit comes before Booking / Viewing
 
 **Status:** Accepted 2026-12-28 (user, 13:04): *"first New Lead, after that Commu. Started, Reserved / Deposit, then
@@ -1870,6 +1915,8 @@ rule and Ocean Teal stay; its typefaces and pastel accent do not.
 **Amended 2026-12-24** (client, 14:32 and 14:45): the lead cards on the board have square corners, on a computer and a
 phone; nothing else on the page does. A narrower card without Mark lost (`00de17b`) was tried and withdrawn at the user's
 request, so `ADR-112` stands: Mark lost stays on the board card.
+
+**Amended 2026-12-28** (user, 13:41): Mark lost moved from the card to the lead's page after all (`ADR-145`).
 
 **Unchanged.** Every function, permission, route, API and business rule. No dependency was added. The phone calls the same
 endpoints with the same checks; Email opens the lead's own form, so what is sent is still recorded.

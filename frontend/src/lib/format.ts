@@ -41,6 +41,16 @@ export function formatTime(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** A yyyy-mm-dd day in full, `Wednesday 18 December`. */
+export function formatDay(day: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T12:00:00Z`));
+}
+
 /** A yyyy-mm-dd London day as `Today`, `Tomorrow`, `Yesterday` or `Wednesday 18 December`. */
 export function formatDayHeading(day: string, now: Date = new Date()): string {
   const today = londonDay(now);
@@ -49,12 +59,7 @@ export function formatDayHeading(day: string, now: Date = new Date()): string {
   if (day === today) return "Today";
   if (day === shift(1)) return "Tomorrow";
   if (day === shift(-1)) return "Yesterday";
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(`${day}T12:00:00Z`));
+  return formatDay(day);
 }
 
 /** The London calendar day of an instant, as yyyy-mm-dd (for date filters). */

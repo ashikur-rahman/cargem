@@ -98,7 +98,7 @@ class ScheduleTest extends IntegrationTestBase {
     assertThat(a.get("leadPublicId").asText()).isEqualTo(leadId);
     assertThat(a.get("responsibleUserId").asLong()).isEqualTo(userId(execEmail));
     assertThat(a.get("vehicleRegistration").asText()).isEqualTo("AB12CDE");
-    assertThat(a.get("subject").asText()).isEqualTo("Test drive");
+    assertThat(a.get("subject").asText()).isEqualTo("Test Drive / Viewing");
     assertThat(a.get("onPremises").asBoolean()).isTrue();
     assertThat(a.hasNonNull("createdByName")).isTrue();
 
@@ -226,7 +226,7 @@ class ScheduleTest extends IntegrationTestBase {
                         + start.plus(Duration.ofHours(1)))
                 .getBody());
     assertThat(clashes).hasSize(1);
-    assertThat(clashes.get(0).get("typeLabel").asText()).isEqualTo("Test drive");
+    assertThat(clashes.get(0).get("typeLabel").asText()).isEqualTo("Test Drive / Viewing");
     assertThat(clashes.get(0).toString()).doesNotContain("Sam");
     JsonNode none =
         mapper.readTree(

@@ -26,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
  * landed on, which then moves forward to Reserved / Deposit. The system never moves a lead
  * backwards, never touches a won or lost lead and reserves no stock vehicle; the lead's own "£99
  * reserved" marker and the "Reserved elsewhere" marker of other leads on that registration are read
- * from here.
+ * from here. A payment a person types in when moving a lead into Reserved / Deposit is kept beside
+ * them and shows the same markers (ADR-145).
  */
 @Service
 public class LeadReservationService {
@@ -114,16 +115,41 @@ public class LeadReservationService {
     return true;
   }
 
+  /**
+   * ADR-145: a payment the person moving the lead typed in, on the lead's primary registration.
+   * Returns the amount as kept.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public BigDecimal recordTyped(
+      Lead lead, BigDecimal amount, String method, long actor, Instant now) {
+    BigDecimal kept = Money.of(amount).amount();
+    String vrm = lead.getVehicleVrm();
+    reservations.addTyped(
+        lead.getDealershipId(),
+        lead.getId(),
+        vrm != null && vrm.matches("[A-Z0-9]{2,10}") ? vrm : null,
+        kept,
+        method,
+        actor,
+        now);
+    return kept;
+  }
+
+  /** The latest payment on this lead, whatever stage it is in (ADR-145). */
+  Optional<CrmDtos.ReservationItem> latestOf(Lead lead) {
+    return reservations
+        .latestOf(lead.getDealershipId(), lead.getId())
+        .map(LeadReservationService::item);
+  }
+
+  private static CrmDtos.ReservationItem item(LeadReservationRepository.Row r) {
+    return new CrmDtos.ReservationItem(r.vrm(), money(r.amount()), r.reservedAt(), r.method());
+  }
+
   /** The "£99 reserved" marker of each of these leads that is reserved now. */
   Map<Long, CrmDtos.ReservationItem> markers(long dealershipId, Collection<Long> leadIds) {
     Map<Long, CrmDtos.ReservationItem> out = new HashMap<>();
-    reservations
-        .reservedOf(dealershipId, leadIds)
-        .forEach(
-            (leadId, r) ->
-                out.put(
-                    leadId,
-                    new CrmDtos.ReservationItem(r.vrm(), money(r.amount()), r.reservedAt())));
+    reservations.reservedOf(dealershipId, leadIds).forEach((leadId, r) -> out.put(leadId, item(r)));
     return out;
   }
 

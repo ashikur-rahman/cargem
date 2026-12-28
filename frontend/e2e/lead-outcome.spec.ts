@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { totp } from "./support/totp";
+import { freshTotp } from "./support/totp";
 
 /**
  * ADR-142 (client 28 Dec): several leads hidden from the board at once, a question before Won,
@@ -9,12 +9,14 @@ const stamp = String(Date.now() % 100_000).padStart(5, "0");
 const phone = (n: number) => `07700 ${n}${stamp}`;
 
 async function signIn(page: Page) {
+  const code = await freshTotp(
+    "e2e.admin",
+    process.env.E2E_TOTP_SECRET ?? "ZFAOTWMFDBWZSBY3WIBJXSWGXGNYUVI5",
+  );
   await page.goto("/login");
   await page.getByLabel("Username or email").fill("e2e.admin");
   await page.getByLabel("Password").fill(process.env.E2E_PASSWORD ?? "e2e-crm-password-2026");
-  await page
-    .getByLabel("Authenticator code")
-    .fill(totp(process.env.E2E_TOTP_SECRET ?? "ZFAOTWMFDBWZSBY3WIBJXSWGXGNYUVI5"));
+  await page.getByLabel("Authenticator code").fill(code);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
 }
@@ -93,6 +95,7 @@ test("leads leave the board together, Won asks first, and a mistake is reopened"
 });
 
 test("a known phone or email fills the form, another takes it out, and the diary finds a number as typed", async ({ page }) => {
+  test.setTimeout(70_000);
   await signIn(page);
   await lead(page, "Known", phone(4));
 

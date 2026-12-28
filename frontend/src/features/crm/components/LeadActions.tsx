@@ -2,15 +2,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState, type ReactNode } from "react";
 import Icon from "@/components/ui/Icon";
 import { crmApi } from "@/features/crm/api";
-import { confirmMove } from "@/features/crm/confirmMove";
 import type { LeadDetail, LeadOptions } from "@/features/crm/types";
+import { useStageMove } from "@/features/crm/useStageMove";
 import { useCan, P } from "@/lib/permissions";
 import { useNarrow } from "@/lib/useNarrow";
 
 /**
- * What a salesperson does to an open lead (EP-LBC-004, 006): move its stage, or (with
- * crm.assign_lead) give it to a colleague. Mark lost is under the names (user 28 Dec 13:41). Each control is shown only with its
- * permission; the server checks again and its refusal is shown as it comes.
+ * What a salesperson does to an open lead (EP-LBC-004, 006): move its stage, with the pop-up of the
+ * stage it lands in (ADR-145), or (with crm.assign_lead) give it to a colleague. Mark lost is under
+ * the names (user 28 Dec 13:41). Each control is shown only with its permission; the server checks
+ * again and its refusal is shown as it comes.
  */
 export default function LeadActions({
   lead,
@@ -35,7 +36,7 @@ export default function LeadActions({
   );
 
   const done = () => void queryClient.invalidateQueries({ queryKey: ["crm"] });
-  const move = useMutation({ mutationFn: () => crmApi.moveStage(lead.publicId, stage), onSettled: done });
+  const move = useStageMove(options.stages);
   const assign = useMutation({
     mutationFn: () => crmApi.assign(lead.publicId, assignee ? Number(assignee) : null),
     onSettled: done,
@@ -43,7 +44,13 @@ export default function LeadActions({
 
   if (!showMoves && !canAssign && !extra) return null;
 
-  const error = [move.error, assign.error].find(Boolean);
+  const error =
+    move.error ??
+    (assign.isError
+      ? assign.error instanceof Error
+        ? assign.error.message
+        : "That did not work."
+      : null);
 
   function submit(e: FormEvent, run: () => void) {
     e.preventDefault();
@@ -58,17 +65,15 @@ export default function LeadActions({
       </div>
       {error && (
         <p className="form-error" role="alert">
-          {error instanceof Error ? error.message : "That did not work."}
+          {error}
         </p>
       )}
       <div className="lead-actions">
         {showMoves && (
-          <form className="lead-action" onSubmit={(e) =>
-              submit(e, () => {
-                if (confirmMove(lead, stage, options.stages.map((s) => s.code)))
-                  move.mutate();
-              })
-            }>
+          <form
+            className="lead-action"
+            onSubmit={(e) => submit(e, () => move.start(lead, stage))}
+          >
             <h3>
               <Icon name="arrow-right" size={14} />
               Move stage
@@ -85,9 +90,9 @@ export default function LeadActions({
               <button
                 type="submit"
                 className="button-secondary"
-                disabled={stage === lead.stageCode || move.isPending}
+                disabled={stage === lead.stageCode || !!move.moving}
               >
-                {move.isPending ? "Moving…" : "Move"}
+                {move.moving ? "Moving…" : "Move"}
               </button>
             </div>
           </form>
@@ -123,6 +128,7 @@ export default function LeadActions({
           </form>
         )}
       </div>
+      {move.dialog}
     </section>
   );
 }

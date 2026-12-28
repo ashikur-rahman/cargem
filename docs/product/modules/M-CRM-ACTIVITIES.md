@@ -77,10 +77,10 @@ detail, not a second booking store.
 
 | ID | Rule |
 |---|---|
-| ACT-R-9 | The booking types are Meeting, Test drive, Follow-up call, Vehicle handover and Task (plus Email from `ADR-106`); a Note is a comment on the lead's communication, not a booking. |
+| ACT-R-9 | The booking types are Meeting, Test drive (titled **Test Drive / Viewing** since 2026-12-28, `ADR-145`), Follow-up call, Vehicle handover and Task (plus Email from `ADR-106`); a Note is a comment on the lead's communication, not a booking. |
 | ACT-R-10 | One **Schedule** dialog, with a tab per type, books from the lead page, the customer profile and the diary; each tab asks only for what its type needs (title, start and end, or a single time; the vehicle where a car is involved). |
 | ACT-R-11 | A booking belongs to a lead or, when the customer has no open lead, to the customer. A booking on a customer with an open lead goes onto that lead. |
-| ACT-R-12 | The vehicle of a booking defaults to the lead's primary registration; a test drive and a handover require one. |
+| ACT-R-12 | The vehicle of a booking defaults to the lead's primary registration; a test drive and a handover require one, except when moving a lead makes the booking (`ACT-R-24`). |
 | ACT-R-13 | A booking with an end keeps its length when it is moved. |
 | ACT-R-14 | The **Diary** shows every booking of the dealership by day or week, filtered by type, to holders of `diary.use` (reception and managers); a salesperson sees their own on My day and the lead. |
 | ACT-R-15 | A `diary.use` holder may book for any colleague who works follow-ups; booking does not let them open the lead. |
@@ -97,6 +97,7 @@ Answered by the user 2026-12-21 16:55 (`ADR-138`, closing `OD-ACT-4…6`):
 | ACT-R-21 | A **Note** from the Schedule dialog is a task in the diary (title "Note" unless given, the note as its description, a date and a time), not a comment on the lead. Amends `ACT-R-9`. |
 | ACT-R-22 | Reception books for walk-ins: when the customer is not found, the dialog adds them (a name and a mobile or email, duplicates refused) and books on them. Confirms `ACT-R-15`. |
 | ACT-R-23 | Only holders of `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin) see the booking form's **With** choice and may book for someone else. Everyone else, Logistics and Workshop included, books as themselves (`ADR-140`, 2026-12-24). Amends `ACT-R-19`. |
+| ACT-R-24 | Moving a lead into Viewing books a **Test Drive / Viewing** of 30 minutes, and into Handover a **Vehicle handover** of 60 minutes, for the lead's primary registration if it has one (`ADR-145`, user 2026-12-28). It is with the lead's salesperson, or with whoever moves the lead when it has none who can be booked. In the diary it is like any other booking. |
 
 ### 2.2 What is deliberately not built
 

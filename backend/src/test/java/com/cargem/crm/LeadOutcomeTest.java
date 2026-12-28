@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.cargem.support.HttpSession;
 import com.cargem.support.IntegrationTestBase;
 import com.cargem.support.SecondDealership;
+import com.cargem.support.StageMoves;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Duration;
 import java.time.Instant;
@@ -106,7 +107,7 @@ class LeadOutcomeTest extends IntegrationTestBase {
   @DisplayName("more than 500 open leads all show, and the later stages are not cut")
   void boardHasNoLimit() throws Exception {
     String reserved = lead("07700 900801");
-    manager.post(LEADS + "/" + reserved + "/stage", Map.of("stageCode", "RESERVED_DEPOSIT"));
+    manager.post(LEADS + "/" + reserved + "/stage", StageMoves.into("RESERVED_DEPOSIT"));
     jdbc.update(
         "INSERT INTO leads (dealership_id, site_id, source_id, stage_id, vehicle_vrm,"
             + " customer_match, intake_first_name)"
@@ -219,7 +220,7 @@ class LeadOutcomeTest extends IntegrationTestBase {
   @DisplayName("a won lead goes back to the stage it was won from, and back on the board")
   void wonAndReopened() throws Exception {
     String lead = lead("07700 900808");
-    manager.post(LEADS + "/" + lead + "/stage", Map.of("stageCode", "RESERVED_DEPOSIT"));
+    manager.post(LEADS + "/" + lead + "/stage", StageMoves.into("RESERVED_DEPOSIT"));
     manager.post(LEADS + "/" + lead + "/stage", Map.of("stageCode", "WON"));
     manager.post(LEADS + "/" + lead + "/board-visibility", Map.of("hidden", true));
 
@@ -230,7 +231,7 @@ class LeadOutcomeTest extends IntegrationTestBase {
     assertThat(stageOf(lead)).isEqualTo("RESERVED_DEPOSIT");
     assertThat(manager.getRaw("/api/v1/crm/board").getBody()).contains(lead);
     // It is an ordinary open lead again.
-    assertThat(status(exec, LEADS + "/" + lead + "/stage", Map.of("stageCode", "HANDOVER")))
+    assertThat(status(exec, LEADS + "/" + lead + "/stage", StageMoves.into("HANDOVER")))
         .isEqualTo(200);
   }
 

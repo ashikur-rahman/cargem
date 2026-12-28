@@ -1,6 +1,8 @@
 package com.cargem.crm.internal.repo;
 
 import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -8,21 +10,24 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Reservations that lead emails reported (ADR-136), one row per email. A lead counts as
- * <em>reserved</em> while it is not lost and stands at Reserved / Deposit or a later stage
- * (Handover, Won); a dealership without that stage counts every lead that is not lost. Every query
- * names the dealership (ADR-045).
+ * What was paid to reserve a car: reservations that lead emails reported (ADR-136), one row per
+ * email, and payments typed in when a person moves a lead into Reserved / Deposit (ADR-145). A lead
+ * counts as <em>reserved</em> while it is not lost and stands at Reserved / Deposit or a later
+ * stage (Handover, Won); a dealership without that stage counts every lead that is not lost. Every
+ * query names the dealership (ADR-045).
  */
 @Repository
 public class LeadReservationRepository {
 
-  /** A lead's own reservation. */
-  public record Row(long leadId, String vrm, BigDecimal amount, Instant reservedAt) {}
+  /** A lead's own reservation; {@code method} is null when an email reported it. */
+  public record Row(
+      long leadId, String vrm, BigDecimal amount, Instant reservedAt, String method) {}
 
   /** A reservation on another open, reserved lead for one of {@code forLeadId}'s registrations. */
   public record Elsewhere(
@@ -72,6 +77,51 @@ public class LeadReservationRepository {
         > 0;
   }
 
+  /** Records a payment a person typed in, and who did (ADR-145). */
+  public void addTyped(
+      long dealershipId,
+      long leadId,
+      String vrm,
+      BigDecimal amount,
+      String method,
+      long recordedBy,
+      Instant at) {
+    jdbc.update(
+        "INSERT INTO lead_reservations (dealership_id, lead_id, vrm, amount, reserved_at, method,"
+            + " recorded_by, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        dealershipId,
+        leadId,
+        vrm,
+        amount,
+        Timestamp.from(at),
+        method,
+        recordedBy,
+        Timestamp.from(at));
+  }
+
+  /** The latest payment recorded on this lead, whatever stage it is in. */
+  public Optional<Row> latestOf(long dealershipId, long leadId) {
+    return jdbc
+        .query(
+            "SELECT lead_id, vrm, amount, reserved_at, method FROM lead_reservations"
+                + " WHERE dealership_id = ? AND lead_id = ?"
+                + " ORDER BY reserved_at DESC, id DESC LIMIT 1",
+            (rs, i) -> row(rs),
+            dealershipId,
+            leadId)
+        .stream()
+        .findFirst();
+  }
+
+  private static Row row(ResultSet rs) throws SQLException {
+    return new Row(
+        rs.getLong("lead_id"),
+        rs.getString("vrm"),
+        rs.getBigDecimal("amount"),
+        rs.getTimestamp("reserved_at").toInstant(),
+        rs.getString("method"));
+  }
+
   /** The latest reservation of each of these leads that is reserved now (see the class note). */
   public Map<Long, Row> reservedOf(long dealershipId, Collection<Long> leadIds) {
     Map<Long, Row> out = new HashMap<>();
@@ -82,7 +132,8 @@ public class LeadReservationRepository {
         con -> {
           var ps =
               con.prepareStatement(
-                  "SELECT DISTINCT ON (r.lead_id) r.lead_id, r.vrm, r.amount, r.reserved_at"
+                  "SELECT DISTINCT ON (r.lead_id) r.lead_id, r.vrm, r.amount, r.reserved_at,"
+                      + " r.method"
                       + " FROM lead_reservations r"
                       + " JOIN leads l ON l.id = r.lead_id AND l.dealership_id = r.dealership_id"
                       + " JOIN pipeline_stages s ON s.id = l.stage_id"
@@ -95,14 +146,8 @@ public class LeadReservationRepository {
           return ps;
         },
         rs -> {
-          long leadId = rs.getLong("lead_id");
-          out.put(
-              leadId,
-              new Row(
-                  leadId,
-                  rs.getString("vrm"),
-                  rs.getBigDecimal("amount"),
-                  rs.getTimestamp("reserved_at").toInstant()));
+          Row r = row(rs);
+          out.put(r.leadId(), r);
         });
     return out;
   }

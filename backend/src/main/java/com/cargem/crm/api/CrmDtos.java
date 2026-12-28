@@ -47,7 +47,13 @@ public final class CrmDtos {
    * ADR-136: a paid reservation a lead email reported: the registration it named (absent when it
    * named none), the amount as a money string, and when the customer made it.
    */
-  public record ReservationItem(String registration, String amount, Instant reservedAt) {}
+  public record ReservationItem(
+      String registration,
+      String amount,
+      Instant reservedAt,
+      // ADR-145: CARD_MACHINE, BANK_TRANSFER, STRIPE_LINK or CASH; absent when an email reported
+      // it.
+      String method) {}
 
   /**
    * ADR-136: another open, reserved lead holds a reservation for one of this lead's registrations.
@@ -176,7 +182,12 @@ public final class CrmDtos {
       String toStageCode,
       Instant enteredAt,
       Long actorUserId,
-      String reason) {}
+      String reason,
+      // ADR-145: how the customer was contacted (EMAIL, SMS, WHATSAPP, CALL) and the note, on a
+      // move
+      // into Commu. Started; absent on every other.
+      List<String> contactChannels,
+      String note) {}
 
   public record AssignmentItem(
       Long fromUserId,
@@ -280,7 +291,9 @@ public final class CrmDtos {
       ReservationItem reservation,
       List<ReservedElsewhere> reservedElsewhere,
       // ADR-136 (user 21 Dec 15:29): on a reserved lead, the other open leads on the reserved car.
-      List<OpenOnRegistration> openElsewhere) {
+      List<OpenOnRegistration> openElsewhere,
+      // ADR-145: what this open lead already has of what the stages ask for.
+      OnRecord onRecord) {
 
     /** ADR-135: the reply when a capture went onto an open lead the caller may not open. */
     public static LeadDetail attachedElsewhere(String publicId, String assignedUserName) {
@@ -321,7 +334,8 @@ public final class CrmDtos {
           List.of(),
           null,
           List.of(),
-          List.of());
+          List.of(),
+          null);
     }
 
     public LeadDetail withOutcome(String value) {
@@ -362,9 +376,19 @@ public final class CrmDtos {
           registrations,
           reservation,
           reservedElsewhere,
-          openElsewhere);
+          openElsewhere,
+          onRecord);
     }
   }
+
+  /**
+   * ADR-145: the latest payment recorded on a lead, whatever its stage, and its next viewing and
+   * handover from today on; each absent when there is none. A stage does not ask for these twice.
+   */
+  public record OnRecord(ReservationItem deposit, BookedItem viewing, BookedItem handover) {}
+
+  /** A booking already in the diary: when, and the person it is with. */
+  public record BookedItem(Instant dueAt, Instant endsAt, String responsibleName) {}
 
   /** One registration on a lead (ADR-134); {@code primary} is the lead's own registration. */
   public record RegistrationItem(
@@ -399,7 +423,13 @@ public final class CrmDtos {
 
   /** A stage change of an earlier enquiry, with its labels and who made it. */
   public record StatusChange(
-      String fromStageLabel, String toStageLabel, Instant at, String actorName, String reason) {}
+      String fromStageLabel,
+      String toStageLabel,
+      Instant at,
+      String actorName,
+      String reason,
+      // ADR-145: what was written about the contact, on a move into Commu. Started.
+      String note) {}
 
   public record CreateLeadRequest(
       String firstName,
@@ -425,7 +455,38 @@ public final class CrmDtos {
       String county,
       String postcode) {}
 
-  public record MoveStageRequest(String stageCode) {}
+  /**
+   * EP-LBC-004. The stage a lead lands in may ask for details, kept with the move (ADR-145): how
+   * the customer was contacted, what was paid, or when they are booked in.
+   */
+  public record MoveStageRequest(
+      String stageCode, ContactMade contact, DepositPaid deposit, StageBooking booking) {}
+
+  /** Into Commu. Started: one or more of EMAIL, SMS, WHATSAPP and CALL, and an optional note. */
+  public record ContactMade(
+      @jakarta.validation.constraints.Size(max = 4) List<String> channels,
+      @jakarta.validation.constraints.Size(max = 1000) String note) {}
+
+  /**
+   * Into Reserved / Deposit: any amount above £0, and CARD_MACHINE, BANK_TRANSFER, STRIPE_LINK or
+   * CASH.
+   */
+  public record DepositPaid(
+      @jakarta.validation.constraints.NotNull
+          @jakarta.validation.constraints.DecimalMin(
+              value = "0",
+              inclusive = false,
+              message = "must be more than £0")
+          @jakarta.validation.constraints.Digits(
+              integer = 10,
+              fraction = 2,
+              message = "must be pounds and pence")
+          java.math.BigDecimal amount,
+      @jakarta.validation.constraints.Size(max = 20) String method) {}
+
+  /** Into Viewing or Handover: when it is; without an end it is one moment in the diary. */
+  public record StageBooking(
+      @jakarta.validation.constraints.NotNull Instant dueAt, Instant endsAt) {}
 
   public record MarkLostRequest(String reasonCode, String note) {}
 

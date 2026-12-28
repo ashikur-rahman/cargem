@@ -79,7 +79,8 @@ export default function HistoryTimeline({
                           <span className="htl-stage">{e.from}</span>
                         )}
                         {e.from && (
-                          <span className="htl-arrow" aria-label="to">
+                          <span className="htl-arrow">
+                            <span className="visually-hidden">to</span>
                             <Icon name="arrow-right" size={13} />
                           </span>
                         )}

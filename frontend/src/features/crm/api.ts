@@ -1,3 +1,4 @@
+import type { MoveDetails } from "@/features/crm/stageDetails";
 import { api } from "@/lib/api-client";
 
 /** EP-CUST-006: one change to a customer's profile. */
@@ -74,8 +75,12 @@ export const crmApi = {
   lead: (publicId: string) => api.get<LeadDetail>(`/crm/leads/${publicId}`),
   createLead: (body: CreateLeadBody) =>
     api.post<LeadDetail>("/crm/leads", body),
-  moveStage: (publicId: string, stageCode: string) =>
-    api.post<LeadDetail>(`/crm/leads/${publicId}/stage`, { stageCode }),
+  /** EP-LBC-004: with what the stage it lands in asks for (ADR-145). */
+  moveStage: (publicId: string, stageCode: string, details: MoveDetails = {}) =>
+    api.post<LeadDetail>(`/crm/leads/${publicId}/stage`, {
+      stageCode,
+      ...details,
+    }),
   /** EP-LBC-026 (ADR-134). */
   addRegistration: (publicId: string, vrm: string, primary: boolean) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/registrations`, {

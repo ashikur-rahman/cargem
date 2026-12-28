@@ -8,7 +8,11 @@ import {
   TableSkeleton,
 } from "@/components/feedback/States";
 import Icon, { type IconName } from "@/components/ui/Icon";
-import { type ActivityItem, activitiesApi } from "@/features/crm/activities";
+import {
+  type ActivityItem,
+  activitiesApi,
+  ownTitle,
+} from "@/features/crm/activities";
 import ScheduleButton from "@/features/crm/components/ScheduleButton";
 import { ApiError } from "@/lib/api-client";
 import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
@@ -20,7 +24,7 @@ import CopyButton from "@/components/ui/CopyButton";
 /** The diary's type filters; each is a filter over one list, not a screen (M-BOOKING §1). */
 const TYPES: { code: string; label: string; icon: IconName }[] = [
   { code: "MEETING", label: "Meetings", icon: "users" },
-  { code: "TEST_DRIVE", label: "Test drives", icon: "car" },
+  { code: "TEST_DRIVE", label: "Test Drives / Viewings", icon: "car" },
   { code: "HANDOVER", label: "Handovers", icon: "key-round" },
   { code: "CALL", label: "Follow-up calls", icon: "phone" },
   { code: "TASK", label: "Tasks", icon: "calendar-check" },
@@ -124,8 +128,8 @@ export default function DiaryPage() {
         <div>
           <h1>Diary</h1>
           <p className="page-subtitle">
-            Everyone's meetings, test drives, handovers, calls and tasks. Mark a
-            customer arrived to tell the person they came for.
+            Everyone's meetings, test drives, viewings, handovers, calls and
+            tasks. Mark a customer arrived to tell the person they came for.
           </p>
         </div>
         <div className="header-actions">
@@ -361,10 +365,12 @@ function DiaryEntry({
       </div>
       <div className="diary-entry-what">
         <Icon name={ICON[a.typeCode] ?? "calendar-check"} size={14} />{" "}
-        {a.typeLabel}
-        {a.subject !== a.typeLabel && (
-          <span className="text-muted"> · {a.subject}</span>
-        )}
+        <span>
+          {a.typeLabel}
+          {ownTitle(a) && (
+            <span className="text-muted"> · {ownTitle(a)}</span>
+          )}
+        </span>
       </div>
       <div className="diary-entry-who">
         {a.customerPublicId && canOpenCustomer ? (

@@ -274,7 +274,7 @@
 | **Brief ref** | User, 2026-12-28 10:08 |
 | **Status** | **RECORDED 2026-12-28 — not built.** The user asked for the decision only, no development |
 | **Management decision** | "No without deposit sales person can not move the lead to won. he need to add deposit amount before moving the lead to won stage." |
-| **Today** | `LeadService.moveStage` accepts any lead into `WON`; there is no deposit amount on a lead, only the £99 reservation read from a reservation email (`ADR-136`). |
+| **Today** | `LeadService.moveStage` accepts any lead into `WON`; there is no deposit amount on a lead, only the £99 reservation read from a reservation email (`ADR-136`). **Since 2026-12-28 (`ADR-145`)** a move into Reserved / Deposit records an amount and how it was paid; Won still asks for nothing. |
 | **Impacted modules** | `crm` (stage move, board, lead page), later payments |
 | **Acceptance criteria** | A move to `WON` by any route (drag, arrow, lead page, API) is refused with a clear message while no deposit amount is recorded; the amount, who recorded it and when are kept and audited. |
 | **Open questions** | `C-1` and `C-2` below: which money counts as the deposit, and who may type an amount that Stripe has not confirmed. |
@@ -332,7 +332,7 @@
 | **Brief ref** | User, 2026-12-28 10:33; answers `Q-058` and `Q-074` |
 | **Status** | **RECORDED 2026-12-28 — not built.** The user asked for the decision only, no development |
 | **Management decision** | A viewing needs its own record and report. The two-day viewing gap is counted in hours: 48 hours, configurable (`FR-CRM-065`). |
-| **Today** | The Schedule books meetings, test drives, follow-up calls, handovers and tasks (`ADR-137`). There is no viewing type and no viewing report. The same car booked at an overlapping time gives a warning (`ACT-R-18`). |
+| **Today** | The Schedule books meetings, test drives, follow-up calls, handovers and tasks (`ADR-137`). There is no viewing type and no viewing report. **Since 2026-12-28 (`ADR-145`)** a viewing is booked as **Test Drive / Viewing** when a lead moves into Viewing; still no report. The same car booked at an overlapping time gives a warning (`ACT-R-18`). |
 | **Implementation implications** | Extend the existing Schedule and Diary with a viewing; do not start a second diary (`AGENTS.md` §1a). |
 | **Open questions** | `C-4` below: whether the gap warns or refuses, and what it is measured between. |
 
@@ -387,7 +387,7 @@ These came out of checking the 2026-12-28 answers against earlier decisions. Not
 | # | Conflict | Recommendation | Status |
 |---|---|---|---|
 | `C-1` | `MD-16` asks for a deposit before Won. `ADR-081` has two amounts: £99 to reserve and a further £401 as the deposit. | The £99 alone is not enough; the £401 (or any larger amount) counts. | **OPEN** |
-| `C-2` | `MD-16` has the salesperson type the deposit. `MD-21` makes Stripe the truth, and `MD-15` lets only Sales Managers enter cash. | Stripe payments fill in by themselves. The salesperson may type a bank or card-machine deposit with its reference. Cash stays with the Sales Manager. | **OPEN** |
+| `C-2` | `MD-16` has the salesperson type the deposit. `MD-21` makes Stripe the truth, and `MD-15` lets only Sales Managers enter cash. | Stripe payments fill in by themselves. The salesperson may type a bank or card-machine deposit with its reference. Cash stays with the Sales Manager. | **Answered in part 2026-12-28 (user, 13:54; `ADR-145`):** whoever moves the lead into Reserved / Deposit types the amount and how it was paid, cash included. Still open: how a typed amount meets a Stripe payment once Stripe is connected (`MD-21`). |
 | `C-3` | `MD-22` lets a System Admin move between all dealerships. `MD-08`, `MD-01` and `ADR-051` forbid it for a dealership role. | Only the two named platform administrators, every move logged. | **OPEN** |
 | `C-4` | A viewing never blocks another customer's viewing (`BOOK-R-1`, `ADR-052`), but `FR-CRM-065` wants a minimum gap, now 48 hours. | Warn, do not refuse; measure between the two viewings' start times for the same car. | **OPEN** |
 | `C-5` | `MD-19`: "clear them for past 7 days" can mean older than 7 days, or everything from the last 7 days. | Older than 7 days. | **OPEN** |

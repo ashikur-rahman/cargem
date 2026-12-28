@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.cargem.support.HttpSession;
 import com.cargem.support.IntegrationTestBase;
 import com.cargem.support.SecondDealership;
+import com.cargem.support.StageMoves;
 import com.cargem.support.TestUserFactory;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Map;
@@ -155,7 +156,7 @@ class LeadReviewAndHistoryTest extends IntegrationTestBase {
   void reservationPreventsReview() throws Exception {
     String id = lead(exec, "07700 900606").get("publicId").asText();
     assertThat(
-            exec.post(LEADS + "/" + id + "/stage", Map.of("stageCode", "RESERVED_DEPOSIT"))
+            exec.post(LEADS + "/" + id + "/stage", StageMoves.into("RESERVED_DEPOSIT"))
                 .getStatusCode()
                 .value())
         .isEqualTo(200);

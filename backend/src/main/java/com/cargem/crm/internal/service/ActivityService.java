@@ -21,9 +21,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -177,17 +179,7 @@ public class ActivityService {
   @Transactional
   public CrmDtos.ActivityItem schedule(CrmDtos.ScheduleActivityRequest request) {
     IdentityPort.CurrentUser me = me();
-    Map<String, Object> type =
-        jdbc
-            .queryForList(
-                "SELECT id, label, default_reminder_minutes FROM activity_types"
-                    + " WHERE code = ? AND is_active",
-                request.typeCode().trim().toUpperCase(Locale.ROOT))
-            .stream()
-            .findFirst()
-            .orElseThrow(
-                () ->
-                    new DomainException(ErrorCode.VALIDATION_FAILED, "typeCode is not recognised"));
+    Map<String, Object> type = type(request.typeCode());
 
     Long leadId;
     Long customerId = null;
@@ -223,25 +215,100 @@ public class ActivityService {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "Choose a lead or a customer");
     }
 
-    String leadVrm = null;
-    Long leadOwner = null;
-    if (leadId != null) {
-      Map<String, Object> lead =
-          jdbc.queryForMap(
-              "SELECT customer_id, vehicle_vrm, assigned_user_id FROM leads WHERE id = ?", leadId);
-      customerId =
-          lead.get("customer_id") == null ? null : ((Number) lead.get("customer_id")).longValue();
-      leadVrm = (String) lead.get("vehicle_vrm");
-      leadOwner =
-          lead.get("assigned_user_id") == null
-              ? null
-              : ((Number) lead.get("assigned_user_id")).longValue();
-    }
+    BookedFor who =
+        leadId == null ? new BookedFor(null, customerId, null, null) : bookedFor(leadId);
+    return book(me, type, who, responsible(me, request.responsibleUserId(), who.owner()), request);
+  }
 
+  /**
+   * ADR-145: the viewing or handover a stage move books, in the move's own transaction: the same
+   * row Schedule makes, on the lead and its car. It is with the salesperson who has the lead, or
+   * with whoever moves it when nobody has it or its salesperson can no longer be booked. The person
+   * moving the lead chooses nobody, so {@code diary.book_for_others} (ADR-140) is not asked for.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public CrmDtos.ActivityItem bookForStage(
+      long leadId, String typeCode, Instant dueAt, Instant endsAt) {
+    IdentityPort.CurrentUser me = me();
+    BookedFor who = bookedFor(leadId);
+    Long owner = who.owner();
+    boolean withOwner =
+        owner != null && bookableStaff(me).stream().anyMatch(s -> s.id() == owner.longValue());
+    return book(
+        me,
+        type(typeCode),
+        who,
+        withOwner ? owner : me.id(),
+        new CrmDtos.ScheduleActivityRequest(
+            null, null, typeCode, null, dueAt, endsAt, null, null, null, null, null));
+  }
+
+  /**
+   * ADR-145: the lead's first booking of this type from this moment on that was not cancelled, if
+   * it has one.
+   */
+  @Transactional(readOnly = true)
+  public Optional<CrmDtos.BookedItem> bookedFrom(
+      long dealershipId, long leadId, String typeCode, Instant from) {
+    return jdbc
+        .query(
+            "SELECT a.due_at, a.ends_at,"
+                + " NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), '') AS name"
+                + " FROM crm_activities a JOIN activity_types t ON t.id = a.type_id"
+                + " JOIN users u ON u.id = a.responsible_user_id"
+                + " WHERE a.dealership_id = ? AND a.lead_id = ? AND t.code = ?"
+                + " AND a.status <> 'CANCELLED' AND a.due_at >= ?"
+                + " ORDER BY a.due_at, a.id LIMIT 1",
+            (rs, i) ->
+                new CrmDtos.BookedItem(
+                    rs.getTimestamp("due_at").toInstant(),
+                    instant(rs.getTimestamp("ends_at")),
+                    rs.getString("name")),
+            dealershipId,
+            leadId,
+            typeCode,
+            Timestamp.from(from))
+        .stream()
+        .findFirst();
+  }
+
+  /** Whom a booking is for: a lead with its customer, car and salesperson, or only a customer. */
+  private record BookedFor(Long leadId, Long customerId, String vrm, Long owner) {}
+
+  private BookedFor bookedFor(long leadId) {
+    return jdbc.queryForObject(
+        "SELECT customer_id, vehicle_vrm, assigned_user_id FROM leads WHERE id = ?",
+        (rs, i) ->
+            new BookedFor(
+                leadId,
+                rs.getObject("customer_id", Long.class),
+                rs.getString("vehicle_vrm"),
+                rs.getObject("assigned_user_id", Long.class)),
+        leadId);
+  }
+
+  private Map<String, Object> type(String code) {
+    return jdbc
+        .queryForList(
+            "SELECT id, label, default_reminder_minutes FROM activity_types"
+                + " WHERE code = ? AND is_active",
+            code.trim().toUpperCase(Locale.ROOT))
+        .stream()
+        .findFirst()
+        .orElseThrow(
+            () -> new DomainException(ErrorCode.VALIDATION_FAILED, "typeCode is not recognised"));
+  }
+
+  /** The one place a booking is written: from Schedule, the diary, or a stage move. */
+  private CrmDtos.ActivityItem book(
+      IdentityPort.CurrentUser me,
+      Map<String, Object> type,
+      BookedFor who,
+      long responsible,
+      CrmDtos.ScheduleActivityRequest request) {
     if (request.endsAt() != null && !request.endsAt().isAfter(request.dueAt())) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "The end must be after the start");
     }
-    long responsible = responsible(me, request.responsibleUserId(), leadOwner);
     int reminder =
         request.reminderMinutes() != null
             ? request.reminderMinutes()
@@ -252,7 +319,7 @@ public class ActivityService {
             : request.subject().trim();
     String vrm = normaliseVrm(request.vehicleRegistration());
     if (vrm == null) {
-      vrm = leadVrm;
+      vrm = who.vrm();
     }
     Instant now = clock.instant();
     Long id =
@@ -263,8 +330,8 @@ public class ActivityService {
                 + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
             Long.class,
             me.dealershipId(),
-            leadId,
-            customerId,
+            who.leadId(),
+            who.customerId(),
             ((Number) type.get("id")).longValue(),
             subject,
             Timestamp.from(request.dueAt()),
@@ -278,8 +345,8 @@ public class ActivityService {
             Timestamp.from(now),
             Timestamp.from(now));
     Map<String, Object> changes = new LinkedHashMap<>();
-    changes.put("leadId", leadId);
-    changes.put("customerId", customerId);
+    changes.put("leadId", who.leadId());
+    changes.put("customerId", who.customerId());
     changes.put("type", request.typeCode());
     changes.put("responsibleUserId", responsible);
     audit.record(AuditAction.ACTIVITY_SCHEDULED, "CRM_ACTIVITY", id, null, null, changes);

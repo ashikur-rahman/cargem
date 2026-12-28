@@ -1,0 +1,220 @@
+package com.cargem.crm.internal.service;
+
+import com.cargem.crm.api.CrmDtos;
+import com.cargem.crm.internal.domain.Lead;
+import com.cargem.crm.internal.domain.PipelineStage;
+import com.cargem.platform.api.error.DomainException;
+import com.cargem.platform.api.error.ErrorCode;
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * What a lead brings into a stage when a person moves it there (ADR-145, user 28 Dec 13:49 and
+ * 13:54): into Commu. Started how the customer was contacted, into Reserved / Deposit what was paid
+ * and how, into Viewing and Handover when it is booked.
+ *
+ * <p>Each stage asks by its code, never by its place, so it still asks after the stages are put in
+ * another order (ADR-144), and only the stage a lead lands in asks. The details are kept in the
+ * move's own transaction: if they are refused, the lead does not move. A payment or a booking the
+ * lead already has is not asked for twice, so a lead dragged out and back makes no second payment
+ * and no second diary entry. A reservation email moves its lead without coming here ({@link
+ * LeadReservationService#record}), because the email already records the money.
+ */
+@Service
+public class StageDetailsService {
+
+  static final String CONTACT_STAGE = "QUALIFIED";
+  static final String DEPOSIT_STAGE = LeadReservationService.RESERVED_STAGE;
+  static final String VIEWING_STAGE = "BOOKING_VIEWING";
+  static final String HANDOVER_STAGE = "HANDOVER";
+
+  /** A viewing is booked as a test drive, titled "Test Drive / Viewing" (user 13:54). */
+  static final String VIEWING_TYPE = "TEST_DRIVE";
+
+  static final String HANDOVER_TYPE = "HANDOVER";
+
+  /** The ways to contact a customer, in the order they are written down. */
+  private static final Map<String, String> CHANNELS = new LinkedHashMap<>();
+
+  /** The ways a deposit is paid. */
+  private static final Map<String, String> METHODS =
+      Map.of(
+          "CARD_MACHINE", "card machine",
+          "BANK_TRANSFER", "bank transfer",
+          "STRIPE_LINK", "Stripe link",
+          "CASH", "cash");
+
+  static {
+    CHANNELS.put("EMAIL", "email");
+    CHANNELS.put("SMS", "SMS");
+    CHANNELS.put("WHATSAPP", "WhatsApp");
+    CHANNELS.put("CALL", "call");
+  }
+
+  private static final ZoneId LONDON = ZoneId.of("Europe/London");
+  private static final DateTimeFormatter WHEN =
+      DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm", Locale.UK).withZone(LONDON);
+
+  private final LeadReservationService reservations;
+  private final ActivityService activities;
+  private final Clock clock;
+
+  public StageDetailsService(
+      LeadReservationService reservations, ActivityService activities, Clock clock) {
+    this.reservations = reservations;
+    this.activities = activities;
+    this.clock = clock;
+  }
+
+  /**
+   * What was kept: {@code reason} in words for the lead's history, the contact and its note for the
+   * history row, and {@code audit} with no free text and no contact details (AGENTS §6.5).
+   */
+  record Kept(String reason, List<String> channels, String note, Map<String, Object> audit) {
+    static final Kept NOTHING = new Kept(null, List.of(), null, Map.of());
+
+    static Kept of(String reason, Map<String, Object> audit) {
+      return new Kept(reason, List.of(), null, audit);
+    }
+  }
+
+  /** Checks and keeps what the stage asks for; refused with 422 when something is missing. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  Kept keep(
+      Lead lead, PipelineStage target, CrmDtos.MoveStageRequest request, long actor, Instant now) {
+    String stage = target.getCode();
+    refuseIfNotAsked(request.contact() != null, CONTACT_STAGE.equals(stage), target);
+    refuseIfNotAsked(request.deposit() != null, DEPOSIT_STAGE.equals(stage), target);
+    refuseIfNotAsked(
+        request.booking() != null,
+        VIEWING_STAGE.equals(stage) || HANDOVER_STAGE.equals(stage),
+        target);
+    return switch (stage) {
+      case CONTACT_STAGE -> contact(request.contact());
+      case DEPOSIT_STAGE -> deposit(lead, request.deposit(), actor, now);
+      case VIEWING_STAGE -> booking(lead, VIEWING_TYPE, "viewing", request.booking());
+      case HANDOVER_STAGE -> booking(lead, HANDOVER_TYPE, "handover", request.booking());
+      default -> Kept.NOTHING;
+    };
+  }
+
+  /** What the lead already has of what the stages ask for, so a pop-up need not ask again. */
+  CrmDtos.OnRecord onRecord(Lead lead) {
+    return new CrmDtos.OnRecord(
+        reservations.latestOf(lead).orElse(null),
+        booked(lead, VIEWING_TYPE),
+        booked(lead, HANDOVER_TYPE));
+  }
+
+  // --- Commu. Started ------------------------------------------------------
+
+  private static Kept contact(CrmDtos.ContactMade contact) {
+    List<String> asked =
+        contact == null || contact.channels() == null
+            ? List.of()
+            : contact.channels().stream()
+                .map(c -> c == null ? "" : c.trim().toUpperCase(Locale.ROOT))
+                .toList();
+    if (asked.isEmpty()) {
+      throw refuse("Tick how the customer was contacted: email, SMS, WhatsApp or call");
+    }
+    if (!CHANNELS.keySet().containsAll(asked)) {
+      throw refuse("Contact is by email, SMS, WhatsApp or call");
+    }
+    List<String> channels = CHANNELS.keySet().stream().filter(asked::contains).toList();
+    String note = contact.note() == null || contact.note().isBlank() ? null : contact.note().trim();
+    Map<String, Object> audit = new LinkedHashMap<>();
+    audit.put("contact", channels);
+    if (note != null) {
+      audit.put("note", Map.of("changed", true));
+    }
+    return new Kept(
+        "Contacted by " + inWords(channels.stream().map(CHANNELS::get).toList()),
+        channels,
+        note,
+        audit);
+  }
+
+  // --- Reserved / Deposit --------------------------------------------------
+
+  private Kept deposit(Lead lead, CrmDtos.DepositPaid paid, long actor, Instant now) {
+    if (paid == null) {
+      return reservations
+          .latestOf(lead)
+          .map(r -> Kept.of(pounds(new BigDecimal(r.amount())) + " already recorded", Map.of()))
+          .orElseThrow(() -> refuse("Enter the deposit amount and how it was paid"));
+    }
+    String method = paid.method() == null ? "" : paid.method().trim().toUpperCase(Locale.ROOT);
+    if (!METHODS.containsKey(method)) {
+      throw refuse("A deposit is paid by card machine, bank transfer, Stripe link or cash");
+    }
+    BigDecimal amount = reservations.recordTyped(lead, paid.amount(), method, actor, now);
+    return Kept.of(
+        pounds(amount) + " by " + METHODS.get(method),
+        Map.of("deposit", Map.of("amount", amount.toPlainString(), "method", method)));
+  }
+
+  // --- Viewing and Handover ------------------------------------------------
+
+  private Kept booking(Lead lead, String type, String what, CrmDtos.StageBooking wanted) {
+    if (wanted == null || wanted.dueAt() == null) {
+      CrmDtos.BookedItem booked = booked(lead, type);
+      if (booked == null) {
+        throw refuse("Choose the day and time of the " + what);
+      }
+      return Kept.of("Already booked for " + WHEN.format(booked.dueAt()), Map.of());
+    }
+    CrmDtos.ActivityItem made =
+        activities.bookForStage(lead.getId(), type, wanted.dueAt(), wanted.endsAt());
+    return Kept.of(
+        "Booked for " + WHEN.format(made.dueAt()),
+        Map.of("activityId", made.id(), "activityType", type));
+  }
+
+  /** The lead's booking of this type from today on, in London, that was not cancelled. */
+  private CrmDtos.BookedItem booked(Lead lead, String type) {
+    Instant today = LocalDate.now(clock.withZone(LONDON)).atStartOfDay(LONDON).toInstant();
+    return activities.bookedFrom(lead.getDealershipId(), lead.getId(), type, today).orElse(null);
+  }
+
+  // --- helpers -------------------------------------------------------------
+
+  private static void refuseIfNotAsked(boolean given, boolean asked, PipelineStage target) {
+    if (given && !asked) {
+      // Never dropped in silence: a payment sent with the wrong stage would otherwise be lost.
+      throw refuse("Those details do not belong to " + target.getLabel());
+    }
+  }
+
+  private static DomainException refuse(String message) {
+    return new DomainException(ErrorCode.VALIDATION_FAILED, message);
+  }
+
+  /** "email", "email and call", "email, SMS and call". */
+  private static String inWords(List<String> words) {
+    List<String> first = new ArrayList<>(words);
+    String last = first.remove(first.size() - 1);
+    return first.isEmpty() ? last : String.join(", ", first) + " and " + last;
+  }
+
+  /** "£99", "£1,250", "£99.50": as the screens write money (format.ts). */
+  private static String pounds(BigDecimal amount) {
+    String text =
+        new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.UK)).format(amount);
+    return "£" + (text.endsWith(".00") ? text.substring(0, text.length() - 3) : text);
+  }
+}

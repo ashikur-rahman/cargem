@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.cargem.support.HttpSession;
 import com.cargem.support.IntegrationTestBase;
 import com.cargem.support.SecondDealership;
+import com.cargem.support.StageMoves;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
@@ -117,7 +118,7 @@ class LeadFlowTest extends IntegrationTestBase {
         manager.post(
             LEADS + "/" + earlier + "/messages",
             Map.of("channel", "NOTE", "body", "Wants a test drive on Saturday")));
-    ok(manager.post(LEADS + "/" + earlier + "/stage", Map.of("stageCode", "QUALIFIED")));
+    ok(manager.post(LEADS + "/" + earlier + "/stage", StageMoves.into("QUALIFIED")));
     ok(manager.post(LEADS + "/" + earlier + "/lost", Map.of("reasonCode", anyLostReason())));
 
     JsonNode later = create(second, "XY34ZZZ", "CARGURUS", 201);
@@ -147,6 +148,9 @@ class LeadFlowTest extends IntegrationTestBase {
     assertThat(before.get("assignments")).hasSizeGreaterThanOrEqualTo(2);
     List<String> steps = before.get("statusChanges").findValuesAsText("toStageLabel");
     assertThat(steps).hasSizeGreaterThan(1);
+    // What the stage asked for travels with the step (ADR-145).
+    assertThat(before.get("statusChanges").findValuesAsText("reason"))
+        .contains("Contacted by call");
     // The loss is the last step, with its reason, although lost is not a stage (ADR-082).
     assertThat(steps.get(steps.size() - 1)).startsWith("Lost: ");
     assertThat(before.get("messages").findValuesAsText("body"))

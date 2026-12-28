@@ -1037,6 +1037,12 @@ person told of an arrival acknowledges it for themselves. `crm_activities.arriva
 `required_capability`, `is_active`, and (`V22_42`, `ADR-143`) `target_hours` (clock hours, null for none; never on a
 final stage), `warning_hours` (default 12) and `version`. Unique `(dealership_id, board, code)`.
 
+**Stage details (`V22_44`, 2026-12-28, `ADR-145`).** `lead_stage_history` gains `contact_channels` (40; `EMAIL`, `SMS`,
+`WHATSAPP`, `CALL` joined by commas, `ck_lead_stage_history_channels`) and `note` (1000), both filled only by a move into
+Commu. Started. A deposit typed with a move is a `lead_reservations` row, and a viewing or a handover is a `crm_activities`
+row of type `TEST_DRIVE` or `HANDOVER`. The type `TEST_DRIVE` is labelled "Test Drive / Viewing"; bookings made before keep
+the title they were given.
+
 `stage_history`: `id`, `dealership_id`, `item_type` (`LEAD`|`DEAL`), `item_id`, `from_code`, `to_code`,
 `actor_id`, `reason`, `changed_at`. **Written only for a persisted change** (`PIPE-R-9`).
 
@@ -1086,11 +1092,14 @@ changed; `vehicle_vrm` is the primary) and `primary_source_id` (FK → `lead_sou
 (`source_id`) is its primary source. The column stays nullable and unused until a contract migration removes it (approval
 needed, AGENTS §11.2). A known customer's enquiry put on their open lead adds its registration here as `ENQUIRY`.
 
-`lead_reservations` (`V22_37`, 2026-12-21, `ADR-136`): a reservation a lead email reported, one row per email. `id`,
+`lead_reservations` (`V22_37`, 2026-12-21, `ADR-136`): a payment on a lead, reported by an email (one row per email) or,
+since `V22_44` (`ADR-145`), typed by the person who moved the lead into Reserved / Deposit. `id`,
 `dealership_id`, `lead_id` (FK, composite with dealership, `ON DELETE CASCADE`), `vrm` (nullable: the email named none;
 `ck_lres_vrm`), `amount` (`NUMERIC(12,2)`, `ck_lres_amount > 0`), `reserved_at` (when the customer reserved, London time
 read from the email), `ingestion_id` (FK → `integration_ingestion`, `ON DELETE RESTRICT`; `uq_lead_reservations_ingestion`, so
-one email is recorded once), `recorded_at`. Indexes `ix_lres_lead (dealership_id, lead_id)`, `ix_lres_vrm (dealership_id, vrm)`.
+one email is recorded once; null when typed), `recorded_at`, `method` (`CARD_MACHINE`, `BANK_TRANSFER`, `STRIPE_LINK` or
+`CASH`, `ck_lres_method`; null when an email reported it) and `recorded_by` (FK → `users`, `ON DELETE SET NULL`; who typed it).
+Indexes `ix_lres_lead (dealership_id, lead_id)`, `ix_lres_vrm (dealership_id, vrm)`.
 A lead counts as reserved while it has a row here, is not lost and stands at Reserved / Deposit or later. **Not a stock
 reservation:** `vehicle_reservations` (§6.2) is a different thing and is not written.
 

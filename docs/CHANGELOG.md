@@ -5,6 +5,15 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — A stage asks for its details when a lead is moved into it (ADR-145, user 13:41, 13:49, 13:54)
+
+- **Pop-ups:** Commu. Started asks how the customer was contacted (email, SMS, WhatsApp, call) with an optional note; Reserved / Deposit the amount and how it was paid; Viewing and Handover the day and time, booked in the diary for reception. Saved with the move or not at all; shown in the lead's History.
+- The booking type Test drive is titled **Test Drive / Viewing**.
+- **API:** `EP-LBC-004` takes `contact`, `deposit` or `booking` and refuses a move without what the stage asks for; `EP-LBC-001/002/028` return what was recorded. `V22_44`, additive. No new endpoint, permission or dependency.
+- **Fix:** the arrow between two stages in the lead's History is read properly by a screen reader.
+- **Tests:** `StageDetailsTest`; `stageDetails.test`, `StageDetailsDialog.test`, `calendar.test`; `e2e/stage-details.spec`, and the specs that move leads.
+- Files: `DECISIONS` (`ADR-145`; `ADR-112` §2 superseded, `ADR-141` amended), `M-LEAD-LIFECYCLE` (`LEAD-R-40/41`, `OD-STAGE-2`), `M-CRM-ACTIVITIES` (`ACT-R-24`), `API_SPECIFICATION`, `ERD`, `SECURITY_DESIGN`, `UI_UX_SPECIFICATION`, `MANAGEMENT_DECISIONS` (`C-2`, `MD-16`, `MD-20`), `END_TO_END_FLOW` 1.36, `SCHEDULE-GUIDE`, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-28-stage-details.md`.
+
 ## 2026-12-28 — Stage targets in clock hours, stage titles open the list, a History timeline (ADR-143)
 
 - Each lead stage has a target in clock hours (New Lead 48, Commu. Started 48, Booking / Viewing 48, Reserved / Deposit 24, Handover 24; Won none), changed by a System Admin or Sales Manager on the board's **Stage targets** screen (`EP-LBC-031/032`, `V22_42`). Cards show time in stage in hours under two days.

@@ -465,8 +465,12 @@ function historyOf(
           : `Started in ${stageLabel(h.toStageCode)}`,
         from: h.fromStageCode ? stageLabel(h.fromStageCode) : undefined,
         to: stageLabel(h.toStageCode),
-        // "created" says nothing the Lead created label does not.
-        note: h.reason === "created" ? undefined : h.reason,
+        // "created" says nothing the Lead created label does not. What the stage asked for, and the
+        // note written about the contact (ADR-145).
+        note:
+          h.reason === "created"
+            ? undefined
+            : [h.reason, h.note].filter(Boolean).join(": "),
       };
     }),
     ...l.assignments.map((a) => ({

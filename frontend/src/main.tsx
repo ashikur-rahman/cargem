@@ -10,6 +10,7 @@ import "./styles/admin.css";
 import "./styles/crm.css";
 import "./styles/board.css";
 import "./styles/schedule.css";
+import "./styles/stage-details.css";
 import "./styles/dashboard.css";
 import "./styles/chat.css";
 import "./styles/phone.css";

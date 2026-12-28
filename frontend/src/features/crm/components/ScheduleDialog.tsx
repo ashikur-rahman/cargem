@@ -3,10 +3,11 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { activitiesApi, type DiaryCustomer } from "@/features/crm/activities";
+import { addMinutes, SLOTS, today, toIso } from "@/features/crm/bookingTime";
 import { matchName, useCustomerFill } from "@/features/crm/customerFill";
 import CustomerMatchNotice from "./CustomerMatchNotice";
+import VehicleClashNotice from "./VehicleClashNotice";
 import { api } from "@/lib/api-client";
-import { formatTime } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
 
 /** The Schedule tabs (ADR-137, user 21 Dec 16:25). Each type asks for different things. */
@@ -40,13 +41,13 @@ const KINDS: Record<Kind, KindConfig> = {
     submit: "Create event",
   },
   TEST_DRIVE: {
-    label: "Test drive",
+    label: "Test Drive / Viewing",
     icon: "car",
     hasEnd: true,
     length: 30,
     vehicle: "required",
     hint: "Ask the customer to bring their driving licence.",
-    submit: "Book test drive",
+    submit: "Book test drive / viewing",
   },
   CALL: {
     label: "Follow-up call",
@@ -107,35 +108,6 @@ function reminderText(minutes: number) {
   return "1 day before";
 }
 
-/** Quarter-hour slots through the working day. */
-const SLOTS: string[] = (() => {
-  const out: string[] = [];
-  for (let h = 7; h <= 21; h++) {
-    for (const m of [0, 15, 30, 45]) {
-      if (h === 21 && m > 0) break;
-      out.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
-    }
-  }
-  return out;
-})();
-
-function addMinutes(time: string, minutes: number): string {
-  const [h = 0, m = 0] = time.split(":").map(Number);
-  const total = Math.min(h * 60 + m + minutes, 23 * 60 + 45);
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-}
-
-function today(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-/** A date and a time on the staff member's clock (London) as an instant. */
-function toIso(date: string, time: string): string {
-  return new Date(`${date}T${time}`).toISOString();
-}
-
 export type ScheduleTarget = {
   /** The lead the booking is for; absent when booking on a customer. */
   leadPublicId?: string | undefined;
@@ -148,8 +120,8 @@ export type ScheduleTarget = {
 };
 
 /**
- * Schedule (ADR-137): one dialog with a tab per kind of booking — meeting, test drive, follow-up
- * call, vehicle handover, task — plus a note on the lead. Each tab asks for what that kind needs;
+ * Schedule (ADR-137): one dialog with a tab per kind of booking — meeting, test drive or viewing,
+ * follow-up call, vehicle handover, task — plus a note on the lead. Each tab asks for what that kind needs;
  * the customer and their primary car are filled in. Without a target (the diary), the customer is
  * found by name, phone or registration first.
  */
@@ -211,18 +183,6 @@ export default function ScheduleDialog({
 
   const startIso = date && start ? toIso(date, start) : undefined;
   const endIso = config.hasEnd && date && end ? toIso(date, end) : undefined;
-
-  // ADR-137: the same car booked at the same time is a warning, not a refusal.
-  const clashes = useQuery({
-    queryKey: ["crm", "vehicle-clashes", vrm, startIso, endIso],
-    queryFn: () => activitiesApi.clashes(vrm, startIso!, endIso),
-    enabled:
-      open &&
-      onPremises &&
-      config.vehicle !== "none" &&
-      vrm.length >= 2 &&
-      Boolean(startIso),
-  });
 
   function chooseStart(value: string) {
     setStart(value);
@@ -488,20 +448,12 @@ export default function ScheduleDialog({
                   ))}
                 </datalist>
               )}
-              {(clashes.data?.length ?? 0) > 0 && (
-                <div className="notice notice-warning" role="status">
-                  {vrm} is already booked then:
-                  <ul>
-                    {clashes.data!.map((c) => (
-                      <li key={c.id}>
-                        {c.typeLabel}, {formatTime(c.dueAt)}
-                        {c.endsAt ? `–${formatTime(c.endsAt)}` : ""} with{" "}
-                        {c.responsibleName}
-                      </li>
-                    ))}
-                  </ul>
-                  You can still book it.
-                </div>
+              {onPremises && (
+                <VehicleClashNotice
+                  vrm={vrm}
+                  startIso={startIso}
+                  endIso={endIso}
+                />
               )}
             </div>
           )}

@@ -156,7 +156,8 @@ public class PreviousEnquiryService {
                               stageLabel(h.getToStageId(), stageLabels),
                               h.getEnteredAt(),
                               names.get(h.getActorUserId()),
-                              h.getReason()))
+                              h.getReason(),
+                              h.getNote()))
                   .toList());
       if (lead.getLostAt() != null) {
         // Lost is an outcome, not a stage (ADR-082), so it has no stage-history row: the step comes
@@ -166,6 +167,7 @@ public class PreviousEnquiryService {
                 lead.getStage().getLabel(),
                 lead.getLostReason() == null ? "Lost" : "Lost: " + lead.getLostReason().getLabel(),
                 lead.getLostAt(),
+                null,
                 null,
                 null));
       }

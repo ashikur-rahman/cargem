@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { contacted } from "./support/stage-pop-ups";
 import { totp } from "./support/totp";
 
 /**
@@ -52,6 +53,7 @@ test("a stage opens longest-waiting first, and a dropped card stays where it was
   await page.locator(".board-card", { hasText: name }).dragTo(target, {
     targetPosition: { x: box.width / 2, y: 10 },
   });
+  await contacted(page);
   await expect(second.locator(".board-card").nth(1)).toContainText(name);
 
   // Loaded again, the stage sorts by time in stage: a card that just arrived is not first.

@@ -60,6 +60,8 @@ one enquiry as two.
 | LEAD-R-37 | **`ADR-142`.** A Sales Manager or System Admin reopens a lead won or lost by mistake (`EP-LBC-029`), unless its customer has another open lead. Moving to Won asks first. |
 | LEAD-R-38 | **`ADR-142`.** Open follow-ups move to the new salesperson when a lead is reassigned, and close when it is lost; reopening opens again those the loss closed. |
 | LEAD-R-39 | **`ADR-142`.** One customer per email and phone, however the number is written; a form that is given one already here fills from the record. A field's label is never a name. |
+| LEAD-R-40 | **`ADR-145`, user 2026-12-28.** Moving a lead into **Commu. Started** records how the customer was contacted (one or more of email, SMS, WhatsApp and call) and an optional note; into **Reserved / Deposit**, an amount above £0 and how it was paid (card machine, bank transfer, Stripe link or cash); into **Viewing** or **Handover**, a day and a time, which goes in the diary. The questions belong to the stage, whatever its title or place in the order. The move and its details are saved together or not at all, and all of it shows in the lead's history. |
+| LEAD-R-41 | **`ADR-145`.** A payment already on the lead, or a viewing or handover already booked from today on, is shown and not asked for again; the person may add another. A reservation email moves its lead without asking (`LEAD-R-35`). |
 
 ## 4. Distribution: manager → controller → team → salesperson
 
@@ -126,7 +128,7 @@ the leads which sales member could not grab a deal will marked as lost deals."*
 | ID | Rule |
 |---|---|
 | LEAD-R-20 | `LOST` is **not a stage row and not a board column**; the board shows the five working stages only. |
-| LEAD-R-21 | A lead is marked lost by an explicit **Lost action**, which requires a reason from the configured list and records actor and timestamp. **2026-12-17:** offered on each board card (`ADR-112`) and on the lead page to anyone with `crm.move_lead`, sales executives included (`ADR-115`). |
+| LEAD-R-21 | A lead is marked lost by an explicit **Lost action**, which requires a reason from the configured list and records actor and timestamp. **2026-12-17:** offered on each board card (`ADR-112`) and on the lead page to anyone with `crm.move_lead`, sales executives included (`ADR-115`). **2026-12-28 (`ADR-145`):** on the lead page only, no longer on the card. |
 | LEAD-R-22 | A lost lead **leaves the board** but keeps its full stage history, so the stage it was lost *from* is answerable. |
 | LEAD-R-23 | A lost lead is **never deleted**; it is counted in reporting as lost, by stage at loss, salesperson and reason. |
 | LEAD-R-24 | Re-opening a lost lead creates a **new stage-history segment**; it does not rewrite the loss. |
@@ -209,4 +211,5 @@ reverse direction is what a sales manager uses when a car has sat unsold and the
 | `OD-CONV-1` | **Accounting only — blocked on the accountant.** The CRM shape is confirmed: one deal, one or many vehicles, separate vehicle-level prices. Unresolved: whether each vehicle needs its own invoice, whether VAT and tax point are per vehicle, whether several vehicles can sit in one accounting sale, and whether a finance agreement needs its own transaction record. `ADR-071` is **provisional** until answered |
 | `OD-CONV-2` | Can a lead convert into a deal for a vehicle it never enquired about? | `CONV-R-5` |
 | `OD-CONV-3` | What is the authorised-exception path for selling a reserved car? | `CONV-R-6` |
+| `OD-STAGE-2` | How is a deposit typed wrongly on a lead corrected, and by whom? (`ADR-145`; proposed: a Sales Manager changes or removes it with a reason, and every change is kept, as for a handover, `ADR-139`) | `LEAD-R-40` |
 | `OD-ASSIGN-1` | Is the team structure a Cargem concept today, or does it need creating? | `ASSIGN-R-2` |

@@ -138,9 +138,12 @@ function Enquiry({ enquiry: p }: { enquiry: PreviousEnquiry }) {
                 <span className="history-when">{formatDate(c.at)}</span>
                 {c.fromStageLabel ? `${c.fromStageLabel} to ${c.toStageLabel ?? ""}` : `Created in ${c.toStageLabel ?? ""}`}
                 {c.actorName && <span className="text-subtle"> by {c.actorName}</span>}
-                {/* A move the system made says why, such as "Reservation email" (ADR-136). */}
+                {/* A move the system made says why, such as "Reservation email" (ADR-136); one a
+                    person made says what the stage asked for (ADR-145). */}
                 {c.fromStageLabel && c.reason && (
-                  <span className="history-note">{c.reason}</span>
+                  <span className="history-note">
+                    {[c.reason, c.note].filter(Boolean).join(": ")}
+                  </span>
                 )}
               </li>
             ))}

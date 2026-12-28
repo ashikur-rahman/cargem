@@ -1,33 +1,24 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Dialog from "@/components/ui/Dialog";
 import Icon from "@/components/ui/Icon";
-import { crmApi } from "@/features/crm/api";
-import { confirmMove } from "@/features/crm/confirmMove";
+import type { MovingLead } from "@/features/crm/components/StageDetailsDialog";
+import { useStageMove } from "@/features/crm/useStageMove";
 
 /**
- * Every stage in one list, for a phone, where a card cannot be dragged (ADR-141). The same command
- * and the same question before a reserved lead goes back as on the board; the server decides.
+ * Every stage in one list, for a phone, where a card cannot be dragged (ADR-141). The same command,
+ * the same questions and the same pop-ups as on the board (ADR-145); the server decides.
  */
 export default function MoveStageDialog({
   lead,
   stages,
   onClose,
 }: {
-  lead: {
-    publicId: string;
-    customerName?: string | undefined;
-    stageCode: string;
-    reservation?: { amount?: string } | undefined;
-  };
+  lead: MovingLead & { stageCode: string };
   stages: { code: string; label: string }[];
   onClose: () => void;
 }) {
-  const queryClient = useQueryClient();
-  const move = useMutation({
-    mutationFn: (stage: string) => crmApi.moveStage(lead.publicId, stage),
-    onSuccess: onClose,
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
-  });
+  const move = useStageMove(stages);
+  // The stage's own pop-up takes the list's place.
+  if (move.dialog) return move.dialog;
   return (
     <Dialog
       open
@@ -43,17 +34,13 @@ export default function MoveStageDialog({
                 type="button"
                 className="option-row"
                 aria-current={here ? "step" : undefined}
-                disabled={here || move.isPending}
-                onClick={() => {
-                  if (
-                    confirmMove(
-                      lead,
-                      s.code,
-                      stages.map((x) => x.code),
-                    )
-                  )
-                    move.mutate(s.code);
-                }}
+                disabled={here || !!move.moving}
+                onClick={() =>
+                  move.start(lead, s.code, {
+                    onMoved: onClose,
+                    onCancel: onClose,
+                  })
+                }
               >
                 <span>{s.label}</span>
                 {here && <Icon name="check" size={20} />}
@@ -62,9 +49,9 @@ export default function MoveStageDialog({
           );
         })}
       </ul>
-      {move.isError && (
+      {move.error && (
         <p className="form-error" role="alert">
-          {move.error instanceof Error ? move.error.message : "The lead could not be moved."}
+          {move.error}
         </p>
       )}
     </Dialog>

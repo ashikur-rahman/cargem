@@ -195,6 +195,15 @@ export const activitiesApi = {
     api.post<void>(`/crm/activities/${id}/arrival-seen`, {}),
 };
 
+/** A booking's own title, or none when it only repeats its type. */
+export function ownTitle(a: ActivityItem): string | undefined {
+  // Test drives booked before 28 Dec carry the type's former title (ADR-145).
+  const repeats =
+    a.subject === a.typeLabel ||
+    (a.typeCode === "TEST_DRIVE" && a.subject === "Test drive");
+  return repeats ? undefined : a.subject;
+}
+
 /** Where a booking is opened from: its lead when it has one, otherwise its customer. */
 export function bookingLink(a: ActivityItem): string | undefined {
   if (a.leadPublicId) return `/crm/leads/${a.leadPublicId}`;

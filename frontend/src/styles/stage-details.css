@@ -1,0 +1,304 @@
+/* The pop-up of the stage a lead is moved into (ADR-145): choice tiles, the deposit amount, and a
+   month to choose the day of a booking. */
+
+.stage-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* A page's row spacing would pin a pop-up to the top of the screen; this one is in the middle
+   wherever it is opened from. A phone has its sheet at the foot (phone.css). */
+@media (min-width: 768px) {
+  .dialog:has(.stage-form) {
+    margin: auto;
+  }
+}
+
+.dialog-body .stage-form > .field,
+.stage-when-side > .field {
+  margin-bottom: 0;
+}
+
+.stage-form .form-error,
+.stage-form .notice {
+  margin: 0;
+}
+
+.stage-form .notice ul {
+  padding-left: 18px;
+  margin: 6px 0;
+}
+
+/* ---------- Choice tiles ---------- */
+
+.choice-tiles {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+/* As a field's own label. */
+.choice-tiles legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.choice-tiles-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.choice-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 92px;
+  padding: 14px 8px 12px;
+  font-size: var(--text-sm);
+  text-align: center;
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-tile);
+}
+
+.choice-tile .icon {
+  color: var(--color-text-muted);
+}
+
+.choice-tile:hover {
+  background: var(--color-surface-muted);
+}
+
+.choice-tile.is-selected {
+  font-weight: 600;
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-text);
+}
+
+.choice-tile.is-selected .icon {
+  color: inherit;
+}
+
+.choice-tile:focus-within {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 2px;
+}
+
+/* The dialog's inputs are full width; tick boxes are not. */
+.dialog-body .choice-tile input,
+.dialog-body .stage-on-record input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--color-accent-text);
+}
+
+.dialog-body .choice-tile input {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+/* ---------- Deposit ---------- */
+
+.money-input {
+  position: relative;
+  display: block;
+  max-width: 220px;
+}
+
+.money-input > span {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+}
+
+.dialog-body .money-input input {
+  padding-left: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-on-record {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--color-success-soft);
+  border-radius: var(--radius-tile);
+}
+
+.stage-on-record p {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+
+.stage-on-record .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-success);
+}
+
+.stage-on-record label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  align-self: flex-start;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* ---------- When: a month and a time ---------- */
+
+.stage-when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 250px);
+  gap: 24px;
+  align-items: start;
+}
+
+.stage-when-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stage-when-side select {
+  width: 100%;
+}
+
+.stage-summary {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: var(--text-sm);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-tile);
+}
+
+.stage-summary p {
+  margin: 0;
+}
+
+.stage-summary .icon {
+  flex: none;
+  color: var(--color-accent-text);
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.cal-month {
+  font-weight: 600;
+}
+
+.cal-turn,
+.cal-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font: inherit;
+  color: var(--color-text);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+}
+
+.cal-turn {
+  width: 36px;
+  height: 36px;
+}
+
+.cal-turn:hover,
+.cal-day:hover {
+  background: var(--color-surface-muted);
+}
+
+.cal-turn:focus-visible,
+.cal-day:focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 1px;
+}
+
+.cal-grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.cal-grid th {
+  padding: 4px 0;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.cal-grid td {
+  padding: 1px;
+  text-align: center;
+}
+
+.cal-day {
+  width: 38px;
+  height: 38px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-day.is-past {
+  color: var(--color-text-muted);
+}
+
+.cal-day[aria-current="date"] {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+
+.cal-day.is-selected {
+  font-weight: 700;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+@media (max-width: 767px) {
+  .choice-tiles-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stage-when {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .money-input {
+    max-width: none;
+  }
+
+  .cal-turn,
+  .cal-day {
+    width: 44px;
+    height: 44px;
+  }
+}

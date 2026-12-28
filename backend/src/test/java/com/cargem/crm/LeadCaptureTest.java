@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.cargem.support.HttpSession;
 import com.cargem.support.IntegrationTestBase;
+import com.cargem.support.StageMoves;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -194,7 +195,7 @@ class LeadCaptureTest extends IntegrationTestBase {
     String id = lead.get("publicId").asText();
 
     ResponseEntity<String> moved =
-        staff.post(LEADS + "/" + id + "/stage", "{\"stageCode\":\"QUALIFIED\"}");
+        staff.post(LEADS + "/" + id + "/stage", StageMoves.into("QUALIFIED"));
     assertThat(moved.getStatusCode().value()).as(moved.getBody()).isEqualTo(200);
 
     JsonNode after = mapper.readTree(staff.getRaw(LEADS + "/" + id).getBody());

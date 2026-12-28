@@ -16,11 +16,24 @@ type Present<T, K extends keyof T> = Omit<T, K> & {
 
 export type CustomerMatch = "CREATED" | "MATCHED" | "NONE" | "AMBIGUOUS";
 
-/** ADR-136: a paid reservation a lead email reported (amount as a money string, "99.00"). */
+/**
+ * A paid reservation or deposit (amount as a money string, "99.00"): a lead email reported it
+ * (ADR-136), or a person took it and said how it was paid (ADR-145).
+ */
 export type ReservationItem = Present<
   Schemas["ReservationItem"],
   "amount" | "reservedAt"
 >;
+
+/** ADR-145: a viewing or handover already in the diary. */
+export type BookedItem = Present<Schemas["BookedItem"], "dueAt">;
+
+/** ADR-145: what an open lead already has of what the stages ask for. */
+export type OnRecord = {
+  deposit?: ReservationItem;
+  viewing?: BookedItem;
+  handover?: BookedItem;
+};
 
 /** ADR-136: a reservation on another lead for one of this lead's registrations. */
 export type ReservedElsewhere = Present<
@@ -169,11 +182,13 @@ export type LeadDetail = Omit<
   | "reservation"
   | "reservedElsewhere"
   | "openElsewhere"
+  | "onRecord"
 > & {
   registrations?: RegistrationItem[];
   reservation?: ReservationItem;
   reservedElsewhere?: ReservedElsewhere[];
   openElsewhere?: OpenOnRegistration[];
+  onRecord?: OnRecord;
   customerMatch?: CustomerMatch;
   outcome?: "CREATED" | "ATTACHED" | "ATTACHED_ELSEWHERE";
   sourceTouches: SourceTouchItem[];

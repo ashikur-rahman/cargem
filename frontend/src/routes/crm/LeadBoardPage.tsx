@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { type DragEvent, type ReactNode, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
@@ -33,7 +33,7 @@ import {
 } from "@/features/documents/useBoardMarkers";
 import "@/styles/documents.css";
 import CopyButton from "@/components/ui/CopyButton";
-import { confirmMove } from "@/features/crm/confirmMove";
+import { useStageMove } from "@/features/crm/useStageMove";
 
 /**
  * Board sort orders. Longest in stage is the default (client 24 Dec, 10:47): the leads that have
@@ -109,11 +109,11 @@ function matches(card: LeadCard, q: string): boolean {
  * The lead board (EP-LBC-001, UI_UX §11.1 `/crm/leads/board`): leads in stage columns, newest
  * first and without a limit; won leads stay in the Won column until they are hidden (EP-LBC-008), one
  * at a time from the lead or several with "Select leads" (ADR-142). Clicking anywhere
- * on a card opens the lead. An open card moves by its "Move to" list or by dragging it to another
- * column; both call the same stage command (EP-LBC-004), and the server decides.
+ * on a card opens the lead. An open card moves by its arrow or by dragging it to another column; both
+ * go through the pop-up of the stage it lands in (ADR-145) and the same stage command (EP-LBC-004),
+ * and the server decides.
  */
 export default function LeadBoardPage() {
-  const queryClient = useQueryClient();
   const canCreate = useCan(P.crmViewLead);
   const canMove = useCan(P.crmMoveLead);
   const canAssign = useCan(P.crmAssignLead);
@@ -173,13 +173,8 @@ export default function LeadBoardPage() {
       [board.data],
     ),
   );
-  const move = useMutation({
-    mutationFn: ({ lead, stage }: { lead: string; stage: string }) =>
-      crmApi.moveStage(lead, stage),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
-  });
-
   const columns = useMemo(() => board.data?.columns ?? [], [board.data]);
+  const move = useStageMove(columns);
   const allCards = useMemo(() => columns.flatMap((c) => c.leads), [columns]);
   const sources = useMemo(
     () => [...new Set(allCards.map((c) => c.sourceCode))].sort(),
@@ -245,16 +240,7 @@ export default function LeadBoardPage() {
     const from = columns.find((c) => c.leads.some((l) => l.publicId === lead));
     if (!lead || !from) return;
     const card = from.leads.find((l) => l.publicId === lead);
-    if (
-      card &&
-      from.code !== column.code &&
-      !confirmMove(
-        card,
-        column.code,
-        columns.map((c) => c.code),
-      )
-    )
-      return;
+    if (!card) return;
     // The card goes where it was dropped, in this stage, until the next load (client 24 Dec).
     const ids = column.leads.map((l) => l.publicId);
     const was = ids.indexOf(lead);
@@ -262,8 +248,9 @@ export default function LeadBoardPage() {
     let index = at ?? rest.length;
     if (was >= 0 && at != null && was < at) index -= 1;
     rest.splice(Math.max(0, Math.min(index, rest.length)), 0, lead);
-    setPlaced((p) => ({ ...p, [column.code]: rest }));
-    if (from.code !== column.code) move.mutate({ lead, stage: column.code });
+    const place = () => setPlaced((p) => ({ ...p, [column.code]: rest }));
+    if (from.code === column.code) place();
+    else move.start(card, column.code, { onMoved: place });
   }
 
   return (
@@ -306,13 +293,12 @@ export default function LeadBoardPage() {
       </header>
       {editingTargets && <StageTargetsDialog onClose={() => setEditingTargets(false)} />}
 
-      {move.isError && (
+      {move.error && (
         <p className="form-error" role="alert">
-          {move.error instanceof Error
-            ? move.error.message
-            : "The lead could not be moved."}
+          {move.error}
         </p>
       )}
+      {move.dialog}
 
       {board.isLoading && (
         <div className="board" aria-busy="true">
@@ -594,19 +580,8 @@ export default function LeadBoardPage() {
                           ? !lead.assignedUserName
                           : lead.stageCode === columns[0]?.code)
                       }
-                      moving={
-                        move.isPending && move.variables?.lead === lead.publicId
-                      }
-                      onMove={(stage) => {
-                        if (
-                          confirmMove(
-                            lead,
-                            stage,
-                            columns.map((c) => c.code),
-                          )
-                        )
-                          move.mutate({ lead: lead.publicId, stage });
-                      }}
+                      moving={move.moving === lead.publicId}
+                      onMove={(stage) => move.start(lead, stage)}
                       onDragStart={() => setDragging(lead.publicId)}
                       onDragEnd={() => {
                         setDragging(null);

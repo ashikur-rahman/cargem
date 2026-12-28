@@ -65,6 +65,7 @@ public class LeadService {
   private final com.cargem.crm.internal.repo.LeadRegistrationRepository registrations;
   private final com.cargem.crm.internal.repo.CustomerVehicleInterestRepository interests;
   private final LeadReservationService reservations;
+  private final StageDetailsService stageDetails;
 
   public LeadService(
       LeadRepository leads,
@@ -83,8 +84,10 @@ public class LeadService {
       ActivityService activities,
       com.cargem.crm.internal.repo.LeadRegistrationRepository registrations,
       com.cargem.crm.internal.repo.CustomerVehicleInterestRepository interests,
-      LeadReservationService reservations) {
+      LeadReservationService reservations,
+      StageDetailsService stageDetails) {
     this.reservations = reservations;
+    this.stageDetails = stageDetails;
     this.registrations = registrations;
     this.interests = interests;
     this.leads = leads;
@@ -174,7 +177,9 @@ public class LeadService {
                         stageCode(h.getToStageId()),
                         h.getEnteredAt(),
                         h.getActorUserId(),
-                        h.getReason()))
+                        h.getReason(),
+                        h.getContactChannels().isEmpty() ? null : h.getContactChannels(),
+                        h.getNote()))
             .toList();
 
     var assignmentRows = assignments.findByLeadIdOrderByAssignedAtDesc(lead.getId());
@@ -260,7 +265,8 @@ public class LeadService {
         registrationItems,
         reservation,
         reservedElsewhere,
-        openElsewhere);
+        openElsewhere,
+        lead.isOpen() ? stageDetails.onRecord(lead) : null);
   }
 
   /**
@@ -575,6 +581,11 @@ public class LeadService {
     return detail(lead.getPublicId().toString()).withOutcome(result.outcome().name());
   }
 
+  /**
+   * EP-LBC-004. The stage a lead lands in may ask for details (ADR-145): how the customer was
+   * contacted, what was paid, or when they are booked in. They are kept with the move, or the lead
+   * does not move.
+   */
   @Transactional
   public CrmDtos.LeadDetail moveStage(String publicId, CrmDtos.MoveStageRequest request) {
     Lead lead = requireLead(publicId);
@@ -590,19 +601,31 @@ public class LeadService {
             .orElseThrow(() -> new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown stage"));
 
     PipelineStage from = lead.getStage();
+    if (from.getId().equals(target.getId())) {
+      // A second press, or a colleague was quicker: nothing more is paid or booked (ADR-145).
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "This lead is already in " + target.getLabel());
+    }
     Instant now = clock.instant();
+    StageDetailsService.Kept details = stageDetails.keep(lead, target, request, actorId(), now);
     lead.moveTo(target, now);
-    leads.save(lead);
+    // Now, not at commit: the reservation markers in the reply are read from the lead's new stage.
+    leads.saveAndFlush(lead);
 
     history.save(
-        new LeadStageHistory(lead.getId(), from.getId(), target.getId(), now, actorId(), null));
+        new LeadStageHistory(
+                lead.getId(), from.getId(), target.getId(), now, actorId(), details.reason())
+            .withContact(details.channels(), details.note()));
+    Map<String, Object> changes = new java.util.LinkedHashMap<>(details.audit());
+    changes.put("from", from.getCode());
+    changes.put("to", target.getCode());
     audit.record(
         AuditAction.STATUS_CHANGED,
         "LEAD",
         lead.getId(),
         null,
         from.getCode() + " -> " + target.getCode(),
-        Map.of("from", from.getCode(), "to", target.getCode()));
+        changes);
 
     return detail(lead.getPublicId().toString());
   }

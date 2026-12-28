@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { contacted } from "./support/stage-pop-ups";
 import { totp } from "./support/totp";
 
 /**
@@ -79,6 +80,7 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   // A New Lead card has only the forward arrow (client 18 Dec); it lands in the next column.
   await expect(card.getByRole("button", { name: /^Move back/ })).toHaveCount(0);
   await card.getByRole("button", { name: "Move on to Commu. Started" }).click();
+  await contacted(page, ["Call"], "Wants a finance quote");
   const qualified = page.getByRole("region", { name: "Commu. Started" });
   await expect(qualified.getByRole("link", { name })).toBeVisible();
   const moved = qualified.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
@@ -120,8 +122,10 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   // The history opens from the icon on the Customer profile card (client 18 Dec).
   const history = page.getByRole("dialog", { name: "History" });
   await page.getByRole("button", { name: "Show history" }).click();
-  await expect(history.getByText(/Moved from New Lead to Qualified/)).toBeVisible();
-  await expect(history.getByText("Customer details: changed address")).toBeVisible();
+  await expect(history.getByText("Contacted by call: Wants a finance quote")).toBeVisible();
+  await expect(
+    history.getByRole("listitem").filter({ hasText: "Customer details" }).filter({ hasText: "Changed address" }),
+  ).toBeVisible();
   await expectNoAxeViolations(page);
   await history.getByRole("button", { name: "Close" }).click();
   await page.getByLabel("Comment").fill("Called, will visit on Saturday");

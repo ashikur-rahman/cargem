@@ -16,3 +16,14 @@ export function totp(base32Secret: string, at = Date.now()): string {
   const binary = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
   return String(binary).padStart(6, "0");
 }
+
+const used = new Map<string, number>();
+
+/** The server takes a code once: a second sign-in by the same account waits for the next one. */
+export async function freshTotp(account: string, base32Secret: string): Promise<string> {
+  const step = () => Math.floor(Date.now() / 30_000);
+  if (used.get(account) === step())
+    await new Promise((done) => setTimeout(done, 30_000 - (Date.now() % 30_000) + 500));
+  used.set(account, step());
+  return totp(base32Secret);
+}

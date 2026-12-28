@@ -3036,6 +3036,13 @@ export interface components {
             actorRole?: string;
             siteName?: string;
         };
+        BookedItem: {
+            /** Format: date-time */
+            dueAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            responsibleName?: string;
+        };
         EnquiryItem: {
             publicId?: string;
             vehicleRegistration?: string;
@@ -3093,6 +3100,12 @@ export interface components {
             reservation?: components["schemas"]["ReservationItem"];
             reservedElsewhere?: components["schemas"]["ReservedElsewhere"][];
             openElsewhere?: components["schemas"]["OpenOnRegistration"][];
+            onRecord?: components["schemas"]["OnRecord"];
+        };
+        OnRecord: {
+            deposit?: components["schemas"]["ReservationItem"];
+            viewing?: components["schemas"]["BookedItem"];
+            handover?: components["schemas"]["BookedItem"];
         };
         OpenOnRegistration: {
             registration?: string;
@@ -3113,6 +3126,7 @@ export interface components {
             amount?: string;
             /** Format: date-time */
             reservedAt?: string;
+            method?: string;
         };
         ReservedElsewhere: {
             registration?: string;
@@ -3137,6 +3151,8 @@ export interface components {
             /** Format: int64 */
             actorUserId?: number;
             reason?: string;
+            contactChannels?: string[];
+            note?: string;
         };
         SendMessage: {
             templateCode: string;
@@ -3144,8 +3160,25 @@ export interface components {
                 [key: string]: string;
             };
         };
+        ContactMade: {
+            channels?: string[];
+            note?: string;
+        };
+        DepositPaid: {
+            amount: number;
+            method?: string;
+        };
         StageBody: {
             stageCode: string;
+            contact?: components["schemas"]["ContactMade"];
+            deposit?: components["schemas"]["DepositPaid"];
+            booking?: components["schemas"]["StageBooking"];
+        };
+        StageBooking: {
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: date-time */
+            endsAt?: string;
         };
         ReviewLeadRequest: {
             note?: string;
@@ -3948,6 +3981,7 @@ export interface components {
             at?: string;
             actorName?: string;
             reason?: string;
+            note?: string;
         };
         DocumentOption: {
             code?: string;
@@ -4302,9 +4336,9 @@ export interface components {
             days?: components["schemas"]["Day"][];
         };
         CsrfToken: {
-            headerName?: string;
-            token?: string;
             parameterName?: string;
+            token?: string;
+            headerName?: string;
         };
         CsrfResponse: {
             token?: string;

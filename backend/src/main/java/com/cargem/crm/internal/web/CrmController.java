@@ -197,11 +197,18 @@ public class CrmController {
         .body(lead);
   }
 
+  /**
+   * EP-LBC-004: move a lead's stage, with what the stage it lands in asks for (ADR-145). A viewing
+   * or handover is booked as part of the move, so the move's own permission is enough.
+   */
   @PostMapping("/leads/{publicId}/stage")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')")
   public CrmDtos.LeadDetail moveStage(
       @PathVariable String publicId, @Valid @RequestBody StageBody body) {
-    return leads.moveStage(publicId, new CrmDtos.MoveStageRequest(body.stageCode()));
+    return leads.moveStage(
+        publicId,
+        new CrmDtos.MoveStageRequest(
+            body.stageCode(), body.contact(), body.deposit(), body.booking()));
   }
 
   @PostMapping("/leads/{publicId}/lost")
@@ -299,7 +306,11 @@ public class CrmController {
       @Size(max = 80) String county,
       @Size(max = 16) String postcode) {}
 
-  public record StageBody(@NotBlank String stageCode) {}
+  public record StageBody(
+      @NotBlank String stageCode,
+      @Valid CrmDtos.ContactMade contact,
+      @Valid CrmDtos.DepositPaid deposit,
+      @Valid CrmDtos.StageBooking booking) {}
 
   public record BoardVisibilityBody(
       @jakarta.validation.constraints.NotEmpty @Size(max = 5000)

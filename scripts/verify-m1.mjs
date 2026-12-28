@@ -91,7 +91,7 @@ r = await call("GET", "/crm/board");
 const onBoard = (r.json?.columns ?? []).some((c) => (c.leads ?? c.cards ?? []).some((l) => l.publicId === lead?.publicId));
 check("8. the lead appears on the board", r.status === 200 && onBoard, `status ${r.status}`);
 
-r = await call("POST", `/crm/leads/${lead?.publicId}/stage`, { stageCode: "QUALIFIED" });
+r = await call("POST", `/crm/leads/${lead?.publicId}/stage`, { stageCode: "QUALIFIED", contact: { channels: ["CALL"] } });
 check("9. the lead moves to Qualified and the move is in its history", r.status === 200 && r.json?.stageCode === "QUALIFIED" && (r.json?.stageHistory ?? []).length >= 2, `status ${r.status}`);
 
 r = await call("POST", `/crm/leads/${lead?.publicId}/messages`, { channel: "NOTE", body: "Verify script note" });

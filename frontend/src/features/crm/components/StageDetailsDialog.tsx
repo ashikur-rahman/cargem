@@ -1,0 +1,398 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, type ReactNode, useState } from "react";
+import Calendar from "@/components/ui/Calendar";
+import ChoiceTiles from "@/components/ui/ChoiceTiles";
+import Dialog from "@/components/ui/Dialog";
+import Icon from "@/components/ui/Icon";
+import { crmApi } from "@/features/crm/api";
+import { addMinutes, SLOTS, today, toIso } from "@/features/crm/bookingTime";
+import VehicleClashNotice from "@/features/crm/components/VehicleClashNotice";
+import {
+  CONTACT_CHANNELS,
+  type ContactChannel,
+  DEPOSIT_METHODS,
+  depositAmount,
+  type DepositMethod,
+  type MoveDetails,
+  paidBy,
+  STAGE_BOOKINGS,
+  stageAsks,
+} from "@/features/crm/stageDetails";
+import type { BookedItem, ReservationItem } from "@/features/crm/types";
+import {
+  formatDate,
+  formatDay,
+  formatMoney,
+  formatTime,
+  londonDay,
+} from "@/lib/format";
+
+/** What a pop-up needs of the lead it moves; a board card and a lead's own page both have it. */
+export type MovingLead = {
+  publicId: string;
+  customerName?: string | undefined;
+  vehicleRegistration?: string | undefined;
+  assignedUserName?: string | undefined;
+  reservation?: { amount?: string } | undefined;
+};
+
+const FORM = "stage-details";
+
+type FormProps = { onSave: (details: MoveDetails) => void };
+
+/**
+ * The pop-up of the stage a lead is moved into (ADR-145, user 28 Dec 13:49): how the customer was
+ * contacted, what was paid, or when they are booked in. The details are saved with the move in one
+ * step, so closing the pop-up leaves the lead where it was. A payment or a booking the lead already
+ * has is shown instead of being asked for again.
+ */
+export default function StageDetailsDialog({
+  lead,
+  stage,
+  onClose,
+  onMoved,
+}: {
+  lead: MovingLead;
+  stage: { code: string; label: string };
+  onClose: () => void;
+  onMoved: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const ask = stageAsks(stage.code);
+  const detail = useQuery({
+    queryKey: ["crm", "lead", lead.publicId],
+    queryFn: () => crmApi.lead(lead.publicId),
+    enabled: ask !== "contact",
+    // A colleague may have taken the payment since: always ask the server.
+    staleTime: 0,
+  });
+  const move = useMutation({
+    mutationFn: (details: MoveDetails) =>
+      crmApi.moveStage(lead.publicId, stage.code, details),
+    onSuccess: onMoved,
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
+  });
+  const save = (details: MoveDetails) => move.mutate(details);
+  const loading = ask !== "contact" && detail.isLoading;
+  const onRecord = detail.data?.onRecord;
+
+  return (
+    <Dialog
+      open
+      title={`Move ${lead.customerName ?? "this lead"} to ${stage.label}`}
+      onClose={onClose}
+      footer={
+        <div className="dialog-actions">
+          <button type="button" className="button-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form={FORM}
+            className="button-primary"
+            disabled={loading || move.isPending}
+          >
+            {move.isPending ? "Moving…" : `Move to ${stage.label}`}
+          </button>
+        </div>
+      }
+    >
+      {loading ? (
+        <p className="stage-form text-muted" role="status">
+          Loading…
+        </p>
+      ) : ask === "contact" ? (
+        <ContactForm onSave={save} />
+      ) : ask === "deposit" ? (
+        <DepositForm paid={onRecord?.deposit} onSave={save} />
+      ) : ask ? (
+        <BookingForm
+          kind={ask}
+          lead={lead}
+          booked={onRecord?.[ask]}
+          onSave={save}
+        />
+      ) : null}
+      {move.isError && (
+        <p className="form-error" role="alert">
+          {move.error instanceof Error
+            ? move.error.message
+            : "The lead could not be moved."}
+        </p>
+      )}
+    </Dialog>
+  );
+}
+
+/** Into Commu. Started: one or more ways the customer was contacted, and an optional note. */
+function ContactForm({ onSave }: FormProps) {
+  const [channels, setChannels] = useState<ContactChannel[]>([]);
+  const [note, setNote] = useState("");
+  const [tried, setTried] = useState(false);
+  const problem =
+    channels.length === 0
+      ? "Tick at least one way you contacted the customer."
+      : null;
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setTried(true);
+    if (problem) return;
+    onSave({
+      contact: { channels, ...(note.trim() ? { note: note.trim() } : {}) },
+    });
+  }
+
+  return (
+    <StageForm problem={tried ? problem : null} onSubmit={onSubmit}>
+      <ChoiceTiles
+        legend="How did you contact the customer?"
+        name="contact-channel"
+        several
+        options={CONTACT_CHANNELS}
+        chosen={channels}
+        onChange={setChannels}
+      />
+      <div className="field">
+        <label htmlFor="stage-note">Note (optional)</label>
+        <textarea
+          id="stage-note"
+          rows={3}
+          maxLength={1000}
+          value={note}
+          placeholder="What was said, or what happens next"
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+    </StageForm>
+  );
+}
+
+/** Into Reserved / Deposit: any amount above £0 and how it was paid. */
+function DepositForm({
+  paid,
+  onSave,
+}: FormProps & { paid: ReservationItem | undefined }) {
+  const [another, setAnother] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [method, setMethod] = useState<DepositMethod | null>(null);
+  const [tried, setTried] = useState(false);
+  const asking = !paid || another;
+  const amount = depositAmount(typed);
+  const problem = !asking
+    ? null
+    : !amount
+      ? "Enter the deposit in pounds, more than £0, such as 99 or 250.50."
+      : !method
+        ? "Choose how the deposit was paid."
+        : null;
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setTried(true);
+    if (!asking) onSave({});
+    else if (amount && method) onSave({ deposit: { amount, method } });
+  }
+
+  return (
+    <StageForm problem={tried ? problem : null} onSubmit={onSubmit}>
+      {paid && (
+        <OnRecord
+          again="Add another payment"
+          checked={another}
+          onChange={setAnother}
+        >
+          <strong>{formatMoney(paid.amount)}</strong> is already recorded:{" "}
+          {paidBy(paid.method)}, {formatDate(paid.reservedAt)}.
+        </OnRecord>
+      )}
+      {asking && (
+        <>
+          <div className="field">
+            <label htmlFor="stage-amount">Deposit amount</label>
+            <span className="money-input">
+              <span aria-hidden="true">£</span>
+              <input
+                id="stage-amount"
+                inputMode="decimal"
+                autoComplete="off"
+                maxLength={12}
+                value={typed}
+                placeholder="0.00"
+                onChange={(e) => setTyped(e.target.value)}
+              />
+            </span>
+          </div>
+          <ChoiceTiles
+            legend="How was it paid?"
+            name="deposit-method"
+            options={DEPOSIT_METHODS}
+            chosen={method ? [method] : []}
+            onChange={([m]) => setMethod(m ?? null)}
+          />
+        </>
+      )}
+    </StageForm>
+  );
+}
+
+/** Into Viewing or Handover: the day and the time, which go in the diary for reception to see. */
+function BookingForm({
+  kind,
+  lead,
+  booked,
+  onSave,
+}: FormProps & {
+  kind: "viewing" | "handover";
+  lead: MovingLead;
+  booked: BookedItem | undefined;
+}) {
+  const [another, setAnother] = useState(false);
+  const [day, setDay] = useState("");
+  const [time, setTime] = useState("");
+  const [tried, setTried] = useState(false);
+  const asking = !booked || another;
+  const { title, minutes } = STAGE_BOOKINGS[kind];
+  const chosen = day && time;
+  const startIso = chosen ? toIso(day, time) : undefined;
+  const endIso = chosen ? toIso(day, addMinutes(time, minutes)) : undefined;
+  const vrm = (lead.vehicleRegistration ?? "")
+    .replace(/\s+/g, "")
+    .toUpperCase();
+  const problem = !asking
+    ? null
+    : !day
+      ? `Choose the day of the ${kind}.`
+      : !time
+        ? `Choose the time of the ${kind}.`
+        : null;
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setTried(true);
+    if (!asking) onSave({});
+    else if (startIso && endIso)
+      onSave({ booking: { dueAt: startIso, endsAt: endIso } });
+  }
+
+  return (
+    <StageForm problem={tried ? problem : null} onSubmit={onSubmit}>
+      {booked && (
+        <OnRecord
+          again="Book another time"
+          checked={another}
+          onChange={setAnother}
+        >
+          The {kind} is already in the diary:{" "}
+          <strong>
+            {formatDay(londonDay(booked.dueAt))},{" "}
+            {formatTime(booked.dueAt)}
+          </strong>
+          {booked.responsibleName ? ` with ${booked.responsibleName}` : ""}.
+        </OnRecord>
+      )}
+      {asking && (
+        <div className="stage-when">
+          <Calendar
+            label={`Day of the ${kind}`}
+            value={day}
+            today={today()}
+            onChange={setDay}
+          />
+          <div className="stage-when-side">
+            <div className="field">
+              <label htmlFor="stage-time">Time</label>
+              <select
+                id="stage-time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+              >
+                <option value="">Select time</option>
+                {SLOTS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="stage-summary" role="status">
+              <Icon name="calendar-check" size={18} />
+              <p>
+                {startIso && endIso ? (
+                  <>
+                    <strong>
+                      {formatDay(day)}, {time} to {formatTime(endIso)}
+                    </strong>
+                    <br />
+                    {title} with {lead.assignedUserName ?? "you"}
+                    {vrm ? ` for ${vrm}` : ""}. It goes in the diary.
+                  </>
+                ) : (
+                  <>Choose a day and a time. The booking goes in the diary.</>
+                )}
+              </p>
+            </div>
+            {startIso && Date.parse(startIso) < Date.now() && (
+              <p className="notice notice-warning" role="status">
+                That time has already passed. Check it before you save.
+              </p>
+            )}
+            <VehicleClashNotice vrm={vrm} startIso={startIso} endIso={endIso} />
+          </div>
+        </div>
+      )}
+    </StageForm>
+  );
+}
+
+/** What is still missing shows after the first try, and goes as soon as it is put right. */
+function StageForm({
+  problem,
+  onSubmit,
+  children,
+}: {
+  problem: string | null;
+  onSubmit: (e: FormEvent) => void;
+  children: ReactNode;
+}) {
+  return (
+    <form id={FORM} className="stage-form" onSubmit={onSubmit} noValidate>
+      {children}
+      {problem && (
+        <p className="form-error" role="alert">
+          {problem}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** What the lead already has, with a tick box to add to it. */
+function OnRecord({
+  again,
+  checked,
+  onChange,
+  children,
+}: {
+  again: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="stage-on-record">
+      <p>
+        <Icon name="check" size={18} />
+        <span>{children}</span>
+      </p>
+      <label>
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        {again}
+      </label>
+    </div>
+  );
+}

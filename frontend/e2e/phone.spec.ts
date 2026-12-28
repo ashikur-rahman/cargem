@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { totp } from "./support/totp";
+import { chooseWhen, dayFromNow, saveStage } from "./support/stage-pop-ups";
+import { freshTotp } from "./support/totp";
 
 /**
  * The phone layout (client 24 Dec, ADR-141): bottom tabs, one board stage at a time, Move stage
@@ -13,10 +14,11 @@ const TOTP_SECRET = process.env.E2E_SALES_TOTP ?? "ZFAOTWMFDBWZSBY3WIBJXSWGXGNYU
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
 async function signIn(page: Page) {
+  const code = await freshTotp("e2e.sales", TOTP_SECRET);
   await page.goto("/login");
   await page.getByLabel("Username or email").fill("e2e.sales");
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel("Authenticator code").fill(totp(TOTP_SECRET));
+  await page.getByLabel("Authenticator code").fill(code);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
 }
@@ -64,6 +66,10 @@ test("a salesperson works a lead on a phone: add it, find it, move it and mark i
 
   await page.getByRole("button", { name: "Move stage" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Booking / Viewing" }).click();
+  // The stage's pop-up takes the list's place, as on the board (ADR-145).
+  await chooseWhen(page, dayFromNow(1), "11:00");
+  await expectFitsAndAccessible(page);
+  await saveStage(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".page-header")).toContainText("Booking / Viewing");
 
@@ -93,7 +99,7 @@ test("a salesperson works a lead on a phone: add it, find it, move it and mark i
 test("every menu page is reachable from the tabs or More, fits the screen and is accessible", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await signIn(page);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "More" }).click();
   await expect(page.getByRole("heading", { name: "More", level: 1 })).toBeVisible();

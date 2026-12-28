@@ -6,11 +6,12 @@ import type {
   ReservationItem,
   ReservedElsewhere,
 } from "@/features/crm/types";
+import { paidBy } from "@/features/crm/stageDetails";
 import { formatDate, formatMoney } from "@/lib/format";
 
 /** What the "£99 reserved" marker says on hover, focus and to a screen reader. */
 function reservedDetail(r: ReservationItem): string {
-  return `Reserved: ${formatMoney(r.amount)}${r.registration ? ` on ${r.registration}` : ""}, ${formatDate(r.reservedAt)}`;
+  return `Reserved: ${formatMoney(r.amount)}${r.method ? ` by ${paidBy(r.method)}` : ""}${r.registration ? ` on ${r.registration}` : ""}, ${formatDate(r.reservedAt)}`;
 }
 
 /** What the "Reserved by" marker says: the car, amount, date and holder, never the other customer. */
@@ -19,9 +20,9 @@ function elsewhereDetail(r: ReservedElsewhere): string {
 }
 
 /**
- * "£99" (ADR-136, client 21 Dec): the customer paid a reservation, as a reservation email reported;
- * the amount only, green, with a pound icon (user 14:02). Hover, focus and screen readers get the
- * registration and date.
+ * "£99" (ADR-136, client 21 Dec): the customer paid a reservation, as a reservation email reported or
+ * as whoever took it typed in (ADR-145); the amount only, green, with a pound icon (user 14:02).
+ * Hover, focus and screen readers get how it was paid, the registration and the date.
  */
 export function ReservedMarker({ r }: { r: ReservationItem }) {
   const detail = reservedDetail(r);

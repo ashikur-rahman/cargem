@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.cargem.integration.internal.service.ReservationBackfill;
 import com.cargem.support.HttpSession;
 import com.cargem.support.IntegrationTestBase;
+import com.cargem.support.StageMoves;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -91,7 +92,7 @@ class LeadReservationTest extends IntegrationTestBase {
           + " reservation opens a new lead, which moves")
   void forwardOnlyAndNeverAClosedLead() throws Exception {
     String lead = create("Robin", "robin.fixture@example.com", "FX19CDR");
-    ok(manager.post(LEADS + "/" + lead + "/stage", Map.of("stageCode", "HANDOVER")));
+    ok(manager.post(LEADS + "/" + lead + "/stage", StageMoves.into("HANDOVER")));
 
     upload(reservationEmail("res-b" + run));
     JsonNode atHandover = detail(manager, lead);
@@ -163,10 +164,11 @@ class LeadReservationTest extends IntegrationTestBase {
     assertThat(detail(manager, robin).get("reservedElsewhere")).isEmpty();
 
     // Moved back before Reserved / Deposit, it is not reserved: the markers go.
-    ok(manager.post(LEADS + "/" + robin + "/stage", Map.of("stageCode", "QUALIFIED")));
+    ok(manager.post(LEADS + "/" + robin + "/stage", StageMoves.into("QUALIFIED")));
     assertThat(detail(manager, robin).has("reservation")).isFalse();
     assertThat(detail(manager, sam).get("reservedElsewhere")).isEmpty();
-    // Reserved again, then lost: the other leads are no longer told.
+    // Reserved again (the email's £99 is not asked for twice, ADR-145), then lost: the other
+    // leads are no longer told.
     ok(manager.post(LEADS + "/" + robin + "/stage", Map.of("stageCode", "RESERVED_DEPOSIT")));
     assertThat(detail(manager, sam).get("reservedElsewhere")).hasSize(1);
     ok(manager.post(LEADS + "/" + robin + "/lost", Map.of("reasonCode", anyLostReason())));
@@ -266,7 +268,7 @@ class LeadReservationTest extends IntegrationTestBase {
       asBefore(lead);
     }
     // Since the emails arrived, a person moved Sam's lead, and Kim's lead was lost.
-    ok(manager.post(LEADS + "/" + sam + "/stage", Map.of("stageCode", "QUALIFIED")));
+    ok(manager.post(LEADS + "/" + sam + "/stage", StageMoves.into("QUALIFIED")));
     ok(manager.post(LEADS + "/" + kim + "/lost", Map.of("reasonCode", anyLostReason())));
     assertThat(count("lead_reservations")).isZero();
 

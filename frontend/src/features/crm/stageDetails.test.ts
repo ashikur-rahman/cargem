@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { depositAmount, paidBy, stageAsks } from "./stageDetails";
+
+describe("what a stage asks for", () => {
+  it("goes by the stage, and the first and last stages ask for nothing", () => {
+    expect(stageAsks("QUALIFIED")).toBe("contact");
+    expect(stageAsks("RESERVED_DEPOSIT")).toBe("deposit");
+    expect(stageAsks("BOOKING_VIEWING")).toBe("viewing");
+    expect(stageAsks("HANDOVER")).toBe("handover");
+    expect(stageAsks("NEW_LEAD")).toBeUndefined();
+    expect(stageAsks("WON")).toBeUndefined();
+  });
+});
+
+describe("a deposit as typed", () => {
+  it("takes any amount above £0", () => {
+    expect(depositAmount("99")).toBe("99.00");
+    expect(depositAmount(" £1,250.5 ")).toBe("1250.50");
+    expect(depositAmount("0.01")).toBe("0.01");
+    expect(depositAmount("0099")).toBe("99.00");
+    // Not through a float: 1.005 would round, and a large amount would lose its pence.
+    expect(depositAmount("4567890.15")).toBe("4567890.15");
+  });
+
+  it("refuses nothing, zero, a minus, words and part pennies", () => {
+    for (const typed of ["", "0", "0.00", "-5", "ten", "1.005", "1,25", "."])
+      expect(depositAmount(typed), typed).toBeNull();
+  });
+
+  it("says how it was paid; without a way it came from an email", () => {
+    expect(paidBy("CASH")).toBe("cash");
+    expect(paidBy("CARD_MACHINE")).toBe("card machine");
+    expect(paidBy("BANK_TRANSFER")).toBe("bank transfer");
+    expect(paidBy("STRIPE_LINK")).toBe("Stripe link");
+    expect(paidBy(undefined)).toBe("reservation email");
+  });
+});

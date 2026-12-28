@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.List;
 import org.hibernate.annotations.TenantId;
 
 /**
@@ -44,6 +45,14 @@ public class LeadStageHistory {
   @Column(name = "reason", length = 255)
   private String reason;
 
+  /** ADR-145: how the customer was contacted before this move, joined by commas. */
+  @Column(name = "contact_channels", length = 40)
+  private String contactChannels;
+
+  /** ADR-145: what the person moving the lead wrote about that contact. */
+  @Column(name = "note", length = 1000)
+  private String note;
+
   protected LeadStageHistory() {
     // for JPA
   }
@@ -61,6 +70,13 @@ public class LeadStageHistory {
     this.enteredAt = enteredAt;
     this.actorUserId = actorUserId;
     this.reason = reason;
+  }
+
+  /** ADR-145: the contact a move into Commu. Started records; an empty list records none. */
+  public LeadStageHistory withContact(List<String> channels, String contactNote) {
+    this.contactChannels = channels.isEmpty() ? null : String.join(",", channels);
+    this.note = contactNote;
+    return this;
   }
 
   public Long getId() {
@@ -89,6 +105,14 @@ public class LeadStageHistory {
 
   public String getReason() {
     return reason;
+  }
+
+  public List<String> getContactChannels() {
+    return contactChannels == null ? List.of() : List.of(contactChannels.split(","));
+  }
+
+  public String getNote() {
+    return note;
   }
 
   public Long getDealershipId() {
