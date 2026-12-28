@@ -264,7 +264,7 @@ public class EmailIngestionService {
                 blankToNull(body.vehicleRegistration()),
                 source,
                 mail == null ? null : mail.subject(),
-                mail == null ? null : LeadEmailParsers.messageText(mail.text()),
+                mail == null ? null : LeadEmailParsers.readableText(mail),
                 item.getId(),
                 mail == null || mail.sentAt() == null ? now : mail.sentAt(),
                 false,
@@ -324,7 +324,7 @@ public class EmailIngestionService {
         forwarded,
         original == null ? null : original.fromAddress(),
         extracted,
-        mail == null ? null : LeadEmailParsers.messageText(mail.text()),
+        mail == null ? null : LeadEmailParsers.readableText(mail),
         item.getAttempts(),
         known(item, e));
   }

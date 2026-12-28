@@ -5,6 +5,12 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — Lead emails keep only the enquiry (INT-R-50, client 11:01)
+
+- `LeadEmailText` (new) removes the fixed text Click Dealer, Autotrader, CarGurus and AA Cars put around an enquiry; used for the lead's message, Add as lead and the Email intake page. The stored original is unchanged; no database or screen change.
+- Branch `lead-email-text`, not pushed. Messages already on leads are unchanged.
+- Docs: M-INTEGRATION (`INT-R-50`), SESSION_JOURNAL, `docs/journal/2026-12-28-lead-email-text.md`.
+
 ## 2026-12-24 — End of day: new design live; previous design kept
 
 - `CRM` and `main` = `e9282d7` on both remotes, live on the server (confirmed 16:51): the new Cargem design (`ADR-141`) merged as one revertible commit on top of today's CRM work, the handover edit history (`V22_40`) and `diary.book_for_others` (`V22_41`).

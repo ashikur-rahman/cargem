@@ -89,7 +89,7 @@ public final class LeadEmailParsers {
           cleanEmail(email),
           cleanPhone(phone),
           cleanVrm(vrm),
-          messageText(mail.text()),
+          messageText(LeadEmailText.withoutBoilerplate(source.code(), mail.text())),
           clean(ref),
           null);
     }
@@ -527,7 +527,7 @@ public final class LeadEmailParsers {
    * customer's words and the advert, not the AA's promotional footer; the raw email stays archived.
    */
   private static ParsedEnquiry aaCars(Ctx c) {
-    String text = c.text();
+    String text = LeadEmailText.withoutBoilerplate("AACARS", c.text());
     String first = label(text, "First name", ":");
     String last = label(text, "Last name", ":");
     String phone = label(text, "Phone number", ":");
@@ -957,6 +957,23 @@ public final class LeadEmailParsers {
   }
 
   private static final int MAX_MESSAGE = 20_000;
+
+  /**
+   * The email as staff read it: without the text its lead source puts around every enquiry
+   * (INT-R-50) and without link targets. A forwarded copy keeps the note and headers above the
+   * original it quotes.
+   */
+  public static String readableText(MailMessage mail) {
+    MailMessage inner = looksForwarded(mail) ? unwrapForward(mail) : null;
+    MailMessage original = inner == null ? mail : inner;
+    Source source = BY_SENDER.get(original.fromAddress() == null ? "" : original.fromAddress());
+    if (source == null) {
+      return messageText(mail.text());
+    }
+    // The original's text is always the end of the forwarded copy (unwrapForward).
+    String above = mail.text().substring(0, mail.text().length() - original.text().length());
+    return messageText(above + LeadEmailText.withoutBoilerplate(source.code(), original.text()));
+  }
 
   /** The email as text for the lead's timeline, with link targets removed (INT-R-37). */
   public static String messageText(String text) {
