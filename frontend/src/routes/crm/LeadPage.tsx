@@ -20,6 +20,7 @@ import FollowUps from "@/features/crm/components/FollowUps";
 import ScheduleButton from "@/features/crm/components/ScheduleButton";
 import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
 import LeadActions from "@/features/crm/components/LeadActions";
+import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import {
   LeadPhoneActions,
   LeadPhoneBar,
@@ -77,6 +78,7 @@ export default function LeadPage() {
   const [emailRequests, setEmailRequests] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
   const [showReserved, setShowReserved] = useState(false);
+  const [losing, setLosing] = useState(false);
   const customerId = lead.data?.customerPublicId;
   const customer = useQuery({
     queryKey: ["crm", "customer", customerId],
@@ -194,6 +196,27 @@ export default function LeadPage() {
               ? `assigned to ${l.assignedUserName}`
               : "unassigned"}
           </p>
+          {/* Off the board card and under the names (user 28 Dec 13:41); a phone has it in the bar
+              at the foot of the page. */}
+          {canMove && isOpen && !narrow && (
+            <button
+              type="button"
+              className="lead-mark-lost"
+              onClick={() => setLosing(true)}
+            >
+              <Icon name="x-circle" size={14} />
+              Mark lost
+            </button>
+          )}
+          {losing && (
+            <MarkLostDialog
+              lead={{
+                publicId: l.publicId,
+                customerName: l.customerName ?? "this customer",
+              }}
+              onClose={() => setLosing(false)}
+            />
+          )}
           {/* ADR-136: the customer paid a reservation (a reservation email said so); under the
               name, green, the amount only (user 14:02). */}
           {/* Time in stage beside the reservation markers (client 21 Dec, 15:45). */}

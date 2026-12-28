@@ -38,9 +38,10 @@ test("after a lost lead the next enquiry is a new lead that shows the earlier on
   await page.getByLabel("Comment").fill(`Wants a finance quote ${run}`);
   await page.getByRole("button", { name: "Add comment" }).click();
   await expect(page.getByText(`Wants a finance quote ${run}`)).toBeVisible();
-  const actions = page.getByRole("region", { name: "Actions" });
-  await actions.getByLabel("Reason").selectOption({ index: 1 });
-  await actions.getByRole("button", { name: "Mark lost" }).click();
+  await page.getByRole("button", { name: "Mark lost" }).click();
+  const lost = page.getByRole("dialog", { name: /^Mark lost/ });
+  await lost.getByLabel("Reason").selectOption({ index: 1 });
+  await lost.getByRole("button", { name: "Mark lost" }).click();
   await expect(page.getByText(/^Lost: /)).toBeVisible();
 
   // Rule 3: the same customer, the same car, another source: a new lead this time.

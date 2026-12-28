@@ -8,8 +8,8 @@ import { useCan, P } from "@/lib/permissions";
 import { useNarrow } from "@/lib/useNarrow";
 
 /**
- * What a salesperson does to an open lead (EP-LBC-004…006): move its stage, mark it lost with a
- * reason, or (with crm.assign_lead) give it to a colleague. Each control is shown only with its
+ * What a salesperson does to an open lead (EP-LBC-004, 006): move its stage, or (with
+ * crm.assign_lead) give it to a colleague. Mark lost is under the names (user 28 Dec 13:41). Each control is shown only with its
  * permission; the server checks again and its refusal is shown as it comes.
  */
 export default function LeadActions({
@@ -30,18 +30,12 @@ export default function LeadActions({
   const showMoves = !useNarrow() && canMove;
 
   const [stage, setStage] = useState(lead.stageCode);
-  const [reason, setReason] = useState("");
-  const [note, setNote] = useState("");
   const [assignee, setAssignee] = useState(
     lead.assignedUserId != null ? String(lead.assignedUserId) : "",
   );
 
   const done = () => void queryClient.invalidateQueries({ queryKey: ["crm"] });
   const move = useMutation({ mutationFn: () => crmApi.moveStage(lead.publicId, stage), onSettled: done });
-  const lost = useMutation({
-    mutationFn: () => crmApi.markLost(lead.publicId, reason, note.trim() || undefined),
-    onSettled: done,
-  });
   const assign = useMutation({
     mutationFn: () => crmApi.assign(lead.publicId, assignee ? Number(assignee) : null),
     onSettled: done,
@@ -49,7 +43,7 @@ export default function LeadActions({
 
   if (!showMoves && !canAssign && !extra) return null;
 
-  const error = [move.error, lost.error, assign.error].find(Boolean);
+  const error = [move.error, assign.error].find(Boolean);
 
   function submit(e: FormEvent, run: () => void) {
     e.preventDefault();
@@ -124,31 +118,6 @@ export default function LeadActions({
                 }
               >
                 {assign.isPending ? "Assigning…" : "Assign"}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {showMoves && (
-          <form className="lead-action" onSubmit={(e) => submit(e, () => lost.mutate())}>
-            <h3>
-              <Icon name="x-circle" size={14} />
-              Mark lost
-            </h3>
-            <div className="lead-action-row">
-              <label htmlFor="lead-lost-reason" className="visually-hidden">Reason</label>
-              <select id="lead-lost-reason" value={reason} onChange={(e) => setReason(e.target.value)}>
-                <option value="">Choose a reason</option>
-                {options.lostReasons.map((r) => (
-                  <option key={r.code} value={r.code}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="lead-lost-note" className="visually-hidden">Note (optional)</label>
-              <input id="lead-lost-note" placeholder="Note (optional)" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
-              <button type="submit" className="button-secondary" disabled={!reason || lost.isPending}>
-                {lost.isPending ? "Saving…" : "Mark lost"}
               </button>
             </div>
           </form>

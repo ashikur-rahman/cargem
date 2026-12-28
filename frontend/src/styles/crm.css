@@ -1923,7 +1923,7 @@ button.legend-item:hover {
 
 .lead-actions-card .lead-actions {
   gap: 14px 20px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .lead-actions-card .lead-action {
@@ -2232,4 +2232,25 @@ button.legend-item:hover {
   margin: 4px 0 0;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+}
+
+/* Mark lost under the names at the top of a lead (user 28 Dec 13:41). */
+.lead-mark-lost {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  margin-top: 8px;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+  cursor: pointer;
+  background: var(--color-danger-soft);
+  border: 0;
+  border-radius: 999px;
+}
+
+.lead-mark-lost:hover {
+  text-decoration: underline;
 }

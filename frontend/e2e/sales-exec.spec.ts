@@ -41,9 +41,10 @@ test("a sales executive adds a customer to a lead, fills in only the blanks and 
   await page.getByRole("button", { name: "Save enquiry" }).click();
   await expect(page.getByRole("heading", { name: `Conor${run}`, level: 1 })).toBeVisible();
 
-  // The Actions card is there for a sales executive, with Mark lost; Assign is not.
+  // A sales executive has Mark lost under the names and the Actions card without Assign.
   const actions = page.getByRole("region", { name: "Actions" });
-  await expect(actions.getByRole("heading", { name: "Mark lost" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark lost" })).toBeVisible();
+  await expect(actions.getByRole("heading", { name: "Move stage" })).toBeVisible();
   await expect(actions.getByRole("heading", { name: "Assign" })).toHaveCount(0);
   await shot(page, "1-lead-page-actions");
 
@@ -74,8 +75,10 @@ test("a sales executive adds a customer to a lead, fills in only the blanks and 
   await expect(page.getByText(`conor.${run}@example.com`)).toBeVisible();
 
   // Mark lost from the lead page.
-  await actions.getByLabel("Reason").selectOption({ index: 1 });
-  await actions.getByRole("button", { name: "Mark lost" }).click();
+  await page.getByRole("button", { name: "Mark lost" }).click();
+  const lost = page.getByRole("dialog", { name: /^Mark lost/ });
+  await lost.getByLabel("Reason").selectOption({ index: 1 });
+  await lost.getByRole("button", { name: "Mark lost" }).click();
   await expect(page.getByText(/^Lost: /)).toBeVisible();
   await shot(page, "4-marked-lost");
 });

@@ -82,7 +82,7 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   const qualified = page.getByRole("region", { name: "Commu. Started" });
   await expect(qualified.getByRole("link", { name })).toBeVisible();
   const moved = qualified.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
-  await expect(moved.getByRole("button", { name: "Move back to New Lead" })).toBeVisible();
+  await expect(moved.getByRole("button", { name: /^Move back/ })).toHaveCount(0);
 
   // The customer made from the enquiry, with the enquiry on it.
   await page.goto(leadUrl);

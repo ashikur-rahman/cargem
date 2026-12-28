@@ -337,18 +337,19 @@
 }
 
 /* The salesperson, then the moves. */
+/* The name on the left and the one forward arrow in the middle of the card (user 28 Dec 13:41). */
 .board-card-foot {
-  display: flex;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 4px;
   align-items: center;
-  min-height: 30px;
-  padding-top: 6px;
-  margin-top: 10px;
+  min-height: 28px;
+  padding-top: 4px;
+  margin-top: 6px;
   border-top: 1px solid var(--color-border);
 }
 
 .board-card-owner {
-  flex: 1;
   min-width: 0;
   margin: 0;
   overflow: hidden;
@@ -368,23 +369,6 @@
   display: flex;
   flex: none;
   align-items: center;
-}
-
-.board-card-lost {
-  height: 28px;
-  padding: 0 8px;
-  font: inherit;
-  font-size: var(--text-xs);
-  color: var(--color-danger);
-  white-space: nowrap;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: 999px;
-}
-
-.board-card-lost:hover:not(:disabled) {
-  background: var(--color-danger-soft);
 }
 
 .board-arrow {
@@ -408,10 +392,6 @@
 .board-card-actions button:disabled {
   cursor: progress;
   opacity: 0.6;
-}
-
-.board-arrow-spacer {
-  width: 28px;
 }
 
 .board-card.is-collapsed .board-card-meta,

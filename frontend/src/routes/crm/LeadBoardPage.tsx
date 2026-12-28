@@ -6,7 +6,6 @@ import LeadCounts from "@/features/crm/components/LeadCounts";
 import ReceivedFilter from "@/features/crm/components/ReceivedFilter";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
-import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import MoveStageDialog from "@/features/crm/components/MoveStageDialog";
 import StageTargetsDialog from "@/features/crm/components/StageTargetsDialog";
 import PhoneFilters from "@/components/ui/PhoneFilters";
@@ -122,7 +121,6 @@ export default function LeadBoardPage() {
   const [editingTargets, setEditingTargets] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
-  const [losing, setLosing] = useState<LeadCard | null>(null);
   const [movingLead, setMovingLead] = useState<LeadCard | null>(null);
   const narrow = useNarrow();
   const selection = useBoardSelection();
@@ -609,7 +607,6 @@ export default function LeadBoardPage() {
                         )
                           move.mutate({ lead: lead.publicId, stage });
                       }}
-                      onLost={() => setLosing(lead)}
                       onDragStart={() => setDragging(lead.publicId)}
                       onDragEnd={() => {
                         setDragging(null);
@@ -631,9 +628,6 @@ export default function LeadBoardPage() {
           stages={columns}
           onClose={() => setMovingLead(null)}
         />
-      )}
-      {losing && (
-        <MarkLostDialog lead={losing} onClose={() => setLosing(null)} />
       )}
       {selection.on && <BoardSelectionBar selection={selection} />}
     </main>
@@ -684,7 +678,6 @@ function BoardCard({
   flagged,
   moving,
   onMove,
-  onLost,
   onDragStart,
   onDragEnd,
   dropMark = null,
@@ -708,13 +701,11 @@ function BoardCard({
   flagged: boolean;
   moving: boolean;
   onMove: (stage: string) => void;
-  onLost: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
 }) {
-  // The stage before and after this one; a won lead has neither (client 18 Dec).
+  // The next stage only (user 28 Dec 13:41): going back is by drag and drop, or the lead's page.
   const at = columns.findIndex((c) => c.code === lead.stageCode);
-  const prev = at > 0 ? columns[at - 1] : undefined;
   const next = at >= 0 && at < columns.length - 1 ? columns[at + 1] : undefined;
   // Show or hide everything below the name and tags; this browser view only (client 21 Dec).
   const [collapsed, setCollapsed] = useState(startCollapsed);
@@ -812,20 +803,14 @@ function BoardCard({
       <div className="board-card-foot">
         <p
           className={`board-card-owner${lead.assignedUserName ? "" : " is-unassigned"}`}
+          title={lead.assignedUserName ?? undefined}
         >
           {lead.assignedUserName ?? "Unassigned"}
         </p>
-        {/* Back and forward one stage; the server decides (EP-LBC-004). Won leads have no moves. */}
+        {/* On one stage, in the middle of the card; the server decides (EP-LBC-004). Won leads
+            have no moves, and Mark lost is inside the lead (user 28 Dec 13:41). */}
         {canMove && (
           <div className="board-card-actions">
-            <button
-              type="button"
-              className="board-card-lost"
-              disabled={moving}
-              onClick={onLost}
-            >
-              Mark lost
-            </button>
             {narrow ? (
               <button
                 type="button"
@@ -836,36 +821,18 @@ function BoardCard({
                 Move stage
               </button>
             ) : (
-              <>
-                {prev ? (
-                  <button
-                    type="button"
-                    className="board-arrow"
-                    disabled={moving}
-                    aria-label={`Move back to ${prev.label}`}
-                    title={`Back to ${prev.label}`}
-                    onClick={() => onMove(prev.code)}
-                  >
-                    <Icon name="arrow-left" size={16} />
-                  </button>
-                ) : (
-                  <span className="board-arrow-spacer" />
-                )}
-                {next ? (
-                  <button
-                    type="button"
-                    className="board-arrow"
-                    disabled={moving}
-                    aria-label={`Move on to ${next.label}`}
-                    title={`On to ${next.label}`}
-                    onClick={() => onMove(next.code)}
-                  >
-                    <Icon name="arrow-right" size={16} />
-                  </button>
-                ) : (
-                  <span className="board-arrow-spacer" />
-                )}
-              </>
+              next && (
+                <button
+                  type="button"
+                  className="board-arrow"
+                  disabled={moving}
+                  aria-label={`Move on to ${next.label}`}
+                  title={`On to ${next.label}`}
+                  onClick={() => onMove(next.code)}
+                >
+                  <Icon name="arrow-right" size={16} />
+                </button>
+              )
             )}
           </div>
         )}
