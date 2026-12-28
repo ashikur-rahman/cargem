@@ -12,6 +12,7 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - "Qualified — Communication Started" is now "Commu. Started".
 - The lead board order is New Lead, Commu. Started, Reserved / Deposit, Booking / Viewing, Handover, Won / Sold (`ADR-144`, `V22_43`, user 13:04). The order can be changed on the Stage targets screen with up and down buttons (user 13:13); Won stays last.
 - The lead's History is a timeline grouped by day, with an icon and colour for each kind of event.
+- A board card has one forward arrow in the middle and no back arrow; **Mark lost** moved off the card to a button under the names on the lead (user 13:41, `UI_UX_SPECIFICATION`).
 
 ## 2026-12-28 — Board without a limit, reopening, follow-ups that follow the lead, one customer per phone (ADR-142, user 10:49)
 
