@@ -2448,6 +2448,7 @@ export interface components {
         };
         StageSettingsUpdate: {
             stages?: components["schemas"]["StageSettingChange"][];
+            order?: string[];
         };
         StageSetting: {
             code?: string;

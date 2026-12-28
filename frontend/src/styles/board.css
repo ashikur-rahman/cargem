@@ -546,8 +546,8 @@ label.board-card-title input {
   min-width: 0;
 }
 
-.stage-targets-table td:nth-child(2) input,
-.stage-targets-table td:nth-child(3) input {
+.stage-targets-table td:nth-child(3) input,
+.stage-targets-table td:nth-child(4) input {
   max-width: 96px;
 }
 
@@ -572,4 +572,8 @@ label.board-card-title input {
   background: var(--color-warning-soft);
   color: var(--color-warning);
   font-size: var(--text-sm);
+}
+
+.stage-targets-table td:nth-child(2) {
+  width: 50%;
 }
