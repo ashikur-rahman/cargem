@@ -5,6 +5,14 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — The day's board work pushed to `main` on both remotes (user 15:11)
+
+- `CRM` and `main` go from `3f3ea40` to `board-stages-28dec`: `ADR-143`, `ADR-144`, `ADR-145`, `INT-R-51`, `V22_42` to
+  `V22_44`. No other branch held anything that it lacks.
+- **Tests only:** `e2e/auth`, `crm`, `assignment-notice`, `reservation` and `meeting-review` match today's screens and a
+  database with many leads; `meeting-review` runs only against a database named for it.
+- Files: `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-28-stage-details.md`, `docs/journal/2026-12-28-review-emails-tab.md`.
+
 ## 2026-12-28 — Tighter board card, stage bars that point to the next stage (user 14:48, 14:51)
 
 - **Card:** the salesperson's short name is between the registration and the source, and the arrow at the right end of the stage and follow-up line; the card has no foot on a PC. A phone's card is unchanged.

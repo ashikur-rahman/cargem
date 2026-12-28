@@ -2,22 +2,29 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-28 afternoon (`board-stages-28dec`, `ADR-143…145`, on the PC only) · `CRM` = `main` = `3f3ea40` on both remotes, live on the server · the script prints the exact commit.
+> **Last updated:** 2026-12-28 afternoon (`ADR-143…145`, pushed to `main` at 15:11's word) · `CRM` = `main` on both remotes · the server installs it itself after GitHub's checks · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 2026-12-28 afternoon: lead board stages and pop-ups on `board-stages-28dec`, on the PC only, not pushed
+### 2026-12-28 afternoon: lead board stages and pop-ups, pushed to `main` (15:11)
 
-- **Where things are.** `CRM` and `main` = `3f3ea40` on both remotes and the server. The PC's 8089 runs
-  `board-stages-28dec` from `.worktrees/crm-fixes`, database `V22.44`.
-- **On the branch, not pushed:** stage targets in clock hours, stage titles that open the list, the History timeline
+- **Where things are.** `CRM` = `main` = `board-stages-28dec` on both remotes, at the user's word. The PC's 8089 runs the same
+  screens and server from `.worktrees/crm-fixes`, database `V22.44`. The server installs `main` by itself once GitHub's
+  checks pass, and goes from `V22.41` to `V22.44`. **Not confirmed from the PC:** ask the user whether it shows the new board.
+- **What is in it:** stage targets in clock hours, stage titles that open the list, the History timeline
   (`ADR-143`, `V22_42`); the stage order and its buttons (`ADR-144`, `V22_43`); the Review emails tab (`INT-R-51`); one forward
   arrow on the card, Mark lost on the lead, and the pop-ups for contact, deposit, viewing and handover (`ADR-145`,
   `V22_44`); the tighter card and the stage bars that point to the next stage (14:48, 14:51, frontend only).
-- **Do not push yet.** The user (13:41) wants more features worked on before anything goes to `main`.
-- **Open:** how a deposit typed wrongly is corrected (`OD-STAGE-2`), which money allows Won (`C-1`, `MD-16`).
+- **Open:** may Sales Managers correct a mistyped deposit, with a reason (`OD-STAGE-2`, asked 15:08, not answered)? Which
+  money allows Won (`C-1`, `MD-16`)?
+- **Small faults found while testing, all older than this push:** the copy button inside the Previous enquiries heading
+  (accessibility, 24 Dec); the notification count's contrast in dark mode; the initials button has no name on a phone; the
+  Inbox has no fixed order for two leads whose last messages carry the same time (`LeadConversationService.inbox`).
+- **Browser tests, to save time:** a sign-in limit allows about 10 per account in 5 minutes, and a server restart clears it;
+  `auth` and `admin` need an empty database, the `e2e` profile and an administrator without an authenticator;
+  `meeting-review` needs `E2E_PG_CONTAINER` and `E2E_PG_DB`; clear `e2e.sales`' email address before repeating `crm`.
 - Journals: `2026-12-28-stage-targets.md`, `2026-12-28-stage-details.md`, `2026-12-28-review-emails-tab.md`.
 
 ### 2026-12-28 morning: seven CRM fixes, live in `3f3ea40` (`ADR-142`)

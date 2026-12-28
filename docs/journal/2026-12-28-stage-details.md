@@ -63,7 +63,8 @@ the first bar starts straight and the last ends straight. `ADR-145` point 7 is a
 - `tsc -b` and `eslint --max-warnings 0` clean; Vitest 76 of 76 in 18 files, five of them new or changed for this.
 - Browser, on a throwaway server and database with made-up leads: `crm`, `phone`, `board-order`, `stage-details`,
   `assignment-notice`, `lead-outcome`, `handover-edit`, `sales-exec` and `schedule` pass on the final code. `crm` run a
-  second time on the same database needs the salesperson's email address cleared first. `board-order` used to need leads left by other tests; it now brings its own.
+  second time on the same database needs the salesperson's email address cleared first. `board-order` used to need leads
+  left by other tests; it now brings its own.
 - Looked at with the PC's own leads, changing nothing: 142 cards at 1440 wide, no name cut, and one source shortened (a lead
   with nobody, whose word is longer). Light, dark, choosing leads, dragging over a stage and phone size. The accessibility
   scan finds nothing in the card or the bars; it names two older points elsewhere (the notification count's contrast in
@@ -75,6 +76,39 @@ the first bar starts straight and the last ends straight. `ADR-145` point 7 is a
 deposit pop-up, and the same 647 leads, 937 history rows and 77 payments before and after. The way back: the image
 `cargem-frontend-before-card-row`. Not pushed.
 
+## Pushed to `main` at the user's word (15:11)
+
+**Asked.** "Yes push it all to main with all the updates from all the branches merge them to main and push it to main branch
+of both repos", in answer to "Shall I push it all to main, which also updates your server?".
+
+**What went.** `board-stages-28dec` as it runs on 8089, to `CRM` and `main` on both remotes, fast-forward from `3f3ea40`:
+stage targets, stage order, the Review emails tab, the pop-ups, the card and the stage bars, with `V22_42` to `V22_44`.
+**All the branches:** after fetching both remotes, no branch there or on the PC held a commit that this one lacks, so nothing
+was left to merge. `previous-design` stays as it is (`da5ea2c`).
+
+**Checked first.**
+- Every added line, file name and commit message since `3f3ea40`, against the live records and for passwords, keys and network
+  addresses: no customer, car or member of staff, and nothing secret that the repos did not already hold. No pictures.
+- The database changes on a private copy of the 22 Dec backup (`V22.39`): `V22_40` to `V22_44` ran in 81 ms, and its 479
+  leads, 711 history rows, 53 reservations, 36 activities, 363 customers and 529 messages were the same before and after.
+  The copy is deleted.
+- Browser tests: all 29 files run on the final code, on that copy or, for sign-in and administration, on an empty database.
+  28 pass. `lead-flow` passes every step and fails its last line, an accessibility rule: since 24 Dec (`e504f80`, already on
+  `main`) the copy button sits inside the Previous enquiries heading. Left as it is.
+- Five of those files were out of date and were corrected, tests only. `crm`, `assignment-notice` and `reservation` look for
+  their card by name or car, because among many leads a new one is not in the first cards drawn; `reservation` also reads
+  the History timeline. `meeting-review` finds the 48-hour warning in the bell, where it moved on 22 Dec, and runs only when
+  `E2E_PG_CONTAINER` and `E2E_PG_DB` name its database, so that it cannot touch the live one. `auth` still expected the
+  dashboard from before 17 Dec.
+- Backend suites from scratch, twice: 153 unit, 232 integration and 118 security tests. The second run passed whole. In the
+  first, `InboxTest` failed once; it then passed three times alone. Most likely a tie: Java's clock on this Windows PC moves
+  in steps of up to 16 ms, so two messages can carry the same time, and the Inbox gives such leads no fixed order. Nothing in
+  this push touches that code; noted in `HANDOFF`.
+- Screens: types and lint clean, 76 of 76 unit tests, the build.
+
+**Not known from here:** whether the server has updated. It installs `main` by itself once GitHub's checks pass.
+
 ## Next step
 
-The user tries the pop-ups, the card and the stage bars on 8089. Push `board-stages-28dec` only when they ask.
+Ask the user whether the server shows the new board. Waiting for them: may Sales Managers correct a mistyped deposit, with a
+reason (`OD-STAGE-2`)?

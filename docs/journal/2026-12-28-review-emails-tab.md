@@ -1,7 +1,7 @@
 # 2026-12-28 — Review emails in their own tab
 
 **Owner:** Claude ("Clean up lead email text" thread), on the user's request of 13:16. **Branch:** `email-review-tab`,
-from `3f3ea40`. Not pushed.
+from `3f3ea40`. Pushed to `main` with the board work the same day (15:11).
 
 ## Goal
 
@@ -23,8 +23,8 @@ A Review emails tab on Email intake that holds every email in the Review state.
 ## Tested
 
 - Backend unit and integration-module tests; vitest, `tsc`, `eslint`; the page in a browser with made-up emails, wide and
-  phone widths. `e2e/intake.spec.ts` was updated but not run: it needs the real stack.
+  phone widths. `e2e/intake.spec.ts` was first run before the push, and passes.
 
 ## Next step
 
-Install with the board changes on 8089 and push at the user's word.
+None. It is on 8089 and on `main` with the board changes.
