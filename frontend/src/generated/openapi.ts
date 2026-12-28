@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/source-health/{code}": {
         parameters: {
             query?: never;
@@ -155,7 +171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         post: operations["create"];
         delete?: never;
@@ -187,7 +203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         post: operations["create_1"];
         delete?: never;
@@ -379,7 +395,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post: operations["create_2"];
         delete?: never;
@@ -747,7 +763,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["create_4"];
         delete?: never;
@@ -843,7 +859,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post: operations["schedule"];
         delete?: never;
@@ -1201,7 +1217,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update"];
+        patch: operations["update_1"];
         trace?: never;
     };
     "/api/v1/document-templates/{id}": {
@@ -1217,7 +1233,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_1"];
+        patch: operations["update_2"];
         trace?: never;
     };
     "/api/v1/crm/teams/{id}": {
@@ -1249,7 +1265,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_2"];
+        patch: operations["update_3"];
         trace?: never;
     };
     "/api/v1/crm/activities/{id}": {
@@ -1265,7 +1281,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_3"];
+        patch: operations["update_4"];
         trace?: never;
     };
     "/api/v1/chat/groups/{id}": {
@@ -1291,7 +1307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2419,6 +2435,32 @@ export interface components {
         Teams: {
             teams?: components["schemas"]["Team"][];
             executives?: components["schemas"]["Executive"][];
+        };
+        StageSettingChange: {
+            code?: string;
+            label?: string;
+            /** Format: int32 */
+            targetHours?: number;
+            /** Format: int32 */
+            warningHours?: number;
+            /** Format: int32 */
+            version?: number;
+        };
+        StageSettingsUpdate: {
+            stages?: components["schemas"]["StageSettingChange"][];
+        };
+        StageSetting: {
+            code?: string;
+            label?: string;
+            /** Format: int32 */
+            position?: number;
+            /** Format: int32 */
+            targetHours?: number;
+            /** Format: int32 */
+            warningHours?: number;
+            terminal?: boolean;
+            /** Format: int32 */
+            version?: number;
         };
         SourceWindowRequest: {
             /** Format: int32 */
@@ -3970,6 +4012,10 @@ export interface components {
             customerPublicId?: string;
             reservation?: components["schemas"]["ReservationItem"];
             reservedElsewhere?: components["schemas"]["ReservedElsewhere"][];
+            /** Format: int64 */
+            hoursInStage?: number;
+            /** Format: int64 */
+            hoursRemaining?: number;
         };
         LostLeads: {
             /** Format: int64 */
@@ -4095,6 +4141,8 @@ export interface components {
             /** Format: int64 */
             count?: number;
             leads?: components["schemas"]["LeadCard"][];
+            /** Format: int32 */
+            targetHours?: number;
         };
         LeadBoard: {
             columns?: components["schemas"]["BoardColumn"][];
@@ -4253,9 +4301,9 @@ export interface components {
             days?: components["schemas"]["Day"][];
         };
         CsrfToken: {
-            parameterName?: string;
-            token?: string;
             headerName?: string;
+            token?: string;
+            parameterName?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -4372,6 +4420,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Teams"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StageSetting"][];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StageSetting"][];
                 };
             };
         };
@@ -4585,7 +4677,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: {
                 q?: string;
@@ -4661,7 +4753,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4976,7 +5068,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5680,7 +5772,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 q?: string;
@@ -5850,7 +5942,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 leadPublicId?: string;
@@ -6436,7 +6528,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6484,7 +6576,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6558,7 +6650,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6584,7 +6676,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -6636,7 +6728,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 category?: string;

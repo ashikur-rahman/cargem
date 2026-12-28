@@ -2078,14 +2078,14 @@ button.legend-item:hover {
 
 /* ---------- History timeline (user 28 Dec 12:36) ---------- */
 
-.timeline {
+.htl {
   display: flex;
   flex-direction: column;
   gap: 18px;
   min-width: min(520px, 80vw);
 }
 
-.timeline-day-heading {
+.htl-day-heading {
   margin: 0 0 8px;
   font-size: var(--text-xs);
   font-weight: 600;
@@ -2094,7 +2094,7 @@ button.legend-item:hover {
   color: var(--color-text-muted);
 }
 
-.timeline-list {
+.htl-list {
   position: relative;
   margin: 0;
   padding: 0;
@@ -2102,7 +2102,7 @@ button.legend-item:hover {
 }
 
 /* The line that joins the day's events, behind the dots. */
-.timeline-list::before {
+.htl-list::before {
   content: "";
   position: absolute;
   top: 14px;
@@ -2112,7 +2112,7 @@ button.legend-item:hover {
   background: var(--color-border);
 }
 
-.timeline-item {
+.htl-item {
   position: relative;
   display: grid;
   grid-template-columns: 28px 1fr;
@@ -2120,7 +2120,7 @@ button.legend-item:hover {
   padding: 6px 0;
 }
 
-.timeline-dot {
+.htl-dot {
   z-index: 1;
   display: grid;
   place-items: center;
@@ -2132,27 +2132,27 @@ button.legend-item:hover {
   color: var(--color-text-muted);
 }
 
-.timeline-item.tone-success .timeline-dot {
+.htl-item.tone-success .htl-dot {
   background: var(--color-success-soft);
   color: var(--color-success);
 }
 
-.timeline-item.tone-accent .timeline-dot {
+.htl-item.tone-accent .htl-dot {
   background: var(--color-accent-soft);
   color: var(--color-accent-text);
 }
 
-.timeline-item.tone-warning .timeline-dot {
+.htl-item.tone-warning .htl-dot {
   background: var(--color-warning-soft);
   color: var(--color-warning);
 }
 
-.timeline-item.tone-info .timeline-dot {
+.htl-item.tone-info .htl-dot {
   background: var(--color-info-soft);
   color: var(--color-info);
 }
 
-.timeline-body {
+.htl-body {
   min-width: 0;
   padding: 8px 12px;
   border: 1px solid var(--color-border);
@@ -2160,7 +2160,7 @@ button.legend-item:hover {
   background: var(--color-surface);
 }
 
-.timeline-meta {
+.htl-meta {
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -2169,27 +2169,27 @@ button.legend-item:hover {
   color: var(--color-text-muted);
 }
 
-.timeline-kind {
+.htl-kind {
   font-weight: 600;
 }
 
-.timeline-item.tone-success .timeline-kind {
+.htl-item.tone-success .htl-kind {
   color: var(--color-success);
 }
 
-.timeline-item.tone-warning .timeline-kind {
+.htl-item.tone-warning .htl-kind {
   color: var(--color-warning);
 }
 
-.timeline-item.tone-accent .timeline-kind {
+.htl-item.tone-accent .htl-kind {
   color: var(--color-accent-text);
 }
 
-.timeline-item.tone-info .timeline-kind {
+.htl-item.tone-info .htl-kind {
   color: var(--color-info);
 }
 
-.timeline-move {
+.htl-move {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2197,7 +2197,7 @@ button.legend-item:hover {
   margin: 0;
 }
 
-.timeline-stage {
+.htl-stage {
   padding: 2px 8px;
   border-radius: var(--radius-chip);
   background: var(--color-surface-muted);
@@ -2205,23 +2205,23 @@ button.legend-item:hover {
   color: var(--color-text-muted);
 }
 
-.timeline-stage.is-to {
+.htl-stage.is-to {
   background: var(--color-accent-soft);
   color: var(--color-text);
   font-weight: 600;
 }
 
-.timeline-arrow {
+.htl-arrow {
   display: inline-flex;
   color: var(--color-text-muted);
 }
 
-.timeline-what {
+.htl-what {
   margin: 0;
   font-size: var(--text-sm);
 }
 
-.timeline-note {
+.htl-note {
   margin: 4px 0 0;
   font-size: var(--text-xs);
   color: var(--color-text-muted);

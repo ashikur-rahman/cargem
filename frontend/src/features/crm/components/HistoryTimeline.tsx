@@ -50,46 +50,46 @@ export default function HistoryTimeline({
   }
   const thisYear = londonDay(new Date()).slice(0, 4);
   return (
-    <div className="timeline">
+    <div className="htl">
       {days.map((d) => (
         <section
           key={d.day}
-          className="timeline-day"
+          className="htl-day"
           aria-label={dayLabel(d.day, thisYear)}
         >
-          <h3 className="timeline-day-heading">{dayLabel(d.day, thisYear)}</h3>
-          <ol className="timeline-list">
+          <h3 className="htl-day-heading">{dayLabel(d.day, thisYear)}</h3>
+          <ol className="htl-list">
             {d.events.map((e, i) => {
               const look = LOOK[e.kind];
               return (
                 <li
                   key={`${e.at}-${i}`}
-                  className={`timeline-item tone-${look.tone}`}
+                  className={`htl-item tone-${look.tone}`}
                 >
-                  <span className="timeline-dot" aria-hidden="true">
+                  <span className="htl-dot" aria-hidden="true">
                     <Icon name={look.icon} size={14} />
                   </span>
-                  <div className="timeline-body">
-                    <p className="timeline-meta">
-                      <span className="timeline-kind">{look.label}</span>
+                  <div className="htl-body">
+                    <p className="htl-meta">
+                      <span className="htl-kind">{look.label}</span>
                       <time dateTime={e.at}>{formatTime(e.at)}</time>
                     </p>
                     {e.from || e.to ? (
-                      <p className="timeline-move">
+                      <p className="htl-move">
                         {e.from && (
-                          <span className="timeline-stage">{e.from}</span>
+                          <span className="htl-stage">{e.from}</span>
                         )}
                         {e.from && (
-                          <span className="timeline-arrow" aria-label="to">
+                          <span className="htl-arrow" aria-label="to">
                             <Icon name="arrow-right" size={13} />
                           </span>
                         )}
-                        <span className="timeline-stage is-to">{e.to}</span>
+                        <span className="htl-stage is-to">{e.to}</span>
                       </p>
                     ) : (
-                      <p className="timeline-what">{e.what}</p>
+                      <p className="htl-what">{e.what}</p>
                     )}
-                    {e.note && <p className="timeline-note">{e.note}</p>}
+                    {e.note && <p className="htl-note">{e.note}</p>}
                   </div>
                 </li>
               );
