@@ -191,7 +191,7 @@ The customer profile consolidates every channel into one chronological record.
 | ENG-R-52 | The timeline is **one feed with filtered tabs** (`CRM-R-112`), never separate stores per channel. |
 | ENG-R-53 | An interaction is never deleted; a correction is a new entry that references the original. |
 | ENG-R-54 | An interaction that came from a provider retains the provider's identifier, so a duplicate delivery is recognised (`INT-R-27`). |
-| ENG-R-55 | Timeline reads are permission-gated; a salesperson sees their own scope, a manager their team's (`FR-CRM-007`). |
+| ENG-R-55 | Timeline reads are permission-gated; a salesperson sees their own scope; a Sales Manager and Sales Controller see the whole dealership (`FR-CRM-007`). |
 | ENG-R-56 | The timeline distinguishes **recorded** from **inferred**: a logged call is a fact; an AI summary is labelled as generated (`CRM-R-45`). |
 | ENG-R-57 | The customer's journey view answers: first known source, all enquiries, all vehicles, all owners, and the current owner — without recomputing any of them differently from the lead screens. |
 

@@ -67,6 +67,9 @@ tracked under `Q-012`/`Q-015` and `SR-G-11…15`.
 entity. The members of sales hold the sales role, and users assigned by the **sales manager or sales
 controller** can act as sales team members too.
 
+> **Superseded 2026-12-16 (`ADR-110`), confirmed by the user 2026-12-28:** teams exist. Managers create them in the
+> application and add sales executives. Visibility still comes from the role, not the team. The paragraph below is history.
+
 There is therefore **no `teams` table and no `team_id`**. Team membership is derived from the roles and grants
 that already exist, which is exactly what `ASSIGN-R-2` requires ("expressed through existing user, role and
 team structures"). Recorded as `ADR-078`. The residual is the role list itself: the nine modelled roles do not
@@ -118,7 +121,7 @@ tax) and `OD-PAY-1` (the tax point) remain with the accountant.
 | **Recommendation** | **(a)** — the bodies carry dates and reasoning; the summary is evidently unmaintained |
 | **Impact if wrong** | Refund automation and the secondary-reservation rules are built on a status nobody agreed |
 | **Dependency** | Blocks the refund module |
-| **Approval** | **OPEN** — client confirmation of the four statuses, then the summary is corrected |
+| **Approval** | **ANSWERED** — eligibility 2026-12-11: only the £99 is refundable (`BD-004`). Status 2026-12-28 (`MD-21`): Stripe is the source of truth; a refund is *Succeeded* only when Stripe confirms it, and pending and failed stay distinguishable |
 
 ### Q-005 — Exactly which records does the four-year retention cover?
 
@@ -458,7 +461,7 @@ terminal (`ADR-082`), provider intelligence kept distinct (`ADR-088`), lost lead
 
 These 18 questions come from [WORKFLOW_REVIEW_2026-12-10](./WORKFLOW_REVIEW_2026-12-10.md), which reconciles
 the client's full business operation against the specification. They are **new**; none duplicates `Q-001…Q-044`.
-The four blocking ones are `Q-045`, `Q-046`, `Q-055`, `Q-059`.
+The blocking ones still open are `Q-045`, `Q-046` and `Q-059` (`Q-055` was answered 2026-12-28).
 
 | ID | Question | Category | Priority | Owner | Status | Related |
 |---|---|---|---|---|---|---|
@@ -472,10 +475,10 @@ The four blocking ones are `Q-045`, `Q-046`, `Q-055`, `Q-059`.
 | `Q-052` | Is in-transit tracking **manual**, provider-fed, or out of scope? | Business decision | Low | Client | **OPEN** | `M-TRANSPORT` |
 | `Q-053` | What tolerance makes a delivery **overdue**? | Business decision | Medium | Client | **OPEN** | `M-TRANSPORT` |
 | `Q-054` | Does "allocated" mean a distinct parts state, or assignment to a task? | Business decision | High | Client + workshop | **OPEN** | `NEWIN-R-71…71f` |
-| `Q-055` | Is Hot/Warm/Cold set **manually**, derived from activity, or imported from the provider? | Business decision | Medium | Client | **OPEN** | `ADR-088`, `FR-CRM-053` |
+| `Q-055` | Is Hot/Warm/Cold set **manually**, derived from activity, or imported from the provider? | Business decision | Medium | Client | **ANSWERED 2026-12-28** (`MD-18`) — worked out from the lead's activity, with manual marking kept; thresholds proposed, awaiting approval | `ADR-088`, `FR-CRM-053` |
 | `Q-056` | Who may **set or change a selling price**, and is a second approver required? | Business decision | High | Client | **OPEN** | `SECURITY_DESIGN`, `MS-R2` |
 | `Q-057` | Are body repairs and alloy refurb **subcontracted** (supplier invoice) or internal labour? | Business decision | Medium | Client | **OPEN** | `M-WORKSHOP`, `NEWIN-R-*` |
-| `Q-058` | Is a **viewing** recorded as an activity only, or does it need its own record and report? | Business decision | Medium | Client | **OPEN** | `WORKFLOWS` §4, `M-CRM-ACTIVITIES` |
+| `Q-058` | Is a **viewing** recorded as an activity only, or does it need its own record and report? | Business decision | Medium | Client | **ANSWERED 2026-12-28** (`MD-20`) — its own record and its own report | `WORKFLOWS` §4, `M-CRM-ACTIVITIES` |
 | `Q-059` | Is a **business customer** a company record with its own history, or a person with a company-name field? | Business decision | High | Client | **OPEN** | `ENG-R-9…12`, ERD `customers` |
 | `Q-060` | How is **preparation priority** ordered when two reservations compete? | Business decision | Medium | Client + workshop | **OPEN** | `ADR-081`, `M-NEW_IN` |
 | `Q-061` | What is the **funding settlement deadline** rule — days from purchase, or per funder? | Business decision | High | Client + accountant | **OPEN** | funding tables, `M-FINANCE` |
@@ -501,7 +504,7 @@ one real message per source. These six questions are the complete unblocking set
 | `Q-065` | Can you supply **one real message per source** — Auto Trader, CarGurus, AA, Carwow, Cazoo, eBay Motors Group, ClickDealer (one per form) — including any with attachments? | Evidence | Critical | Client | **PARTLY ANSWERED 2026-12-15 09:22** — nine real samples for six sources (Auto Trader, CarGurus ×2, Carwow ×2, Cazoo, eBay Motors Group, ClickDealer ×2); formats in `docs/legacy/reference/LEAD_EMAIL_FORMATS_2026-12-15.md`, raw files kept outside Git. **AA still needed** | `INT-R-34`, `ACQ-R-26` |
 | `Q-066` | For Auto Trader, do we use the **API only**, the **email only**, or **both with dedupe**? | Business decision | High | Client | **OPEN** | `INT-R-35`, `FR-INT-028` |
 | `Q-067` | How long are raw sales emails and their attachments retained, and on what lawful basis? | Business / legal | High | Director + DPO | **OPEN** | `INT-R-21`, `ADR-076` |
-| `Q-068` | Who triages the `NEEDS_REVIEW` queue (unrecognised format or incomplete message), and within what time? | Business decision | Medium | Client | **OPEN** | `INT-R-20`, `INT-R-22` |
+| `Q-068` | Who triages the `NEEDS_REVIEW` queue (unrecognised format or incomplete message), and within what time? | Business decision | Medium | Client | **ANSWERED 2026-12-28** (`MD-19`) — Sales Manager, Sales Controller or System Admin; the system clears what is left after 7 days (reading to confirm, `C-5`) | `INT-R-20`, `INT-R-22` |
 | `Q-069` | When a known customer emails about a vehicle **they already have an open lead for**, does "discard" mean no new lead (message archived on the existing lead) or deleting the message entirely? | Business decision / data protection | High | Client | **ANSWERED 2026-12-10** — **do nothing**: the duplicate lead is **not inserted**. The customer already exists and is not duplicated. A new enquiry about a **different** vehicle is a new lead | `INT-R-39`, `LI-R-13` |
 | `Q-070` | Which authentication model for the third-party lead API — hashed API keys per client, or OAuth2 client credentials? | Security decision | High | Client + Engineering | **ANSWERED 2026-12-10** — **API keys** (`ADR-092`) | `ADR-092`, `M-LEAD-INTAKE-API` |
 
@@ -524,12 +527,12 @@ keep their IDs and status; these seven are new.
 | `Q-071` | What is the Receptionist's exact grant set, and does the role exist per site? | Security / business | High | Client + Director | **ANSWERED 2026-12-11** — `MD-03`: create walk-in customers, schedule/reschedule viewings, view authorised contact history; **no** lead create/assign, no deals/invoices/payments. Role is per dealership, not per site | `FR-CRM-061`, `FR-CRM-062` |
 | `Q-072` | May a Controller see another team's **aggregate performance only**, or staff-level rows too? Customer data is excluded either way. | Business / security | High | Client | **ANSWERED 2026-12-11 — superseded by `MD-02`**: a Controller may read customer records outside their team **within the dealership**, view all teams, assign/reassign and manage team membership; no cash entry | `FR-CRM-064`, `MD-02` |
 | `Q-073` | Which single event converts a lead to a deal — deposit, zero balance, handover or Won — and can a lead have more than one deal? | Business | High | Client + Director | **ANSWERED 2026-12-14 16:33 (first half)** — a lead becomes a deal when the customer has paid a deposit, bought the car and **nothing is left to pay** (zero balance). The deal is stored in its own table. A link between leads and inventory vehicles is kept, so admins and managers can see how many leads each car or kind of car attracted and use that for purchasing decisions (planned as `lead_vehicles`, ERD §6.1a; consistent with `Q-026`). Whether one lead can have more than one deal was not answered: `Q-080` | `FR-CRM-066`, `ADR-071` |
-| `Q-074` | Is the two-day viewing gap calendar days, business days or 48 hours, and measured from the viewing date or the booking date? | Business | High | Client | **OPEN** | `FR-CRM-065`, `ADR-052` |
+| `Q-074` | Is the two-day viewing gap calendar days, business days or 48 hours, and measured from the viewing date or the booking date? | Business | High | Client | **ANSWERED 2026-12-28** (`MD-20`) — counted in hours, so 48 hours; warn or refuse, and measured between what, is `C-4` | `FR-CRM-065`, `ADR-052` |
 | `Q-075` | Does the performance matrix count leads **currently** in a stage or leads that **ever reached** it? | Business / reporting | High | Client | **ANSWERED for the 2026-12-16 analytics brief: currently in** (`ADR-108`) | `FR-CRM-068`, `M-METRICS` |
 | `Q-076` | Is a single `full_name` fallback acceptable, or must title and middle name always be captured? | Business | Medium | Client | **OPEN** | `FR-CRM-063` |
 | `Q-077` | In weighted round-robin, does source weight change **eligibility order** or only **frequency**, and what happens when eligible staff run out? | Business | High | Client + Sales Manager | **ANSWERED 2026-12-14 16:33** — each source carries a weight (its importance). Weight changes the **order**, not the frequency: higher-weight leads are assigned first, and leads of the same weight are shared round-robin among the sales team. When nobody eligible is left, assignment stops and the leads wait unassigned. The dispatcher checks for waiting and incoming leads **every 10 minutes**, until a manager stops automatic assignment. Details still open: `Q-081` | `ADR-053`, `US-CRM-045` |
 | `Q-078` | How do the client's vehicle labels — New-In, Due-In, In Stock, Reserved, Purchase, Sold, Handover — map to the 17-value lifecycle? Is "Purchase" a status, and is "Handover" `DELIVERED`? | Business | High | Client | **ANSWERED 2026-12-11** — **keep the stages as described**. The seven labels are the operational stage list; they remain a display layer over the 17-value enum, and no status value or transition changes | `OD-NEWIN-1`, `WORKFLOWS` §2 |
-| `Q-079` | Is the 48-hour lead review rule approved? If so, what counts as inactivity, is the interval clock or business hours, and who is notified? | Business | Medium | Client | **PARTLY ANSWERED 2026-12-17** (management meeting §9.3): approved; inactivity = no reservation or deposit; management notified; no automatic reassignment. Built as `ADR-118` with clock hours and in-app notice to `crm.assign_lead` holders. **Still open:** business hours, and whether email should also go out | `MD-07` |
+| `Q-079` | Is the 48-hour lead review rule approved? If so, what counts as inactivity, is the interval clock or business hours, and who is notified? | Business | Medium | Client | **ANSWERED 2026-12-28** (`MD-07`) — approved 2026-12-17: inactivity = no reservation or deposit, management notified, no automatic reassignment. The 48 hours count business hours, and an email is sent too. Built so far as `ADR-118` with clock hours and in-app notice only; the definition of business hours is `C-6` | `MD-07` |
 | `Q-080` | Can one lead produce more than one deal (e.g. the same customer comes back and buys a second car from the same enquiry), or does a second purchase always need a new lead? | Business | High | Client | **ANSWERED 2026-12-14 16:41** — no: a second purchase always needs a new lead. One lead produces at most one deal | `FR-CRM-066`, `Q-073` |
 | `Q-081` | Weighted round-robin details: (a) who counts as eligible (role, on shift today, not on holiday, a maximum number of open leads?); (b) do "similar" weights mean exactly equal weights, or bands (e.g. 1–3, 4–6, 7–10)?; (c) is "the manager stops the procedure" the existing on/off setting for automatic assignment (`MD-06`)? | Business | High | Client + Sales Manager | **ANSWERED 2026-12-14 16:41** — (a) eligible = sales role only, working today, not on holiday, and below a maximum of open leads per user (15 by default, configurable by an administrator); (b) exactly equal weights, no bands; (c) yes, the existing on/off setting for automatic assignment (`MD-06`). **2026-12-15 09:12:** until HR exists, a placeholder eligibility flag (true for everyone) replaces the rota and holiday checks | `ADR-053`, `MD-06`, `Q-077` |
 
@@ -539,14 +542,14 @@ keep their IDs and status; these seven are new.
 
 | Status | Count | Questions |
 |---|---|---|
-| ANSWERED | 33 | Q-001, Q-002, Q-003, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-026, Q-028, Q-029, Q-031, Q-032, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-050, Q-063, Q-064, Q-069, Q-070, Q-071, Q-072, Q-073, Q-077, Q-078, Q-080, Q-081 |
-| OPEN | 40 | Q-004, Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-038, Q-039, **Q-045…Q-049**, **Q-051…Q-062**, **Q-066…Q-068**, **Q-074…Q-076**, **Q-079** |
+| ANSWERED | 40 | Q-001, Q-002, Q-003, **Q-004**, Q-006, Q-007, Q-009, Q-011, Q-012, Q-024, Q-025, Q-026, Q-028, Q-029, Q-031, Q-032, Q-034, Q-040, Q-041, Q-042, Q-043, Q-044, Q-050, **Q-055**, **Q-058**, Q-063, Q-064, **Q-068**, Q-069, Q-070, Q-071, Q-072, Q-073, **Q-074**, **Q-075**, Q-077, Q-078, **Q-079**, Q-080, Q-081 |
+| OPEN | 33 | Q-005, Q-008, Q-010, Q-013, Q-014, Q-017…Q-023, Q-033, Q-038, Q-039, **Q-045…Q-049**, **Q-051…Q-054**, **Q-056**, **Q-057**, **Q-059…Q-062**, **Q-066**, **Q-067**, **Q-076** |
 | BLOCKED (external API or unknown infrastructure) | 2 | Q-027, Q-030 |
 | DEFERRED | 6 | Q-015, Q-016, Q-035, Q-036, Q-037, Q-065 |
 | **Total** | **81** | — |
 
-**What the answers have settled so far:** reporting is a cross-module capability (`Q-001`); a sales team is
-role-derived (`Q-002`); the platform issues the invoice with a gate-pass barcode (`Q-003`); a quotation is a
+**What the answers have settled so far:** reporting is a cross-module capability (`Q-001`); sales teams
+exist and managers set them up (`Q-002`, replaced by `ADR-110`); the platform issues the invoice with a gate-pass barcode (`Q-003`); a quotation is a
 document (`Q-007`); the hold is two-stage (`Q-009`); reservations queue (`Q-011`); the signature is the user's
 (`Q-024`); the invoice tab is a provisional typed summary (`Q-025`); the message body **is** retrievable by API
 (`Q-028`); telephone leads yield both tracking number and customer details where the API allows (`Q-029`);
@@ -555,13 +558,13 @@ same history (`Q-040`); match overrides are manager and admin (`Q-041`); a leave
 settings (`Q-042`); escalations go to sales manager, controller and admin (`Q-043`); and the provisional
 invoice locks once its mandatory fields are complete (`Q-044`).
 
-**What still gates the most work:** `Q-004` (which `BD-004` status is real — refund automation), `Q-010`
+**What still gates the most work:** the conflicts `C-1…C-6` in MANAGEMENT_DECISIONS (2026-12-28), `Q-010`
 (retention legal sign-off), `Q-017` (gate-pass mechanics — this is new build), and the accountant's batch
 `Q-013`/`Q-014`. `Q-006` (role list) gates the Sales Controller needed by `Q-003`. From the workflow review,
-**`Q-045`, `Q-046`, `Q-055` and `Q-059` block the affected builds** (WIP, HPI settlement, temperature and the
+**`Q-045`, `Q-046` and `Q-059` block the affected builds** (WIP, HPI settlement and the
 business-customer model) — none of them blocks the CRM slice.
 
-**Answer-owners by role:** client — Q-004, Q-005, Q-006, Q-008, Q-012, Q-015, Q-016, Q-017, Q-018 ·
+**Answer-owners by role:** client — Q-005, Q-006, Q-008, Q-012, Q-015, Q-016, Q-017, Q-018 ·
 accountant — Q-010, Q-013, Q-014 (and the tax-point/presentation decisions `OD-VAT-1`, `OD-PAY-1`). The
 accountant's queue should be sent as one conversation, alongside `BD-019` and `BD-012`.
 

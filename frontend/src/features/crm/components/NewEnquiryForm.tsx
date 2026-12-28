@@ -3,6 +3,8 @@ import { type FormEvent, useState } from "react";
 import { crmApi } from "@/features/crm/api";
 import type { CreateLeadBody, LeadDetail } from "@/features/crm/types";
 import { ApiError } from "@/lib/api-client";
+import { useCustomerFill } from "@/features/crm/customerFill";
+import CustomerMatchNotice from "./CustomerMatchNotice";
 import PostcodeLookup from "./PostcodeLookup";
 import SourceSelect from "./SourceSelect";
 
@@ -50,6 +52,12 @@ export default function NewEnquiryForm({
     const out = {} as Record<Key, string>;
     for (const k of KEYS) out[k] = "";
     return out;
+  });
+  const known = useCustomerFill<Key>({
+    form,
+    setForm,
+    keys: { email: "email", mobile: "phone", telephone: "telephone" },
+    values: ({ publicId: _id, mobile, ...c }) => ({ ...c, phone: mobile }),
   });
   const [localError, setLocalError] = useState<string | null>(null);
   const [elsewhere, setElsewhere] = useState<string | null>(null);
@@ -107,6 +115,7 @@ export default function NewEnquiryForm({
         A known customer is matched by email or phone. An enquiry with neither
         is kept without a customer.
       </p>
+      <CustomerMatchNotice {...known} />
       <div className="form-grid">
         {TEXT_FIELDS.map((f) =>
           f.key === "postcode" ? (

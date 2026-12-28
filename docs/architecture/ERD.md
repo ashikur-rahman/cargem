@@ -660,7 +660,7 @@ Indexes: `ix_vehicle_costs_vehicle (vehicle_id) WHERE deleted_at IS NULL`, `ix_v
 rev 7; `MD-01`, `MD-08`, `ADR-094`). A **dealership is the tenant**; it has one or more **sites**. A user belongs
 to **one** dealership (`TQ-1R`). Customers are shared across a dealership's sites and isolated across dealerships.
 Since `V22` the application reads them: the principal carries the user's dealership and permissions come from roles
-held there (`ADR-096`). RLS arrives in `V23` (not yet approved).
+held there (`ADR-096`). RLS arrives in `V23` (approved 2026-12-28, not built; `MD-22`).
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|

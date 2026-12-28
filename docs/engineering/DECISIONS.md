@@ -102,7 +102,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-083 | Stage-entry automations use whitelisted templates and never block the stage move | Accepted | 2026-12-10 |
 | ADR-084 | Every stage carries a maximum-days SLA with breach notification | Accepted | 2026-12-10 |
 | ADR-085 | Email is sent from the salesperson's address; replies are logged manually | Accepted — inbound sync deferred | 2026-12-10 |
-| ADR-086 | Teams are schema-only this phase; routing remains role-derived | Accepted | 2026-12-10 |
+| ADR-086 | Teams are schema-only this phase; routing remains role-derived | Superseded by ADR-110 | 2026-12-10 |
 | ADR-087 | Delivery scope is Admin + CRM; full inventory is deferred | Accepted — build order, not a relabel | 2026-12-10 |
 | ADR-088 | Provider intelligence is stored as provider data and never merged with platform scoring | Accepted | 2026-12-10 |
 | ADR-089 | Lost leads are retained and matched to new stock, but never contacted automatically | Accepted — matching weights open (Q-039) | 2026-12-10 |
@@ -137,6 +137,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-137 | Schedule: one booking dialog with a tab per kind (meeting, test drive, follow-up call, vehicle handover, task, note) on the lead and the customer; bookings stay in `crm_activities`; a shared Diary (`diary.use`) for reception and managers; reception marks a customer arrived and the salesperson is alerted | Accepted 2026-12-21 (user, 16:25) | MS-2 |
 | ADR-138 | Logistics and Workshop roles with the diary; the arrival alert also reaches holders of `diary.arrival_alerts` (System Admin, Sales Controller), each dismissing their own; a Schedule note is a task in the diary; reception adds a walk-in customer while booking | Accepted 2026-12-21 (user, 16:55) | MS-2 |
 | ADR-141 | The Cargem look: the device's system font with Inter elsewhere, one deep teal for actions, quiet grey canvas, borderless white cards, pill buttons; below 768 px the web app is laid out as an installable phone app with bottom tabs | Accepted 2026-12-24 (user, 12:41) | Continuous |
+| ADR-142 | The board has no limit and leads leave it by hand, one or several at once; follow-ups go with a reassigned lead and close with a lost one; a lead won or lost by mistake is reopened; one customer per email and phone, and forms fill from the record | Accepted 2026-12-28 (user, 10:49) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -688,6 +689,9 @@ business steps with different actors.
 by route, which exposes where cars queue.
 
 ### ADR-051 — Platform support access is explicit, time-boxed and audited
+
+> **Under question 2026-12-28 (`MD-22`, `C-3`):** the user wants a System Admin to move between dealerships. This decision
+> stands until that conflict is answered.
 
 **Context.** The brief states the platform administrator must **not** automatically have unrestricted access
 to dealership financial or operational data, and that any support access must be controlled and audited.
@@ -1384,6 +1388,9 @@ is the car that was paid for.
 
 ### ADR-078 — "Sales team" is derived from sales roles, not a separate entity
 
+> **Superseded in part by `ADR-110` (2026-12-16)**, confirmed 2026-12-28: a `teams` table and team membership exist. What
+> stands: who may see and assign leads comes from the role.
+
 **Context.** Three requirement families assumed a team — lead assignment, controller visibility and stage scope
 — but no `teams` table or `team_id` exists anywhere. `OD-ASSIGN-1` had been open since the CRM walkthrough.
 
@@ -1509,6 +1516,9 @@ provider is confirmed, inbound sync becomes an adapter behind the same store; no
 `BD-017` stays open for the live mailbox, not for this phase's functionality.
 
 ### ADR-086 — Teams are schema-only this phase; routing remains role-derived
+
+> **Superseded 2026-12-16 by `ADR-110`**, confirmed 2026-12-28: managers create teams in the application. Assignment and
+> visibility are still decided by role, not team.
 
 **Context.** `ADR-078` concluded a team is a role, not an entity. The next day the client described a sales
 manager creating teams and assigning members — then chose **"teams later"** when asked which applied now.
@@ -1745,6 +1755,44 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-142 — Leads leave the board by hand, mistakes are undone, and a customer is entered once
+
+**Status:** Accepted 2026-12-28 (user, 10:49).
+
+**Context.** The board showed at most 500 leads and filled from New Lead, so Won, Handover and Reserved were cut first.
+A reassigned lead left its follow-ups with the previous salesperson, a lost lead kept them open, and nothing undid a
+mistaken Won or Lost. Reception could enter the same person twice by typing the phone another way, and an enquiry email
+with a blank name made a customer called "Email:".
+
+**Decision.**
+
+1. **No limit on the board** (`EP-LBC-001`). A lead leaves it only when someone hides it. The Lost list still shows the
+   latest 500 and the total.
+2. **Who hides.** System Admin, Sales Manager and Sales Controller, who are the holders of `crm.assign_lead` (it was
+   `crm.configure`, which a controller does not hold). One lead from its page, or several with **Select leads** on the
+   board or the list (`EP-LBC-030`), all or none, with an undo. Hidden leads are listed to the same people.
+3. **Reopen** (`EP-LBC-029`): Sales Manager and System Admin, who are the holders of `crm.configure`. A won lead goes
+   back to the stage it was won from with its clock restarted; a lost one stays in its stage with its clock running. It
+   is back on the board if it was hidden. **Refused** while the customer has another open lead, because a customer has
+   one at a time (`ADR-135`).
+4. **Moving to Won asks first**, in the browser, wherever a stage can be changed. The server does not ask.
+5. **Follow-ups follow the lead.** Assigning by hand or automatically moves the open ones of the previous salesperson to
+   the new one. What another colleague is responsible for stays with them. While a lead is unassigned its follow-ups stay
+   where they are, because each needs a person, and move when someone gets it.
+6. **Follow-ups close with a lost lead**: cancelled with "Lead marked lost", or completed when the customer had already
+   arrived. Reopening opens again only those that the loss cancelled.
+7. **One customer per email and phone.** Every way of writing a UK number is compared, on the profile and its extra
+   contacts, mobile and landline alike. Forms that take a customer (New enquiry, walk-in, Add customer details) look the
+   whole value up as it is typed (`EP-CUST-010`) and fill from the record; another number takes the details out again.
+   Creating a second one is still refused with `DUPLICATE_CUSTOMER`.
+8. **A name is never a label.** The email reader stops a name where the next field starts; capture drops, and the
+   customer forms refuse, a name with a colon, an equals sign, an at sign or a link, or one that is only a field's label.
+
+**Consequences.** No migration and no new permission. A role that was given `crm.configure` without `crm.assign_lead`
+can no longer hide leads; no seeded role is like that. Follow-ups already left with a previous salesperson or on a lost
+lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
+make two customers; that is not part of this decision.
 
 ### ADR-141 — The Cargem look, and a phone layout that works like an app
 
@@ -2333,7 +2381,8 @@ temporary-to-permanent assignment proposal was explicitly deferred.
 5. A manager records **Reviewed** (`EP-LBC-022`) into `lead_reviews` (`V22_24`, append-only), audited `LEAD_REVIEWED`
    with the note recorded only as changed. The review covers the current assignment; reassigning is the existing
    separate action (`EP-LBC-005`), after which a new 48 hours starts.
-**Open:** whether business hours should apply, and whether email should also go out (`Q-079` remainder).
+**Answered 2026-12-28 (user 10:33), not built:** the 48 hours count business hours and an email goes out too (`MD-07`).
+This replaces points 2 and 3 when built; what a business hour is stays open (`C-6` in MANAGEMENT_DECISIONS).
 
 ### ADR-117 — Customer profile origin
 
@@ -2849,7 +2898,7 @@ typed key only (the user rejected this).
 **Status.** Accepted 2026-12-14 with the V22 approval (`MD-09`, 15:08). No new dependency.
 
 **Context.** V22 makes the dealership part of every business row and changes permissions to be per dealership
-(`ADR-045`, `TENANCY_DESIGN_REVIEW` §4). Row-level security is the second line (`V23`, not yet approved), and the
+(`ADR-045`, `TENANCY_DESIGN_REVIEW` §4). Row-level security is the second line (`V23`, approved 2026-12-28, not built; `MD-22`), and the
 application connects as a role that bypasses it (§0.2). Until then the application alone must keep every read and
 write inside the signed-in user's dealership, and it must refuse rather than default (`AGENTS` §6.1a).
 
@@ -2912,7 +2961,7 @@ These require business or owner approval. Each lists the default in force until 
 | ID | Decision needed | Owner | Default if unresolved | Required by |
 |---|---|---|---|---|
 | OD-001 | Enable MFA (TOTP) after MVP? | Director / Admin | No MFA, compensating controls (AR-01) | **CLOSED 2026-12-08 — approved, see ADR-075** |
-| OD-002 | Confirm VAT invoices are issued by an external accounting system, and that stock is sold under the margin scheme | Finance / Director | VAT recorded as metadata only; no invoices generated | MS-4 |
+| OD-002 | Confirm VAT invoices are issued by an external accounting system, and that stock is sold under the margin scheme **First half answered 2026-12-09 (`Q-003`, `ADR-077`): the platform issues the customer invoice.** Still open: the margin scheme | Finance / Director | VAT recorded as metadata only; no invoices generated | MS-4 |
 | OD-003 | Reservation policy: default expiry, deposit requirements, cancellation and refund terms | Sales Manager | 7 days, deposit optional, terms configurable | MS-5 |
 | OD-004 | Publication gate values: minimum images, required documents, approval requirements | Inventory Manager | 3 images, `V5C` + `HPI_CHECK`, gates configurable | MS-3 |
 | OD-005 | Discount approval: who approves below-minimum sales and whether a margin threshold also triggers approval | Director | `SALES_MANAGER` holds `inventory.approve`; limits configurable | MS-4 |
@@ -2923,7 +2972,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-010 | Final permissions for `HR_MANAGER` and `EMPLOYEE` | Director | As seeded (read-only) | Post-MVP |
 | OD-011 | Auto Trader integration timing and account credentials | Director | Not integrated | Post-MVP |
 | OD-012 | Whether customer personal data may be stored at all in MVP, or only held in the finance system | Director / DPO | Store minimal customer records (ADR-017) | MS-R3 |
-| OD-013 | Should a Sales Manager or Sales Controller see only their own team or site in reports and on the board, instead of the whole dealership? | Client | Whole dealership, as today (`ADR-108`) | Before teams are used |
+| OD-013 | Should a Sales Manager or Sales Controller see only their own team or site in reports and on the board, instead of the whole dealership? | Client | **ANSWERED 2026-12-28:** the whole dealership, as built (`ADR-108`, `MD-02`) | Before teams are used |
 | OD-014 | Teams: which teams exist and who is in each. **Resolved 2026-12-16 by `ADR-110`:** managers set them up in the application | Client | — | Closed |
 | OD-PRIV-1 | Confirm the per-set Records/Layouts/Scripts grants for the privilege sets. **Verified 2026-12-02:** the live system has ~23 distinct privilege sets and **80 named accounts**, not 28 sets; `[Full Access]`, `[Read-Only Access]` and `Administrator` confirmed | Director / Admin | Name-derived defaults for the observed sets, flagged provisional | MS-R1 |
 | OD-PRIV-2 | Whether any privilege set needs record-level scoping (e.g. Sales sees only own leads) | Director | Matrix-level only | Post-cutover |

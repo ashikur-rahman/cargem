@@ -5,6 +5,23 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — Board without a limit, reopening, follow-ups that follow the lead, one customer per phone (ADR-142, user 10:49)
+
+- Built on branch `crm-fixes-28dec`; not pushed. No migration, no new permission, no new dependency.
+- **API:** `EP-LBC-029` (reopen), `EP-LBC-030` (hide or show several), `EP-CUST-010` (who already has this email or phone). `EP-LBC-001` has no limit; hiding needs `crm.assign_lead`.
+- **Screens:** Select leads on the board and the list; Reopen lead; a question before Won; New enquiry, walk-in and Add customer details fill from a known customer.
+- **Fixes:** the diary's customer search finds a phone as typed; marking a closed lead lost is a plain refusal, not a server error; no customer named "Email:".
+- **Tests:** `LeadOutcomeTest`, `CustomerMatchTest`, additions to `LeadEmailParsersTest`; `confirmMove.test`, `customerFill.test`; `e2e/lead-outcome.spec`. Results in the journal.
+- Files: `DECISIONS` (`ADR-142`), `API_SPECIFICATION`, `M-LEAD-LIFECYCLE`, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-28-crm-fixes.md`.
+
+## 2026-12-28 — Answers recorded and contradictions corrected; no development (user 10:08, 10:33)
+
+- **Recorded:** deposit before Won (`MD-16`), finance approval marked by the salesperson (`MD-17`), temperature from activity plus manual marking (`MD-18`, thresholds proposed), clearing held lead emails (`MD-19`), viewings with their own record and a 48-hour gap (`MD-20`), Stripe as the source of truth (`MD-21`), `V23` approved (`MD-22`), screen decisions (`MD-23`), 48-hour review in business hours with an email (`MD-07`).
+- **Answered:** `Q-004`, `Q-055`, `Q-058`, `Q-068`, `Q-074`, `Q-079`, `OD-013`. `Q-075` was already answered and is now counted so.
+- **Corrected to match the system:** controllers see the whole dealership; an enquiry joins the customer's open lead; teams exist; story ids in `MD-03` and `MD-06`; the permission count (54).
+- **Still in conflict:** `C-1…C-6` in `MANAGEMENT_DECISIONS`.
+- Files: `MANAGEMENT_DECISIONS` (`MD-16…MD-23`, corrections to `MD-03`, `MD-06`, `MD-07`, conflicts `C-1…C-6`), `CLARIFICATION_REGISTER`, `DECISIONS`, `PRODUCT_REQUIREMENTS`, `USER_STORIES`, `M-CRM`, `M-CRM-CONFIG`, `M-CRM-ACTIVITIES`, `M-CRM-ENGAGEMENT`, `M-LEAD-LIFECYCLE`, `M-LEAD-INTAKE-API`, `M-INTEGRATION`, `STAKEHOLDER_REQUIREMENTS_2026-12-09`, `ERD`, `MULTI_TENANCY`, `HANDOFF`, `SESSION_JOURNAL`.
+
 ## 2026-12-28 — Lead emails keep only the enquiry (INT-R-50, client 11:01)
 
 - `LeadEmailText` (new) removes the fixed text Click Dealer, Autotrader, CarGurus and AA Cars put around an enquiry; used for the lead's message, Add as lead and the Email intake page. The stored original is unchanged; no database or screen change.

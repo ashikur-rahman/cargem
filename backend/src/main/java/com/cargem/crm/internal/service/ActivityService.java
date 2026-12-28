@@ -490,33 +490,45 @@ public class ActivityService {
   }
 
   /**
-   * EP-ACT-011: customers of the dealership matching a name, phone, email or registration, for
-   * booking from the diary. At most ten; at least two characters.
+   * EP-ACT-011: customers of the dealership matching a name, company, phone, email or registration,
+   * for booking from the diary. At most ten; at least two characters. A phone is found however it
+   * is typed or stored (07…, +44…, with spaces) and on an extra contact too; a registration from
+   * its first characters.
    */
   @Transactional(readOnly = true)
   public List<CrmDtos.DiaryCustomer> findCustomers(String q) {
     IdentityPort.CurrentUser me = me();
-    String term = q == null ? "" : q.trim();
+    String term = q == null ? "" : q.trim().replaceAll("\\s+", " ");
     if (term.length() < 2) {
       return List.of();
     }
-    String like = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-    String digits = term.replaceAll("\\D", "");
-    String vrm = term.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+    String text = "%" + likeLiteral(term) + "%";
+    String phone = LeadCaptureService.phoneTail(term);
+    String phoneLike = phone == null ? null : "%" + phone + "%";
+    String vrm = normaliseVrm(term.replaceAll("[^A-Za-z0-9 ]", ""));
+    String vrmLike = vrm == null ? null : vrm + "%";
     return jdbc.query(
         "SELECT c.public_id::text AS public_id,"
-            + " COALESCE(NULLIF(TRIM(CONCAT(c.first_name, ' ', c.last_name)), ''), c.email,"
-            + "   c.mobile, c.phone, 'Unknown') AS name,"
-            + " COALESCE(c.mobile, c.phone) AS phone, c.email::text AS email,"
+            + " COALESCE(NULLIF(TRIM(CONCAT(c.first_name, ' ', c.last_name)), ''), c.company_name,"
+            + "   c.email::text, c.mobile, c.phone, 'Unknown') AS name,"
+            + " COALESCE(c.mobile, c.phone, c.telephone) AS phone, c.email::text AS email,"
             + " (SELECT l.vehicle_vrm FROM leads l WHERE l.customer_id = c.id"
             + "   AND l.dealership_id = c.dealership_id AND l.won_at IS NULL AND l.lost_at IS NULL"
             + "   AND NOT l.sandbox ORDER BY l.created_at DESC LIMIT 1) AS vrm"
-            + " FROM customers c WHERE c.dealership_id = ?"
-            + " AND (CONCAT(c.first_name, ' ', c.last_name) ILIKE ? OR c.email::text ILIKE ?"
-            + "   OR (? <> '' AND (regexp_replace(COALESCE(c.mobile, ''), '\\D', '', 'g') LIKE ?"
-            + "     OR regexp_replace(COALESCE(c.phone, ''), '\\D', '', 'g') LIKE ?))"
+            + " FROM customers c WHERE c.dealership_id = ? AND c.deleted_at IS NULL"
+            + " AND (CONCAT_WS(' ', c.first_name, c.last_name) ILIKE ? OR c.company_name ILIKE ?"
+            + "   OR c.email::text ILIKE ?"
+            + "   OR regexp_replace(c.mobile, '\\D', '', 'g') LIKE ?"
+            + "   OR regexp_replace(c.phone, '\\D', '', 'g') LIKE ?"
+            + "   OR regexp_replace(c.telephone, '\\D', '', 'g') LIKE ?"
+            + "   OR EXISTS (SELECT 1 FROM customer_contacts k WHERE k.customer_id = c.id"
+            + "     AND k.dealership_id = c.dealership_id AND ((k.kind = 'EMAIL' AND k.value ILIKE ?)"
+            + "       OR (k.kind = 'PHONE' AND regexp_replace(k.value, '\\D', '', 'g') LIKE ?)))"
             + "   OR EXISTS (SELECT 1 FROM leads l WHERE l.customer_id = c.id"
-            + "     AND l.dealership_id = c.dealership_id AND l.vehicle_vrm = ?))"
+            + "     AND l.dealership_id = c.dealership_id AND NOT l.sandbox"
+            + "     AND (l.vehicle_vrm LIKE ? OR EXISTS (SELECT 1 FROM lead_registrations g"
+            + "       WHERE g.lead_id = l.id AND g.dealership_id = l.dealership_id"
+            + "       AND g.vrm LIKE ?))))"
             + " ORDER BY c.last_name NULLS LAST, c.first_name NULLS LAST, c.id LIMIT 10",
         (rs, i) ->
             new CrmDtos.DiaryCustomer(
@@ -526,12 +538,20 @@ public class ActivityService {
                 rs.getString("email"),
                 rs.getString("vrm")),
         me.dealershipId(),
-        like,
-        like,
-        digits,
-        "%" + digits + "%",
-        "%" + digits + "%",
-        vrm);
+        text,
+        text,
+        text,
+        phoneLike,
+        phoneLike,
+        phoneLike,
+        text,
+        phoneLike,
+        vrmLike,
+        vrmLike);
+  }
+
+  private static String likeLiteral(String text) {
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
   }
 
   /** EP-ACT-007: reception marks the customer arrived. Marking twice keeps the first arrival. */
@@ -748,6 +768,117 @@ public class ActivityService {
         who, name, openLeads, newToday, overdue, dueToday, byStage, overdueAndToday, upcoming);
   }
 
+  // ---------- following the lead (ADR-142) ----------
+
+  /** The reason kept on what closed because its lead was lost; a reopened lead finds it by this. */
+  static final String LEAD_LOST = "Lead marked lost";
+
+  /**
+   * The lead has a new salesperson: the open follow-ups its last one held go with it. A booking
+   * another colleague is responsible for (a handover by Logistics, a manager's own task) stays with
+   * them. {@code previous} is null when the lead was unassigned; the follow-ups then come from
+   * whoever held it before that.
+   */
+  void moveToNewOwner(long dealership, long leadId, Long previous, long next, Instant now) {
+    Long holder =
+        previous != null
+            ? previous
+            : jdbc
+                .queryForList(
+                    "SELECT from_user_id FROM lead_assignments WHERE dealership_id = ?"
+                        + " AND lead_id = ? AND from_user_id IS NOT NULL"
+                        + " ORDER BY assigned_at DESC, id DESC LIMIT 1",
+                    Long.class,
+                    dealership,
+                    leadId)
+                .stream()
+                .findFirst()
+                .orElse(null);
+    if (holder == null || holder == next) {
+      return;
+    }
+    int moved =
+        jdbc.update(
+            "UPDATE crm_activities SET responsible_user_id = ?, version = version + 1,"
+                + " updated_at = ? WHERE dealership_id = ? AND lead_id = ? AND status = 'OPEN'"
+                + " AND responsible_user_id = ?",
+            next,
+            Timestamp.from(now),
+            dealership,
+            leadId,
+            holder);
+    if (moved > 0) {
+      audit.record(
+          AuditAction.ACTIVITY_UPDATED,
+          "LEAD",
+          leadId,
+          null,
+          "follow-ups moved with the lead",
+          Map.of("moved", moved, "from", holder, "to", next));
+    }
+  }
+
+  /**
+   * The lead is lost: its open follow-ups close. A visit whose customer had already arrived did
+   * happen, so it is completed; the rest are cancelled.
+   */
+  void closeForLostLead(long dealership, long leadId, long actor, Instant now) {
+    int visits =
+        jdbc.update(
+            "UPDATE crm_activities SET status = 'COMPLETED', completed_at = ?, completed_by = ?,"
+                + " outcome = ?, version = version + 1, updated_at = ?"
+                + " WHERE dealership_id = ? AND lead_id = ? AND status = 'OPEN'"
+                + " AND arrived_at IS NOT NULL",
+            Timestamp.from(now),
+            actor,
+            LEAD_LOST,
+            Timestamp.from(now),
+            dealership,
+            leadId);
+    int cancelled =
+        jdbc.update(
+            "UPDATE crm_activities SET status = 'CANCELLED', cancel_reason = ?,"
+                + " version = version + 1, updated_at = ?"
+                + " WHERE dealership_id = ? AND lead_id = ? AND status = 'OPEN'",
+            LEAD_LOST,
+            Timestamp.from(now),
+            dealership,
+            leadId);
+    if (visits + cancelled > 0) {
+      audit.record(
+          AuditAction.ACTIVITY_CANCELLED,
+          "LEAD",
+          leadId,
+          null,
+          "follow-ups closed with the lost lead",
+          Map.of("cancelled", cancelled, "completed", visits));
+    }
+  }
+
+  /** The loss was a mistake: the follow-ups it cancelled are open again. */
+  void reopenAfterLoss(long dealership, long leadId, Instant lostAt, Instant now) {
+    int reopened =
+        jdbc.update(
+            "UPDATE crm_activities SET status = 'OPEN', cancel_reason = NULL,"
+                + " version = version + 1, updated_at = ?"
+                + " WHERE dealership_id = ? AND lead_id = ? AND status = 'CANCELLED'"
+                + " AND cancel_reason = ? AND updated_at >= ?",
+            Timestamp.from(now),
+            dealership,
+            leadId,
+            LEAD_LOST,
+            Timestamp.from(lostAt));
+    if (reopened > 0) {
+      audit.record(
+          AuditAction.ACTIVITY_UPDATED,
+          "LEAD",
+          leadId,
+          null,
+          "follow-ups opened again with the lead",
+          Map.of("reopened", reopened));
+    }
+  }
+
   // ---------- helpers ----------
 
   private CrmDtos.ActivityItem item(ResultSet rs, Instant now) throws SQLException {
@@ -926,19 +1057,22 @@ public class ActivityService {
     if (leadIds.isEmpty()) {
       return Map.of();
     }
-    List<Object> args = new ArrayList<>(List.of(me().dealershipId()));
-    args.addAll(leadIds);
-    String marks = String.join(",", java.util.Collections.nCopies(leadIds.size(), "?"));
     Map<Long, Instant> due = new java.util.HashMap<>();
+    // One array parameter: a whole board's leads would pass the driver's limit on separate ones.
     jdbc.query(
-        "SELECT lead_id, MIN(due_at) AS next_due FROM crm_activities"
-            + " WHERE dealership_id = ? AND status = 'OPEN' AND lead_id IN ("
-            + marks
-            + ") GROUP BY lead_id",
+        con -> {
+          var ps =
+              con.prepareStatement(
+                  "SELECT lead_id, MIN(due_at) AS next_due FROM crm_activities"
+                      + " WHERE dealership_id = ? AND status = 'OPEN' AND lead_id = ANY(?)"
+                      + " GROUP BY lead_id");
+          ps.setLong(1, me().dealershipId());
+          ps.setArray(2, con.createArrayOf("bigint", leadIds.toArray()));
+          return ps;
+        },
         rs -> {
           due.put(rs.getLong("lead_id"), rs.getTimestamp("next_due").toInstant());
-        },
-        args.toArray());
+        });
     return due;
   }
 

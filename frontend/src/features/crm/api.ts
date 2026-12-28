@@ -43,6 +43,15 @@ export const crmApi = {
   lost: () => api.get<LostLeads>("/crm/leads/lost"),
   setBoardVisibility: (publicId: string, hidden: boolean) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/board-visibility`, { hidden }),
+  /** EP-LBC-030 (ADR-142): several leads at once. */
+  setBoardVisibilityOf: (leads: string[], hidden: boolean) =>
+    api.post<{ changed: number }>("/crm/leads/board-visibility", {
+      leads,
+      hidden,
+    }),
+  /** EP-LBC-029 (ADR-142): open a lead again that was won or lost by mistake. */
+  reopen: (publicId: string) =>
+    api.post<LeadDetail>(`/crm/leads/${publicId}/reopen`, {}),
   messages: (publicId: string) =>
     api.get<MessageItem[]>(`/crm/leads/${publicId}/messages`),
   addMessage: (publicId: string, body: NewMessageBody) =>

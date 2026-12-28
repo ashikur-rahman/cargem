@@ -59,7 +59,9 @@ export default function LeadPage() {
   const queryClient = useQueryClient();
   const canAssign = useCan(P.crmAssignLead);
   const canMove = useCan(P.crmMoveLead);
-  const canHide = useCan(P.crmConfigure);
+  // ADR-142: whoever assigns leads hides them; a Sales Manager or System Admin reopens them.
+  const canHide = useCan(P.crmAssignLead);
+  const canReopen = useCan(P.crmConfigure);
   const lead = useQuery({
     queryKey: ["crm", "lead", publicId],
     queryFn: () => crmApi.lead(publicId),
@@ -89,6 +91,11 @@ export default function LeadPage() {
   const visibility = useMutation({
     mutationFn: (hidden: boolean) =>
       crmApi.setBoardVisibility(publicId, hidden),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
+  });
+
+  const reopen = useMutation({
+    mutationFn: () => crmApi.reopen(publicId),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
   });
 
@@ -240,6 +247,16 @@ export default function LeadPage() {
           {l.boardHidden && (
             <span className="badge badge-muted">Hidden from board</span>
           )}
+          {canReopen && !isOpen && (
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={reopen.isPending}
+              onClick={() => reopen.mutate()}
+            >
+              {reopen.isPending ? "Reopening…" : "Reopen lead"}
+            </button>
+          )}
           {/* In the Actions box when it shows (client 21 Dec, 15:45); here otherwise. */}
           {canHide && !l.lostAt && !actionsShown && (
             <button
@@ -313,6 +330,13 @@ export default function LeadPage() {
           {visibility.error instanceof Error
             ? visibility.error.message
             : "Not changed."}
+        </p>
+      )}
+      {reopen.isError && (
+        <p className="form-error" role="alert">
+          {reopen.error instanceof Error
+            ? reopen.error.message
+            : "The lead could not be reopened."}
         </p>
       )}
       {outcome === "ATTACHED" && (

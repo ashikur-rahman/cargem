@@ -44,7 +44,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class LeadService {
 
   private static final String LEAD_BOARD = "LEAD";
-  private static final int MAX_BOARD_CARDS = 500;
+
+  /** The lost list is cut here and says how many there are; the board has no limit (ADR-142). */
+  private static final int MAX_LOST_ROWS = 500;
 
   private final LeadRepository leads;
   private final CustomerRepository customers;
@@ -107,10 +109,10 @@ public class LeadService {
   public CrmDtos.LeadBoard board(boolean includeHidden) {
     Instant now = clock.instant();
     Long scope = canSeeAll() ? null : actorId();
-    // Hidden leads are for those who may hide them (crm.configure); anyone else never sees them.
-    boolean withHidden = includeHidden && holds(com.cargem.identity.api.Permissions.CRM_CONFIGURE);
+    // Hidden leads are for those who may hide them (crm.assign_lead); anyone else never sees them.
+    boolean withHidden = includeHidden && canSeeAll();
     List<PipelineStage> configured = stages.findByBoardAndActiveTrueOrderByPositionAsc(LEAD_BOARD);
-    List<Lead> open = leads.findBoard(scope, withHidden, PageRequest.of(0, MAX_BOARD_CARDS));
+    List<Lead> open = leads.findBoard(scope, withHidden);
 
     Map<Long, List<Lead>> byStage =
         open.stream().collect(Collectors.groupingBy(l -> l.getStage().getId()));
@@ -147,7 +149,7 @@ public class LeadService {
   public CrmDtos.LostLeads lost() {
     Instant now = clock.instant();
     Long scope = canSeeAll() ? null : actorId();
-    List<Lead> lost = leads.findLost(scope, PageRequest.of(0, MAX_BOARD_CARDS));
+    List<Lead> lost = leads.findLost(scope, PageRequest.of(0, MAX_LOST_ROWS));
     Map<Long, String> names = namesOf(lost.stream().map(Lead::getAssignedUserId).toList());
     Map<Long, String> sites = identity.siteNames(dealershipId());
     return new CrmDtos.LostLeads(
@@ -617,9 +619,12 @@ public class LeadService {
             .orElseThrow(
                 () -> new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown lost reason"));
 
+    requireOpen(lead);
     Instant now = clock.instant();
     lead.markLost(reason, now, request.note());
     leads.save(lead);
+    // ADR-142: nothing is left to follow up on a lost lead.
+    activities.closeForLostLead(lead.getDealershipId(), lead.getId(), actorId(), now);
     audit.record(
         AuditAction.STATUS_CHANGED,
         "LEAD",
@@ -629,6 +634,75 @@ public class LeadService {
         Map.of("lostFromStage", lead.getStage().getCode(), "reason", reason.getCode()));
 
     return detail(lead.getPublicId().toString());
+  }
+
+  /**
+   * EP-LBC-029 (ADR-142): a lead won or lost by mistake is open again. A won lead goes back to the
+   * stage it was won from; a lost one never left its stage. The follow-ups that closed with the
+   * loss are open again, and a hidden lead is back on the board. Refused while the customer has
+   * another open lead, because a customer has one at a time (ADR-135).
+   */
+  @Transactional
+  public CrmDtos.LeadDetail reopen(String publicId) {
+    Lead lead = requireLead(publicId);
+    requireVisible(lead);
+    if (lead.isOpen()) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "This lead is already open");
+    }
+    if (lead.getCustomer() != null
+        && !leads.findOpenByCustomer(lead.getCustomer().getId(), lead.isSandbox()).isEmpty()) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED,
+          "This customer already has a newer open lead, so this one cannot be reopened."
+              + " Continue on the open lead.");
+    }
+    Instant now = clock.instant();
+    boolean won = lead.getWonAt() != null;
+    Instant lostAt = lead.getLostAt();
+    PipelineStage from = lead.getStage();
+    PipelineStage to = won ? stageBeforeWon(lead) : from;
+    lead.reopen(to, now);
+    if (lead.isBoardHidden()) {
+      lead.setBoardHidden(false, null, now);
+    }
+    leads.save(lead);
+    history.save(
+        new LeadStageHistory(
+            lead.getId(),
+            from.getId(),
+            to.getId(),
+            now,
+            actorId(),
+            won ? "Reopened after Won" : "Reopened after Lost"));
+    if (!won) {
+      activities.reopenAfterLoss(lead.getDealershipId(), lead.getId(), lostAt, now);
+    }
+    audit.record(
+        AuditAction.STATUS_CHANGED,
+        "LEAD",
+        lead.getId(),
+        null,
+        (won ? "won" : "lost") + " -> reopened in " + to.getCode(),
+        Map.of("from", won ? "WON" : "LOST", "to", to.getCode(), "reopened", true));
+    return detail(lead.getPublicId().toString());
+  }
+
+  /** The stage a won lead was moved from, or the first stage when that one is no longer used. */
+  private PipelineStage stageBeforeWon(Lead lead) {
+    List<PipelineStage> working =
+        stages.findByBoardAndActiveTrueOrderByPositionAsc(LEAD_BOARD).stream()
+            .filter(s -> !s.isTerminal())
+            .toList();
+    Long before =
+        history.findByLeadIdOrderByEnteredAtDesc(lead.getId()).stream()
+            .filter(h -> lead.getStage().getId().equals(h.getToStageId()))
+            .findFirst()
+            .map(LeadStageHistory::getFromStageId)
+            .orElse(null);
+    return working.stream()
+        .filter(s -> s.getId().equals(before))
+        .findFirst()
+        .orElseGet(() -> working.get(0));
   }
 
   @Transactional
@@ -645,6 +719,11 @@ public class LeadService {
     lead.assignTo(request.userId(), now);
     leads.save(lead);
     long actor = actorId();
+    if (request.userId() != null) {
+      // Before the hand-off row is written: who held the lead last is read from the earlier ones.
+      activities.moveToNewOwner(
+          lead.getDealershipId(), lead.getId(), previous, request.userId(), now);
+    }
     assignments.save(
         new LeadAssignment(
             lead.getId(),
@@ -694,22 +773,47 @@ public class LeadService {
     return text.isEmpty() ? null : (text.length() > 120 ? text.substring(0, 120) : text);
   }
 
-  /** EP-LBC-008: a manager hides a lead from the board and list, or shows it again. */
+  /** EP-LBC-008: a manager or controller hides a lead from the board and list, or shows it. */
   @Transactional
   public CrmDtos.LeadDetail setBoardVisibility(String publicId, boolean hidden) {
     Lead lead = requireLead(publicId);
-    if (lead.isBoardHidden() != hidden) {
-      lead.setBoardHidden(hidden, actorId(), clock.instant());
-      leads.save(lead);
-      audit.record(
-          AuditAction.LEAD_BOARD_VISIBILITY_CHANGED,
-          "LEAD",
-          lead.getId(),
-          null,
-          hidden ? "hidden from board" : "shown on board",
-          Map.of("hidden", hidden));
-    }
+    changeBoardVisibility(lead, hidden);
     return detail(lead.getPublicId().toString());
+  }
+
+  /**
+   * EP-LBC-030 (ADR-142): the same for several leads at once, all or none. Returns how many
+   * changed; a lead already as asked is left alone.
+   */
+  @Transactional
+  public CrmDtos.BoardVisibilityResult setBoardVisibility(
+      java.util.Collection<UUID> publicIds, boolean hidden) {
+    java.util.Set<UUID> wanted = new java.util.HashSet<>(publicIds);
+    List<Lead> found = leads.findByPublicIdIn(wanted);
+    if (found.size() != wanted.size()) {
+      throw new DomainException(ErrorCode.NOT_FOUND, "Lead not found");
+    }
+    int changed = 0;
+    for (Lead lead : found) {
+      changed += changeBoardVisibility(lead, hidden) ? 1 : 0;
+    }
+    return new CrmDtos.BoardVisibilityResult(changed);
+  }
+
+  private boolean changeBoardVisibility(Lead lead, boolean hidden) {
+    if (lead.isBoardHidden() == hidden) {
+      return false;
+    }
+    lead.setBoardHidden(hidden, actorId(), clock.instant());
+    leads.save(lead);
+    audit.record(
+        AuditAction.LEAD_BOARD_VISIBILITY_CHANGED,
+        "LEAD",
+        lead.getId(),
+        null,
+        hidden ? "hidden from board" : "shown on board",
+        Map.of("hidden", hidden));
+    return true;
   }
 
   /** The lead, if it exists in the dealership and the caller may see it; otherwise 404. */

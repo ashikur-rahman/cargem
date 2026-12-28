@@ -183,6 +183,9 @@ export type ContactItem = Omit<
   label: "MOBILE" | "HOME" | "WORK" | "OTHER";
 };
 
+/** EP-CUST-010: a customer who already has the email or phone typed. */
+export type MatchedCustomer = Present<Schemas["MatchedCustomer"], "publicId">;
+
 export type UpdateCustomerBody = Schemas["UpdateCustomerRequest"];
 
 export type LeadView = "LIST" | "BOARD";

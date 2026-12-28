@@ -70,6 +70,7 @@ public class LeadRoutingService {
   private final Duration interval;
   private final SalesStaff staff;
   private final LeaveService leave;
+  private final ActivityService activities;
 
   public LeadRoutingService(
       JdbcTemplate jdbc,
@@ -79,7 +80,9 @@ public class LeadRoutingService {
       Clock clock,
       @Value("${cargem.crm.routing.interval:PT10M}") Duration interval,
       SalesStaff staff,
-      LeaveService leave) {
+      LeaveService leave,
+      ActivityService activities) {
+    this.activities = activities;
     this.staff = staff;
     this.leave = leave;
     this.jdbc = jdbc;
@@ -253,6 +256,7 @@ public class LeadRoutingService {
       if (updated == 0) {
         continue; // Assigned or closed by someone else since the list was read.
       }
+      activities.moveToNewOwner(dealership, lead.id(), null, next, now);
       jdbc.update(
           """
           INSERT INTO lead_assignments

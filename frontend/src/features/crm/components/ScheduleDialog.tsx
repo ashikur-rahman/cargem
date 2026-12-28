@@ -3,6 +3,8 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { activitiesApi, type DiaryCustomer } from "@/features/crm/activities";
+import { matchName, useCustomerFill } from "@/features/crm/customerFill";
+import CustomerMatchNotice from "./CustomerMatchNotice";
 import { api } from "@/lib/api-client";
 import { formatTime } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
@@ -681,10 +683,27 @@ function WalkInForm({
   const looksLikePhone = /^[\d +]+$/.test(initial);
   const words =
     initial.includes("@") || looksLikePhone ? [] : initial.split(/\s+/);
-  const [firstName, setFirstName] = useState(words[0] ?? "");
-  const [lastName, setLastName] = useState(words.slice(1).join(" "));
-  const [mobile, setMobile] = useState(looksLikePhone ? initial : "");
-  const [email, setEmail] = useState(initial.includes("@") ? initial : "");
+  const [form, setForm] = useState({
+    firstName: words[0] ?? "",
+    lastName: words.slice(1).join(" "),
+    mobile: looksLikePhone ? initial : "",
+    email: initial.includes("@") ? initial : "",
+  });
+  const { firstName, lastName, mobile, email } = form;
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
+    setForm({ ...form, [key]: e.target.value });
+  // Someone who is already a customer is booked as that customer (client 28 Dec, ADR-142).
+  const known = useCustomerFill<keyof typeof form>({
+    form,
+    setForm,
+    keys: { email: "email", mobile: "mobile" },
+    values: (c) => ({
+      firstName: c.firstName,
+      lastName: c.lastName,
+      mobile: c.mobile,
+      email: c.email,
+    }),
+  });
   const [error, setError] = useState<string | null>(null);
   const create = useMutation({
     mutationFn: () =>
@@ -708,6 +727,12 @@ function WalkInForm({
     onError: (e) => setError(e instanceof Error ? e.message : "Not saved."),
   });
   function add() {
+    if (known.match)
+      return onCreated({
+        customerPublicId: known.match.publicId,
+        name: matchName(known.match),
+        registrations: [],
+      });
     if (!firstName.trim() && !lastName.trim())
       return setError("Enter the customer's name.");
     if (!mobile.trim() && !email.trim())
@@ -725,7 +750,7 @@ function WalkInForm({
             id="walkin-first"
             value={firstName}
             autoComplete="off"
-            onChange={(e) => setFirstName(e.target.value)}
+            onChange={set("firstName")}
           />
         </div>
         <div className="field">
@@ -734,7 +759,7 @@ function WalkInForm({
             id="walkin-last"
             value={lastName}
             autoComplete="off"
-            onChange={(e) => setLastName(e.target.value)}
+            onChange={set("lastName")}
           />
         </div>
       </div>
@@ -746,7 +771,7 @@ function WalkInForm({
             type="tel"
             value={mobile}
             autoComplete="off"
-            onChange={(e) => setMobile(e.target.value)}
+            onChange={set("mobile")}
           />
         </div>
         <div className="field">
@@ -756,10 +781,11 @@ function WalkInForm({
             type="email"
             value={email}
             autoComplete="off"
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={set("email")}
           />
         </div>
       </div>
+      <CustomerMatchNotice {...known} />
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -775,7 +801,7 @@ function WalkInForm({
           disabled={create.isPending}
           onClick={add}
         >
-          Add customer
+          {known.match ? "Use this customer" : "Add customer"}
         </button>
       </div>
     </fieldset>

@@ -137,4 +137,27 @@ public final class CustomerDtos {
 
   /** EP-CUST-008: a page of the customer list. */
   public record DirectoryPage(List<DirectoryItem> data, int page, int size, long total) {}
+
+  /** EP-CUST-010: what has been typed so far; a value that is not complete is ignored. */
+  public record CustomerMatchRequest(
+      @jakarta.validation.constraints.Size(max = 160) String email,
+      @jakarta.validation.constraints.Size(max = 40) String mobile,
+      @jakarta.validation.constraints.Size(max = 40) String telephone) {}
+
+  /** EP-CUST-010: the details a form fills in from a customer who is already here. */
+  public record MatchedCustomer(
+      String publicId,
+      String title,
+      String firstName,
+      String middleName,
+      String lastName,
+      String companyName,
+      String email,
+      String mobile,
+      String telephone,
+      String addressLine1,
+      String addressLine2,
+      String city,
+      String county,
+      String postcode) {}
 }

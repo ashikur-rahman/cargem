@@ -244,6 +244,21 @@ public class Lead {
     this.updatedAt = now;
   }
 
+  /** ADR-142: won or lost by mistake. The stage clock restarts only when the stage changes. */
+  public void reopen(PipelineStage back, Instant now) {
+    if (isOpen()) {
+      throw new IllegalStateException("Lead is already open");
+    }
+    this.wonAt = null;
+    this.lostAt = null;
+    this.lostReason = null;
+    if (!back.getId().equals(this.stage.getId())) {
+      this.stage = back;
+      this.enteredStageAt = now;
+    }
+    this.updatedAt = now;
+  }
+
   public void assignTo(Long userId, Instant now) {
     this.assignedUserId = userId;
     this.updatedAt = now;

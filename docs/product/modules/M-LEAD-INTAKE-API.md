@@ -162,9 +162,9 @@ It proves authentication and routing, nothing else.
 | LI-R-10 | `externalRef` is unique **per client**. A replay with the same body returns the original result with `200`, never a second lead. |
 | LI-R-11 | An optional `Idempotency-Key` header is supported. The key is bound to a hash of the request body: same key + same body replays; same key + different body returns `409 IDEMPOTENCY_KEY_REUSED`. |
 | LI-R-12 | The raw request is stored **before** processing, so a mapping defect can be replayed. |
-| LI-R-13 | **Duplicate enquiry:** if the customer already has an **open lead for the same vehicle**, the platform does **nothing** — the duplicate lead is not inserted, the customer is not duplicated, and no conversation entry is added. The response is `200` with `status: DUPLICATE` and `duplicateOf` set. The raw intake record is kept for idempotency and audit only (`Q-069`). |
-| LI-R-14 | A **new vehicle interest** for a known customer creates a new lead and adds the vehicle interest; it never creates a second customer. |
-| LI-R-15 | A repeat enquiry about a **different** vehicle is a new lead, not a duplicate (`INT-R-28`). |
+| LI-R-13 | **Customer with an open lead (`ADR-135`, corrected 2026-12-28):** the enquiry, for the same vehicle or another one, **joins that lead**: its source is recorded, its registration is added and its message is kept. No second lead and no second customer. The response is `200` with `status: DUPLICATE` and `duplicateOf` set. Replaces the `Q-069` rule that nothing was added. |
+| LI-R-14 | A known customer with **no open lead** (every one won or lost) gets a new lead on the same profile; never a second customer (`ADR-135`). |
+| LI-R-15 | *Withdrawn 2026-12-28.* It made a different vehicle a new lead; `LI-R-13` now covers it (`INT-R-28`, `ADR-135`). |
 | LI-R-16 | A failed request may be retried with the same `externalRef`; the intake record distinguishes `REJECTED` (validation) from `FAILED` (transient). |
 
 ---

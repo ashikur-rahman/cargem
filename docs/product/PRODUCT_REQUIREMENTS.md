@@ -400,7 +400,7 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-028 | Every remaining customer in the queue is notified that a salesperson will contact them soon. | Must | Engineering | MS-R3 |
 | FR-CRM-029 | The sales manager is shown the full queue for a released vehicle with contact details and order. | Must | `crm.view_lead_all` | MS-R3 |
 | FR-CRM-030 | A salesperson may move an appointment **date** without changing queue position; **queue order is changed only by a manager** (`FR-CRM-047`), superseding an earlier rule that made order immutable. | Must | `booking.edit` | MS-R3 |
-| FR-CRM-031 | A lead or booking carries a temperature of `COLD`, `WARM` or `HOT`, set by a person and never derived from the AI score. | Must | `crm.lead.assign` | MS-R3 |
+| FR-CRM-031 | A lead or booking carries a temperature of `COLD`, `WARM` or `HOT`, worked out from the lead's activity or set by a person, and never derived from the AI score (`MD-18`). | Must | `crm.lead.assign` | MS-R3 |
 | FR-CRM-032 | Temperature is shown as text with colour, and a change from hot to cold requires a reason. | Must | `crm.lead.assign` | MS-R3 |
 | FR-CRM-033 | Promotion to queue position 1 grants a **fresh 2-day decision window** counted from the offer notification; the original queue timestamp is preserved unchanged. | Must | Engineering | MS-R3 |
 | FR-CRM-034 | An offer with no response by its deadline **expires** and the next eligible customer is promoted. | Must | Engineering | MS-R3 |
@@ -433,8 +433,8 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-061 | A **Receptionist** may search customers, register a walk-in, view the viewing calendar and the assigned salesperson, and read the vehicle's status — without access to cost, margin, commission, invoice or unrestricted lead data. | Must | `crm.reception` (proposed) | MS-R4 |
 | FR-CRM-062 | A walk-in customer is created with `source = WALK_IN`; an existing customer keeps their **original source** and receives a visit activity instead. | Must | `crm.reception` (proposed) | MS-R4 |
 | FR-CRM-063 | When a customer's name cannot be split reliably, the **complete original name** is preserved in `full_name`; structured components are stored only when reliable, and the original is never discarded or corrupted. | Must | `crm.customer.manage` (gap) | MS-R4 |
-| FR-CRM-064 | A **Controller** may view performance for another team. That grant exposes **aggregate and staff-level counts only** — never another team's customer names, contacts or lead records. | Must | `reporting.performance.view_all` (proposed) | MS-R4 |
-| FR-CRM-065 | A vehicle may carry **any number of leads and viewings**. A second viewing must respect a **configurable minimum interval**, and the existing appointment is never silently moved. | Must | `crm.manage_activity` | MS-R3 |
+| FR-CRM-064 | **Superseded by `MD-02`.** A Sales Controller sees performance, leads and customers across the whole dealership. | Must | `reporting.performance.view_all` (proposed) | MS-R4 |
+| FR-CRM-065 | A vehicle may carry **any number of leads and viewings**. A second viewing must respect a **configurable minimum interval**, counted in hours and 48 by default (`MD-20`), and the existing appointment is never silently moved. | Must | `crm.manage_activity` | MS-R3 |
 | FR-CRM-066 | A lead converts to a deal at **exactly one approved commercial trigger**; conversion creates one deal, links it to the lead, and never deletes or replaces the lead or its history. | Must | `sales.move_deal` | MS-R3 |
 | FR-CRM-067 | Vehicle-level reporting shows, per vehicle and period: leads, unique customers, sources, assigned salespeople, viewings, reservations, deposits, won and lost outcomes, and identifies vehicles generating more than one lead. | Must | `reports.view` | MS-R4 |
 | FR-CRM-068 | The salesperson dashboard and the manager performance matrix use **one documented counting definition per metric**, labelled on screen; a stage count is never mixed between "currently in" and "ever reached". | Must | `reports.view` | MS-R4 |
@@ -544,7 +544,7 @@ a booking that may become stock. Full specification is owned by
 | FR-ASGN-001 | A lead has an assigned manager, controller, team and salesperson, expressed through existing user, role and team structures rather than a hard-coded ladder. | Must | `crm.assign_lead` | MS-R3 |
 | FR-ASGN-002 | Bulk assignment is one operation with per-item results naming exactly which leads succeeded and which failed. | Must | `crm.assign_lead` | MS-R3 |
 | FR-ASGN-003 | Every assignment and reassignment appends history with previous owner, new owner, actor, timestamp, type and optional reason; earlier history is never deleted. | Must | Engineering | MS-R3 |
-| FR-ASGN-004 | A salesperson sees only assigned leads; a controller sees their team's leads within authorised scope. | Must | Engineering | MS-R3 |
+| FR-ASGN-004 | A salesperson sees only assigned leads; a Sales Manager and Sales Controller see the whole dealership's (`MD-02`). | Must | Engineering | MS-R3 |
 | FR-ASGN-005 | Bulk assignment is recoverable: prior state is recorded so a mistaken bulk action can be reversed deliberately. | Must | Engineering | MS-R3 |
 | FR-STAGE-001 | Deleting a stage requires its leads to be migrated to a destination, with a count, a confirmation and a recorded stage history. | Must | `crm.configure` | MS-R3 |
 | FR-STAGE-002 | A failed migration retains the original stage and every lead on it; a stage deletion never cascade-deletes leads. | Must | Engineering | MS-R3 |
@@ -596,10 +596,10 @@ a booking that may become stock. Full specification is owned by
 | FR-CRM-003 | A lead received before its vehicle exists is held as unmatched and matched when the VRM or stock reference appears. | Must | Engineering | MS-R4 |
 | FR-CRM-004 | The raw provider payload is stored so a mapping error can be corrected without re-querying the provider. | Must | `crm.view_lead` | MS-R4 |
 | FR-CRM-005 | Each lead source carries an editable weight reflecting observed conversion; routing is round-robin **within a weight band**, not globally. | Must | `crm.lead.distribute` | MS-R4 |
-| FR-CRM-006 | Leads route to the sales manager, who distributes to controllers, who assign to representatives; the manager may redistribute any lead with a reason recorded. | Must | `crm.lead.distribute`, `crm.lead.assign` | MS-R4 |
-| FR-CRM-007 | A controller sees only their team's leads; a representative sees only their own. | Must | `crm.view_lead_all` | MS-R4 |
+| FR-CRM-006 | A Sales Manager or Sales Controller assigns and reassigns any lead of the dealership to a salesperson, by hand or automatically (`FR-CRM-074`), with a reason recorded (`MD-02`; corrected 2026-12-28). | Must | `crm.lead.distribute`, `crm.lead.assign` | MS-R4 |
+| FR-CRM-007 | A Sales Manager and Sales Controller see every lead of the dealership; a salesperson sees only their own (`MD-02`; corrected 2026-12-28). | Must | `crm.view_lead_all` | MS-R4 |
 | FR-CRM-008 | A customer profile is created or matched automatically from a lead, by phone and email, then name and postcode — never by name alone. | Must | `crm.customer.manage` | MS-R4 |
-| FR-CRM-009 | A lead from an existing customer links to the existing profile and never creates a duplicate. | Must | `crm.customer.manage` | MS-R4 |
+| FR-CRM-009 | An enquiry from an existing customer links to the existing profile and never creates a duplicate. It joins the customer's open lead, whatever the vehicle; a new lead opens only when every earlier one is won or lost (`ADR-135`). | Must | `crm.customer.manage` | MS-R4 |
 | FR-CRM-010 | A customer may be interested in several vehicles, and a vehicle may be viewed by several customers; both are many-to-many and both are visible on the profile and the vehicle record. | Must | `crm.customer.view` | MS-R4 |
 | FR-CRM-011 | Every inbound and outbound message on a lead is stored and shown in one timeline across channels. | Must | `crm.conversation.view` | MS-R4 |
 | FR-CRM-012 | AI produces a conversation summary and a conversion likelihood as **advisory suggestions only**, with reasoning, and never changes status, routing or price. | Should | `crm.ai.insight.view` | MS-R4 |

@@ -101,12 +101,23 @@ public class CrmController {
     return leads.board(includeHidden);
   }
 
-  /** EP-LBC-008: hide a lead from, or show it again on, the board and list. */
+  /**
+   * EP-LBC-008: hide a lead from, or show it again on, the board and list. System Admin, Sales
+   * Manager and Sales Controller, who are the holders of crm.assign_lead (ADR-142).
+   */
   @PostMapping("/leads/{publicId}/board-visibility")
-  @PreAuthorize("hasAuthority('" + Permissions.CRM_CONFIGURE + "')")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_ASSIGN_LEAD + "')")
   public CrmDtos.LeadDetail boardVisibility(
       @PathVariable String publicId, @RequestBody CrmDtos.BoardVisibilityRequest request) {
     return leads.setBoardVisibility(publicId, request.hidden());
+  }
+
+  /** EP-LBC-030 (ADR-142): the same for several leads at once, all or none. */
+  @PostMapping("/leads/board-visibility")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_ASSIGN_LEAD + "')")
+  public CrmDtos.BoardVisibilityResult boardVisibilityOfMany(
+      @Valid @RequestBody BoardVisibilityBody body) {
+    return leads.setBoardVisibility(body.leads(), body.hidden());
   }
 
   /** EP-LBC-009: the lead's conversation, oldest first. */
@@ -200,6 +211,16 @@ public class CrmController {
     return leads.markLost(publicId, new CrmDtos.MarkLostRequest(body.reasonCode(), body.note()));
   }
 
+  /**
+   * EP-LBC-029 (ADR-142): open a lead again that was won or lost by mistake. Sales Manager and
+   * System Admin, who are the holders of crm.configure.
+   */
+  @PostMapping("/leads/{publicId}/reopen")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_CONFIGURE + "')")
+  public CrmDtos.LeadDetail reopen(@PathVariable String publicId) {
+    return leads.reopen(publicId);
+  }
+
   /** EP-LBC-026 (ADR-134): another registration on an open lead, optionally made primary. */
   @PostMapping("/leads/{publicId}/registrations")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')")
@@ -279,6 +300,11 @@ public class CrmController {
       @Size(max = 16) String postcode) {}
 
   public record StageBody(@NotBlank String stageCode) {}
+
+  public record BoardVisibilityBody(
+      @jakarta.validation.constraints.NotEmpty @Size(max = 5000)
+          java.util.List<java.util.UUID> leads,
+      boolean hidden) {}
 
   public record LostBody(@NotBlank String reasonCode, String note) {}
 

@@ -11,6 +11,9 @@
 
 ---
 
+> **Note 2026-12-28.** This records the meeting of 2026-12-09. Since then teams exist (`ADR-110`) and a Sales Controller
+> sees the whole dealership (`MD-02`), so its "no team table" rows are history.
+
 ## 1. What this document is
 
 The stakeholder notes are **additional input, not a replacement specification**. Their job here is to be

@@ -61,6 +61,14 @@ public class CustomerController {
     return customers.create(body);
   }
 
+  /** EP-CUST-010 (ADR-142): who already has this email or number. A POST keeps them out of logs. */
+  @PostMapping("/match")
+  @PreAuthorize("hasAuthority('customers.view')")
+  public java.util.List<CustomerDtos.MatchedCustomer> match(
+      @Valid @RequestBody CustomerDtos.CustomerMatchRequest body) {
+    return customers.match(body);
+  }
+
   @GetMapping("/{publicId}")
   @PreAuthorize("hasAuthority('customers.view')")
   public CustomerDtos.CustomerDetail detail(@PathVariable String publicId) {

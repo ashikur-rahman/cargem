@@ -914,7 +914,10 @@ public final class LeadEmailParsers {
     if (name == null) {
       return new String[] {null, null};
     }
-    String n = name.trim().replaceAll("\\s+", " ");
+    String n = beforeNextLabel(name.trim().replaceAll("\\s+", " "));
+    if (n == null) {
+      return new String[] {null, null};
+    }
     int space = n.indexOf(' ');
     return space < 0
         ? new String[] {n, null}
@@ -923,9 +926,21 @@ public final class LeadEmailParsers {
 
   private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
+  /**
+   * A name cut where the next field starts, when an email puts several on one line ("Name: Email:
+   * sam@example.com" with the name left blank). Null when nothing is left of it.
+   */
+  private static String beforeNextLabel(String value) {
+    Matcher next = NEXT_LABEL.matcher(" " + value);
+    String v = next.find() ? (" " + value).substring(0, next.start()).trim() : value;
+    return v.isEmpty() ? null : v;
+  }
+
+  /** Never a label, an address or a link: a customer cannot be named "Email:" (ADR-142). */
   private static String cleanName(String value) {
     String v = clean(value);
-    return v == null || v.length() > 80 ? null : v;
+    v = v == null ? null : beforeNextLabel(v);
+    return v == null || v.length() > 80 || v.matches("(?i).*[:=@].*|.*https?.*") ? null : v;
   }
 
   private static String cleanEmail(String value) {

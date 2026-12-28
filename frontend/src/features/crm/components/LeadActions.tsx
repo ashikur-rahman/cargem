@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState, type ReactNode } from "react";
 import Icon from "@/components/ui/Icon";
 import { crmApi } from "@/features/crm/api";
-import { confirmMoveBack } from "@/features/crm/confirmMoveBack";
+import { confirmMove } from "@/features/crm/confirmMove";
 import type { LeadDetail, LeadOptions } from "@/features/crm/types";
 import { useCan, P } from "@/lib/permissions";
 import { useNarrow } from "@/lib/useNarrow";
@@ -71,7 +71,7 @@ export default function LeadActions({
         {showMoves && (
           <form className="lead-action" onSubmit={(e) =>
               submit(e, () => {
-                if (confirmMoveBack(lead, stage, options.stages.map((s) => s.code)))
+                if (confirmMove(lead, stage, options.stages.map((s) => s.code)))
                   move.mutate();
               })
             }>

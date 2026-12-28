@@ -136,13 +136,13 @@ board.
 | **Max days** | The SLA: how long a lead may sit in this stage before it is breached | `AGE-R-1`; reused from the `Rotting in days` column above — one number, one meaning |
 | **Warning threshold** | Days remaining at which the manager is alerted; default **2** | `AGE-R-4` |
 | **Notifications enabled** | Whether breach/warning alerts fire for this stage | `AGE-R-7`; terminal stages default off |
-| **Visible to role / team** | Which roles see this stage on the board | Stored per stage; team dimension is schema-only until `ADR-086` is revisited |
+| **Visible to role / team** | Which roles see this stage on the board | Stored per stage; no team limit on stages |
 
 `Max days` drives three things and they must agree: the board's days-in-stage chip, the "stuck lead" report, and
 the breach notification. One value, computed server-side (`AGE-R-3`).
 
-**Teams are schema-only this phase** (`ADR-086`). `teams` and `team_members` exist, but there is no management
-screen and routing remains role-derived (`ADR-078`). Do not build a team picker until that decision is revisited.
+**Teams exist** (`ADR-110`, 2026-12-16; corrected 2026-12-28): managers create them and add sales executives. Routing and
+visibility are still decided by role, and a stage is not limited to a team.
 
 **Why the names are past tense.** `CFG-R-*` §3 records the naming advice — a deal *has reached* `Qualified`,
 it is not *doing* "Qualify". The labels above follow that rule, which is why the client's conversational
