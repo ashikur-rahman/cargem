@@ -38,7 +38,10 @@ time and a car already booked are warnings.
 **Open.** `OD-STAGE-2`: a deposit typed wrongly cannot be corrected on screen. `C-1` (which money allows Won) and the rest of
 `C-2` (a typed amount against Stripe). A deposit is not required before Won.
 
-**Deployed.** Not yet: the install on the PC (8089) follows this commit.
+**Deployed.** On the PC only (8089), 14:39: database `V22.44`, healthy after 19 seconds; 646 leads, 933 history rows, 76 payments and
+56 bookings before and after. Looked at there without changing anything: the card, **Mark lost** on the lead, the four pop-ups
+and the diary. The way back: `cargem-before-v22-44-20261228.dump` in `C:\\cargem-backups` and the images
+`cargem-{backend,frontend}-before-v22-44`. Not pushed; the server still runs `3f3ea40`.
 
 ## Next step
 

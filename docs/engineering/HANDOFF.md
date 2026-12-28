@@ -2,13 +2,25 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-28 (seven CRM fixes on a branch, `ADR-142`) · 2026-12-24 end of day · `CRM` = `main` = `e9282d7` on both remotes, live on the server · the script prints the exact commit.
+> **Last updated:** 2026-12-28 afternoon (`board-stages-28dec`, `ADR-143…145`, on the PC only) · `CRM` = `main` = `3f3ea40` on both remotes, live on the server · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 2026-12-28: seven CRM fixes built on `crm-fixes-28dec`, not pushed (`ADR-142`)
+### 2026-12-28 afternoon: lead board stages and pop-ups on `board-stages-28dec`, on the PC only, not pushed
+
+- **Where things are.** `CRM` and `main` = `3f3ea40` on both remotes and the server. The PC's 8089 runs
+  `board-stages-28dec` from `.worktrees/crm-fixes`, database `V22.44`.
+- **On the branch, not pushed:** stage targets in clock hours, stage titles that open the list, the History timeline
+  (`ADR-143`, `V22_42`); the stage order and its buttons (`ADR-144`, `V22_43`); the Review emails tab (`INT-R-51`); one forward
+  arrow on the card, Mark lost on the lead, and the pop-ups for contact, deposit, viewing and handover (`ADR-145`,
+  `V22_44`).
+- **Do not push yet.** The user (13:41) wants more features worked on before anything goes to `main`.
+- **Open:** how a deposit typed wrongly is corrected (`OD-STAGE-2`), which money allows Won (`C-1`, `MD-16`).
+- Journals: `2026-12-28-stage-targets.md`, `2026-12-28-stage-details.md`, `2026-12-28-review-emails-tab.md`.
+
+### 2026-12-28 morning: seven CRM fixes, live in `3f3ea40` (`ADR-142`)
 
 - The board has no limit and leads are hidden one or several at a time; reopen after Won or Lost; a question before Won;
   follow-ups move with a reassigned lead and close with a lost one; one customer per email and phone, with forms that fill
@@ -16,7 +28,7 @@
   `docs/journal/2026-12-28-crm-fixes.md`.
 - Points 3 (the board limit) and 5 ("Email:") of the 24 Dec list below are done here. Follow-ups already stranded, and the
   one customer already named "Email:", are not changed by it.
-- Waiting for the user to try it, then for a yes to push.
+- Pushed to `main` at the user's word (12:00), with the lead email text (`INT-R-50`).
 
 ### 2026-12-28: answers recorded; `MD-16…MD-23` are not to be built yet
 
