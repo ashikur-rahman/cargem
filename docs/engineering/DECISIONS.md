@@ -138,6 +138,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-138 | Logistics and Workshop roles with the diary; the arrival alert also reaches holders of `diary.arrival_alerts` (System Admin, Sales Controller), each dismissing their own; a Schedule note is a task in the diary; reception adds a walk-in customer while booking | Accepted 2026-12-21 (user, 16:55) | MS-2 |
 | ADR-141 | The Cargem look: the device's system font with Inter elsewhere, one deep teal for actions, quiet grey canvas, borderless white cards, pill buttons; below 768 px the web app is laid out as an installable phone app with bottom tabs | Accepted 2026-12-24 (user, 12:41) | Continuous |
 | ADR-142 | The board has no limit and leads leave it by hand, one or several at once; follow-ups go with a reassigned lead and close with a lost one; a lead won or lost by mistake is reopened; one customer per email and phone, and forms fill from the record | Accepted 2026-12-28 (user, 10:49) | Continuous |
+| ADR-143 | Lead stage targets are clock hours a Sales Manager or System Admin sets; stage titles open the list; Qualified is "Commu. Started" | Accepted 2026-12-28 (user, 12:36) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1793,6 +1794,32 @@ with a blank name made a customer called "Email:".
 can no longer hide leads; no seeded role is like that. Follow-ups already left with a previous salesperson or on a lost
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
+
+### ADR-143 — Lead stage targets in clock hours, set on screen
+
+**Status:** Accepted 2026-12-28 (user, 12:36). Amends `ADR-084` for the lead board.
+
+**Context.** The client asked for each lead stage's target to be set "in the backend" and counted in clock hours, not
+business hours: New Lead 48, Commu. Started 48, Booking / Viewing 48, Reserved / Deposit 24, Handover 24. The board had
+a day limit per stage (`max_days`, `ADR-084`) fixed by a migration.
+
+**Decision.**
+1. `pipeline_stages` gains `target_hours` (null when the stage has no target; a final stage never has one),
+   `warning_hours` (default 12) and `version`. On the lead board a stage with `target_hours` is judged in clock
+   hours: *due soon* when `warning_hours` or fewer are left, *overdue* once the target has passed. `max_days` stays for a
+   stage without hours. Nothing is moved automatically, as before.
+2. A holder of `crm.configure` (System Admin, Sales Manager) changes each stage's title, target and warning hours on the
+   board's **Stage targets** screen (`EP-LBC-031`, `EP-LBC-032`). All or nothing, with each stage's version; every
+   changed stage is audited `SETTING_CHANGED`. The order and codes are **not** settings.
+3. The board card shows time in the stage in hours under two days, and in days after that; the column shows its target.
+4. Each stage title opens the Leads list filtered to that stage; the Stage filter on that list is shown to everyone.
+5. "Qualified — Communication Started" is retitled **"Commu. Started"** where the shipped title is still in place.
+
+**Not part of this.** The separate 48-hour review of a lead counts *business* hours (user, 28 Dec 10:33) and is not
+built. Whether Reserved / Deposit comes before Booking / Viewing was asked and is not changed here.
+
+**Consequences.** Migration `V22_42`, additive. No new permission. The stuck-lead query (`findOlderThan`) still reads
+`max_days` and has no caller.
 
 ### ADR-141 — The Cargem look, and a phone layout that works like an app
 

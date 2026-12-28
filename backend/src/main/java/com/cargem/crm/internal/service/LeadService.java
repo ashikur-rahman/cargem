@@ -137,7 +137,8 @@ public class LeadService {
                       inStage.size(),
                       inStage.stream()
                           .map(lead -> card(lead, now, names, sites, nextDue, markers))
-                          .toList());
+                          .toList(),
+                      stage.getTargetHours());
                 })
             .toList();
 
@@ -909,10 +910,19 @@ public class LeadService {
         markers.own().get(lead.getId()),
         markers.elsewhere().getOrDefault(lead.getId(), List.of()).isEmpty()
             ? null
-            : markers.elsewhere().get(lead.getId()));
+            : markers.elsewhere().get(lead.getId()),
+        StageAgeing.hoursBetween(lead.getEnteredStageAt(), now),
+        StageAgeing.hoursRemaining(lead.getEnteredStageAt(), stage.getTargetHours(), now));
   }
 
   private String ageing(Lead lead, Instant now) {
+    PipelineStage stage = lead.getStage();
+    if (stage.getTargetHours() != null) {
+      // ADR-143: a target in clock hours replaces the day limit.
+      return StageAgeing.stateInHours(
+              lead.getEnteredStageAt(), stage.getTargetHours(), stage.getWarningHours(), now)
+          .name();
+    }
     return StageAgeing.state(
             lead.getEnteredStageAt(),
             lead.getStage().getMaxDays(),

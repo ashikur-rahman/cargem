@@ -1034,7 +1034,8 @@ edited_at)`. Append-only in practice: the application only inserts and reads.
 person told of an arrival acknowledges it for themselves. `crm_activities.arrival_seen_at` is no longer read and is kept.
 
 `pipeline_stages`: `id`, `dealership_id`, `board` (`LEAD`|`DEAL`), `code`, `label`, `position`,
-`required_capability`, `is_active`. Unique `(dealership_id, board, code)`.
+`required_capability`, `is_active`, and (`V22_42`, `ADR-143`) `target_hours` (clock hours, null for none; never on a
+final stage), `warning_hours` (default 12) and `version`. Unique `(dealership_id, board, code)`.
 
 `stage_history`: `id`, `dealership_id`, `item_type` (`LEAD`|`DEAL`), `item_id`, `from_code`, `to_code`,
 `actor_id`, `reason`, `changed_at`. **Written only for a persisted change** (`PIPE-R-9`).

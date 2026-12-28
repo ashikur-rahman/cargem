@@ -78,8 +78,8 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
 
   // A New Lead card has only the forward arrow (client 18 Dec); it lands in the next column.
   await expect(card.getByRole("button", { name: /^Move back/ })).toHaveCount(0);
-  await card.getByRole("button", { name: "Move on to Qualified — Communication Started" }).click();
-  const qualified = page.getByRole("region", { name: "Qualified — Communication Started" });
+  await card.getByRole("button", { name: "Move on to Commu. Started" }).click();
+  const qualified = page.getByRole("region", { name: "Commu. Started" });
   await expect(qualified.getByRole("link", { name })).toBeVisible();
   const moved = qualified.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
   await expect(moved.getByRole("button", { name: "Move back to New Lead" })).toBeVisible();
@@ -89,7 +89,7 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await page.getByRole("link", { name: "Open customer" }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByText("1 open enquiry")).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Qualified — Communication Started" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Commu. Started" })).toBeVisible();
   await expectNoAxeViolations(page);
 
   // A Sales Manager fills in the address and adds a second phone (ADR-104).

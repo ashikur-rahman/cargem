@@ -32,6 +32,7 @@ import type {
   UpdateCustomerBody,
   CrmPreferences,
   LeadView,
+  StageSetting,
 } from "./types";
 
 export const crmApi = {
@@ -49,6 +50,18 @@ export const crmApi = {
       leads,
       hidden,
     }),
+  /** EP-LBC-031 (ADR-143): the lead stages' titles and targets in clock hours. */
+  stages: () => api.get<StageSetting[]>("/crm/stages"),
+  /** EP-LBC-032 (ADR-143): change titles and targets, all or nothing. */
+  saveStages: (
+    stages: {
+      code: string;
+      label: string;
+      targetHours: number | null;
+      warningHours: number;
+      version: number;
+    }[],
+  ) => api.put<StageSetting[]>("/crm/stages", { stages }),
   /** EP-LBC-029 (ADR-142): open a lead again that was won or lost by mistake. */
   reopen: (publicId: string) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/reopen`, {}),

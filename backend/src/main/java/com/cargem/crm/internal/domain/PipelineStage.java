@@ -53,6 +53,17 @@ public class PipelineStage {
   @Column(name = "warning_days", nullable = false)
   private short warningDays;
 
+  /** ADR-143: the stage's target in clock hours; null when the stage has none. */
+  @Column(name = "target_hours")
+  private Short targetHours;
+
+  /** ADR-143: a lead is flagged "due soon" once this many hours or fewer are left. */
+  @Column(name = "warning_hours", nullable = false)
+  private short warningHours = 12;
+
+  @Column(name = "version", nullable = false)
+  private int version;
+
   @Column(name = "notifications_enabled", nullable = false)
   private boolean notificationsEnabled = true;
 
@@ -99,6 +110,18 @@ public class PipelineStage {
 
   public short getWarningDays() {
     return warningDays;
+  }
+
+  public Short getTargetHours() {
+    return targetHours;
+  }
+
+  public short getWarningHours() {
+    return warningHours;
+  }
+
+  public int getVersion() {
+    return version;
   }
 
   public boolean isNotificationsEnabled() {

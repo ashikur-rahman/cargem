@@ -190,6 +190,23 @@ export default function LeadsPage() {
               {leads.length === 1 ? "lead" : "leads"} received
             </p>
           )}
+          {/* Everyone filters by stage: a stage title on the board opens this list for that stage
+              (user 28 Dec 12:36). */}
+          <div className="field toolbar-field">
+            <label htmlFor="lead-stage-filter">Stage</label>
+            <select
+              id="lead-stage-filter"
+              value={stage}
+              onChange={(e) => setFilter("stage", e.target.value)}
+            >
+              <option value="">All stages</option>
+              {board.data.columns.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
           {canFilter && (
             <>
               <div className="field toolbar-field">
@@ -203,21 +220,6 @@ export default function LeadsPage() {
                   {sources.map((s) => (
                     <option key={s} value={s}>
                       {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field toolbar-field">
-                <label htmlFor="lead-stage-filter">Stage</label>
-                <select
-                  id="lead-stage-filter"
-                  value={stage}
-                  onChange={(e) => setFilter("stage", e.target.value)}
-                >
-                  <option value="">All stages</option>
-                  {board.data.columns.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
                     </option>
                   ))}
                 </select>

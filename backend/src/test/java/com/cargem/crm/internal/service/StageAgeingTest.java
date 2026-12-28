@@ -72,4 +72,23 @@ class StageAgeingTest {
     assertThat(StageAgeing.state(NOW.minusSeconds(7 * 86_400), (short) 7, (short) 0, NOW))
         .isEqualTo(StageAgeing.State.BREACHED);
   }
+
+  @Test
+  @DisplayName("ADR-143: a 24-hour target counts clock hours, due soon in its last 12")
+  void hoursTarget() {
+    short t = 24;
+    short w = 12;
+    assertThat(StageAgeing.stateInHours(NOW.minusSeconds(11 * 3_600), t, w, NOW))
+        .isEqualTo(StageAgeing.State.OK);
+    assertThat(StageAgeing.stateInHours(NOW.minusSeconds(12 * 3_600), t, w, NOW))
+        .isEqualTo(StageAgeing.State.AT_RISK);
+    assertThat(StageAgeing.stateInHours(NOW.minusSeconds(24 * 3_600 - 1), t, w, NOW))
+        .isEqualTo(StageAgeing.State.AT_RISK);
+    assertThat(StageAgeing.stateInHours(NOW.minusSeconds(24 * 3_600), t, w, NOW))
+        .isEqualTo(StageAgeing.State.BREACHED);
+    assertThat(StageAgeing.stateInHours(NOW, null, w, NOW)).isEqualTo(StageAgeing.State.NO_SLA);
+    assertThat(StageAgeing.hoursRemaining(NOW.minusSeconds(5 * 3_600 + 59), t, NOW)).isEqualTo(19L);
+    assertThat(StageAgeing.hoursRemaining(NOW.minusSeconds(30 * 3_600), t, NOW)).isEqualTo(0L);
+    assertThat(StageAgeing.hoursBetween(NOW.plusSeconds(60), NOW)).isZero();
+  }
 }

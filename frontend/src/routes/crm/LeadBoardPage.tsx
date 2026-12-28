@@ -8,6 +8,7 @@ import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
 import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import MoveStageDialog from "@/features/crm/components/MoveStageDialog";
+import StageTargetsDialog from "@/features/crm/components/StageTargetsDialog";
 import PhoneFilters from "@/components/ui/PhoneFilters";
 import BoardSelectionBar from "@/features/crm/components/BoardSelectionBar";
 import { useBoardSelection } from "@/features/crm/boardSelection";
@@ -117,6 +118,8 @@ export default function LeadBoardPage() {
   const canCreate = useCan(P.crmViewLead);
   const canMove = useCan(P.crmMoveLead);
   const canAssign = useCan(P.crmAssignLead);
+  const canConfigure = useCan(P.crmConfigure);
+  const [editingTargets, setEditingTargets] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [losing, setLosing] = useState<LeadCard | null>(null);
@@ -291,9 +294,19 @@ export default function LeadBoardPage() {
               Select leads
             </button>
           )}
+          {canConfigure && (
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => setEditingTargets(true)}
+            >
+              <Icon name="clock" size={16} /> Stage targets
+            </button>
+          )}
           {canCreate && <NewEnquiryButton />}
         </div>
       </header>
+      {editingTargets && <StageTargetsDialog onClose={() => setEditingTargets(false)} />}
 
       {move.isError && (
         <p className="form-error" role="alert">
@@ -466,7 +479,16 @@ export default function LeadBoardPage() {
                 <span className="board-stage-icon" aria-hidden="true">
                   <Icon name={stageIcon(column.code)} size={16} />
                 </span>
-                <h2 id={`col-${column.code}`}>{column.label}</h2>
+                {/* The title opens the Leads list for this stage (user 28 Dec 12:36). */}
+                <h2 id={`col-${column.code}`}>
+                  <Link
+                    to={`/crm/leads?stage=${column.code}`}
+                    className="board-stage-link"
+                    title={`See ${column.label} as a list`}
+                  >
+                    {column.label}
+                  </Link>
+                </h2>
                 <span
                   className="board-count"
                   aria-label={
@@ -495,9 +517,11 @@ export default function LeadBoardPage() {
               </header>
               <div className="board-column-tools">
                 <p className="board-column-hint">
-                  {column.maxDays != null
-                    ? `Target: ${column.maxDays} days`
-                    : "\u00a0"}
+                  {column.targetHours != null
+                    ? `Target: ${column.targetHours} hours`
+                    : column.maxDays != null
+                      ? `Target: ${column.maxDays} days`
+                      : "\u00a0"}
                 </p>
                 {/* Sort this stage on its own (client 24 Dec); the cards are already loaded, so
                     it costs nothing. */}
@@ -850,6 +874,16 @@ function BoardCard({
   );
 }
 
+/**
+ * ADR-143: time in the stage in clock hours under two days, where the targets sit, and in days
+ * after that.
+ */
+function timeInStage(lead: LeadCard): string {
+  const h = lead.hoursInStage;
+  if (h != null && h < 48) return `${h} ${h === 1 ? "hour" : "hours"}`;
+  return `${lead.daysInStage} ${lead.daysInStage === 1 ? "day" : "days"}`;
+}
+
 /** Days in this stage; a lead near or past the stage's limit is named, not only coloured. */
 function InStage({ lead }: { lead: LeadCard }) {
   return (
@@ -861,9 +895,7 @@ function InStage({ lead }: { lead: LeadCard }) {
             ? "Stage due soon"
             : "In stage"}
       </span>
-      <strong>
-        {lead.daysInStage} {lead.daysInStage === 1 ? "day" : "days"}
-      </strong>
+      <strong>{timeInStage(lead)}</strong>
     </p>
   );
 }

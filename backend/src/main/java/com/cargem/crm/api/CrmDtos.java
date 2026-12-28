@@ -37,7 +37,11 @@ public final class CrmDtos {
       // leads for one of its registrations, one per lead, newest first (several may reserve the
       // same car: user 21 Dec 15:29); absent when there is none.
       ReservationItem reservation,
-      List<ReservedElsewhere> reservedElsewhere) {}
+      List<ReservedElsewhere> reservedElsewhere,
+      // ADR-143: whole clock hours in the stage, and hours left before its target (absent when the
+      // stage has none).
+      long hoursInStage,
+      Long hoursRemaining) {}
 
   /**
    * ADR-136: a paid reservation a lead email reported: the registration it named (absent when it
@@ -71,7 +75,34 @@ public final class CrmDtos {
 
   /** A column: its configuration plus the cards in it. */
   public record BoardColumn(
-      String code, String label, short position, Short maxDays, long count, List<LeadCard> leads) {}
+      String code,
+      String label,
+      short position,
+      Short maxDays,
+      long count,
+      List<LeadCard> leads,
+      // ADR-143: the stage's target in clock hours; absent when it has none.
+      Short targetHours) {}
+
+  /**
+   * ADR-143: one lead board stage's settings. {@code targetHours} is absent when the stage has no
+   * target (a final stage never has one).
+   */
+  public record StageSetting(
+      String code,
+      String label,
+      short position,
+      Short targetHours,
+      short warningHours,
+      boolean terminal,
+      int version) {}
+
+  /** ADR-143: a change to one stage; {@code warningHours} absent keeps the current value. */
+  public record StageSettingChange(
+      String code, String label, Short targetHours, Short warningHours, Integer version) {}
+
+  /** EP-LBC-032 request. */
+  public record StageSettingsUpdate(List<StageSettingChange> stages) {}
 
   public record LeadBoard(List<BoardColumn> columns, long totalOpen, Instant asOf) {}
 

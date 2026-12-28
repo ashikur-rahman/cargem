@@ -39,6 +39,7 @@ import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 import { describeHandOff, handOffContext } from "@/features/crm/reviews";
+import HistoryTimeline, { type HistoryEvent } from "@/features/crm/components/HistoryTimeline";
 
 const MATCH_TEXT: Record<CustomerMatch, string> = {
   CREATED: "New customer created from this enquiry",
@@ -132,7 +133,8 @@ export default function LeadPage() {
   );
   // The Actions box shows for an open lead to someone who moves or assigns leads.
   const actionsShown = (canAssign || canMove) && isOpen && !!options.data;
-  const history = historyOf(l, stageLabel, changes.data ?? []);
+  const stageOrder = (options.data?.stages ?? []).map((st) => st.code);
+  const history = historyOf(l, stageLabel, stageOrder, changes.data ?? []);
   // The primary registration first, then the lead's others, then the customer's other cars (ADR-134).
   const plates = [
     ...(l.vehicleRegistration ? [l.vehicleRegistration] : []),
@@ -314,15 +316,7 @@ export default function LeadPage() {
         title="History"
         onClose={() => setShowHistory(false)}
       >
-        <ol className="history-list">
-          {history.map((row, i) => (
-            <li key={`${row.at}-${i}`}>
-              <span className="history-when">{formatDate(row.at)}</span>
-              {row.what}
-              {row.note && <span className="history-note">{row.note}</span>}
-            </li>
-          ))}
-        </ol>
+        <HistoryTimeline events={history} />
       </Dialog>
 
       {visibility.isError && (
@@ -421,28 +415,48 @@ export default function LeadPage() {
 function historyOf(
   l: LeadDetail,
   stageLabel: (code?: string) => string,
+  stageOrder: string[],
   changes: CustomerChange[],
-) {
-  return [
+): HistoryEvent[] {
+  // A stage move is drawn by its kind (user 28 Dec 12:36): onward, back, won, or reopened.
+  const kindOf = (from?: string | null, to?: string | null): HistoryEvent["kind"] => {
+    if (!from) return "start";
+    if (to === "WON") return "won";
+    if (from === "WON") return "reopen";
+    const a = stageOrder.indexOf(from);
+    const b = stageOrder.indexOf(to ?? "");
+    return a >= 0 && b >= 0 && b < a ? "back" : "forward";
+  };
+  const events: HistoryEvent[] = [
     ...changes.map((c) => ({
       at: c.at,
-      what: `Customer details: ${c.what.charAt(0).toLowerCase()}${c.what.slice(1)}`,
+      kind: "customer" as const,
+      what: `${c.what.charAt(0).toUpperCase()}${c.what.slice(1)}`,
       note: `by ${c.by}`,
     })),
-    ...l.stageHistory.map((h) => ({
-      at: h.enteredAt,
-      what: h.fromStageCode
-        ? `Moved from ${stageLabel(h.fromStageCode)} to ${stageLabel(h.toStageCode)}`
-        : `Started in ${stageLabel(h.toStageCode)}`,
-      note: h.reason,
-    })),
+    ...l.stageHistory.map((h) => {
+      const kind = kindOf(h.fromStageCode, h.toStageCode);
+      return {
+        at: h.enteredAt,
+        kind,
+        what: h.fromStageCode
+          ? `Moved from ${stageLabel(h.fromStageCode)} to ${stageLabel(h.toStageCode)}`
+          : `Started in ${stageLabel(h.toStageCode)}`,
+        from: h.fromStageCode ? stageLabel(h.fromStageCode) : undefined,
+        to: stageLabel(h.toStageCode),
+        // "created" says nothing the Lead created label does not.
+        note: h.reason === "created" ? undefined : h.reason,
+      };
+    }),
     ...l.assignments.map((a) => ({
       at: a.assignedAt,
+      kind: "assign" as const,
       what: describeHandOff(a),
       // ADR-116: who, in which role, at which site, and why.
       note: handOffContext(a) || undefined,
     })),
-  ].sort((x, y) => y.at.localeCompare(x.at));
+  ];
+  return events.sort((x, y) => y.at.localeCompare(x.at));
 }
 
 /** A phone, email or address with its icon and a copy button; "None" when blank. */

@@ -52,12 +52,30 @@ export type LeadCard = Omit<
 > & {
   reservation?: ReservationItem;
   reservedElsewhere?: ReservedElsewhere[];
+  /** ADR-143: whole clock hours in the stage, and hours left before its target. */
+  hoursInStage?: number;
+  hoursRemaining?: number;
 };
 
 export type BoardColumn = Omit<
   Present<Schemas["BoardColumn"], "code" | "label" | "count">,
   "leads"
-> & { leads: LeadCard[] };
+> & {
+  leads: LeadCard[];
+  /** ADR-143: the stage's target in clock hours; absent when it has none. */
+  targetHours?: number;
+};
+
+/** ADR-143 (EP-LBC-031): one lead stage's title and target in clock hours. */
+export type StageSetting = {
+  code: string;
+  label: string;
+  position: number;
+  targetHours?: number | null;
+  warningHours: number;
+  terminal: boolean;
+  version: number;
+};
 
 export type LeadBoard = Omit<
   Present<Schemas["LeadBoard"], "totalOpen">,

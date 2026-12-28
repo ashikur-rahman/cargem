@@ -526,3 +526,32 @@ label.board-card-title input {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* The stage title opens the Leads list for that stage (user 28 Dec 12:36). */
+.board-stage-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.board-stage-link:hover,
+.board-stage-link:focus-visible {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ADR-143: the stage targets dialog. */
+.stage-targets-table input {
+  width: 100%;
+  min-width: 0;
+}
+
+.stage-targets-table td:nth-child(2) input,
+.stage-targets-table td:nth-child(3) input {
+  max-width: 96px;
+}
+
+.stage-targets-none {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

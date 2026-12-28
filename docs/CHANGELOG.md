@@ -5,6 +5,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — Stage targets in clock hours, stage titles open the list, a History timeline (ADR-143)
+
+- Each lead stage has a target in clock hours (New Lead 48, Commu. Started 48, Booking / Viewing 48, Reserved / Deposit 24, Handover 24; Won none), changed by a System Admin or Sales Manager on the board's **Stage targets** screen (`EP-LBC-031/032`, `V22_42`). Cards show time in stage in hours under two days.
+- A stage title on the board opens the Leads list for that stage; everyone now sees the Stage filter there.
+- "Qualified — Communication Started" is now "Commu. Started".
+- The lead's History is a timeline grouped by day, with an icon and colour for each kind of event.
+
 ## 2026-12-28 — Board without a limit, reopening, follow-ups that follow the lead, one customer per phone (ADR-142, user 10:49)
 
 - Built on branch `crm-fixes-28dec`; not pushed. No migration, no new permission, no new dependency.

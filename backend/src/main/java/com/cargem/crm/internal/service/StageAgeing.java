@@ -53,4 +53,41 @@ public final class StageAgeing {
     long remaining = maxDays - daysBetween(enteredStageAt, now);
     return Math.max(remaining, 0);
   }
+
+  /** Whole clock hours elapsed, floored, never negative (ADR-143). */
+  public static long hoursBetween(Instant from, Instant to) {
+    if (from == null || to == null) {
+      return 0;
+    }
+    long seconds = Duration.between(from, to).getSeconds();
+    return seconds <= 0 ? 0 : seconds / 3_600L;
+  }
+
+  /**
+   * ADR-143: the state against a target in clock hours. Breached once the target has passed; due
+   * soon when {@code warningHours} or fewer are left.
+   */
+  public static State stateInHours(
+      Instant enteredStageAt, Short targetHours, short warningHours, Instant now) {
+    if (targetHours == null) {
+      return State.NO_SLA;
+    }
+    long seconds =
+        enteredStageAt == null || now == null
+            ? 0
+            : Math.max(0, Duration.between(enteredStageAt, now).getSeconds());
+    long target = targetHours * 3_600L;
+    if (seconds >= target) {
+      return State.BREACHED;
+    }
+    return target - seconds <= warningHours * 3_600L ? State.AT_RISK : State.OK;
+  }
+
+  /** Whole hours left before the target passes, or null when the stage has none. */
+  public static Long hoursRemaining(Instant enteredStageAt, Short targetHours, Instant now) {
+    if (targetHours == null) {
+      return null;
+    }
+    return Math.max(targetHours - hoursBetween(enteredStageAt, now), 0);
+  }
 }
