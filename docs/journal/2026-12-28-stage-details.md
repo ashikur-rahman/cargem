@@ -62,15 +62,18 @@ the first bar starts straight and the last ends straight. `ADR-145` point 7 is a
 **Tested.**
 - `tsc -b` and `eslint --max-warnings 0` clean; Vitest 76 of 76 in 18 files, five of them new or changed for this.
 - Browser, on a throwaway server and database with made-up leads: `crm`, `phone`, `board-order`, `stage-details`,
-  `assignment-notice` and `lead-outcome` on the final code, `handover-edit`, `sales-exec` and `schedule` before the sort was
-  corrected. All pass. `board-order` used to need leads left by other tests; it now brings its own.
+  `assignment-notice`, `lead-outcome`, `handover-edit`, `sales-exec` and `schedule` pass on the final code. `crm` run a
+  second time on the same database needs the salesperson's email address cleared first. `board-order` used to need leads left by other tests; it now brings its own.
 - Looked at with the PC's own leads, changing nothing: 142 cards at 1440 wide, no name cut, and one source shortened (a lead
   with nobody, whose word is longer). Light, dark, choosing leads, dragging over a stage and phone size. The accessibility
   scan finds nothing in the card or the bars; it names two older points elsewhere (the notification count's contrast in
   dark mode, the initials button's name on a phone), left as they are.
 - The backend is unchanged, so its suites were not run again.
 
-**Deployed.** See below once installed.
+**Deployed.** On the PC only (8089), 15:06, commit `37be788`: the screens alone were replaced; the server and the database
+(`V22.44`) kept running. Looked at there without saving anything: every stage in order by hours, the arrow opens the
+deposit pop-up, and the same 647 leads, 937 history rows and 77 payments before and after. The way back: the image
+`cargem-frontend-before-card-row`. Not pushed.
 
 ## Next step
 
