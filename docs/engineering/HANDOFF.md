@@ -2,39 +2,106 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-28 16:50 (`ADR-146` and `ADR-147` on the PC only, **not pushed**; `ADR-143…145` on `main` since 15:37) · `CRM` = `main` on both remotes · the server installs `main` itself after GitHub's checks · the script prints the exact commit.
+> **Last updated:** 2026-12-28 17:00, end of day · `CRM` = `main` = `f2d532f` on both remotes · the PC's 8089 runs newer work that is **not pushed** · start with the end-of-day section just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 2026-12-28 16:50: deposit correction, colour schemes, dark mode and white plates, on the PC's 8089, not pushed
+### Position 2026-12-28 end of day: start here on Tuesday 29 December
 
-- **Where things are.** Branch `themes-and-deposits-28dec`, local only. It joins `deposit-correction-28dec` (`66b5234`:
-  `ADR-146`, `V22_45`) and `colour-themes` (`1addd5d`: `ADR-147`, frontend only). Both start at `f2d532f`, so either can go
-  out alone. The PC's 8089 runs the joined version from `.worktrees/crm-fixes` since 16:46, database `V22.45`.
-- **Next:** the user tries it on 8089. On their word, `CRM` and `main` fast-forward to it on both remotes, and the server
-  follows (`V22.45`, additive).
-- **Way back on the PC:** images `cargem-backend-before-v22-45` and `cargem-frontend-before-v22-45`, and the dump
+The user closed the day at 16:52. Run `node scripts/session-start.mjs`, read this section, then
+`docs/journal/2026-12-28-wrap-up.md`.
+
+**Where everything is**
+
+| Place | Version | State |
+|---|---|---|
+| `CRM` and `main`, both remotes | `f2d532f`, up to `V22_44` | GitHub's checks are green (15:42) |
+| The server | `3f3ea40`, last confirmed 28 Dec 12:26 | It installs `main` by itself. Its step to `f2d532f` (database `V22.41` to `V22.44`) is **not confirmed**: ask the user whether its lead board shows arrow-shaped stage bars |
+| The PC, port 8089 | `15b3c49`, branch `themes-and-deposits-28dec`, database `V22.45` | Colour schemes, dark mode and white number plates (`ADR-147`), deposit correction (`ADR-146`). **Not pushed: waits for the user's yes**, asked at 16:51 |
+| `previous-design`, both remotes | `da5ea2c` | The look before 24 December |
+
+- `themes-and-deposits-28dec` exists only on the PC (`.worktrees/crm-fixes`), directly on top of `main`; the end-of-day
+  documents are its last commit. The resume script prints "unpushed none" for it. That is wrong: the script cannot count a
+  branch that has no remote copy.
+- It joins `deposit-correction-28dec` (`66b5234`, `V22_45`) and `colour-themes` (`1addd5d`, frontend only). Both start at
+  `f2d532f`, so either can go out alone.
+- Way back on the PC: images `cargem-backend-before-v22-45` and `cargem-frontend-before-v22-45`, and the dump
   `C:\cargem-backups\cargem-before-v22-45-20261228.dump`.
-- **Open:** a deposit typed on the wrong lead can be corrected but not removed; mentioned to the user in the report, not asked for yet.
-- Journals: `2026-12-28-deposit-correction.md` (with the results of the joined version), `2026-12-28-colour-themes.md`.
+- The user's own folder stays on `feature/cloudflare-tunnel-deployment` (`aec46cb`, already in `main`). Its local `main` is
+  behind and is theirs to pull.
+
+**Waiting for the user's answer** (ask these together)
+
+1. Push the deposit correction and the colour schemes to `CRM` and `main` on both remotes? The server then follows.
+2. `C-1`: is the £99 alone enough of a deposit for Won? Proposed: no, it takes the £401 or more.
+3. `C-2`: whoever moves a lead into Reserved / Deposit types the money, cash included (answered 13:54). Does cash typed that
+   way also allow Won, or only cash that a Sales Manager entered?
+4. `C-3`: may only the two named platform administrators move between dealerships? Proposed: yes.
+5. `C-4`: two viewings of the same car within 48 hours: warn or refuse? Proposed: warn.
+6. `C-5`: which emails held for review does the system clear by itself? Read as: those older than 7 days.
+7. `C-6`: which days count as closed for the 48 business hours? Proposed: 2 working days, skipping closed days.
+8. `MD-18`: the rules for hot, warm and cold, proposed there.
+9. `Q-038`: when does a quiet lead get a nudge, and after how many is a manager told?
+10. Offered, not answered:
+    - correct the **six** customers whose name ends in "Email:" and an address (website enquiries of 16 to 24 December, on the
+      PC's data; the cause is fixed by `ADR-142`). The old follow-ups offered with it need nothing there: no open booking is on
+      a lost lead or with a former salesperson (counted 16:56);
+    - lead emails: remove the footers of Cazoo, Carwow and eBay and the extra lines of CarGurus, and show a repeated Cazoo
+      email only once;
+    - remove a deposit altogether, for example one typed on the wrong lead: today it can only be corrected;
+    - a restart setting in `compose.yml`: the one set by hand on the PC is lost whenever a container is made again.
+11. For the user to do on the PC: Docker Desktop still does not start at sign-in (its setting was off at 16:53).
+
+**Decided, not built. None of it starts before the user says so.** `MD-16` no Won without a deposit; `MD-07` the 48 hours as
+business hours, with an email; `MD-18` hot, warm and cold from activity; `MD-19` review emails cleared by the system; `MD-20` a
+record and report for viewings, and the 48-hour gap; `MD-21` Stripe decides payment and refund status; `MD-22` separation
+between dealerships in the database (V23); `MD-23` narrower form pages, and the alerts in the bell.
+
+**Documents that are behind**
+
+- `PRODUCT_REQUIREMENTS` and `USER_STORIES` got corrections only today (`d5b799c`, 10:52: seven requirements, three stories);
+  before that, 18 December. `TRACEABILITY_MATRIX` has not changed since 18 December.
+- So the work of `ADR-132` to `ADR-147` has its rules in the module specifications, but no requirement, story or
+  traceability row of its own. Neither have `MD-16…MD-23`.
+- Not touched either: `PARITY_MATRIX` (7 December), `WORKFLOWS` (11 December), `TESTING_STRATEGY` (18 December).
+
+**Known faults and limits**
+
+- The copy button inside the Previous enquiries heading fails the accessibility test (since 24 December); `lead-flow` stops
+  there, on its last line.
+- The initials button has no name on a phone. The Inbox has no fixed order for two leads whose last messages carry the same
+  time (`LeadConversationService.inbox`). The server logs a browser that leaves before its answer arrives as an unhandled
+  error ("Broken pipe"): harmless, but it hides real ones.
+- The theme choice is saved per browser, not per account.
+- The new phone screens have not been tried on a real phone.
+- The other medium findings of the 23 December code review are not done, and their list is not in the repository.
+- Four worktrees are merged, clean and can go: `crm-lead-flow`, `main-merge`, `schedule`, `ui-redesign`.
+
+**Before the public domain opens**
+
+- Upgrade the out-of-date libraries (Spring Boot 3.5 no longer gets free security updates).
+- Check the hard-coded Docker address in `Caddyfile.tunnel`.
+- Send the pages the `Content-Security-Policy` of `SECURITY_DESIGN` §5: only the API sends it, none of the Caddy files do. The
+  start-up script in `index.html` first needs its hash or a file of its own.
+- Make both repos private and give the server its own GitHub access.
+- Disable the e2e test accounts on the PC and take their details out of the repos.
+- Switch off the public JavaScript source map of the production build.
+- Put git's `safe.directory` into the server setup guide and make `cargemctl` log a failed update: on 24 December updates
+  were missed without a word.
+- Make the final copy of the PC's data to the server, after removing the ten test leads of 24 December.
 
 ### 2026-12-28 afternoon: lead board stages and pop-ups, pushed to `main` (15:11)
 
 - **Where things are.** `CRM` = `main` = `board-stages-28dec` on both remotes, at the user's word. The PC's 8089
-  now runs the later version above. The server installs `main` by itself once GitHub's
-  checks pass, and goes from `V22.41` to `V22.44`. **Not confirmed from the PC:** ask the user whether it shows the new board.
+  now runs the later version above. Whether the server has it is not confirmed (table above).
 - **What is in it:** stage targets in clock hours, stage titles that open the list, the History timeline
   (`ADR-143`, `V22_42`); the stage order and its buttons (`ADR-144`, `V22_43`); the Review emails tab (`INT-R-51`); one forward
   arrow on the card, Mark lost on the lead, and the pop-ups for contact, deposit, viewing and handover (`ADR-145`,
   `V22_44`); the tighter card and the stage bars that point to the next stage (14:48, 14:51, frontend only).
-- **Open:** which money allows Won (`C-1`, `MD-16`)? `OD-STAGE-2` is answered: `ADR-146`, above.
-- **Small faults found while testing, all older than this push:** the copy button inside the Previous enquiries heading
-  (accessibility, 24 Dec); the initials button has no name on a phone; the Inbox has no fixed order for two leads whose last
-  messages carry the same time (`LeadConversationService.inbox`); the server logs a browser that leaves before its answer
-  arrives as an unhandled error ("Broken pipe", harmless, but it hides real ones). The notification count's contrast in dark
-  mode is fixed by `ADR-147`.
+- **Settled since:** `OD-STAGE-2` (`ADR-146`), and the notification count's contrast in dark mode (`ADR-147`). Open questions and
+  small faults are in the end-of-day section above.
 - **Browser tests, to save time:** a sign-in limit allows about 10 per account in 5 minutes, and a server restart clears it;
   `auth` and `admin` need an empty database, the `e2e` profile, the `BOOTSTRAP_ADMIN_*` values of `.env.example`, and then
   `must_change_password` and `totp_required` off for that administrator; `meeting-review` needs `E2E_PG_CONTAINER` and
@@ -48,8 +115,8 @@
   follow-ups move with a reassigned lead and close with a lost one; one customer per email and phone, with forms that fill
   from the record; no customer named "Email:"; the diary search finds a phone as typed. No migration. Tests and results:
   `docs/journal/2026-12-28-crm-fixes.md`.
-- Points 3 (the board limit) and 5 ("Email:") of the 24 Dec list below are done here. Follow-ups already stranded, and the
-  one customer already named "Email:", are not changed by it.
+- Points 3 (the board limit) and 5 ("Email:") of the 24 Dec list below are done here. Records from before
+  it are not changed (point 10 above).
 - Pushed to `main` at the user's word (12:00), with the lead email text (`INT-R-50`).
 
 ### 2026-12-28: answers recorded; `MD-16…MD-23` are not to be built yet
@@ -58,12 +125,12 @@
   the user says so.** That part is documents only.
 - Before building any of it, get answers to `C-1…C-6` at the end of `MANAGEMENT_DECISIONS.md`, and to the temperature
   thresholds in `MD-18`. New requirements and stories are still to be written for `MD-16…MD-23`.
-- From the list below, item 6 is answered (`MD-23`). Item 5: the cause is an email with a blank name and the next label on
-  the same line ("Name: Email: …"), reproduced on a private copy, fixed by `ADR-142`.
+- From the list below, item 6 is answered (`MD-23`). Item 5: the cause is an email with the next label on the same line as
+  the name ("Name: Email: …", also after a real name), reproduced on a private copy, fixed by `ADR-142`.
 
-### Position 2026-12-24 end of day: `e9282d7` live on the server; restart here on Monday 28 Dec
+### Position 2026-12-24 end of day: `e9282d7` live on the server (superseded 28 December)
 
-**Read first.** Then `node scripts/session-start.mjs` and `docs/journal/2026-12-24-crm-fixes.md`.
+Its journal: `docs/journal/2026-12-24-crm-fixes.md`.
 
 - **Branches.** `CRM` and `main` = `e9282d7` on both remotes; the server auto-deployed it and the user confirmed it
   running (16:51). Database at `V22.41` (`V22_40` handover edit history, `V22_41` `diary.book_for_others`).
@@ -83,11 +150,9 @@
   walk-in beside the Customer label; only reception and managers book for someone else (`ADR-140`); every page starts at
   the same gap from the menu and uses the full width; the new design (`ADR-141`).
 
-**Still open (most urgent first).**
+**Still open on 24 December.** Superseded: what is left of this list is in the 28 December section at the top.
 1. **Before the public domain opens:** upgrade the out-of-date libraries (Spring Boot 3.5 no longer gets free security
-   updates); check the hard-coded Docker address in `Caddyfile.tunnel`; send the pages the `Content-Security-Policy` of
-   `SECURITY_DESIGN` §5 (28 Dec: only the API sends it, none of the Caddy files do, and the start-up script in `index.html`
-   first needs its hash or a file of its own); make both repos private and give the server its
+   updates); check the hard-coded Docker address in `Caddyfile.tunnel`; make both repos private and give the server its
    own GitHub access; disable the e2e test accounts on the PC and take their details out of the repo; make the final copy
    of the PC's data to the server.
 2. **Autodeploy silently missed updates** on 24 Dec: git refused the app folder ("dubious ownership") and `cargemctl`

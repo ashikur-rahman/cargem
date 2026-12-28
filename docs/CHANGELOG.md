@@ -5,6 +5,14 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — End of day: the handoff for 29 December (user 16:52)
+
+- **One list instead of several:** where each version runs, the eleven points that wait for the user, what is decided but not
+  built, which documents are behind, known faults, and what must be done before the public domain opens. The 24 December list
+  is marked superseded.
+- **Corrected:** six customers, not one, carry "Email:" and an address after their name.
+- Files: `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-28-wrap-up.md`. No code.
+
 ## 2026-12-28 — Colour schemes, dark mode and white registration plates (ADR-147, user 16:05, 16:10)
 
 - **Theme:** four swatches (Lime, Lilac, Peach, Teal) and a light and dark switch in the top bar, on More on a phone. Kept in the browser. Light Teal stays the default.
