@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -988,6 +989,22 @@ public final class LeadEmailParsers {
     // The original's text is always the end of the forwarded copy (unwrapForward).
     String above = mail.text().substring(0, mail.text().length() - original.text().length());
     return messageText(above + LeadEmailText.withoutBoilerplate(source.code(), original.text()));
+  }
+
+  /**
+   * The texts this email was saved as on a lead before INT-R-50, each with its cleaned form: the
+   * whole email (added by a reviewer, or received directly) and, for a forwarded copy, the original
+   * it quotes. Texts with nothing to clean are left out.
+   */
+  public static Map<String, String> earlierTexts(MailMessage mail) {
+    Map<String, String> texts = new LinkedHashMap<>();
+    texts.put(messageText(mail.text()), readableText(mail));
+    MailMessage inner = looksForwarded(mail) ? unwrapForward(mail) : null;
+    if (inner != null) {
+      texts.put(messageText(inner.text()), readableText(inner));
+    }
+    texts.entrySet().removeIf(t -> t.getKey().equals(t.getValue()));
+    return texts;
   }
 
   /** The email as text for the lead's timeline, with link targets removed (INT-R-37). */

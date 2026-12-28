@@ -24,8 +24,9 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 ## 2026-12-28 — Lead emails keep only the enquiry (INT-R-50, client 11:01)
 
-- `LeadEmailText` (new) removes the fixed text Click Dealer, Autotrader, CarGurus and AA Cars put around an enquiry; used for the lead's message, Add as lead and the Email intake page. The stored original is unchanged; no database or screen change.
-- Branch `lead-email-text`, not pushed. Messages already on leads are unchanged.
+- `LeadEmailText` (new) removes the fixed text Click Dealer, Autotrader, CarGurus and AA Cars put around an enquiry; used for the lead's message, Add as lead and the Email intake page. The stored original is unchanged; no migration and no screen change.
+- `LeadEmailCleanup` (`LEAD_EMAIL_CLEANUP_ENABLED`, one start only) cleans the messages already on leads from their stored originals (user 11:13).
+- Merged with the CRM fixes of 28 Dec (`5fcaf90`) on branch `lead-email-text`, not pushed.
 - Docs: M-INTEGRATION (`INT-R-50`), SESSION_JOURNAL, `docs/journal/2026-12-28-lead-email-text.md`.
 
 ## 2026-12-24 — End of day: new design live; previous design kept

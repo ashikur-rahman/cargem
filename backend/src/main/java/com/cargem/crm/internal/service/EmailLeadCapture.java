@@ -210,6 +210,25 @@ public class EmailLeadCapture implements LeadCapturePort {
     return reservation(leadId, vehicleRegistration, reservation, ingestionId, receivedAt);
   }
 
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public int replaceEmailText(long leadId, String from, String to) {
+    if (from == null || to == null || to.isBlank() || from.equals(to)) {
+      return 0;
+    }
+    int replaced = 0;
+    for (LeadMessage m : messages.findByLeadIdOrderByOccurredAtAscIdAsc(leadId)) {
+      if ("EMAIL".equals(m.getChannel())
+          && "INBOUND".equals(m.getDirection())
+          && m.getActorUserId() == null
+          && from.equals(m.getBody())) {
+        m.replaceBody(to);
+        replaced++;
+      }
+    }
+    return replaced;
+  }
+
   private boolean reservation(
       long leadId,
       String vehicleRegistration,

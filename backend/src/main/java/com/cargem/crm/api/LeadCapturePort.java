@@ -67,6 +67,13 @@ public interface LeadCapturePort {
       Instant receivedAt);
 
   /**
+   * INT-R-50 clean-up (approved by the user 2026-12-28 11:13): replaces the text of the emails on
+   * this lead whose text is exactly {@code from}. A message a person wrote, or any other text, is
+   * never touched. Returns how many were replaced.
+   */
+  int replaceEmailText(long leadId, String from, String to);
+
+  /**
    * What a provider record said, normalised by a lead API gateway adapter (ADR-132). Any contact
    * field may be null; at least one identifies it. {@code siteId} null means the dealership's
    * default site for new records.

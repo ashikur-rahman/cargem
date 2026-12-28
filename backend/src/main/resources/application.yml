@@ -143,6 +143,10 @@ cargem:
     # each email once however often it runs.
     reservation-backfill:
       enabled: ${RESERVATION_BACKFILL_ENABLED:false}
+    # INT-R-50: clean the messages emails left on leads before boilerplate was removed, once, at
+    # start-up (LeadEmailCleanup). Off unless a deployment turns it on for one start.
+    lead-email-cleanup:
+      enabled: ${LEAD_EMAIL_CLEANUP_ENABLED:false}
     # ADR-102: read new lead emails from one Microsoft 365 mailbox through Graph. Active only when all
     # four of M365_EMAIL, M365_TENANT_ID, M365_CLIENT_ID and M365_CLIENT_SECRET are set; switch off
     # with M365_ENABLED=false. Setup: docs/engineering/M365_MAILBOX_SETUP.md.

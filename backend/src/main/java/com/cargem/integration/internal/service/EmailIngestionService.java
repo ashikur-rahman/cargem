@@ -523,6 +523,30 @@ public class EmailIngestionService {
         item.getReceivedAt());
   }
 
+  /**
+   * INT-R-50 clean-up (approved by the user 2026-12-28 11:13): the message this email left on its
+   * lead before boilerplate was removed gets its cleaned text, worked out from the stored original,
+   * which is not changed. Returns how many messages changed; running it again changes nothing.
+   */
+  @Transactional
+  public int cleanSavedText(long id) {
+    IngestionItem item = find(id);
+    if (!IngestionItem.State.IMPORTED.name().equals(item.getState()) || item.getLeadId() == null) {
+      return 0;
+    }
+    MailMessage mail;
+    try {
+      mail = MimeReader.read(stored(item).raw());
+    } catch (MimeReader.UnreadableMessage ex) {
+      return 0;
+    }
+    int changed = 0;
+    for (Map.Entry<String, String> text : LeadEmailParsers.earlierTexts(mail).entrySet()) {
+      changed += leads.replaceEmailText(item.getLeadId(), text.getKey(), text.getValue());
+    }
+    return changed;
+  }
+
   private IngestionItem find(long id) {
     // A provider record of the lead API gateway is not an email (ADR-132, D1).
     return items

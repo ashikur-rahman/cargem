@@ -24,6 +24,9 @@ Keep only the enquiry from the emails of Click Dealer, Autotrader, CarGurus and 
 
 - `LeadEmailText` (new), `LeadEmailTextTest` (new), `LeadEmailParsers` (`enquiry`, `aaCars`, `readableText`),
   `EmailIngestionService` (`addLead`, `detail`); M-INTEGRATION, CHANGELOG, SESSION_JOURNAL.
+- Clean-up of saved messages: `LeadEmailCleanup` (new), `LeadEmailCleanupTest` (new), `earlierTexts`, `cleanSavedText`,
+  `LeadCapturePort.replaceEmailText`, `LeadMessage.replaceBody`; `application.yml`, `compose.yml`, `.env.example`,
+  `server.env.template`.
 
 ## Tested
 
@@ -34,8 +37,9 @@ Keep only the enquiry from the emails of Click Dealer, Autotrader, CarGurus and 
 
 ## Open
 
-- Whether to clean the messages already on leads: asked, waiting for the user.
+- The user chose to clean the messages already on leads (11:13). Not run on any real database yet: start the PC, and
+  later the server, once with `LEAD_EMAIL_CLEANUP_ENABLED=true`, after a backup, then set it back to `false`.
 
 ## Next step
 
-Merge with the 28 Dec CRM fixes, then push at the user's word.
+Merged here with the 28 Dec CRM fixes (`5fcaf90`). Push at the user's word, then the one-time clean-up.

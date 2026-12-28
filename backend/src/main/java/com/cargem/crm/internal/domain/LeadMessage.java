@@ -126,6 +126,11 @@ public class LeadMessage {
     return body;
   }
 
+  /** INT-R-50 clean-up only: the received email's text without its source's boilerplate. */
+  public void replaceBody(String cleaned) {
+    this.body = cleaned;
+  }
+
   public Instant getOccurredAt() {
     return occurredAt;
   }
