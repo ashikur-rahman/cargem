@@ -56,7 +56,7 @@ Sales representative   works the lead
 | CRM-R-2 | Every source carries a **weight** (1–5) reflecting observed conversion, editable without a release. |
 | CRM-R-3 | Routing is **round-robin within a source's weight band**, not one global round-robin. A high-value AutoTrader lead is not queued behind an eBay lead. |
 | CRM-R-4 | The manager may redistribute any lead manually; the redistribution is recorded with a reason. |
-| CRM-R-5 | A controller can only see and reassign leads within their own team. |
+| CRM-R-5 | A Sales Controller sees, assigns and reassigns leads across the **whole dealership** (`MD-02`; corrected 2026-12-28, the earlier wording limited them to their own team). |
 | CRM-R-6 | A representative sees only leads assigned to them. |
 | CRM-R-7 | Routing rules are configuration: a new source, a new team, or a new weight is data. |
 
@@ -106,7 +106,7 @@ best channel and nobody notices until the month-end figures are low.
 |---|---|
 | CRM-R-13 | A lead carries enough customer detail to create or match a customer profile automatically. |
 | CRM-R-14 | Matching is by phone **and** email, then by name and postcode — never by name alone, because names collide. |
-| CRM-R-15 | A new lead from an existing customer **links to the existing profile**; it does not create a duplicate. |
+| CRM-R-15 | A new lead from an existing customer **links to the existing profile**; it does not create a duplicate. While that customer has an **open lead**, a new vehicle or source **joins it**; a new lead opens only when every earlier one is won or lost (`ADR-135`; confirmed 2026-12-28). |
 | CRM-R-16 | A customer may be interested in **several cars**, and a car may be booked for viewing by **several customers**. Both are many-to-many. |
 | CRM-R-17 | The customer profile shows every vehicle they have enquired about, viewed, booked or bought. |
 | CRM-R-18 | A customer may buy multiple cars over time; purchase history is on the profile, not on the lead. |
@@ -234,14 +234,14 @@ flexibility the client asked for while keeping the ability to reorder where acco
 | ID | Rule |
 |---|---|
 | CRM-R-40 | A lead or booking carries a **temperature**: `COLD`, `WARM`, `HOT`. |
-| CRM-R-41 | Temperature is set by a person, with the actor and timestamp recorded; it is never inferred from the AI score. |
+| CRM-R-41 | Temperature is worked out from the lead's own activity, and a person can set it by hand, with the actor and timestamp recorded (`MD-18`, 2026-12-28; thresholds proposed, not built). It is never inferred from the AI score. |
 | CRM-R-98 | Temperature is shown in the diary and the lead list, as text with colour — never colour alone. |
 | CRM-R-99 | Temperature change is audited, and a change from hot to cold requires a reason. |
 | CRM-R-85 | **Hot leads are highlighted to sales managers**, as a review signal, without changing queue priority. |
 
 **Why `CRM-R-41` matters:** the AI conversion likelihood already exists (`CRM-R-44`/`ADR-054`). If temperature
 were derived from it, the two would be confused and the human judgement — which is the more reliable one —
-would disappear. Temperature is a person's assessment; the AI score is a hint beside it.
+would disappear. Temperature follows recorded activity and a person's assessment; the AI score is a hint beside it.
 
 **`CRM-R-85` is the line between a signal and a rule.** Highlighting a hot lead is useful management
 information. Letting it reorder the queue would make a subjective assessment silently override a customer's
@@ -438,7 +438,7 @@ pastes the customer's reply so the next person can see it. It is manual, and hon
 
 ## 9. Permissions
 
-The implemented catalog is the 44-code list in [SECURITY_DESIGN §4.2](../../architecture/SECURITY_DESIGN.md).
+The implemented catalog (54 codes at `V22_41`; it was 44 until 2026-12-17) is listed in [SECURITY_DESIGN §4.2](../../architecture/SECURITY_DESIGN.md).
 CRM uses `crm.view_lead`, `crm.assign_lead`, `crm.move_lead`, `crm.manage_activity`, `crm.configure`.
 
 **Earlier drafts of this section named ten capabilities that do not exist** (`crm.lead.view`, `crm.lead.assign`,

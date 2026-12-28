@@ -57,7 +57,7 @@
 | **Rationale** | Written management answer; matches `Q-071`'s proposed scope, now approved. |
 | **Impacted modules** | `identity`, `crm`, booking, `audit` |
 | **Impacted requirements** | `FR-CRM-061/062` (walk-in), new `FR-CRM-073` (appointment scheduling) |
-| **Impacted stories** | `US-CRM-037` extended, new `US-CRM-047` |
+| **Impacted stories** | `US-CRM-037` extended, new `US-CRM-049` (id corrected 2026-12-28; this entry first said `US-CRM-047`) |
 | **Impacted ADRs** | `ADR-042`, `ADR-052` (viewing vs reservation) |
 | **Implementation implications** | Seed role `RECEPTIONIST`; grants `customers.view`, `customers.manage`, `crm.book_appointment`, `dashboard.view`; appointment changes audited; customer history scoped to the dealership. |
 | **Dependencies** | Booking module (`M-BOOKING`, `MS-R3`) for scheduling; until then the appointment permission is seeded and the screen is blocked, not faked. |
@@ -111,7 +111,7 @@
 | **Rationale** | Written management answer; `ADR-053` and `Q-077` cover the algorithm, which is not approved. |
 | **Impacted modules** | `crm`, `platform` (settings) |
 | **Impacted requirements** | New `FR-CRM-074` (mode), existing `FR-CRM-005` (routing) |
-| **Impacted stories** | New `US-CRM-049`, existing `US-CRM-003/045` |
+| **Impacted stories** | New `US-CRM-050` (id corrected 2026-12-28; this entry first said `US-CRM-049`), existing `US-CRM-003/045` |
 | **Impacted ADRs** | `ADR-053` (weighted routing), `ADR-042` |
 | **Implementation implications** | **Built 2026-12-16 (`ADR-103`)**, per dealership in `crm_assignment_settings` rather than the global `system_settings` (a global switch would affect every tenant). Originally: `lead_assignment_mode` in `system_settings` (MANUAL default). Manual path is independent of the algorithm. Automatic dispatcher is written only after `Q-077` is answered. |
 | **Dependencies** | None remaining for the rule. Eligibility reads role, rota (working today) and holidays, so the dispatcher depends on HR rota and holiday data, **which do not exist in the new system yet** (checked 2026-12-14: no rota or holiday table or code). Automatic assignment cannot honour "working today, not on holiday" until they do. **Interim, user 2026-12-15 09:12:** no rota or HR work now; a placeholder "eligible for leads" flag, **true by default for everyone**, stands in for "working today and not on holiday" until HR exists. The sales-role and open-lead cap checks still apply. |
@@ -134,7 +134,7 @@
 | **Implementation implications** | None. If approved, implement as a configurable rule on the existing nudge/SLA engine, not a second timer. |
 | **Dependencies** | Management confirmation of interval, inactivity definition and recipients. |
 | **Acceptance criteria** | To be written on approval. |
-| **Open questions** | `Q-079` — is it approved; what counts as inactivity; who is notified; is 48 hours clock or business hours? |
+| **Open questions** | **Answered 2026-12-28 10:33:** the 48 hours count **business hours**, and an **email** goes out as well as the in-app notice. Not built: `ADR-118` still counts clock hours and sends no email. Remaining: what a business hour is (`C-6`). |
 | **Supersedes** | Nothing. |
 
 ## MD-08 — Platform authority is separate from dealership authority
@@ -265,6 +265,134 @@
 | **Acceptance criteria** | To be written with the finance and inventory milestones. |
 | **Open questions** | Which site an enquiry goes to when the vehicle is in transit between sites; whether an existing lead moves site when its vehicle is transferred. |
 
+---
+
+## MD-16 — A lead needs a recorded deposit before Won
+
+| | |
+|---|---|
+| **Brief ref** | User, 2026-12-28 10:08 |
+| **Status** | **RECORDED 2026-12-28 — not built.** The user asked for the decision only, no development |
+| **Management decision** | "No without deposit sales person can not move the lead to won. he need to add deposit amount before moving the lead to won stage." |
+| **Today** | `LeadService.moveStage` accepts any lead into `WON`; there is no deposit amount on a lead, only the £99 reservation read from a reservation email (`ADR-136`). |
+| **Impacted modules** | `crm` (stage move, board, lead page), later payments |
+| **Acceptance criteria** | A move to `WON` by any route (drag, arrow, lead page, API) is refused with a clear message while no deposit amount is recorded; the amount, who recorded it and when are kept and audited. |
+| **Open questions** | `C-1` and `C-2` below: which money counts as the deposit, and who may type an amount that Stripe has not confirmed. |
+| **Supersedes** | The code review question "may a lead go straight to Won". |
+
+---
+
+## MD-17 — Finance approval is marked by the salesperson
+
+| | |
+|---|---|
+| **Brief ref** | User, 2026-12-28 10:08 |
+| **Status** | **CONFIRMED 2026-12-28. Matches what is built** (`EP-DOC-019`, `crm.move_lead`) |
+| **Management decision** | "Sales person talk with the finance companies and when they got approval they mark the lead for finance approved manually." |
+| **Implementation implications** | None. The status records the finance company's answer; Cargem does not approve finance itself. No separate approver. Every change stays attributed (`FIN-R-2`). |
+| **Supersedes** | The code review question "who may approve finance". |
+
+---
+
+## MD-18 — Lead temperature: worked out from activity, with manual marking kept
+
+| | |
+|---|---|
+| **Brief ref** | User, 2026-12-28 10:08; answers `Q-055` |
+| **Status** | **RECORDED 2026-12-28 — not built.** The principle is decided; the thresholds below are **PROPOSED** and wait for approval |
+| **Management decision** | The system should work out hot, warm and cold from the lead's activity if it can, and a person can still mark it by hand. The user asked for suggested parameters. |
+| **Proposed: Hot** | Any one of: a live reservation or deposit; a viewing, test drive or handover booked in the next 7 days; the customer arrived in the last 3 days; a finance application in progress or approved; two or more enquiries from the customer in the last 7 days. |
+| **Proposed: Cold** | Not Hot, nothing booked, and either no contact from the customer for 14 days or three outgoing attempts in a row with no answer. |
+| **Proposed: Warm** | Everything else. Every new lead starts Warm. |
+| **Proposed: manual marking** | A manual mark wins for 7 days or until the person chooses *Back to automatic*. Actor and time are kept, and Hot to Cold by hand needs a reason (`CRM-R-99`). The card says why, for example "Hot: test drive tomorrow". All numbers are settings. |
+| **Limits** | Never set from the AI score or a provider's intent score (`CRM-R-41`, `ADR-088` stand). "No contact from the customer" and "no answer" need customer replies and calls to be recorded on the lead, which is not built. |
+| **Open questions** | Approve or change the thresholds. |
+| **Supersedes** | `CRM-R-41` and `FR-CRM-031` where they say only a person sets temperature. |
+
+---
+
+## MD-19 — Lead emails held for review: who clears them, and automatic clearing
+
+| | |
+|---|---|
+| **Brief ref** | User, 2026-12-28 10:33; answers `Q-068` |
+| **Status** | **RECORDED 2026-12-28 — not built.** The user asked for the decision only, no development. The three roles already hold the action (`ADR-109`) |
+| **Management decision** | Sales Manager, Sales Controller or System Admin can clear them. "if they are not cleared, the system must have the ability to clear them for past 7 days on review emails from the system." |
+| **Reading taken** | An email still waiting **7 days after it arrived** is cleared by the system. `C-5` below asks the user to confirm this. |
+| **Implementation implications** | Clearing moves the email out of the review list as deleting does today (`IGNORED`); the stored original stays (`INT-R-21`). An automatic clear is marked as done by the system. |
+| **Acceptance criteria** | A person's clear and the system's clear are told apart; nothing younger than 7 days is cleared automatically; a cleared email can still be found. |
+| **Open questions** | `C-5`; how long the stored originals are kept (`Q-067`). |
+
+---
+
+## MD-20 — Viewings: their own record and report, and a gap counted in hours
+
+| | |
+|---|---|
+| **Brief ref** | User, 2026-12-28 10:33; answers `Q-058` and `Q-074` |
+| **Status** | **RECORDED 2026-12-28 — not built.** The user asked for the decision only, no development |
+| **Management decision** | A viewing needs its own record and report. The two-day viewing gap is counted in hours: 48 hours, configurable (`FR-CRM-065`). |
+| **Today** | The Schedule books meetings, test drives, follow-up calls, handovers and tasks (`ADR-137`). There is no viewing type and no viewing report. The same car booked at an overlapping time gives a warning (`ACT-R-18`). |
+| **Implementation implications** | Extend the existing Schedule and Diary with a viewing; do not start a second diary (`AGENTS.md` §1a). |
+| **Open questions** | `C-4` below: whether the gap warns or refuses, and what it is measured between. |
+
+---
+
+## MD-21 — Stripe is the source of truth for payment and refund status
+
+| | |
+|---|---|
+| **Brief ref** | User, 2026-12-28 10:33; answers `Q-004` |
+| **Status** | **RECORDED 2026-12-28 — not built.** The user asked for the decision only, no development |
+| **Management decision** | "Stripe should be the source of truth for payment and refund status. CARGEM should update its local status using Stripe responses/webhooks. A refund must only be marked Succeeded/Refunded when Stripe confirms success; pending and failed refunds must remain distinguishable." |
+| **Eligibility, unchanged** | Only the £99 is refundable; the £401 is not (`BD-004`, answered 2026-12-11). `Q-004` asked which status was current: the 2026-12-11 answer is. |
+| **Impacted requirements** | Confirms `FR-CRM-037`, `FR-PAY-016`; `FR-CRM-040` stands: a payment not taken through Stripe is never refunded through Stripe |
+| **Acceptance criteria** | Pending, succeeded and failed refunds are separate statuses; no person can mark a Stripe refund succeeded; a repeated webhook changes nothing twice. |
+| **Open questions** | `C-2` below: cash, card machine and bank transfer never reach Stripe. |
+
+---
+
+## MD-22 — V23 row-level security approved; System Admin across dealerships
+
+| | |
+|---|---|
+| **Brief ref** | User, 2026-12-28 10:33 |
+| **Status** | **V23 APPROVED 2026-12-28 — not started** (no development asked for). The cross-dealership part is **RECORDED and conflicts with `MD-08`**; see `C-3` |
+| **Management decision** | "Yes i approved Database-level separation between dealerships (V23), but System admin should have the ability to roaming around all the dealership." |
+| **Why it cannot be built as written yet** | System Administrator is a dealership role: each dealership has its own. `MD-08` (13:13 on 2026-12-14), `MD-01` and `ADR-051` say no dealership role ever reaches another dealership: only named platform administrators do, through a grant with a reason and an expiry. Read literally, the new sentence would let another dealer's administrator open Cargem's customers. |
+| **Recommended reading** | The two named platform administrators (`ashikur`, `rabbani`) may move between dealerships; every other System Administrator stays in their own. Each move is audited. |
+| **Dependencies** | The separate database owner and application roles (`TQ-7`, `TENANCY_DESIGN_REVIEW` §6.1), and `C-3`. The V23 policies must know who may cross before they are written. |
+| **Open questions** | `C-3`: who may move, whether they may change data or only read, and whether a reason is asked each time. |
+
+---
+
+## MD-23 — Screen decisions: forms, CARGUR, New Lead cards, and alerts in the bell
+
+| | |
+|---|---|
+| **Brief ref** | User, 2026-12-28 10:33; closes HANDOFF 2026-12-24 item 6 |
+| **Status** | **RECORDED 2026-12-28.** CARGUR and the closed New Lead cards are as built; the form width and the bell are **not built** |
+| **Forms** | Yes: long form pages (Invite user and others) get a limited width. Other pages keep the full width. |
+| **Board** | Yes: CARGURUS stays **CARGUR** on board cards, and New Lead cards start collapsed. |
+| **Bell** | Yes: customer-arrived, lead-assigned and quiet-source alerts move into the bell. |
+| **Consequence to note** | An arrival shows today as a banner on every page (`ACT-R-17`, `ACT-R-20`). In the bell it is easier to miss while a customer is waiting, so the bell should count it at once and list it first. |
+| **Supersedes** | `OD-ACT-6` and `ADR-138` where they say the arrival is a banner, once built. |
+
+---
+
+## Conflicts found on 2026-12-28
+
+These came out of checking the 2026-12-28 answers against earlier decisions. Nothing is built on them until answered.
+
+| # | Conflict | Recommendation | Status |
+|---|---|---|---|
+| `C-1` | `MD-16` asks for a deposit before Won. `ADR-081` has two amounts: £99 to reserve and a further £401 as the deposit. | The £99 alone is not enough; the £401 (or any larger amount) counts. | **OPEN** |
+| `C-2` | `MD-16` has the salesperson type the deposit. `MD-21` makes Stripe the truth, and `MD-15` lets only Sales Managers enter cash. | Stripe payments fill in by themselves. The salesperson may type a bank or card-machine deposit with its reference. Cash stays with the Sales Manager. | **OPEN** |
+| `C-3` | `MD-22` lets a System Admin move between all dealerships. `MD-08`, `MD-01` and `ADR-051` forbid it for a dealership role. | Only the two named platform administrators, every move logged. | **OPEN** |
+| `C-4` | A viewing never blocks another customer's viewing (`BOOK-R-1`, `ADR-052`), but `FR-CRM-065` wants a minimum gap, now 48 hours. | Warn, do not refuse; measure between the two viewings' start times for the same car. | **OPEN** |
+| `C-5` | `MD-19`: "clear them for past 7 days" can mean older than 7 days, or everything from the last 7 days. | Older than 7 days. | **OPEN** |
+| `C-6` | `MD-07` now counts business hours, but no opening hours are stored. 48 business hours is about 5 to 6 working days if only opening hours count, or 2 working days if whole days count. | 2 working days, skipping the days the dealership is closed. | **OPEN** |
+
 ## Conflict register
 
 | Conflict | Resolution |
@@ -273,7 +401,7 @@
 | Controller vs Sales Manager reassignment | **Resolved:** both may assign/reassign; roles remain distinct (`MD-02`, `MD-06`). |
 | `Q-072` performance-only cross-team visibility | **Superseded** by `MD-02`: customer records outside the team, inside the dealership. |
 | Sales Assistant Manager as a role | **Resolved:** `CONTROLLER` is canonical; no separate role (`MD-04`). |
-| 48-hour rule | **Resolved 2026-12-17:** approved in the management meeting brief; flag and notify, never reassign (`MD-07`, `ADR-118`). Business hours and email notification remain open (`Q-079`). |
+| 48-hour rule | **Resolved 2026-12-17:** approved in the management meeting brief; flag and notify, never reassign (`MD-07`, `ADR-118`). Business hours and email **answered 2026-12-28: yes to both**, not built; the definition of business hours is `C-6`. |
 | Cross-dealership support access | **Resolved:** explicit, time-boxed, audited grant by a designated **platform** administrator; never a default (`MD-01`, refined by `MD-08`). |
 | Cargem as dealership vs platform owner | **Resolved:** separate platform permissions for designated individuals; no dealership role implies them (`MD-08`). |
 | Missing permission codes | **Open engineering defect:** `crm.customer.manage`, `crm.view_lead_all`, `invoice.create` are referenced but absent; fix the requirements and seed together. |

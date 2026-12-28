@@ -170,7 +170,7 @@
 | US-CRM-001 | Receive a lead from a marketplace API | Sales Manager | FR-CRM-001, FR-CRM-002 | 8 | Must | MS-R4 |
 | US-CRM-002 | Hold an unmatched lead until its vehicle exists | Sales Manager | FR-CRM-003, FR-CRM-004 | 3 | Must | MS-R4 |
 | US-CRM-003 | Route a lead by source weight | Sales Manager | FR-CRM-005 | 8 | Must | MS-R4 |
-| US-CRM-004 | Distribute and reassign leads down the team | Sales Manager, Controller | FR-CRM-006, FR-CRM-007 | 5 | Must | MS-R4 |
+| US-CRM-004 | Assign and reassign any lead of the dealership | Sales Manager, Controller | FR-CRM-006, FR-CRM-007 | 5 | Must | MS-R4 |
 | US-CRM-005 | Create a customer profile automatically from a lead | Sales rep | FR-CRM-008, FR-CRM-009 | 8 | Must | MS-R4 |
 | US-CRM-006 | See every car a customer is interested in | Sales rep | FR-CRM-010 | 5 | Must | MS-R4 |
 | US-CRM-007 | Store and read the conversation across channels | Sales rep, Manager | FR-CRM-011 | 8 | Must | MS-R4 |
@@ -204,7 +204,7 @@
 | US-CRM-035 | Link the recording without duplicating it | Manager | FR-CRM-059 | 5 | Must | MS-R4 |
 | US-CRM-036 | See how each advert is performing | Manager, Marketing | FR-CRM-060 | 5 | Should | MS-R6 |
 | US-CRM-037 | Register a walk-in customer without duplicating | Receptionist, Sales | FR-CRM-061, FR-CRM-062 | 8 | Must | MS-R4 |
-| US-CRM-038 | See another team's performance without their customers | Controller | FR-CRM-064 | 5 | Must | MS-R4 |
+| US-CRM-038 | See every team's performance in the dealership | Controller | FR-CRM-064 | 5 | Must | MS-R4 |
 | US-CRM-039 | Never miss that a vehicle is reserved | Sales, Manager | FR-CRM-069 | 5 | Must | MS-R4 |
 | US-CRM-040 | Book a second viewing without a clash | Sales | FR-CRM-065 | 5 | Must | MS-R3 |
 | US-CRM-041 | Understand a customer in one screen | Sales | FR-CRM-070 | 5 | Should | MS-R4 |
@@ -2467,13 +2467,14 @@ When two leads of that source arrive
 Then each representative receives exactly one
 ```
 
-**US-CRM-004 — Distribute and reassign leads down the team** (5 pts, MS-R4)
+**US-CRM-004 — Assign and reassign any lead of the dealership** (5 pts, MS-R4)
 
 ```gherkin
 AC-US-CRM-004-01
-Given a lead owned by Controller A's team
-When a representative on Controller B's team requests it
-Then the response is 403
+Given a lead owned by salesperson A
+When salesperson B requests it
+Then it is refused as not found
+And every Sales Manager and Sales Controller of the dealership can open and reassign it
 
 AC-US-CRM-004-02
 Given the sales manager reassigns a lead
@@ -4486,7 +4487,7 @@ Then both are shown, labelled by origin, and neither overwrites, averages or der
 
 AC-US-CRM-029-03
 Given provider signals
-Then they never set the lead temperature, which remains a human judgement
+Then they never set the lead temperature, which follows the lead's own activity or a person's mark
 ```
 
 **US-CRM-030 — Be nudged when a lead goes quiet** (5 pts, MS-R4)
@@ -4616,13 +4617,13 @@ And its original source is unchanged
 And a visit activity is added
 ```
 
-**US-CRM-038 — See another team's performance without their customers** (5 pts, MS-R4)
+**US-CRM-038 — See every team's performance in the dealership** (5 pts, MS-R4)
 
 ```gherkin
 AC-US-CRM-038-01
-Given a controller holds the performance-report grant
-Then team and individual counts are visible for the permitted scope
-And no customer name, contact detail or lead record is returned
+Given a Sales Controller holds the performance-report grant
+Then every team's and salesperson's counts of the dealership are visible
+And the leads behind a figure can be opened (MD-02, ADR-108)
 
 AC-US-CRM-038-02
 Given the grant is absent

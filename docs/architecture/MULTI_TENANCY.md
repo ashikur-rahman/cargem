@@ -66,7 +66,7 @@ resolver supplies the principal's dealership to every query, find-by-id and inse
 dealership it supplies `-1`, so reads match nothing and writes fail their foreign key — never "all". The build-time
 check is `TenancyContractSchemaTest`, which fails if an entity on a table with `dealership_id` has neither
 `@TenantId` nor a recorded reason for explicit scoping (`user_roles`, `audit_logs`). The database adds composite keys
-that refuse a cross-dealership row whatever the application does. RLS is `V23`, not yet approved.
+that refuse a cross-dealership row whatever the application does. RLS is `V23`, approved 2026-12-28 and not built (`MD-22`).
 
 ### 3.2 The isolation test suite
 
@@ -137,7 +137,7 @@ backdoor into a support feature.
 
 > **Superseded in practice (2026-12-14).** `V13`–`V16` were used for other work. Tenancy was delivered as `V20`
 > (dealerships, sites, memberships, platform authority), `V21` (dealership columns, expand), `V22` (contract: required,
-> composite keys, per-dealership roles) and `V22_1` (yard areas); `V23` (RLS) awaits approval. See
+> composite keys, per-dealership roles) and `V22_1` (yard areas); `V23` (RLS) was approved 2026-12-28 and is not built (`MD-22`). See
 > [TENANCY_DESIGN_REVIEW_2026-12-14](../engineering/TENANCY_DESIGN_REVIEW_2026-12-14.md) and ERD §6.0. The table below is
 > the original plan, kept as a record.
 

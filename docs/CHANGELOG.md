@@ -5,6 +5,14 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — Answers recorded and contradictions corrected; no development (user 10:08, 10:33)
+
+- **Recorded:** deposit before Won (`MD-16`), finance approval marked by the salesperson (`MD-17`), temperature from activity plus manual marking (`MD-18`, thresholds proposed), clearing held lead emails (`MD-19`), viewings with their own record and a 48-hour gap (`MD-20`), Stripe as the source of truth (`MD-21`), `V23` approved (`MD-22`), screen decisions (`MD-23`), 48-hour review in business hours with an email (`MD-07`).
+- **Answered:** `Q-004`, `Q-055`, `Q-058`, `Q-068`, `Q-074`, `Q-079`, `OD-013`. `Q-075` was already answered and is now counted so.
+- **Corrected to match the system:** controllers see the whole dealership; an enquiry joins the customer's open lead; teams exist; story ids in `MD-03` and `MD-06`; the permission count (54).
+- **Still in conflict:** `C-1…C-6` in `MANAGEMENT_DECISIONS`.
+- Files: `MANAGEMENT_DECISIONS` (`MD-16…MD-23`, corrections to `MD-03`, `MD-06`, `MD-07`, conflicts `C-1…C-6`), `CLARIFICATION_REGISTER`, `DECISIONS`, `PRODUCT_REQUIREMENTS`, `USER_STORIES`, `M-CRM`, `M-CRM-CONFIG`, `M-CRM-ACTIVITIES`, `M-CRM-ENGAGEMENT`, `M-LEAD-LIFECYCLE`, `M-LEAD-INTAKE-API`, `M-INTEGRATION`, `STAKEHOLDER_REQUIREMENTS_2026-12-09`, `ERD`, `MULTI_TENANCY`, `HANDOFF`, `SESSION_JOURNAL`.
+
 ## 2026-12-24 — End of day: new design live; previous design kept
 
 - `CRM` and `main` = `e9282d7` on both remotes, live on the server (confirmed 16:51): the new Cargem design (`ADR-141`) merged as one revertible commit on top of today's CRM work, the handover edit history (`V22_40`) and `diary.book_for_others` (`V22_41`).

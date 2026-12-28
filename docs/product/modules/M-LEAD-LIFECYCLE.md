@@ -49,7 +49,7 @@ one enquiry as two.
 | LEAD-R-26 | **User 2026-12-15 09:36 (amends `LEAD-R-9`).** A lead from a message with no phone or email has **no customer yet**: it carries the first name and vehicle registration from the message, and is linked to a customer when a verified phone or email is recorded. Every other lead belongs to exactly one customer. |
 | LEAD-R-27 | **User 2026-12-15 09:36.** A customer may enquire about **several vehicles**, through one or more leads. The salesperson working any of that customer's leads sees **all** of the customer's vehicles of interest and open leads, with their sources, in one view. |
 | LEAD-R-28 | **User 2026-12-15 09:36.** The lead's **source** is kept through assignment and conversion, so an administrator can report which source produced each completed deal (`Q-073`); other sources that touched the same customer are reported from `lead_source_touches` (`INT-R-47`). |
-| LEAD-R-29 | **`MD-14`, 2026-12-15.** A lead stays an **independent enquiry** when linked to an existing customer: linking never merges, closes or rewrites another lead (`LEAD-R-11`). An uncertain match is never merged automatically (`LEAD-R-12`). |
+| LEAD-R-29 | **`MD-14`, 2026-12-15.** A lead stays an **independent enquiry** when linked to an existing customer: linking never merges, closes or rewrites another lead. An enquiry from a customer with an open lead joins that lead instead of opening one (`LEAD-R-11`, `ADR-135`). An uncertain match is never merged automatically (`LEAD-R-12`). |
 | LEAD-R-30 | **`MD-14`.** The intake first name and registration captured on a lead are **preserved as received**: later edits to the lead or its customer never overwrite them, so the original enquiry is available for audit and troubleshooting (`INT-R-21`). |
 | LEAD-R-31 | **Client 2026-12-17 09:18 (`ADR-115`, implements `LEAD-R-26`).** The salesperson working a lead with no customer gives it one from the lead page (`EP-LBC-020`, `customers.manage`): a phone or email already on one customer links that customer; on several, a manager decides (`LEAD-R-12`); otherwise a customer is created. Once only. The capture-time match stays as recorded; the lead reads "added after the enquiry arrived". |
 | LEAD-R-32 | **`ADR-115`.** A salesperson (`customers.manage` without `customers.edit_details`) may **fill in blank** customer details and add an extra phone or email, never change or clear a recorded one (`ADR-104` keeps correction with System Admin, Sales Manager, Sales Controller and Receptionist). |
@@ -69,7 +69,7 @@ The client's hierarchy, and the brief says to keep it **flexible rather than har
 | ASSIGN-R-4 | Every assignment and reassignment appends history: previous owner, new owner, actor, timestamp, type and optional reason. |
 | ASSIGN-R-5 | Reassignment **never deletes** earlier assignment history. |
 | ASSIGN-R-6 | A salesperson sees **only their assigned leads** unless explicitly granted wider visibility. |
-| ASSIGN-R-7 | A controller sees their team's leads within their authorised scope. |
+| ASSIGN-R-7 | A Sales Controller sees every lead of the dealership (`MD-02`; corrected 2026-12-28). |
 | ASSIGN-R-8 | Assignment notifies the new owner internally; a failed notification does not undo the assignment. |
 | ASSIGN-R-9 | Bulk assignment is **recoverable**: the previous state is recorded so a mistaken bulk action can be reversed deliberately. |
 

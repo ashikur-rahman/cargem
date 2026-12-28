@@ -131,7 +131,7 @@ read through Graph**, and it is used **only to fetch leads** — not to send.
 | INT-R-36 | A customer profile is created only from a **verified identifier** extracted from the message. A message with no usable phone or email creates an unidentified lead, never a person record (`ENG-R-1…3`). |
 | INT-R-37 | Inbound email is **untrusted input**: body and headers are stored and rendered as text, never executed, never interpolated into SQL or HTML, and never followed as a link. |
 | INT-R-38 | The mailbox is **fetch-only**. `sales@cargem.co.uk` is never a sending identity; outbound email comes from the **assigned salesperson's** address (`ADR-085`). |
-| INT-R-39 | An enquiry from an **existing customer** about a vehicle they already have an **open lead** for creates **no new lead**. The message is archived and attached to the existing lead; it is not deleted (`Q-069`). |
+| INT-R-39 | An enquiry from an **existing customer** about a vehicle they already have an **open lead** for creates **no new lead**. The message is archived and attached to the existing lead; it is not deleted (`Q-069`). **`ADR-135`:** the same goes for a different vehicle. |
 | INT-R-40 | A **new** lead stores the **initial message** in the conversation store at creation, with channel, direction and arrival time. |
 | INT-R-41 | A new customer is created only when no profile matches on a **verified phone or email** (`ENG-R-1…3`). An existing profile gains the new vehicle interest instead. |
 | INT-R-42 | Mailbox parsing is **additive**: a source whose format is unknown still produces an intake item in `NEEDS_REVIEW`. `Q-065` defers the formats, not the connector. |
