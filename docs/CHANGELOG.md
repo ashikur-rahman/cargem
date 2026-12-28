@@ -65,7 +65,7 @@ This is the quick "what changed since last time" view; the full narrative is in 
 ## 2026-12-24 — Ask before a reserved lead goes back before Reserved / Deposit (client 11:12)
 
 - Moving a lead with a reservation (the £99 marker) to a stage before Reserved / Deposit now asks *"This lead has a £99 reservation. Move it back anyway?"* first: by drag, by the card's back arrow and by Move stage on the lead page (`features/crm/confirmMoveBack.ts`). Forward moves and Handover → Reserved do not ask. A browser guard only; the server still accepts the move.
-- **Why:** Geoffrey Pidgeon's lead was moved to Reserved by its reservation email at 10:20 and dragged back by hand at 10:21, which hid the marker. It was the only open reserved lead outside Reserved.
+- **Why:** The customer's lead was moved to Reserved by its reservation email at 10:20 and dragged back by hand at 10:21, which hid the marker. It was the only open reserved lead outside Reserved.
 - **Tests:** `confirmMoveBack.test.ts` (3); manual browser check on 8089: the back arrow asks and, answered No, the lead stays; Move stage asks and, answered Yes, moves.
 
 ## 2026-12-24 — Board opens longest-in-stage first; a dragged card lands where it is dropped (client 10:47)
