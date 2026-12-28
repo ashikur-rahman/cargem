@@ -57,7 +57,9 @@ test("a hand-off reaches the salesperson within seconds and stands out on their 
   await expectNoAxeViolations(exec);
 
   // On their board the new lead is marked out; it only moves forward from New Lead.
+  // Found by name: among many leads a new one is not in the first cards drawn.
   await exec.goto("/crm/leads/board");
+  await exec.getByPlaceholder("Name, phone or registration").fill(name);
   const card = exec.locator("li.board-card").filter({ has: exec.getByRole("link", { name }) });
   await expect(card).toHaveClass(/is-flagged/);
   if (SHOTS) await exec.screenshot({ path: `${SHOTS}/board-top.png`, clip: { x: 228, y: 0, width: 1052, height: 720 } });

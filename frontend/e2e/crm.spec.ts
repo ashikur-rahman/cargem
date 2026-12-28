@@ -69,6 +69,8 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expectNoAxeViolations(page);
   await page.getByRole("navigation", { name: "Lead views" }).getByRole("link", { name: "Board" }).click();
   await expect(page).toHaveURL(/\/crm\/leads\/board/);
+  // By name: among many leads a new one is not in the first cards drawn (longest in stage first).
+  await page.getByPlaceholder("Name, phone or registration").fill(name);
   const card = page.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
   await expect(card).toBeVisible();
   // The salesperson beside the registration, by the first four letters of the first name; the whole

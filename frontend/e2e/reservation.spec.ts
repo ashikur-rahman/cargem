@@ -109,7 +109,7 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   if (SHOTS) await page.locator("header.lead-head").screenshot({ path: `${SHOTS}/reservation-lead.png` });
   await page.getByRole("button", { name: "Show history" }).click();
   const history = page.getByRole("dialog", { name: "History" });
-  await expect(history.locator("li", { hasText: "Moved from New Lead to Reserved / Deposit" })).toContainText(
+  await expect(history.getByRole("listitem").filter({ hasText: /New Lead\s*to\s*Reserved \/ Deposit/ })).toContainText(
     "Reservation email",
   );
   if (SHOTS) await history.screenshot({ path: `${SHOTS}/reservation-history.png` });
@@ -131,7 +131,9 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   await notice.getByRole("button", { name: "Close" }).click();
 
   // The board: "£99 reserved" beside the documents markers, "Reserved elsewhere" on Sam's card.
+  // Found by the car: among many leads new ones are not in the first cards drawn.
   await page.goto("/crm/leads/board");
+  await page.getByPlaceholder("Name, phone or registration").fill(vrm);
   const robinCard = page.locator("li.board-card").filter({ has: page.getByRole("link", { name: `Robin Reserve${run}` }) });
   await expect(robinCard.getByRole("img", { name: /^Reserved: £99/ })).toBeVisible();
   const samCard = page.locator("li.board-card").filter({ has: page.getByRole("link", { name: `Sam Other${run}` }) });
@@ -162,6 +164,7 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
 
   // Kim's card shows both reservations.
   await page.goto("/crm/leads/board");
+  await page.getByPlaceholder("Name, phone or registration").fill(vrm);
   const kimCard = page.locator("li.board-card").filter({ has: page.getByRole("link", { name: `Kim Third${run}` }) });
   await expect(kimCard.getByRole("img", { name: new RegExp(`^${vrm} is reserved on another lead`) })).toHaveCount(2);
   await kimCard.scrollIntoViewIfNeeded();

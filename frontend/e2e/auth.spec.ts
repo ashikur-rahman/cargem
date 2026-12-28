@@ -45,19 +45,16 @@ test.describe("authentication", () => {
     await expect(page.getByRole("alert")).toHaveText("Invalid username or password.");
   });
 
-  test("signs in, shows the granted permissions and logs out", async ({ page }) => {
+  test("signs in, shows the menu the permissions grant and logs out", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Username or email").fill(EMAIL);
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
 
     await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-
-    // The role and permission count come from the server, so seeing them proves the session
-    // carries authorities rather than just a cookie.
-    await expect(page.getByText("SYSTEM_ADMIN")).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Permissions \(31\)/ })).toBeVisible();
+    // The menu is built from the permissions the server grants, so an administrator's entry in it
+    // proves the session carries authorities rather than just a cookie.
+    await expect(page.getByRole("navigation", { name: "Main" }).getByText("Administration")).toBeVisible();
 
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL(/\/login/);

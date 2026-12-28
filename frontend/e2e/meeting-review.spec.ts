@@ -6,13 +6,15 @@ import { totp } from "./support/totp";
 /**
  * Management meeting 2026-12-17: the dashboard, the collapsible sidebar, the 48-hour review
  * (ADR-118) and the customer's profile origin and assignment history (ADR-116, ADR-117). Runs as the
- * local-only Sales Manager made by `node e2e/support/seed-e2e-user.mjs`, and ages one test lead in
- * the local Docker database only.
+ * local-only Sales Manager made by `node e2e/support/seed-e2e-user.mjs`. It ages one test lead in the
+ * database, so it runs only when E2E_PG_CONTAINER and E2E_PG_DB name the one its server uses.
  */
 const USERNAME = process.env.E2E_SALES_USERNAME ?? "e2e.sales";
 const PASSWORD = process.env.E2E_SALES_PASSWORD ?? "e2e-crm-password-2026";
 const TOTP_SECRET = process.env.E2E_SALES_TOTP ?? "ZFAOTWMFDBWZSBY3WIBJXSWGXGNYUVI5";
 const SHOTS = process.env.E2E_SHOTS;
+const CONTAINER = process.env.E2E_PG_CONTAINER;
+const DB = process.env.E2E_PG_DB;
 
 async function shot(page: Page, name: string) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
@@ -25,17 +27,18 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-/** Moves the lead's assignment 49 hours into the past, in the local container only. */
+/** Moves the lead's assignment 49 hours into the past, in the named local container only. */
 function ageLead(publicId: string) {
+  if (!CONTAINER || !DB) throw new Error("no database named");
   if (!/^[0-9a-f-]{36}$/.test(publicId)) throw new Error("unexpected lead id");
   execFileSync("docker", [
     "exec",
-    "cargem-postgres",
+    CONTAINER,
     "psql",
     "-U",
     "cargem",
     "-d",
-    "cargem",
+    DB,
     "-c",
     `UPDATE lead_assignments SET assigned_at = now() - interval '49 hours'
        WHERE lead_id = (SELECT id FROM leads WHERE public_id = '${publicId}')`,
@@ -43,6 +46,7 @@ function ageLead(publicId: string) {
 }
 
 test("dashboard, sidebar, 48-hour review and the customer's assignment history", async ({ page }) => {
+  test.skip(!CONTAINER || !DB, "set E2E_PG_CONTAINER and E2E_PG_DB to the database this server uses");
   await page.goto("/login");
   await page.getByLabel("Username or email").fill(USERNAME);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -85,9 +89,12 @@ test("dashboard, sidebar, 48-hour review and the customer's assignment history",
   const review = page.getByRole("region", { name: "48-hour review" });
   const row = review.getByRole("row").filter({ hasText: `Review${run}` });
   await expect(row).toBeVisible();
-  await expect(page.getByText(/passed 48 hours without a reservation or deposit/)).toBeVisible();
   await expectNoAxeViolations(page);
   await shot(page, "3-my-day-review");
+  // The warning itself is in the bell beside the title (client 22 Dec).
+  await page.getByRole("main").getByRole("button", { name: /^My day alerts/ }).click();
+  await expect(page.getByText(/passed 48 hours without a reservation or deposit/)).toBeVisible();
+  await page.keyboard.press("Escape");
   await row.getByRole("button", { name: "Reviewed" }).click();
   await expect(row).toHaveCount(0);
 
