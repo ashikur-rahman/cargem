@@ -12,6 +12,13 @@
   align-items: center;
 }
 
+/* On a desk the buttons keep to one line; the text beside them wraps first. */
+@media (min-width: 1200px) {
+  .page-header > .page-actions {
+    flex: none;
+  }
+}
+
 .view-switch {
   display: inline-flex;
   padding: 3px;

@@ -71,10 +71,13 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(page).toHaveURL(/\/crm\/leads\/board/);
   const card = page.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
   await expect(card).toBeVisible();
+  // The salesperson beside the registration, by the first four letters of the first name; the whole
+  // name on hover and for screen readers (user 28 Dec 14:48).
+  await expect(card.getByTitle("E2E Sales")).toHaveText("E2EAssigned to E2E Sales");
   // New Lead cards start collapsed (client 21 Dec); the details open with the small toggle.
-  await expect(card.getByText("E2E Sales")).toBeHidden();
+  await expect(card.getByText("Follow-up")).toBeHidden();
   await card.getByRole("button", { name: `Show details for ${name}` }).click();
-  await expect(card.getByText("E2E Sales")).toBeVisible();
+  await expect(card.getByText("Follow-up")).toBeVisible();
   await expectNoAxeViolations(page);
 
   // A New Lead card has only the forward arrow (client 18 Dec); it lands in the next column.

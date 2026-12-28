@@ -1841,6 +1841,9 @@ component. A caller of `EP-LBC-004` that sends only a stage code is refused for 
 lead is its latest payment, not a total. A payment typed wrongly cannot be corrected on screen; the way to correct one is
 still to be decided (`OD-STAGE-2`).
 
+**Amended 2026-12-28** (user, 14:48), on point 7: the arrow is at the right end of the card's stage and follow-up line, not
+in the middle of its foot. The salesperson's short name moved up beside the registration, so the card has no foot on a PC.
+
 ### ADR-144 — Reserved / Deposit comes before Booking / Viewing
 
 **Status:** Accepted 2026-12-28 (user, 13:04): *"first New Lead, after that Commu. Started, Reserved / Deposit, then

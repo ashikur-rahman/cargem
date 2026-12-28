@@ -90,6 +90,11 @@ describe.each(["light", "dark"] as const)("Ocean Teal palette (%s)", (theme) => 
     expect(onCanvas).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("secondary text meets AA on the board's stage bars", () => {
+    const ratio = contrast(resolve(vars, "color-text-muted"), resolve(vars, "color-segment"));
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("text sitting on the accent fill meets AA — the pastel trap", () => {
     // This is the pair that would ship broken if the accent were used as a background with white text.
     const ratio = contrast(resolve(vars, "color-on-accent"), resolve(vars, "color-accent"));

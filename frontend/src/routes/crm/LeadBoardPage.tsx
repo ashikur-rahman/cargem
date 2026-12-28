@@ -33,68 +33,16 @@ import {
 } from "@/features/documents/useBoardMarkers";
 import "@/styles/documents.css";
 import CopyButton from "@/components/ui/CopyButton";
+import {
+  isSortKey,
+  SORTS,
+  sortCards,
+  type SortKey,
+} from "@/features/crm/boardSort";
 import { useStageMove } from "@/features/crm/useStageMove";
-
-/**
- * Board sort orders. Longest in stage is the default (client 24 Dec, 10:47): the leads that have
- * waited longest come first. The board API returns newest first.
- */
-const SORTS = {
-  stage: "Longest in stage",
-  newest: "Newest first",
-  oldest: "Oldest first",
-  followup: "Next follow-up",
-  name: "Name A to Z",
-} as const;
-type SortKey = keyof typeof SORTS;
-
-function isSortKey(v: string | null): v is SortKey {
-  return v != null && v in SORTS;
-}
 
 /** Cards a column draws at first and adds each time its end scrolls into view (client 24 Dec). */
 const CARDS_PER_STEP = 30;
-
-function sortCards(
-  cards: LeadCard[],
-  sort: SortKey,
-  placed?: string[],
-): LeadCard[] {
-  return placeCards(sortedBy(cards, sort), placed);
-}
-
-/** Cards the user dropped by hand keep that order; any others follow in the sort's order. */
-function placeCards(cards: LeadCard[], placed?: string[]): LeadCard[] {
-  if (!placed?.length) return cards;
-  const rank = new Map(placed.map((id, i) => [id, i]));
-  return [...cards].sort(
-    (a, b) =>
-      (rank.get(a.publicId) ?? Infinity) - (rank.get(b.publicId) ?? Infinity),
-  );
-}
-
-function sortedBy(cards: LeadCard[], sort: SortKey): LeadCard[] {
-  const by = [...cards];
-  if (sort === "oldest") by.reverse();
-  if (sort === "stage")
-    by.sort(
-      (a, b) =>
-        b.daysInStage - a.daysInStage || a.createdAt.localeCompare(b.createdAt),
-    );
-  if (sort === "name")
-    by.sort((a, b) =>
-      a.customerName.localeCompare(b.customerName, "en-GB", {
-        sensitivity: "base",
-      }),
-    );
-  if (sort === "followup")
-    by.sort((a, b) => {
-      const x = a.nextFollowUpAt ? Date.parse(a.nextFollowUpAt) : Infinity;
-      const y = b.nextFollowUpAt ? Date.parse(b.nextFollowUpAt) : Infinity;
-      return x - y;
-    });
-  return by;
-}
 
 /** Name, phone or registration, ignoring case and spaces. */
 function matches(card: LeadCard, q: string): boolean {
@@ -459,74 +407,77 @@ export default function LeadBoardPage() {
               }
               onDrop={(e) => onDrop(e, column)}
             >
-              <header className="board-column-header">
-                <span className="board-stage-icon" aria-hidden="true">
-                  <Icon name={stageIcon(column.code)} size={16} />
-                </span>
-                {/* The title opens the Leads list for this stage (user 28 Dec 12:36). */}
-                <h2 id={`col-${column.code}`}>
-                  <Link
-                    to={`/crm/leads?stage=${column.code}`}
-                    className="board-stage-link"
-                    title={`See ${column.label} as a list`}
+              {/* A bar that points to the next stage (user 28 Dec 14:51). */}
+              <div className="board-stage-bar">
+                <header className="board-column-header">
+                  <span className="board-stage-icon" aria-hidden="true">
+                    <Icon name={stageIcon(column.code)} size={16} />
+                  </span>
+                  {/* The title opens the Leads list for this stage (user 28 Dec 12:36). */}
+                  <h2 id={`col-${column.code}`}>
+                    <Link
+                      to={`/crm/leads?stage=${column.code}`}
+                      className="board-stage-link"
+                      title={`See ${column.label} as a list`}
+                    >
+                      {column.label}
+                    </Link>
+                  </h2>
+                  <span
+                    className="board-count"
+                    aria-label={
+                      filtering
+                        ? `${column.leads.length} of ${column.count} leads`
+                        : `${column.count} leads`
+                    }
                   >
-                    {column.label}
-                  </Link>
-                </h2>
-                <span
-                  className="board-count"
-                  aria-label={
-                    filtering
-                      ? `${column.leads.length} of ${column.count} leads`
-                      : `${column.count} leads`
-                  }
-                >
-                  {filtering ? column.leads.length : column.count}
-                </span>
-                {selection.on && column.leads.length > 0 && (
-                  <label className="board-select-all">
-                    <input
-                      type="checkbox"
-                      aria-label={`Choose all ${column.leads.length} in ${column.label}`}
-                      checked={column.leads.every((l) =>
-                        selection.chosen.has(l.publicId),
-                      )}
-                      onChange={() =>
-                        selection.toggle(column.leads.map((l) => l.publicId))
-                      }
-                    />
-                    All
-                  </label>
-                )}
-              </header>
-              <div className="board-column-tools">
-                <p className="board-column-hint">
-                  {column.targetHours != null
-                    ? `Target: ${column.targetHours} hours`
-                    : column.maxDays != null
-                      ? `Target: ${column.maxDays} days`
-                      : "\u00a0"}
-                </p>
-                {/* Sort this stage on its own (client 24 Dec); the cards are already loaded, so
-                    it costs nothing. */}
-                <select
-                  className="board-column-sort"
-                  aria-label={`Sort ${column.label}`}
-                  title={`Sort ${column.label}`}
-                  value={sortOf(column.code)}
-                  onChange={(e) =>
-                    setParam(
-                      `sort.${column.code}`,
-                      e.target.value === sort ? "" : e.target.value,
-                    )
-                  }
-                >
-                  {Object.entries(SORTS).map(([k, label]) => (
-                    <option key={k} value={k}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                    {filtering ? column.leads.length : column.count}
+                  </span>
+                  {selection.on && column.leads.length > 0 && (
+                    <label className="board-select-all">
+                      <input
+                        type="checkbox"
+                        aria-label={`Choose all ${column.leads.length} in ${column.label}`}
+                        checked={column.leads.every((l) =>
+                          selection.chosen.has(l.publicId),
+                        )}
+                        onChange={() =>
+                          selection.toggle(column.leads.map((l) => l.publicId))
+                        }
+                      />
+                      All
+                    </label>
+                  )}
+                </header>
+                <div className="board-column-tools">
+                  <p className="board-column-hint">
+                    {column.targetHours != null
+                      ? `Target: ${column.targetHours} hours`
+                      : column.maxDays != null
+                        ? `Target: ${column.maxDays} days`
+                        : "\u00a0"}
+                  </p>
+                  {/* Sort this stage on its own (client 24 Dec); the cards are already loaded, so
+                      it costs nothing. */}
+                  <select
+                    className="board-column-sort"
+                    aria-label={`Sort ${column.label}`}
+                    title={`Sort ${column.label}`}
+                    value={sortOf(column.code)}
+                    onChange={(e) =>
+                      setParam(
+                        `sort.${column.code}`,
+                        e.target.value === sort ? "" : e.target.value,
+                      )
+                    }
+                  >
+                    {Object.entries(SORTS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <ColumnCards
                 key={`${column.code}-${sortOf(column.code)}-${q}-${source}-${owner}-${firstDay}-${lastDay}`}
@@ -727,7 +678,8 @@ function BoardCard({
           {lead.customerName}
         </label>
       )}
-      {/* Plate and copy on the left; source and site on the right (client 18 Dec, ADR-141). */}
+      {/* Plate, copy and the salesperson's short name on the left; source and site on the right
+          (client 18 Dec, ADR-141; user 28 Dec 14:48). A phone has the whole name in the foot. */}
       <div className="board-card-tags">
         {lead.vehicleRegistration ? (
           <span className="board-card-plate-wrap">
@@ -736,6 +688,23 @@ function BoardCard({
           </span>
         ) : (
           <span className="board-card-origin">No registration</span>
+        )}
+        {!narrow && (
+          <span
+            className={`board-card-owner${lead.assignedUserName ? "" : " is-unassigned"}`}
+            title={lead.assignedUserName ?? undefined}
+          >
+            <span aria-hidden="true">
+              {lead.assignedUserName
+                ? shortName(lead.assignedUserName)
+                : "Unassigned"}
+            </span>
+            <span className="visually-hidden">
+              {lead.assignedUserName
+                ? `Assigned to ${lead.assignedUserName}`
+                : "Unassigned"}
+            </span>
+          </span>
         )}
         <span
           className="board-card-origin"
@@ -774,44 +743,40 @@ function BoardCard({
           <span className="badge badge-success">Won</span>
         )}
         {lead.open && <FollowUp at={lead.nextFollowUpAt} />}
-      </div>
-      <div className="board-card-foot">
-        <p
-          className={`board-card-owner${lead.assignedUserName ? "" : " is-unassigned"}`}
-          title={lead.assignedUserName ?? undefined}
-        >
-          {lead.assignedUserName ?? "Unassigned"}
-        </p>
-        {/* On one stage, in the middle of the card; the server decides (EP-LBC-004). Won leads
-            have no moves, and Mark lost is inside the lead (user 28 Dec 13:41). */}
-        {canMove && (
-          <div className="board-card-actions">
-            {narrow ? (
-              <button
-                type="button"
-                className="button-secondary board-card-stage"
-                disabled={moving}
-                onClick={onChooseStage}
-              >
-                Move stage
-              </button>
-            ) : (
-              next && (
-                <button
-                  type="button"
-                  className="board-arrow"
-                  disabled={moving}
-                  aria-label={`Move on to ${next.label}`}
-                  title={`On to ${next.label}`}
-                  onClick={() => onMove(next.code)}
-                >
-                  <Icon name="arrow-right" size={16} />
-                </button>
-              )
-            )}
-          </div>
+        {/* On one stage, at the end of this line (user 28 Dec 14:48); the server decides
+            (EP-LBC-004). Won leads have no moves, and Mark lost is inside the lead (13:41). */}
+        {canMove && !narrow && next && (
+          <button
+            type="button"
+            className="board-arrow"
+            disabled={moving}
+            aria-label={`Move on to ${next.label}`}
+            title={`On to ${next.label}`}
+            onClick={() => onMove(next.code)}
+          >
+            <Icon name="arrow-right" size={16} />
+          </button>
         )}
       </div>
+      {narrow && (
+        <div className="board-card-foot">
+          <p
+            className={`board-card-owner${lead.assignedUserName ? "" : " is-unassigned"}`}
+          >
+            {lead.assignedUserName ?? "Unassigned"}
+          </p>
+          {canMove && (
+            <button
+              type="button"
+              className="button-secondary board-card-stage"
+              disabled={moving}
+              onClick={onChooseStage}
+            >
+              Move stage
+            </button>
+          )}
+        </div>
+      )}
     </li>
   );
 }
@@ -866,7 +831,11 @@ function FollowUp({ at }: { at?: string | null | undefined }) {
   );
 }
 
-/** A site's first three letters, e.g. Rainham → Rai; the full name stays in the title and for screen readers. */
+/** The first four letters of a first name, e.g. Robin → Robi, as in "Reserved by". */
+function shortName(name: string): string {
+  return [...(name.trim().split(/\s+/)[0] ?? "")].slice(0, 4).join("");
+}
+
 /** Board cards only (client 18 Dec): AUTOTRADER shows as AUTOTR; the stored code and every other screen are unchanged. */
 function shortSource(code: string): string {
   // Shorter names on the card only (client 18 and 21 Dec).
@@ -877,6 +846,7 @@ function shortSource(code: string): string {
   return SHORT[code] ?? code;
 }
 
+/** A site's first three letters, e.g. Rainham → Rai; the full name stays in the title and for screen readers. */
 function shortSite(name: string): string {
   return name.replace(/\s+/g, "").slice(0, 3);
 }

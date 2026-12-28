@@ -33,11 +33,52 @@
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
+/* A stage's title, target and sort, on a bar that points to the next stage (user 28 Dec 14:51). The
+   bars fill the space between the columns: each point sits in the next bar's notch, 5px from it. The
+   first starts and the last ends straight, in line with their cards. */
+.board-stage-bar {
+  --point: 8px;
+  position: relative;
+  isolation: isolate;
+  padding: 7px 4px 3px 14px;
+}
+
+.board-stage-bar::before {
+  position: absolute;
+  inset: 0 -15px 0 -8px;
+  z-index: -1;
+  content: "";
+  background: var(--color-segment);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--point)) 0,
+    100% 50%,
+    calc(100% - var(--point)) 100%,
+    0 100%,
+    var(--point) 50%
+  );
+}
+
+.board-column:first-child .board-stage-bar::before {
+  left: 0;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--point)) 0,
+    100% 50%,
+    calc(100% - var(--point)) 100%,
+    0 100%
+  );
+}
+
+.board-column:last-child .board-stage-bar::before {
+  right: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--point) 50%);
+}
+
 .board-column-header {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 0 4px;
 }
 
 .board-stage-icon {
@@ -66,7 +107,6 @@
   align-items: center;
   justify-content: space-between;
   min-height: 26px;
-  padding: 0 0 0 4px;
 }
 
 .board-column-hint {
@@ -99,7 +139,7 @@
 
 .board-column-sort:hover:not(:disabled) {
   color: var(--color-text);
-  background-color: var(--color-segment);
+  background-color: var(--color-segment-on);
   border-color: transparent;
 }
 
@@ -235,14 +275,17 @@
   background: var(--color-surface-muted);
 }
 
-/* Registration and copy on the left, where the lead came from on the right. */
+/* Registration, copy and the salesperson on the left, where the lead came from on the right. */
 .board-card-tags {
   display: flex;
   gap: 4px 8px;
   align-items: center;
-  justify-content: space-between;
   min-height: 24px;
   margin-top: 6px;
+}
+
+.board-card-tags > :last-child {
+  margin-left: auto;
 }
 
 .board-card-plate-wrap {
@@ -293,10 +336,11 @@
   background: var(--color-info-soft);
 }
 
-/* Time in stage and the next follow-up, side by side. */
+/* Time in stage and the next follow-up, side by side, then the arrow in a column of its own. */
 .board-card-meta {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 8px;
   align-items: start;
   margin-top: 10px;
@@ -336,19 +380,6 @@
   color: var(--color-danger);
 }
 
-/* The salesperson, then the moves. */
-/* The name on the left and the one forward arrow in the middle of the card (user 28 Dec 13:41). */
-.board-card-foot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 4px;
-  align-items: center;
-  min-height: 28px;
-  padding-top: 4px;
-  margin-top: 6px;
-  border-top: 1px solid var(--color-border);
-}
-
 .board-card-owner {
   min-width: 0;
   margin: 0;
@@ -359,24 +390,37 @@
   white-space: nowrap;
 }
 
-.board-card-owner.is-unassigned {
+/* The short name, above the card's link so that hovering shows the whole one; when the line is full
+   it is the source that gives way. */
+.board-card-tags .board-card-owner {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  color: var(--color-text);
+  cursor: default;
+}
+
+/* The copy button already has space around its icon. */
+.board-card-plate-wrap + .board-card-owner {
+  margin-left: -5px;
+}
+
+.board-card-owner.is-unassigned,
+.board-card-tags .board-card-owner.is-unassigned {
   color: var(--color-warning);
 }
 
-.board-card-actions {
+/* The one forward arrow (user 28 Dec 13:41 and 14:48), its icon in line with the source above. */
+.board-arrow {
   position: relative;
   z-index: 1;
-  display: flex;
-  flex: none;
-  align-items: center;
-}
-
-.board-arrow {
   display: inline-grid;
   place-items: center;
+  align-self: center;
   width: 28px;
   height: 28px;
   padding: 0;
+  margin-right: -6px;
   color: var(--color-text);
   cursor: pointer;
   background: transparent;
@@ -389,7 +433,8 @@
   background: var(--color-accent-soft);
 }
 
-.board-card-actions button:disabled {
+.board-arrow:disabled,
+.board-card-stage:disabled {
   cursor: progress;
   opacity: 0.6;
 }

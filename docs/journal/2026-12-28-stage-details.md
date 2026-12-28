@@ -43,6 +43,35 @@ time and a car already booked are warnings.
 and the diary. The way back: `cargem-before-v22-44-20261228.dump` in `C:\cargem-backups` and the images
 `cargem-{backend,frontend}-before-v22-44`. Not pushed; the server still runs `3f3ea40`.
 
+## Later the same day: a tighter card, and stage bars that point to the next stage
+
+**Goal.** At 14:48 the user marked on a picture of a card where the arrow and the salesperson's name should go, with the name
+shortened; at 14:51 they sent an example of arrow-shaped stage backgrounds to follow.
+
+**Decisions.** "4 words" was read as the first four letters of the first name, the rule "Reserved by" already uses
+(`ADR-136`). The name also shows on a closed card. A lead with nobody keeps the whole word **Unassigned**. A phone keeps
+its own card (the whole name beside **Move stage**) and its stage pills. Only the background of the stage titles changed:
+the first bar starts straight and the last ends straight. `ADR-145` point 7 is amended; no other decision changes.
+
+**Changed.** Frontend only: `LeadBoardPage`, `board.css`, `phone.css`. Two things found on the way and fixed:
+- **Longest in stage** sorted by whole days while the cards show hours since `ADR-143`, so 14 of the cards on the PC's
+  board stood out of order within a day. It now sorts by hours (`features/crm/boardSort.ts`, moved out of the page
+  so that it can be tested).
+- **New enquiry** had wrapped to a second line on a 1440-wide screen since the Stage targets button was added.
+
+**Tested.**
+- `tsc -b` and `eslint --max-warnings 0` clean; Vitest 76 of 76 in 18 files, five of them new or changed for this.
+- Browser, on a throwaway server and database with made-up leads: `crm`, `phone`, `board-order`, `stage-details`,
+  `assignment-notice` and `lead-outcome` on the final code, `handover-edit`, `sales-exec` and `schedule` before the sort was
+  corrected. All pass. `board-order` used to need leads left by other tests; it now brings its own.
+- Looked at with the PC's own leads, changing nothing: 142 cards at 1440 wide, no name cut, and one source shortened (a lead
+  with nobody, whose word is longer). Light, dark, choosing leads, dragging over a stage and phone size. The accessibility
+  scan finds nothing in the card or the bars; it names two older points elsewhere (the notification count's contrast in
+  dark mode, the initials button's name on a phone), left as they are.
+- The backend is unchanged, so its suites were not run again.
+
+**Deployed.** See below once installed.
+
 ## Next step
 
-The user tries items 1 to 6 on 8089. Push `board-stages-28dec` only when they ask.
+The user tries the pop-ups, the card and the stage bars on 8089. Push `board-stages-28dec` only when they ask.

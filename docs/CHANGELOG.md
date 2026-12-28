@@ -5,6 +5,14 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — Tighter board card, stage bars that point to the next stage (user 14:48, 14:51)
+
+- **Card:** the salesperson's short name is between the registration and the source, and the arrow at the right end of the stage and follow-up line; the card has no foot on a PC. A phone's card is unchanged.
+- **Stage bars:** each stage's title, count, target and sort sit on a grey bar with a point that fits the next one.
+- **Fixes:** **Longest in stage** sorts by the clock hours a card shows (`ADR-143`), not by whole days; the page's buttons keep to one line from 1200px.
+- **Tests:** `boardSort.test`, a contrast check in `tokens.test`; `e2e/crm.spec` (the name on a closed card), `e2e/board-order.spec` (brings its own leads). Frontend only: no migration, endpoint, permission or dependency.
+- Files: `UI_UX_SPECIFICATION`, `DECISIONS` (`ADR-145` amended), `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-28-stage-details.md`.
+
 ## 2026-12-28 — A stage asks for its details when a lead is moved into it (ADR-145, user 13:41, 13:49, 13:54)
 
 - **Pop-ups:** Commu. Started asks how the customer was contacted (email, SMS, WhatsApp, call) with an optional note; Reserved / Deposit the amount and how it was paid; Viewing and Handover the day and time, booked in the diary for reception. Saved with the move or not at all; shown in the lead's History.

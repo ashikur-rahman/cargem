@@ -17,34 +17,47 @@ test("a stage opens longest-waiting first, and a dropped card stays where it was
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
 
+  // Two leads already in Commu. Started, so there is a second card to drop on, then the one to drag.
   const stamp = Date.now() % 1_000_000;
   const name = `Drag Test${stamp}`;
-  await page.evaluate(async (stamp) => {
+  const moved = await page.evaluate(async (stamp) => {
     const token = decodeURIComponent(
       document.cookie.split("; ").find((c) => c.startsWith("XSRF-TOKEN="))?.split("=")[1] ?? "",
     );
-    await fetch("/api/v1/crm/leads", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": token },
-      body: JSON.stringify({
-        firstName: "Drag",
-        lastName: `Test${stamp}`,
-        phone: `07700 8${String(stamp).padStart(5, "0").slice(0, 5)}`,
-        sourceCode: "WEBSITE",
-      }),
-    });
+    const post = (path: string, body: object) =>
+      fetch(`/api/v1/crm/leads${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": token },
+        body: JSON.stringify(body),
+      });
+    const add = async (firstName: string, n: number) => {
+      const phone = `07700 8${String((stamp + n) % 100_000).padStart(5, "0")}`;
+      const made = await post("", { firstName, lastName: `Test${stamp}`, phone, sourceCode: "WEBSITE" });
+      return ((await made.json()) as { publicId: string }).publicId;
+    };
+    const statuses: number[] = [];
+    for (const [i, first] of ["Waiting", "Second"].entries()) {
+      const id = await add(first, i);
+      const details = { stageCode: "QUALIFIED", contact: { channels: ["CALL"] } };
+      statuses.push((await post(`/${id}/stage`, details)).status);
+    }
+    await add("Drag", 2);
+    return statuses;
   }, stamp);
+  expect(moved).toEqual([200, 200]);
 
   // New Lead newest first here, so the new card is among the first drawn.
   await page.goto("/crm/leads/board?sort.NEW_LEAD=newest");
   const second = page.locator(".board-column").nth(1);
   await expect(second.getByRole("combobox", { name: /^Sort / })).toHaveValue("stage");
-  const days = await second
-    .locator(".board-card")
-    .evaluateAll((cards) =>
-      cards.map((c) => Number(c.textContent?.match(/(?:In stage|Stage overdue|Stage due soon)\s*(\d+) day/)?.[1] ?? NaN)),
-    );
-  const known = days.filter((d) => !Number.isNaN(d));
+  const hours = await second.locator(".board-card").evaluateAll((cards) =>
+    cards.map((c) => {
+      const [, n, unit] = c.textContent?.match(/(?:In stage|Stage overdue|Stage due soon)\s*(\d+) (hour|day)/) ?? [];
+      return Number(n) * (unit === "day" ? 24 : 1);
+    }),
+  );
+  const known = hours.filter((h) => !Number.isNaN(h));
+  expect(known.length).toBeGreaterThan(1);
   expect(known).toEqual([...known].sort((a, b) => b - a));
 
   // Dropped on the top half of the second card: it lands second.

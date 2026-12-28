@@ -15,7 +15,7 @@
 - **On the branch, not pushed:** stage targets in clock hours, stage titles that open the list, the History timeline
   (`ADR-143`, `V22_42`); the stage order and its buttons (`ADR-144`, `V22_43`); the Review emails tab (`INT-R-51`); one forward
   arrow on the card, Mark lost on the lead, and the pop-ups for contact, deposit, viewing and handover (`ADR-145`,
-  `V22_44`).
+  `V22_44`); the tighter card and the stage bars that point to the next stage (14:48, 14:51, frontend only).
 - **Do not push yet.** The user (13:41) wants more features worked on before anything goes to `main`.
 - **Open:** how a deposit typed wrongly is corrected (`OD-STAGE-2`), which money allows Won (`C-1`, `MD-16`).
 - Journals: `2026-12-28-stage-targets.md`, `2026-12-28-stage-details.md`, `2026-12-28-review-emails-tab.md`.
