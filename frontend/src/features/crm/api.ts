@@ -1,5 +1,13 @@
-import type { MoveDetails } from "@/features/crm/stageDetails";
+import type { DepositMethod, MoveDetails } from "@/features/crm/stageDetails";
 import { api } from "@/lib/api-client";
+
+/** EP-LBC-033 (ADR-146): what a typed deposit should have said, why, and the version corrected. */
+export type CorrectDepositBody = {
+  amount: string;
+  method: DepositMethod;
+  reason: string;
+  version: number;
+};
 
 /** EP-CUST-006: one change to a customer's profile. */
 export type CustomerChange = { at: string; by: string; what: string };
@@ -67,6 +75,16 @@ export const crmApi = {
   /** EP-LBC-029 (ADR-142): open a lead again that was won or lost by mistake. */
   reopen: (publicId: string) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/reopen`, {}),
+  /** EP-LBC-033 (ADR-146): put right a deposit typed in by hand, with a reason. */
+  correctDeposit: (
+    publicId: string,
+    depositId: number,
+    body: CorrectDepositBody,
+  ) =>
+    api.patch<LeadDetail>(
+      `/crm/leads/${publicId}/deposits/${depositId}`,
+      body,
+    ),
   messages: (publicId: string) =>
     api.get<MessageItem[]>(`/crm/leads/${publicId}/messages`),
   addMessage: (publicId: string, body: NewMessageBody) =>

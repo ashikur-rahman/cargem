@@ -141,6 +141,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-143 | Lead stage targets are clock hours a Sales Manager or System Admin sets; stage titles open the list; Qualified is "Commu. Started" | Accepted 2026-12-28 (user, 12:36) | Continuous |
 | ADR-144 | On the lead board Reserved / Deposit comes before Booking / Viewing | Accepted 2026-12-28 (user, 13:04) | Continuous |
 | ADR-145 | A stage asks for its details when a lead is moved into it, kept with the move: how the customer was contacted, the deposit and how it was paid, the viewing and the handover (both in the diary); a board card has one forward arrow and no Mark lost | Accepted 2026-12-28 (user, 13:41, 13:49 and 13:54) | Continuous |
+| ADR-146 | A deposit typed in by hand is corrected by a Sales Manager or System Admin, with a reason; what was typed first and every correction stay in the lead's history | Accepted 2026-12-28 (user, 16:06) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1797,6 +1798,39 @@ can no longer hide leads; no seeded role is like that. Follow-ups already left w
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
 
+### ADR-146 — A deposit typed in by hand is corrected with a reason, and every version is kept
+
+**Status:** Accepted 2026-12-28 (user, 16:06, to "shall I let Sales Managers correct a mistyped deposit, with a reason?").
+Closes `OD-STAGE-2`. Follows `ADR-139`, which does the same for a handover's booking.
+
+**Context.** Since `ADR-145` whoever moves a lead into Reserved / Deposit types the amount and how it was paid. A wrong
+figure could not be put right on screen: moving the lead out and back only adds a second payment and leaves the first.
+
+**Decision.**
+1. **Who.** A Sales Manager or System Admin: the holders of `crm.configure`, as for reopening a lead (`ADR-142`). No new
+   permission and no change to who holds one.
+2. **What.** The amount (above £0), how it was paid, or both, of a deposit typed by hand. The lead may be open, won or
+   lost and in any stage, because what was paid does not depend on that. When a lead has several, the manager says which.
+3. **A payment that a reservation email reported is not corrected.** The email is its record (`ADR-136`).
+4. **A reason is required**, up to 500 characters, and something has to change.
+5. **Every version is kept.** The move that recorded the deposit keeps the words it was saved with. Each correction is
+   kept beside it: who, when, why, and the amount and the way of paying before and after. It is a step of its own in the
+   lead's History, and in the earlier enquiries shown on the customer's next lead.
+6. **One figure everywhere.** The lead's page, its board card, other leads on the same car and the Reserved / Deposit
+   pop-up show the corrected amount.
+7. **Two people at once.** The second correction is refused and that person is shown the deposit as it now stands.
+
+**Alternatives.** *Add another payment with the right amount:* leaves the wrong one on the lead. *Let whoever typed it
+correct it:* the user named Sales Managers, and a second pair of eyes on money is worth the wait. *Change it without
+keeping the old figure:* nobody could tell later what was taken at the time.
+
+**Not part of this.** Removing a deposit, for example one typed on the wrong lead: the question the user answered was about
+correcting. The deposit's registration and date are not changed either.
+
+**Consequences.** Migration `V22_45`, additive. One new endpoint, `EP-LBC-033`, audited `LEAD_DEPOSIT_CORRECTED` with the
+figures and never the reason's words. A lead and its earlier enquiries now list their deposits. Whoever is given
+`crm.configure` in future can correct deposits too.
+
 ### ADR-145 — A stage asks for its details when a lead is moved into it
 
 **Status:** Accepted 2026-12-28 (user, 13:41 and 13:49; questions answered 13:54). Supersedes `ADR-112` §2.
@@ -1843,6 +1877,9 @@ still to be decided (`OD-STAGE-2`).
 
 **Amended 2026-12-28** (user, 14:48), on point 7: the arrow is at the right end of the card's stage and follow-up line, not
 in the middle of its foot. The salesperson's short name moved up beside the registration, so the card has no foot on a PC.
+
+**Amended 2026-12-28** (user, 16:06), on the consequences: a deposit typed wrongly is now corrected on screen by a Sales
+Manager or System Admin (`ADR-146`).
 
 ### ADR-144 — Reserved / Deposit comes before Booking / Viewing
 

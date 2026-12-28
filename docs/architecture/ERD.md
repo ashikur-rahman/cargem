@@ -1098,10 +1098,18 @@ since `V22_44` (`ADR-145`), typed by the person who moved the lead into Reserved
 `ck_lres_vrm`), `amount` (`NUMERIC(12,2)`, `ck_lres_amount > 0`), `reserved_at` (when the customer reserved, London time
 read from the email), `ingestion_id` (FK → `integration_ingestion`, `ON DELETE RESTRICT`; `uq_lead_reservations_ingestion`, so
 one email is recorded once; null when typed), `recorded_at`, `method` (`CARD_MACHINE`, `BANK_TRANSFER`, `STRIPE_LINK` or
-`CASH`, `ck_lres_method`; null when an email reported it) and `recorded_by` (FK → `users`, `ON DELETE SET NULL`; who typed it).
+`CASH`, `ck_lres_method`; null when an email reported it), `recorded_by` (FK → `users`, `ON DELETE SET NULL`; who typed it) and
+`version` (`V22_45`; one correction never overwrites another). `amount` and `method` are the corrected ones (`ADR-146`).
 Indexes `ix_lres_lead (dealership_id, lead_id)`, `ix_lres_vrm (dealership_id, vrm)`.
 A lead counts as reserved while it has a row here, is not lost and stands at Reserved / Deposit or later. **Not a stock
 reservation:** `vehicle_reservations` (§6.2) is a different thing and is not written.
+
+`lead_reservation_edits` (`V22_45`, 2026-12-28, `ADR-146`): one correction of a typed deposit. `id`, `dealership_id` (FK →
+`dealerships`, `ON DELETE RESTRICT`), `reservation_id` (FK → `lead_reservations`, `ON DELETE CASCADE`), `edited_by` (FK →
+`users`, `ON DELETE SET NULL`), `edited_at`, `reason` (500, not blank: `ck_lead_reservation_edits_reason`), `old_amount`,
+`new_amount` (`NUMERIC(12,2)`, above 0), `old_method` and `new_method`; a row that changes nothing is refused
+(`ck_lead_reservation_edits_changed`). Index `ix_lead_reservation_edits_reservation (dealership_id, reservation_id, edited_at)`.
+Append-only in practice: the application only inserts and reads.
 
 `lead_source_touches` (`V22_6`, 2026-12-15, `INT-R-47`, `MD-14`): `id`, `dealership_id`, `lead_id` (FK, composite with
 dealership), `customer_id` (FK, nullable until the customer is identified), `source_id` (FK → `lead_sources`),

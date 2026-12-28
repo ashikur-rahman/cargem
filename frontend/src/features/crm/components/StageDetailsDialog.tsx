@@ -6,13 +6,15 @@ import Dialog from "@/components/ui/Dialog";
 import Icon from "@/components/ui/Icon";
 import { crmApi } from "@/features/crm/api";
 import { addMinutes, SLOTS, today, toIso } from "@/features/crm/bookingTime";
+import DepositFields from "@/features/crm/components/DepositFields";
+import StageForm from "@/features/crm/components/StageForm";
 import VehicleClashNotice from "@/features/crm/components/VehicleClashNotice";
 import {
   CONTACT_CHANNELS,
   type ContactChannel,
-  DEPOSIT_METHODS,
   depositAmount,
   type DepositMethod,
+  depositProblem,
   type MoveDetails,
   paidBy,
   STAGE_BOOKINGS,
@@ -144,7 +146,7 @@ function ContactForm({ onSave }: FormProps) {
   }
 
   return (
-    <StageForm problem={tried ? problem : null} onSubmit={onSubmit}>
+    <StageForm id={FORM} problem={tried ? problem : null} onSubmit={onSubmit}>
       <ChoiceTiles
         legend="How did you contact the customer?"
         name="contact-channel"
@@ -179,13 +181,7 @@ function DepositForm({
   const [tried, setTried] = useState(false);
   const asking = !paid || another;
   const amount = depositAmount(typed);
-  const problem = !asking
-    ? null
-    : !amount
-      ? "Enter the deposit in pounds, more than £0, such as 99 or 250.50."
-      : !method
-        ? "Choose how the deposit was paid."
-        : null;
+  const problem = asking ? depositProblem(typed, method) : null;
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -195,7 +191,7 @@ function DepositForm({
   }
 
   return (
-    <StageForm problem={tried ? problem : null} onSubmit={onSubmit}>
+    <StageForm id={FORM} problem={tried ? problem : null} onSubmit={onSubmit}>
       {paid && (
         <OnRecord
           again="Add another payment"
@@ -207,30 +203,12 @@ function DepositForm({
         </OnRecord>
       )}
       {asking && (
-        <>
-          <div className="field">
-            <label htmlFor="stage-amount">Deposit amount</label>
-            <span className="money-input">
-              <span aria-hidden="true">£</span>
-              <input
-                id="stage-amount"
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={12}
-                value={typed}
-                placeholder="0.00"
-                onChange={(e) => setTyped(e.target.value)}
-              />
-            </span>
-          </div>
-          <ChoiceTiles
-            legend="How was it paid?"
-            name="deposit-method"
-            options={DEPOSIT_METHODS}
-            chosen={method ? [method] : []}
-            onChange={([m]) => setMethod(m ?? null)}
-          />
-        </>
+        <DepositFields
+          typed={typed}
+          onTyped={setTyped}
+          method={method}
+          onMethod={setMethod}
+        />
       )}
     </StageForm>
   );
@@ -276,7 +254,7 @@ function BookingForm({
   }
 
   return (
-    <StageForm problem={tried ? problem : null} onSubmit={onSubmit}>
+    <StageForm id={FORM} problem={tried ? problem : null} onSubmit={onSubmit}>
       {booked && (
         <OnRecord
           again="Book another time"
@@ -342,28 +320,6 @@ function BookingForm({
         </div>
       )}
     </StageForm>
-  );
-}
-
-/** What is still missing shows after the first try, and goes as soon as it is put right. */
-function StageForm({
-  problem,
-  onSubmit,
-  children,
-}: {
-  problem: string | null;
-  onSubmit: (e: FormEvent) => void;
-  children: ReactNode;
-}) {
-  return (
-    <form id={FORM} className="stage-form" onSubmit={onSubmit} noValidate>
-      {children}
-      {problem && (
-        <p className="form-error" role="alert">
-          {problem}
-        </p>
-      )}
-    </form>
   );
 }
 

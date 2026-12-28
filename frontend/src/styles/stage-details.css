@@ -20,6 +20,7 @@
   margin-bottom: 0;
 }
 
+.stage-form > p,
 .stage-form .form-error,
 .stage-form .notice {
   margin: 0;

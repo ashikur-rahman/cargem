@@ -49,6 +49,7 @@ public class PreviousEnquiryService {
   private final LeadSourceRepository sources;
   private final LeadRegistrationRepository registrations;
   private final PipelineStageRepository stages;
+  private final LeadReservationService reservations;
   private final IdentityPort identity;
 
   public PreviousEnquiryService(
@@ -61,7 +62,9 @@ public class PreviousEnquiryService {
       LeadSourceRepository sources,
       LeadRegistrationRepository registrations,
       PipelineStageRepository stages,
+      LeadReservationService reservations,
       IdentityPort identity) {
+    this.reservations = reservations;
     this.leadService = leadService;
     this.leads = leads;
     this.messages = messages;
@@ -139,6 +142,9 @@ public class PreviousEnquiryService {
             people.add(a.getActorUserId());
           });
     }
+    LeadReservationService.Deposits paid =
+        reservations.depositsOf(dealership, earlier.stream().map(Lead::getId).toList());
+    people.addAll(paid.people());
     people.remove(null);
     Map<Long, String> names = new HashMap<>(leadService.displayNames(people));
 
@@ -188,7 +194,8 @@ public class PreviousEnquiryService {
               scope == null || scope.equals(lead.getAssignedUserId()),
               steps,
               LeadService.assignmentItems(p.hands(), names, sites),
-              p.messages().stream().map(m -> LeadConversationService.item(m, names)).toList()));
+              p.messages().stream().map(m -> LeadConversationService.item(m, names)).toList(),
+              paid.of(lead.getId(), names)));
     }
     return out;
   }

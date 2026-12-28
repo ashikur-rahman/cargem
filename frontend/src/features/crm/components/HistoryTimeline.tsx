@@ -3,11 +3,12 @@ import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
 
 /**
  * One event in a lead's history. {@code kind} picks the icon and colour; a stage move carries the
- * stage it came from and went to so both can be drawn as chips.
+ * stage it came from and went to, and a corrected deposit what it said and says, drawn as chips.
  */
 export type HistoryEvent = {
   at: string;
-  kind: "start" | "move" | "won" | "reopen" | "assign" | "customer";
+  kind:
+    "start" | "move" | "won" | "reopen" | "assign" | "customer" | "deposit";
   what: string;
   from?: string | undefined;
   to?: string | undefined;
@@ -24,6 +25,11 @@ const LOOK: Record<
   reopen: { icon: "history", tone: "warning", label: "Reopened" },
   assign: { icon: "user-check", tone: "info", label: "Reassigned" },
   customer: { icon: "pencil", tone: "muted", label: "Customer details" },
+  deposit: {
+    icon: "badge-pound-sterling",
+    tone: "warning",
+    label: "Deposit corrected",
+  },
 };
 
 /**

@@ -13,14 +13,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 /**
  * What was paid to reserve a car: reservations that lead emails reported (ADR-136), one row per
- * email, and payments typed in when a person moves a lead into Reserved / Deposit (ADR-145). A lead
- * counts as <em>reserved</em> while it is not lost and stands at Reserved / Deposit or a later
- * stage (Handover, Won); a dealership without that stage counts every lead that is not lost. Every
- * query names the dealership (ADR-045).
+ * email, and payments typed in when a person moves a lead into Reserved / Deposit (ADR-145), with
+ * every correction of a typed one (ADR-146). A lead counts as <em>reserved</em> while it is not
+ * lost and stands at Reserved / Deposit or a later stage (Handover, Won); a dealership without that
+ * stage counts every lead that is not lost. Every query names the dealership (ADR-045).
  */
 @Repository
 public class LeadReservationRepository {
@@ -38,6 +39,31 @@ public class LeadReservationRepository {
       long reservingLeadId,
       UUID reservingPublicId,
       Long reservingAssignedUserId) {}
+
+  /**
+   * A payment on a lead as it stands now (ADR-146): {@code method} is null when an email reported
+   * it, and {@code recordedBy} is who typed it.
+   */
+  public record Payment(
+      long id,
+      long leadId,
+      String vrm,
+      BigDecimal amount,
+      Instant reservedAt,
+      String method,
+      Long recordedBy,
+      long version) {}
+
+  /** One correction of a typed payment (ADR-146): who, when, why, and the figures on both sides. */
+  public record Correction(
+      long paymentId,
+      Long correctedBy,
+      Instant at,
+      String reason,
+      BigDecimal oldAmount,
+      String oldMethod,
+      BigDecimal newAmount,
+      String newMethod) {}
 
   /** Another open lead on a registration, and whether it is reserved itself. */
   public record OpenLead(
@@ -97,6 +123,105 @@ public class LeadReservationRepository {
         method,
         recordedBy,
         Timestamp.from(at));
+  }
+
+  /** Every payment on these leads, whatever their stage, latest first (ADR-146). */
+  public List<Payment> paymentsOf(long dealershipId, Collection<Long> leadIds) {
+    return ofLeads(
+        "SELECT id, lead_id, vrm, amount, reserved_at, method, recorded_by, version"
+            + " FROM lead_reservations WHERE dealership_id = ? AND lead_id = ANY(?)"
+            + " ORDER BY reserved_at DESC, id DESC",
+        dealershipId,
+        leadIds,
+        (rs, i) ->
+            new Payment(
+                rs.getLong("id"),
+                rs.getLong("lead_id"),
+                rs.getString("vrm"),
+                rs.getBigDecimal("amount"),
+                rs.getTimestamp("reserved_at").toInstant(),
+                rs.getString("method"),
+                rs.getObject("recorded_by", Long.class),
+                rs.getLong("version")));
+  }
+
+  /** Every correction of these leads' payments, latest first (ADR-146). */
+  public List<Correction> correctionsOf(long dealershipId, Collection<Long> leadIds) {
+    return ofLeads(
+        "SELECT e.reservation_id, e.edited_by, e.edited_at, e.reason, e.old_amount, e.old_method,"
+            + " e.new_amount, e.new_method FROM lead_reservation_edits e"
+            + " JOIN lead_reservations r ON r.id = e.reservation_id"
+            + " AND r.dealership_id = e.dealership_id"
+            + " WHERE e.dealership_id = ? AND r.lead_id = ANY(?)"
+            + " ORDER BY e.edited_at DESC, e.id DESC",
+        dealershipId,
+        leadIds,
+        (rs, i) ->
+            new Correction(
+                rs.getLong("reservation_id"),
+                rs.getObject("edited_by", Long.class),
+                rs.getTimestamp("edited_at").toInstant(),
+                rs.getString("reason"),
+                rs.getBigDecimal("old_amount"),
+                rs.getString("old_method"),
+                rs.getBigDecimal("new_amount"),
+                rs.getString("new_method")));
+  }
+
+  private <T> List<T> ofLeads(
+      String sql, long dealershipId, Collection<Long> leadIds, RowMapper<T> mapper) {
+    if (leadIds.isEmpty()) {
+      return List.of();
+    }
+    return jdbc.query(
+        con -> {
+          var ps = con.prepareStatement(sql);
+          ps.setLong(1, dealershipId);
+          ps.setArray(2, con.createArrayOf("bigint", leadIds.toArray()));
+          return ps;
+        },
+        mapper);
+  }
+
+  /**
+   * Puts the corrected figures on a typed payment and keeps the ones it had, with who, when and why
+   * (ADR-146). False, with nothing changed, when it was corrected since {@code before} was read. A
+   * payment an email reported is never changed.
+   */
+  public boolean correct(
+      long dealershipId,
+      Payment before,
+      BigDecimal amount,
+      String method,
+      String reason,
+      long correctedBy,
+      Instant at) {
+    int changed =
+        jdbc.update(
+            "UPDATE lead_reservations SET amount = ?, method = ?, version = version + 1"
+                + " WHERE dealership_id = ? AND id = ? AND version = ? AND method IS NOT NULL",
+            amount,
+            method,
+            dealershipId,
+            before.id(),
+            before.version());
+    if (changed == 0) {
+      return false;
+    }
+    jdbc.update(
+        "INSERT INTO lead_reservation_edits (dealership_id, reservation_id, edited_by, edited_at,"
+            + " reason, old_amount, new_amount, old_method, new_method)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        dealershipId,
+        before.id(),
+        correctedBy,
+        Timestamp.from(at),
+        reason,
+        before.amount(),
+        amount,
+        before.method(),
+        method);
+    return true;
   }
 
   /** The latest payment recorded on this lead, whatever stage it is in. */

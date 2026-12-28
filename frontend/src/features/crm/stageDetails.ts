@@ -48,6 +48,16 @@ export function paidBy(method: string | undefined): string {
   );
 }
 
+/** What is still missing of a deposit's amount and how it was paid, or null. */
+export function depositProblem(
+  typed: string,
+  method: DepositMethod | null,
+): string | null {
+  if (!depositAmount(typed))
+    return "Enter the deposit in pounds, more than £0, such as 99 or 250.50.";
+  return method ? null : "Choose how the deposit was paid.";
+}
+
 /** What Viewing and Handover put in the diary, and for how long, as Schedule does. */
 export const STAGE_BOOKINGS = {
   viewing: { title: "Test Drive / Viewing", minutes: 30 },

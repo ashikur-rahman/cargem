@@ -5,6 +5,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — A mistyped deposit is corrected with a reason (ADR-146, user 16:06)
+
+- **On the lead:** a Sales Manager or System Admin has **Correct deposit** beside the amount of a deposit typed by hand: the amount, how it was paid, and a reason. The first entry and every correction stay in the lead's History and show on the customer's next lead. A payment that a reservation email reported is not corrected.
+- **API:** `EP-LBC-033` (`crm.configure`); `EP-LBC-002` and `EP-LBC-028` return `deposits[]`. `V22_45`, additive. No new permission or dependency.
+- **Tests:** `DepositCorrectionTest`; `deposits.test`, `CorrectDepositDialog.test`; `e2e/deposit-correction.spec`.
+- Files: `DECISIONS` (`ADR-146`; `ADR-145` amended), `M-LEAD-LIFECYCLE` (`LEAD-R-42`, `OD-STAGE-2` closed), `API_SPECIFICATION`, `ERD`, `SECURITY_DESIGN`, `UI_UX_SPECIFICATION`, `END_TO_END_FLOW` 1.37, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-28-deposit-correction.md`.
+
 ## 2026-12-28 — The day's board work pushed to `main` on both remotes (user 15:11)
 
 - `CRM` and `main` go from `3f3ea40` to `board-stages-28dec`: `ADR-143`, `ADR-144`, `ADR-145`, `INT-R-51`, `V22_42` to

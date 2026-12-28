@@ -25,6 +25,21 @@ export type ReservationItem = Present<
   "amount" | "reservedAt"
 >;
 
+/** ADR-146: one correction of a typed deposit: who, when, why, and both figures. */
+export type DepositCorrection = Present<
+  Schemas["DepositCorrection"],
+  "at" | "reason" | "oldAmount" | "oldMethod" | "newAmount" | "newMethod"
+>;
+
+/** ADR-146: a payment on a lead as it stands now; without a method, a reservation email's. */
+export type DepositItem = Omit<
+  Present<
+    Schemas["DepositItem"],
+    "id" | "amount" | "reservedAt" | "version"
+  >,
+  "corrections"
+> & { corrections: DepositCorrection[] };
+
 /** ADR-145: a viewing or handover already in the diary. */
 export type BookedItem = Present<Schemas["BookedItem"], "dueAt">;
 
@@ -129,12 +144,14 @@ export type PreviousEnquiry = Omit<
     | "stageLabel"
     | "openable"
   >,
-  "sourceTouches" | "statusChanges" | "assignments" | "messages"
+  "sourceTouches" | "statusChanges" | "assignments" | "messages" | "deposits"
 > & {
   sourceTouches: SourceTouchItem[];
   statusChanges: StatusChange[];
   assignments: AssignmentItem[];
   messages: MessageItem[];
+  /** ADR-146: its payments with their corrections. */
+  deposits?: DepositItem[];
 };
 
 /** EP-CUST-008 (ADR-128): one row of the Customers list. */
@@ -183,12 +200,15 @@ export type LeadDetail = Omit<
   | "reservedElsewhere"
   | "openElsewhere"
   | "onRecord"
+  | "deposits"
 > & {
   registrations?: RegistrationItem[];
   reservation?: ReservationItem;
   reservedElsewhere?: ReservedElsewhere[];
   openElsewhere?: OpenOnRegistration[];
   onRecord?: OnRecord;
+  /** ADR-146: every payment on the lead, whatever its stage, latest first. */
+  deposits?: DepositItem[];
   customerMatch?: CustomerMatch;
   outcome?: "CREATED" | "ATTACHED" | "ATTACHED_ELSEWHERE";
   sourceTouches: SourceTouchItem[];

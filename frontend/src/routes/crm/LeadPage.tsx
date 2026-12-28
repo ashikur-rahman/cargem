@@ -6,6 +6,7 @@ import { copyText } from "@/lib/browser";
 import { type CustomerChange, crmApi } from "@/features/crm/api";
 import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDialog";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
+import CorrectDepositDialog from "@/features/crm/components/CorrectDepositDialog";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
 import LeadVehiclesDialog from "@/features/crm/components/LeadVehiclesDialog";
 import PreviousEnquiries from "@/features/crm/components/PreviousEnquiries";
@@ -41,6 +42,7 @@ import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
 import { describeHandOff, handOffContext } from "@/features/crm/reviews";
 import HistoryTimeline, { type HistoryEvent } from "@/features/crm/components/HistoryTimeline";
+import { correctionLines, typedDeposits } from "@/features/crm/deposits";
 
 const MATCH_TEXT: Record<CustomerMatch, string> = {
   CREATED: "New customer created from this enquiry",
@@ -64,6 +66,8 @@ export default function LeadPage() {
   // ADR-142: whoever assigns leads hides them; a Sales Manager or System Admin reopens them.
   const canHide = useCan(P.crmAssignLead);
   const canReopen = useCan(P.crmConfigure);
+  // ADR-146: the same two put right a deposit that was typed wrongly.
+  const canCorrect = canReopen;
   const lead = useQuery({
     queryKey: ["crm", "lead", publicId],
     queryFn: () => crmApi.lead(publicId),
@@ -79,6 +83,7 @@ export default function LeadPage() {
   const [showHistory, setShowHistory] = useState(false);
   const [showReserved, setShowReserved] = useState(false);
   const [losing, setLosing] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
   const customerId = lead.data?.customerPublicId;
   const customer = useQuery({
     queryKey: ["crm", "customer", customerId],
@@ -123,6 +128,7 @@ export default function LeadPage() {
   const lostLabel = (code?: string) =>
     options.data?.lostReasons.find((r) => r.code === code)?.label ?? code;
   const isOpen = !l.wonAt && !l.lostAt;
+  const correctable = canCorrect ? typedDeposits(l.deposits) : [];
   // One line per other lead and reservation: the same one could be listed twice (client 22 Dec).
   const reservedElsewhere = (l.reservedElsewhere ?? []).filter(
     (r, i, all) =>
@@ -220,15 +226,33 @@ export default function LeadPage() {
           {/* ADR-136: the customer paid a reservation (a reservation email said so); under the
               name, green, the amount only (user 14:02). */}
           {/* Time in stage beside the reservation markers (client 21 Dec, 15:45). */}
-          {(isOpen || l.reservation) && (
+          {(isOpen || l.reservation || correctable.length > 0) && (
             <div className="doc-markers lead-head-markers">
               {l.reservation && <ReservedMarker r={l.reservation} />}
+              {/* Beside the amount, and on a lead that shows none: moved back, or lost. */}
+              {correctable.length > 0 && (
+                <button
+                  type="button"
+                  className="lead-correct-deposit"
+                  onClick={() => setCorrecting(true)}
+                >
+                  <Icon name="pencil" size={12} />
+                  Correct deposit
+                </button>
+              )}
               {/* The other open leads on this car (user 21 Dec 15:29), on every open lead (22 Dec). */}
               {isOpen && <OpenElsewhereMarker open={l.openElsewhere ?? []} />}
               {isOpen && l.daysInStage != null && (
                 <AgeingBadge ageing={l.ageing ?? "OK"} days={l.daysInStage} />
               )}
             </div>
+          )}
+          {correcting && correctable.length > 0 && (
+            <CorrectDepositDialog
+              leadPublicId={l.publicId}
+              deposits={correctable}
+              onClose={() => setCorrecting(false)}
+            />
           )}
           {narrow && (
             <LeadPhoneActions
@@ -449,6 +473,15 @@ function historyOf(
     return "move";
   };
   const events: HistoryEvent[] = [
+    // ADR-146: what was typed first stays with its move; the correction is a step of its own.
+    ...correctionLines(l.deposits).map((c) => ({
+      at: c.at,
+      kind: "deposit" as const,
+      what: `Deposit corrected from ${c.from} to ${c.to}`,
+      from: c.from,
+      to: c.to,
+      note: [c.reason, c.by && `by ${c.by}`].filter(Boolean).join(" · "),
+    })),
     ...changes.map((c) => ({
       at: c.at,
       kind: "customer" as const,

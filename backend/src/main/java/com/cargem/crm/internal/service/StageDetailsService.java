@@ -3,6 +3,8 @@ package com.cargem.crm.internal.service;
 import com.cargem.crm.api.CrmDtos;
 import com.cargem.crm.internal.domain.Lead;
 import com.cargem.crm.internal.domain.PipelineStage;
+import com.cargem.crm.internal.repo.LeadReservationRepository;
+import com.cargem.platform.api.Money;
 import com.cargem.platform.api.error.DomainException;
 import com.cargem.platform.api.error.ErrorCode;
 import java.math.BigDecimal;
@@ -158,14 +160,63 @@ public class StageDetailsService {
           .map(r -> Kept.of(pounds(new BigDecimal(r.amount())) + " already recorded", Map.of()))
           .orElseThrow(() -> refuse("Enter the deposit amount and how it was paid"));
     }
-    String method = paid.method() == null ? "" : paid.method().trim().toUpperCase(Locale.ROOT);
+    String method = methodOf(paid.method());
+    BigDecimal amount = reservations.recordTyped(lead, paid.amount(), method, actor, now);
+    return Kept.of(
+        pounds(amount) + " by " + METHODS.get(method), Map.of("deposit", figures(amount, method)));
+  }
+
+  /**
+   * EP-LBC-033 (ADR-146, user 28 Dec 16:06): puts right a deposit that was typed wrongly, on an
+   * open, won or lost lead, because what was paid does not depend on where the lead stands. The
+   * move that recorded it keeps its own words; the old and the new figures are kept with who, when
+   * and why. A payment an email reported stays as the email has it. Returns what the audit records,
+   * without the reason's words (AGENTS §6.5).
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  Map<String, Object> correctDeposit(
+      Lead lead, long depositId, CrmDtos.CorrectDepositRequest request, long actor, Instant now) {
+    LeadReservationRepository.Payment before =
+        reservations
+            .paymentOn(lead, depositId)
+            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Deposit not found"));
+    if (before.method() == null) {
+      throw refuse("A payment reported by a reservation email cannot be corrected");
+    }
+    if (before.version() != request.version()) {
+      throw new DomainException(ErrorCode.VERSION_CONFLICT);
+    }
+    String reason = request.reason() == null ? "" : request.reason().trim();
+    if (reason.isEmpty()) {
+      throw refuse("Give a reason for correcting this deposit");
+    }
+    String method = methodOf(request.method());
+    BigDecimal amount = Money.of(request.amount()).amount();
+    if (amount.compareTo(before.amount()) == 0 && method.equals(before.method())) {
+      throw refuse("Change the amount or how it was paid");
+    }
+    reservations.correctTyped(lead, before, amount, method, reason, actor, now);
+    return Map.of(
+        "depositId",
+        before.id(),
+        "from",
+        figures(before.amount(), before.method()),
+        "to",
+        figures(amount, method),
+        "reasonGiven",
+        true);
+  }
+
+  private static String methodOf(String typed) {
+    String method = typed == null ? "" : typed.trim().toUpperCase(Locale.ROOT);
     if (!METHODS.containsKey(method)) {
       throw refuse("A deposit is paid by card machine, bank transfer, Stripe link or cash");
     }
-    BigDecimal amount = reservations.recordTyped(lead, paid.amount(), method, actor, now);
-    return Kept.of(
-        pounds(amount) + " by " + METHODS.get(method),
-        Map.of("deposit", Map.of("amount", amount.toPlainString(), "method", method)));
+    return method;
+  }
+
+  private static Map<String, Object> figures(BigDecimal amount, String method) {
+    return Map.of("amount", Money.of(amount).asString(), "method", method);
   }
 
   // --- Viewing and Handover ------------------------------------------------

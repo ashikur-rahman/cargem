@@ -191,6 +191,9 @@ public class LeadService {
           people.add(a.getToUserId());
           people.add(a.getActorUserId());
         });
+    LeadReservationService.Deposits paid =
+        reservations.depositsOf(dealershipId(), List.of(lead.getId()));
+    people.addAll(paid.people());
     Map<Long, String> names = namesOf(people);
     List<CrmDtos.AssignmentItem> assignmentItems =
         assignmentItems(assignmentRows, names, identity.siteNames(dealershipId()));
@@ -266,7 +269,8 @@ public class LeadService {
         reservation,
         reservedElsewhere,
         openElsewhere,
-        lead.isOpen() ? stageDetails.onRecord(lead) : null);
+        lead.isOpen() ? stageDetails.onRecord(lead) : null,
+        paid.of(lead.getId(), names));
   }
 
   /**
@@ -709,6 +713,17 @@ public class LeadService {
         (won ? "won" : "lost") + " -> reopened in " + to.getCode(),
         Map.of("from", won ? "WON" : "LOST", "to", to.getCode(), "reopened", true));
     return detail(lead.getPublicId().toString());
+  }
+
+  /** EP-LBC-033 (ADR-146): a deposit typed in by hand is put right, with a reason. */
+  @Transactional
+  public CrmDtos.LeadDetail correctDeposit(
+      String publicId, long depositId, CrmDtos.CorrectDepositRequest request) {
+    Lead lead = requireVisibleLead(publicId);
+    Map<String, Object> changed =
+        stageDetails.correctDeposit(lead, depositId, request, actorId(), clock.instant());
+    audit.record(AuditAction.LEAD_DEPOSIT_CORRECTED, "LEAD", lead.getId(), null, null, changed);
+    return detail(publicId);
   }
 
   /** The stage a won lead was moved from, or the first stage when that one is no longer used. */

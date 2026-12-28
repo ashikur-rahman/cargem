@@ -11,6 +11,8 @@ import com.cargem.crm.internal.repo.LeadReservationRepository;
 import com.cargem.crm.internal.repo.LeadStageHistoryRepository;
 import com.cargem.crm.internal.repo.PipelineStageRepository;
 import com.cargem.platform.api.Money;
+import com.cargem.platform.api.error.DomainException;
+import com.cargem.platform.api.error.ErrorCode;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
@@ -140,6 +142,85 @@ public class LeadReservationService {
     return reservations
         .latestOf(lead.getDealershipId(), lead.getId())
         .map(LeadReservationService::item);
+  }
+
+  /** Payments with their corrections (ADR-146), read together for one lead or several. */
+  record Deposits(
+      java.util.List<LeadReservationRepository.Payment> payments,
+      java.util.List<LeadReservationRepository.Correction> corrections) {
+
+    /** Who typed each payment and who corrected it, to look their names up in one go. */
+    java.util.List<Long> people() {
+      return java.util.stream.Stream.concat(
+              payments.stream().map(LeadReservationRepository.Payment::recordedBy),
+              corrections.stream().map(LeadReservationRepository.Correction::correctedBy))
+          .toList();
+    }
+
+    /** One lead's payments, latest first, each with its corrections, latest first. */
+    java.util.List<CrmDtos.DepositItem> of(long leadId, Map<Long, String> names) {
+      return payments.stream()
+          .filter(p -> p.leadId() == leadId)
+          .map(
+              p ->
+                  new CrmDtos.DepositItem(
+                      p.id(),
+                      p.vrm(),
+                      money(p.amount()),
+                      p.method(),
+                      p.reservedAt(),
+                      names.get(p.recordedBy()),
+                      p.version(),
+                      corrections.stream()
+                          .filter(c -> c.paymentId() == p.id())
+                          .map(
+                              c ->
+                                  new CrmDtos.DepositCorrection(
+                                      c.at(),
+                                      names.get(c.correctedBy()),
+                                      c.reason(),
+                                      money(c.oldAmount()),
+                                      c.oldMethod(),
+                                      money(c.newAmount()),
+                                      c.newMethod()))
+                          .toList()))
+          .toList();
+    }
+  }
+
+  /** Every payment on these leads, whatever their stage, with its corrections (ADR-146). */
+  Deposits depositsOf(long dealershipId, Collection<Long> leadIds) {
+    var payments = reservations.paymentsOf(dealershipId, leadIds);
+    // Only a correction raises a payment's version, so most leads need no second look.
+    boolean corrected = payments.stream().anyMatch(p -> p.version() > 0);
+    return new Deposits(
+        payments,
+        corrected ? reservations.correctionsOf(dealershipId, leadIds) : java.util.List.of());
+  }
+
+  /** One payment on this lead, or nothing when it is not on it. */
+  Optional<LeadReservationRepository.Payment> paymentOn(Lead lead, long paymentId) {
+    return reservations.paymentsOf(lead.getDealershipId(), java.util.List.of(lead.getId())).stream()
+        .filter(p -> p.id() == paymentId)
+        .findFirst();
+  }
+
+  /**
+   * ADR-146: the corrected figures of a typed payment, with the old ones kept. Refused when someone
+   * else corrected it since {@code before} was read.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void correctTyped(
+      Lead lead,
+      LeadReservationRepository.Payment before,
+      BigDecimal amount,
+      String method,
+      String reason,
+      long actor,
+      Instant now) {
+    if (!reservations.correct(lead.getDealershipId(), before, amount, method, reason, actor, now)) {
+      throw new DomainException(ErrorCode.VERSION_CONFLICT);
+    }
   }
 
   private static CrmDtos.ReservationItem item(LeadReservationRepository.Row r) {

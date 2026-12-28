@@ -1252,6 +1252,22 @@ export interface paths {
         patch: operations["updateTeam"];
         trace?: never;
     };
+    "/api/v1/crm/leads/{publicId}/deposits/{depositId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["correctDeposit"];
+        trace?: never;
+    };
     "/api/v1/crm/customers/{publicId}": {
         parameters: {
             query?: never;
@@ -3043,6 +3059,29 @@ export interface components {
             endsAt?: string;
             responsibleName?: string;
         };
+        DepositCorrection: {
+            /** Format: date-time */
+            at?: string;
+            byName?: string;
+            reason?: string;
+            oldAmount?: string;
+            oldMethod?: string;
+            newAmount?: string;
+            newMethod?: string;
+        };
+        DepositItem: {
+            /** Format: int64 */
+            id?: number;
+            registration?: string;
+            amount?: string;
+            method?: string;
+            /** Format: date-time */
+            reservedAt?: string;
+            recordedByName?: string;
+            /** Format: int64 */
+            version?: number;
+            corrections?: components["schemas"]["DepositCorrection"][];
+        };
         EnquiryItem: {
             publicId?: string;
             vehicleRegistration?: string;
@@ -3101,6 +3140,7 @@ export interface components {
             reservedElsewhere?: components["schemas"]["ReservedElsewhere"][];
             openElsewhere?: components["schemas"]["OpenOnRegistration"][];
             onRecord?: components["schemas"]["OnRecord"];
+            deposits?: components["schemas"]["DepositItem"][];
         };
         OnRecord: {
             deposit?: components["schemas"]["ReservationItem"];
@@ -3607,6 +3647,13 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        CorrectDepositRequest: {
+            amount: number;
+            method?: string;
+            reason?: string;
+            /** Format: int64 */
+            version: number;
+        };
         UpdateCustomerRequest: {
             title?: string;
             firstName?: string;
@@ -3973,6 +4020,7 @@ export interface components {
             statusChanges?: components["schemas"]["StatusChange"][];
             assignments?: components["schemas"]["AssignmentItem"][];
             messages?: components["schemas"]["MessageItem"][];
+            deposits?: components["schemas"]["DepositItem"][];
         };
         StatusChange: {
             fromStageLabel?: string;
@@ -6659,6 +6707,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Teams"];
+                };
+            };
+        };
+    };
+    correctDeposit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+                depositId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectDepositRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadDetail"];
                 };
             };
         };

@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -226,6 +227,19 @@ public class CrmController {
   @PreAuthorize("hasAuthority('" + Permissions.CRM_CONFIGURE + "')")
   public CrmDtos.LeadDetail reopen(@PathVariable String publicId) {
     return leads.reopen(publicId);
+  }
+
+  /**
+   * EP-LBC-033 (ADR-146): put right a deposit typed in by hand, with a reason. Sales Manager and
+   * System Admin, who are the holders of crm.configure.
+   */
+  @PatchMapping("/leads/{publicId}/deposits/{depositId}")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_CONFIGURE + "')")
+  public CrmDtos.LeadDetail correctDeposit(
+      @PathVariable String publicId,
+      @PathVariable long depositId,
+      @Valid @RequestBody CrmDtos.CorrectDepositRequest body) {
+    return leads.correctDeposit(publicId, depositId, body);
   }
 
   /** EP-LBC-026 (ADR-134): another registration on an open lead, optionally made primary. */

@@ -2,7 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ErrorState } from "@/components/feedback/States";
 import { crmApi } from "@/features/crm/api";
-import type { LeadDetail, PreviousEnquiry } from "@/features/crm/types";
+import { withCorrections } from "@/features/crm/deposits";
+import type {
+  LeadDetail,
+  PreviousEnquiry,
+  StatusChange,
+} from "@/features/crm/types";
 import { formatDate } from "@/lib/format";
 import { MessageTimeline } from "./LeadConversation";
 import { RegPlate, SourceTag } from "./LeadTags";
@@ -78,6 +83,23 @@ function outcomeOf(p: PreviousEnquiry): [string, string] {
   return ["badge-muted", `Open: ${p.stageLabel}`];
 }
 
+function Change({ change: c }: { change: StatusChange }) {
+  return (
+    <li>
+      <span className="history-when">{formatDate(c.at)}</span>
+      {c.fromStageLabel ? `${c.fromStageLabel} to ${c.toStageLabel ?? ""}` : `Created in ${c.toStageLabel ?? ""}`}
+      {c.actorName && <span className="text-subtle"> by {c.actorName}</span>}
+      {/* A move the system made says why, such as "Reservation email" (ADR-136); one a person made
+          says what the stage asked for (ADR-145). */}
+      {c.fromStageLabel && c.reason && (
+        <span className="history-note">
+          {[c.reason, c.note].filter(Boolean).join(": ")}
+        </span>
+      )}
+    </li>
+  );
+}
+
 function Enquiry({ enquiry: p }: { enquiry: PreviousEnquiry }) {
   const [badge, outcome] = outcomeOf(p);
   const sources = [
@@ -133,20 +155,19 @@ function Enquiry({ enquiry: p }: { enquiry: PreviousEnquiry }) {
           <p className="text-subtle">None recorded.</p>
         ) : (
           <ol className="history-list">
-            {p.statusChanges.map((c, i) => (
-              <li key={`${c.at}-${i}`}>
-                <span className="history-when">{formatDate(c.at)}</span>
-                {c.fromStageLabel ? `${c.fromStageLabel} to ${c.toStageLabel ?? ""}` : `Created in ${c.toStageLabel ?? ""}`}
-                {c.actorName && <span className="text-subtle"> by {c.actorName}</span>}
-                {/* A move the system made says why, such as "Reservation email" (ADR-136); one a
-                    person made says what the stage asked for (ADR-145). */}
-                {c.fromStageLabel && c.reason && (
-                  <span className="history-note">
-                    {[c.reason, c.note].filter(Boolean).join(": ")}
-                  </span>
-                )}
-              </li>
-            ))}
+            {withCorrections(p.statusChanges, p.deposits).map((step, i) =>
+              step.correction ? (
+                // ADR-146: a move above or below still says what was typed first.
+                <li key={`${step.correction.at}-${i}`}>
+                  <span className="history-when">{formatDate(step.correction.at)}</span>
+                  Deposit corrected: {step.correction.from} to {step.correction.to}
+                  {step.correction.by && <span className="text-subtle"> by {step.correction.by}</span>}
+                  <span className="history-note">{step.correction.reason}</span>
+                </li>
+              ) : (
+                <Change key={`${step.change.at}-${i}`} change={step.change} />
+              ),
+            )}
           </ol>
         )}
 
