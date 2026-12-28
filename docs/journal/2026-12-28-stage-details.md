@@ -40,7 +40,7 @@ time and a car already booked are warnings.
 
 **Deployed.** On the PC only (8089), 14:39: database `V22.44`, healthy after 19 seconds; 646 leads, 933 history rows, 76 payments and
 56 bookings before and after. Looked at there without changing anything: the card, **Mark lost** on the lead, the four pop-ups
-and the diary. The way back: `cargem-before-v22-44-20261228.dump` in `C:\\cargem-backups` and the images
+and the diary. The way back: `cargem-before-v22-44-20261228.dump` in `C:\cargem-backups` and the images
 `cargem-{backend,frontend}-before-v22-44`. Not pushed; the server still runs `3f3ea40`.
 
 ## Next step
