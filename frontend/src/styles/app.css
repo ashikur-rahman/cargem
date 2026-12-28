@@ -646,20 +646,29 @@ a.button-primary {
   display: inline-flex;
   align-items: center;
   min-height: 22px;
-  padding: 0 8px;
+  padding: 0 7px 0 12px;
   font-size: var(--text-xs);
-  font-weight: 600;
-  font-feature-settings: "zero";
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   white-space: nowrap;
   color: var(--plate-fg);
-  background: var(--plate-bg);
-  border-radius: var(--radius-chip);
+  background: linear-gradient(90deg, var(--plate-band) 6px, var(--plate-bg) 6px);
+  border: 1px solid var(--plate-border);
+  border-left-color: var(--plate-band);
+  border-radius: 4px;
 }
 
 .reg-plate-primary {
   min-height: 28px;
+  padding: 0 10px 0 17px;
+  background: linear-gradient(90deg, var(--plate-band) 8px, var(--plate-bg) 8px);
   font-size: var(--text-base);
+}
+
+.plate-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
 
 .source-tag-primary {
@@ -770,7 +779,7 @@ a.button-primary {
   font-size: var(--text-2xs);
   font-weight: 600;
   line-height: 17px;
-  color: var(--color-on-danger);
+  color: var(--on-dot);
   text-align: center;
   background: var(--dot);
   border-radius: 999px;

@@ -5,6 +5,14 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — Colour schemes, dark mode and white registration plates (ADR-147, user 16:05, 16:10)
+
+- **Theme:** four swatches (Lime, Lilac, Peach, Teal) and a light and dark switch in the top bar, on More on a phone. Kept in the browser. Light Teal stays the default.
+- **Plates:** registrations are white with a blue band and black letters; the customer page and the My day list now show them as plates too.
+- **Fix:** the count on a bell is readable in dark mode. Printing in dark mode gives a light page.
+- **Tests:** `tokens.test` covers all eight combinations; `theme.test`; `e2e/theme.spec`. Frontend only: no migration, endpoint, permission or dependency.
+- Files: `DECISIONS` (`ADR-147`), `SKILL.md` §0, `UI_UX_SPECIFICATION`, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-28-colour-themes.md`.
+
 ## 2026-12-28 — The day's board work pushed to `main` on both remotes (user 15:11)
 
 - `CRM` and `main` go from `3f3ea40` to `board-stages-28dec`: `ADR-143`, `ADR-144`, `ADR-145`, `INT-R-51`, `V22_42` to

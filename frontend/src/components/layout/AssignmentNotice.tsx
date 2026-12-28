@@ -84,7 +84,7 @@ export default function AssignmentNotice() {
               </Link>
               {i.vehicleRegistration && (
                 <span className="reg-plate-wrap">
-                  <span className="reg-plate inbox-plate">{i.vehicleRegistration}</span>
+                  <span className="reg-plate">{i.vehicleRegistration}</span>
                   <CopyButton text={i.vehicleRegistration} />
                 </span>
               )}

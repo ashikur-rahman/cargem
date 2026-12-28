@@ -1,12 +1,13 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useNavigation, type NavItem } from "@/components/layout/navigation";
+import ThemeControl from "@/components/layout/ThemeControl";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { useLogoutMutation } from "@/features/auth/hooks";
 import { useSession } from "@/lib/permissions";
 
 /**
  * More, the phone's last tab (ADR-141): every page this person may open that has no tab of its own,
- * then their profile and Log out, which a computer shows in the top bar.
+ * then the theme, their profile and Log out, which a computer shows in the top bar.
  */
 export default function MorePage() {
   const { main, admin, tabs } = useNavigation();
@@ -24,6 +25,12 @@ export default function MorePage() {
       </header>
       <Group title="Work" items={work} />
       <Group title="Administration" items={admin} />
+      <section aria-labelledby="more-theme">
+        <h2 id="more-theme" className="more-heading">
+          Theme
+        </h2>
+        <ThemeControl />
+      </section>
       <section aria-labelledby="more-account">
         <h2 id="more-account" className="more-heading">
           {session.user.firstName} {session.user.lastName}

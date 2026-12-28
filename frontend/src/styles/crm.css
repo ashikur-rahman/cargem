@@ -1482,11 +1482,6 @@ button.legend-item:hover {
   align-items: center;
 }
 
-.inbox-plate {
-  padding: 1px 6px;
-  font-size: var(--text-xs);
-}
-
 .chip-muted {
   color: var(--color-text-muted);
   background: var(--color-surface-muted);

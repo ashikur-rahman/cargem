@@ -158,10 +158,13 @@ function FollowUpTable({
               <td>
                 <Link to={bookingLink(a) ?? "/crm/my-day"}>{a.leadName}</Link>
                 {a.vehicleRegistration && (
-                  <span className="text-muted">
+                  <>
                     {" "}
-                    · {a.vehicleRegistration} <CopyButton text={a.vehicleRegistration} />
-                  </span>
+                    <span className="reg-plate-wrap">
+                      <span className="reg-plate">{a.vehicleRegistration}</span>
+                      <CopyButton text={a.vehicleRegistration} />
+                    </span>
+                  </>
                 )}
               </td>
               {onDone && (

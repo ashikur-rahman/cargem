@@ -237,7 +237,7 @@ function ActivityRow({ a }: { a: ActivityItem }) {
           <Link to={bookingLink(a) ?? "/crm/my-day"}>{a.leadName}</Link>
           {a.vehicleRegistration && (
             <span className="reg-plate-wrap">
-              <span className="reg-plate inbox-plate">
+              <span className="reg-plate">
                 {a.vehicleRegistration}
               </span>
               <CopyButton text={a.vehicleRegistration} />
