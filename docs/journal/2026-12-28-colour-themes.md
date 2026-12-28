@@ -27,4 +27,5 @@ Previous enquiries (`HANDOFF`, 28 December afternoon). The other specs were not 
 
 ## Next step
 
-The user tries it on 8089, combined with the deposit correction. Not pushed.
+On 8089 since 16:46, joined with the deposit correction; results in `2026-12-28-deposit-correction.md`. The user tries it there.
+Not pushed.

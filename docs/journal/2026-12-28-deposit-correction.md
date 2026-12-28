@@ -33,5 +33,19 @@ reported is not corrected; the board, the lead and other leads on the car show t
 - `V22_45` on a private copy of the live data: 50 ms; 650 leads, 944 history rows, 79 payments and their total the same before
   and after. One of the two deposits typed there was corrected on screen. The copy was deleted.
 
+**Joined with the colour schemes** (`ADR-147`) on branch `themes-and-deposits-28dec`, merge `4763b6e`. The server code is the
+same as in the deposit commit, so its suites were not repeated.
+- Types, lint, build and `doc-lint` clean; Vitest 156 of 156 in 21 files.
+- axe on the lead, the correction pop-up, the History and the board in all eight looks, 1440px wide: nothing found.
+- All 31 browser files: 30 pass, `lead-flow` as above. `theme` failed at first because it measured colours that were still
+  fading; it now waits for them (`67b8a70`). `chat-monitor` and `reports` passed on a repeat: the first needs `chat` before it,
+  the second had met the sign-in limit of the test server.
+
+**On the PC's 8089 since 16:46.** Backup and image tags first; `V22_45` took 47 ms. The same before and after: 651 leads, 946
+history rows, 80 payments and their total, 492 customers, 60 activities, 12 users. Looked at with every changing request
+stopped in the browser: each scheme in light and dark, kept after a reload, with nothing found by axe on the board; 86
+plates on 102 cards, none cut off; **Correct deposit** on both leads with a typed deposit, its pop-up opened and cancelled;
+none on a lead whose payment came by email. No correction was saved there. Not pushed.
+
 **Open.** Removing a deposit, for example one typed on the wrong lead, was not part of the question and is not built. `C-1`
 (which money allows Won) is still the user's.

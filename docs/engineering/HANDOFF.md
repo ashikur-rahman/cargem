@@ -2,35 +2,44 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-28 afternoon (`ADR-143…145`, pushed to `main` at 15:11's word) · `CRM` = `main` on both remotes · the server installs it itself after GitHub's checks · the script prints the exact commit.
+> **Last updated:** 2026-12-28 16:50 (`ADR-146` and `ADR-147` on the PC only, **not pushed**; `ADR-143…145` on `main` since 15:37) · `CRM` = `main` on both remotes · the server installs `main` itself after GitHub's checks · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 2026-12-28 16:30: colour schemes, dark mode and white plates, on branch `colour-themes`, not pushed
+### 2026-12-28 16:50: deposit correction, colour schemes, dark mode and white plates, on the PC's 8089, not pushed
 
-- `ADR-147`, from `f2d532f`, frontend only. The user is to try it on 8089 before anything is pushed. The deposit correction
-  is a separate branch from the same commit; both add to the top of this file, `CHANGELOG` and `DECISIONS`.
-- Journal: `2026-12-28-colour-themes.md`.
+- **Where things are.** Branch `themes-and-deposits-28dec`, local only. It joins `deposit-correction-28dec` (`66b5234`:
+  `ADR-146`, `V22_45`) and `colour-themes` (`1addd5d`: `ADR-147`, frontend only). Both start at `f2d532f`, so either can go
+  out alone. The PC's 8089 runs the joined version from `.worktrees/crm-fixes` since 16:46, database `V22.45`.
+- **Next:** the user tries it on 8089. On their word, `CRM` and `main` fast-forward to it on both remotes, and the server
+  follows (`V22.45`, additive).
+- **Way back on the PC:** images `cargem-backend-before-v22-45` and `cargem-frontend-before-v22-45`, and the dump
+  `C:\cargem-backups\cargem-before-v22-45-20261228.dump`.
+- **Open:** a deposit typed on the wrong lead can be corrected but not removed; mentioned to the user in the report, not asked for yet.
+- Journals: `2026-12-28-deposit-correction.md` (with the results of the joined version), `2026-12-28-colour-themes.md`.
 
 ### 2026-12-28 afternoon: lead board stages and pop-ups, pushed to `main` (15:11)
 
-- **Where things are.** `CRM` = `main` = `board-stages-28dec` on both remotes, at the user's word. The PC's 8089 runs the same
-  screens and server from `.worktrees/crm-fixes`, database `V22.44`. The server installs `main` by itself once GitHub's
+- **Where things are.** `CRM` = `main` = `board-stages-28dec` on both remotes, at the user's word. The PC's 8089
+  now runs the later version above. The server installs `main` by itself once GitHub's
   checks pass, and goes from `V22.41` to `V22.44`. **Not confirmed from the PC:** ask the user whether it shows the new board.
 - **What is in it:** stage targets in clock hours, stage titles that open the list, the History timeline
   (`ADR-143`, `V22_42`); the stage order and its buttons (`ADR-144`, `V22_43`); the Review emails tab (`INT-R-51`); one forward
   arrow on the card, Mark lost on the lead, and the pop-ups for contact, deposit, viewing and handover (`ADR-145`,
   `V22_44`); the tighter card and the stage bars that point to the next stage (14:48, 14:51, frontend only).
-- **Open:** may Sales Managers correct a mistyped deposit, with a reason (`OD-STAGE-2`, asked 15:08, not answered)? Which
-  money allows Won (`C-1`, `MD-16`)?
+- **Open:** which money allows Won (`C-1`, `MD-16`)? `OD-STAGE-2` is answered: `ADR-146`, above.
 - **Small faults found while testing, all older than this push:** the copy button inside the Previous enquiries heading
-  (accessibility, 24 Dec); the notification count's contrast in dark mode; the initials button has no name on a phone; the
-  Inbox has no fixed order for two leads whose last messages carry the same time (`LeadConversationService.inbox`).
+  (accessibility, 24 Dec); the initials button has no name on a phone; the Inbox has no fixed order for two leads whose last
+  messages carry the same time (`LeadConversationService.inbox`); the server logs a browser that leaves before its answer
+  arrives as an unhandled error ("Broken pipe", harmless, but it hides real ones). The notification count's contrast in dark
+  mode is fixed by `ADR-147`.
 - **Browser tests, to save time:** a sign-in limit allows about 10 per account in 5 minutes, and a server restart clears it;
-  `auth` and `admin` need an empty database, the `e2e` profile and an administrator without an authenticator;
-  `meeting-review` needs `E2E_PG_CONTAINER` and `E2E_PG_DB`; clear `e2e.sales`' email address before repeating `crm`.
+  `auth` and `admin` need an empty database, the `e2e` profile, the `BOOTSTRAP_ADMIN_*` values of `.env.example`, and then
+  `must_change_password` and `totp_required` off for that administrator; `meeting-review` needs `E2E_PG_CONTAINER` and
+  `E2E_PG_DB`; `chat-monitor` needs `chat` run first on the same database; clear `e2e.sales`' email address before repeating
+  `crm`.
 - Journals: `2026-12-28-stage-targets.md`, `2026-12-28-stage-details.md`, `2026-12-28-review-emails-tab.md`.
 
 ### 2026-12-28 morning: seven CRM fixes, live in `3f3ea40` (`ADR-142`)
@@ -76,7 +85,9 @@
 
 **Still open (most urgent first).**
 1. **Before the public domain opens:** upgrade the out-of-date libraries (Spring Boot 3.5 no longer gets free security
-   updates); check the hard-coded Docker address in `Caddyfile.tunnel`; make both repos private and give the server its
+   updates); check the hard-coded Docker address in `Caddyfile.tunnel`; send the pages the `Content-Security-Policy` of
+   `SECURITY_DESIGN` §5 (28 Dec: only the API sends it, none of the Caddy files do, and the start-up script in `index.html`
+   first needs its hash or a file of its own); make both repos private and give the server its
    own GitHub access; disable the e2e test accounts on the PC and take their details out of the repo; make the final copy
    of the PC's data to the server.
 2. **Autodeploy silently missed updates** on 24 Dec: git refused the app folder ("dubious ownership") and `cargemctl`
