@@ -139,6 +139,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-141 | The Cargem look: the device's system font with Inter elsewhere, one deep teal for actions, quiet grey canvas, borderless white cards, pill buttons; below 768 px the web app is laid out as an installable phone app with bottom tabs | Accepted 2026-12-24 (user, 12:41) | Continuous |
 | ADR-142 | The board has no limit and leads leave it by hand, one or several at once; follow-ups go with a reassigned lead and close with a lost one; a lead won or lost by mistake is reopened; one customer per email and phone, and forms fill from the record | Accepted 2026-12-28 (user, 10:49) | Continuous |
 | ADR-143 | Lead stage targets are clock hours a Sales Manager or System Admin sets; stage titles open the list; Qualified is "Commu. Started" | Accepted 2026-12-28 (user, 12:36) | Continuous |
+| ADR-144 | On the lead board Reserved / Deposit comes before Booking / Viewing | Accepted 2026-12-28 (user, 13:04) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1794,6 +1795,24 @@ with a blank name made a customer called "Email:".
 can no longer hide leads; no seeded role is like that. Follow-ups already left with a previous salesperson or on a lost
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
+
+### ADR-144 — Reserved / Deposit comes before Booking / Viewing
+
+**Status:** Accepted 2026-12-28 (user, 13:04): *"first New Lead, after that Commu. Started, Reserved / Deposit, then
+Booking / Viewing, then Handover, then Won / Sold"*. The title stays "Booking / Viewing".
+
+**Decision.** `V22_43` swaps the two positions on the lead board where the shipped order is still in place. Codes,
+history and probabilities are unchanged.
+
+**Consequences.** Everything that reads the order follows it:
+- A reservation email still moves an open lead forward only, so a lead already in Booking / Viewing stays there.
+- A lead in Booking / Viewing now counts as "Reserved / Deposit or later": it shows its £99 marker, and the
+  48-hour review treats it as having secured a reservation. The six leads in Booking / Viewing on the day of the change
+  reached it under the old order, so they count too.
+- Moving a reserved lead to Booking / Viewing is a move forward and asks nothing; moving it to Commu. Started or New
+  Lead still asks first.
+- The lead History no longer labels a move "onward" or "back", because older moves were made under the old order
+  (`CFG-R-18`).
 
 ### ADR-143 — Lead stage targets in clock hours, set on screen
 

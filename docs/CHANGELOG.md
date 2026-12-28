@@ -10,6 +10,7 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - Each lead stage has a target in clock hours (New Lead 48, Commu. Started 48, Booking / Viewing 48, Reserved / Deposit 24, Handover 24; Won none), changed by a System Admin or Sales Manager on the board's **Stage targets** screen (`EP-LBC-031/032`, `V22_42`). Cards show time in stage in hours under two days.
 - A stage title on the board opens the Leads list for that stage; everyone now sees the Stage filter there.
 - "Qualified — Communication Started" is now "Commu. Started".
+- The lead board order is New Lead, Commu. Started, Reserved / Deposit, Booking / Viewing, Handover, Won / Sold (`ADR-144`, `V22_43`, user 13:04).
 - The lead's History is a timeline grouped by day, with an icon and colour for each kind of event.
 
 ## 2026-12-28 — Board without a limit, reopening, follow-ups that follow the lead, one customer per phone (ADR-142, user 10:49)

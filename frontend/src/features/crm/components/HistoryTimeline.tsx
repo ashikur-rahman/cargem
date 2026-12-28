@@ -7,7 +7,7 @@ import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
  */
 export type HistoryEvent = {
   at: string;
-  kind: "start" | "forward" | "back" | "won" | "reopen" | "assign" | "customer";
+  kind: "start" | "move" | "won" | "reopen" | "assign" | "customer";
   what: string;
   from?: string | undefined;
   to?: string | undefined;
@@ -19,8 +19,7 @@ const LOOK: Record<
   { icon: IconName; tone: string; label: string }
 > = {
   start: { icon: "sprout", tone: "success", label: "Lead created" },
-  forward: { icon: "arrow-right", tone: "accent", label: "Moved on" },
-  back: { icon: "arrow-left", tone: "warning", label: "Moved back" },
+  move: { icon: "arrow-right", tone: "accent", label: "Stage changed" },
   won: { icon: "trophy", tone: "success", label: "Won" },
   reopen: { icon: "history", tone: "warning", label: "Reopened" },
   assign: { icon: "user-check", tone: "info", label: "Reassigned" },

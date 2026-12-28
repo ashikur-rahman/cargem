@@ -133,8 +133,7 @@ export default function LeadPage() {
   );
   // The Actions box shows for an open lead to someone who moves or assigns leads.
   const actionsShown = (canAssign || canMove) && isOpen && !!options.data;
-  const stageOrder = (options.data?.stages ?? []).map((st) => st.code);
-  const history = historyOf(l, stageLabel, stageOrder, changes.data ?? []);
+  const history = historyOf(l, stageLabel, changes.data ?? []);
   // The primary registration first, then the lead's others, then the customer's other cars (ADR-134).
   const plates = [
     ...(l.vehicleRegistration ? [l.vehicleRegistration] : []),
@@ -415,17 +414,16 @@ export default function LeadPage() {
 function historyOf(
   l: LeadDetail,
   stageLabel: (code?: string) => string,
-  stageOrder: string[],
   changes: CustomerChange[],
 ): HistoryEvent[] {
-  // A stage move is drawn by its kind (user 28 Dec 12:36): onward, back, won, or reopened.
+  // A stage move is drawn by its kind (user 28 Dec 12:36): won, reopened, or a change of stage.
+  // Not "onward" or "back": the stage order changed on 28 Dec (ADR-144), and an older move must not
+  // be judged by today's order (CFG-R-18).
   const kindOf = (from?: string | null, to?: string | null): HistoryEvent["kind"] => {
     if (!from) return "start";
     if (to === "WON") return "won";
     if (from === "WON") return "reopen";
-    const a = stageOrder.indexOf(from);
-    const b = stageOrder.indexOf(to ?? "");
-    return a >= 0 && b >= 0 && b < a ? "back" : "forward";
+    return "move";
   };
   const events: HistoryEvent[] = [
     ...changes.map((c) => ({
