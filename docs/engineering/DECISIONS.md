@@ -137,6 +137,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-137 | Schedule: one booking dialog with a tab per kind (meeting, test drive, follow-up call, vehicle handover, task, note) on the lead and the customer; bookings stay in `crm_activities`; a shared Diary (`diary.use`) for reception and managers; reception marks a customer arrived and the salesperson is alerted | Accepted 2026-12-21 (user, 16:25) | MS-2 |
 | ADR-138 | Logistics and Workshop roles with the diary; the arrival alert also reaches holders of `diary.arrival_alerts` (System Admin, Sales Controller), each dismissing their own; a Schedule note is a task in the diary; reception adds a walk-in customer while booking | Accepted 2026-12-21 (user, 16:55) | MS-2 |
 | ADR-141 | The Cargem look: the device's system font with Inter elsewhere, one deep teal for actions, quiet grey canvas, borderless white cards, pill buttons; below 768 px the web app is laid out as an installable phone app with bottom tabs | Accepted 2026-12-24 (user, 12:41) | Continuous |
+| ADR-142 | The board has no limit and leads leave it by hand, one or several at once; follow-ups go with a reassigned lead and close with a lost one; a lead won or lost by mistake is reopened; one customer per email and phone, and forms fill from the record | Accepted 2026-12-28 (user, 10:49) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1754,6 +1755,44 @@ in the product.
 **Consequences.** Two records with different guarantees: `audit_logs` (complete, transactional, append-only) and
 `user_activity_log` (high-volume, best-effort). Partition maintenance and a viewing permission are needed before
 capture starts.
+
+### ADR-142 — Leads leave the board by hand, mistakes are undone, and a customer is entered once
+
+**Status:** Accepted 2026-12-28 (user, 10:49).
+
+**Context.** The board showed at most 500 leads and filled from New Lead, so Won, Handover and Reserved were cut first.
+A reassigned lead left its follow-ups with the previous salesperson, a lost lead kept them open, and nothing undid a
+mistaken Won or Lost. Reception could enter the same person twice by typing the phone another way, and an enquiry email
+with a blank name made a customer called "Email:".
+
+**Decision.**
+
+1. **No limit on the board** (`EP-LBC-001`). A lead leaves it only when someone hides it. The Lost list still shows the
+   latest 500 and the total.
+2. **Who hides.** System Admin, Sales Manager and Sales Controller, who are the holders of `crm.assign_lead` (it was
+   `crm.configure`, which a controller does not hold). One lead from its page, or several with **Select leads** on the
+   board or the list (`EP-LBC-030`), all or none, with an undo. Hidden leads are listed to the same people.
+3. **Reopen** (`EP-LBC-029`): Sales Manager and System Admin, who are the holders of `crm.configure`. A won lead goes
+   back to the stage it was won from with its clock restarted; a lost one stays in its stage with its clock running. It
+   is back on the board if it was hidden. **Refused** while the customer has another open lead, because a customer has
+   one at a time (`ADR-135`).
+4. **Moving to Won asks first**, in the browser, wherever a stage can be changed. The server does not ask.
+5. **Follow-ups follow the lead.** Assigning by hand or automatically moves the open ones of the previous salesperson to
+   the new one. What another colleague is responsible for stays with them. While a lead is unassigned its follow-ups stay
+   where they are, because each needs a person, and move when someone gets it.
+6. **Follow-ups close with a lost lead**: cancelled with "Lead marked lost", or completed when the customer had already
+   arrived. Reopening opens again only those that the loss cancelled.
+7. **One customer per email and phone.** Every way of writing a UK number is compared, on the profile and its extra
+   contacts, mobile and landline alike. Forms that take a customer (New enquiry, walk-in, Add customer details) look the
+   whole value up as it is typed (`EP-CUST-010`) and fill from the record; another number takes the details out again.
+   Creating a second one is still refused with `DUPLICATE_CUSTOMER`.
+8. **A name is never a label.** The email reader stops a name where the next field starts; capture drops, and the
+   customer forms refuse, a name with a colon, an equals sign, an at sign or a link, or one that is only a field's label.
+
+**Consequences.** No migration and no new permission. A role that was given `crm.configure` without `crm.assign_lead`
+can no longer hide leads; no seeded role is like that. Follow-ups already left with a previous salesperson or on a lost
+lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
+make two customers; that is not part of this decision.
 
 ### ADR-141 — The Cargem look, and a phone layout that works like an app
 

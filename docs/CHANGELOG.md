@@ -5,6 +5,15 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-28 — Board without a limit, reopening, follow-ups that follow the lead, one customer per phone (ADR-142, user 10:49)
+
+- Built on branch `crm-fixes-28dec`; not pushed. No migration, no new permission, no new dependency.
+- **API:** `EP-LBC-029` (reopen), `EP-LBC-030` (hide or show several), `EP-CUST-010` (who already has this email or phone). `EP-LBC-001` has no limit; hiding needs `crm.assign_lead`.
+- **Screens:** Select leads on the board and the list; Reopen lead; a question before Won; New enquiry, walk-in and Add customer details fill from a known customer.
+- **Fixes:** the diary's customer search finds a phone as typed; marking a closed lead lost is a plain refusal, not a server error; no customer named "Email:".
+- **Tests:** `LeadOutcomeTest`, `CustomerMatchTest`, additions to `LeadEmailParsersTest`; `confirmMove.test`, `customerFill.test`; `e2e/lead-outcome.spec`. Results in the journal.
+- Files: `DECISIONS` (`ADR-142`), `API_SPECIFICATION`, `M-LEAD-LIFECYCLE`, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-28-crm-fixes.md`.
+
 ## 2026-12-28 — Answers recorded and contradictions corrected; no development (user 10:08, 10:33)
 
 - **Recorded:** deposit before Won (`MD-16`), finance approval marked by the salesperson (`MD-17`), temperature from activity plus manual marking (`MD-18`, thresholds proposed), clearing held lead emails (`MD-19`), viewings with their own record and a 48-hour gap (`MD-20`), Stripe as the source of truth (`MD-21`), `V23` approved (`MD-22`), screen decisions (`MD-23`), 48-hour review in business hours with an email (`MD-07`).

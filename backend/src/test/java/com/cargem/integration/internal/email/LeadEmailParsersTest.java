@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * One test per lead email format, on anonymised fixtures (LEAD_EMAIL_FORMATS_2026-12-15, INT-R-34).
@@ -121,6 +123,42 @@ class LeadEmailParsersTest {
     assertThat(e.vrm()).isEqualTo("FX22CGW");
     assertThat(e.businessRef()).isEqualTo("TX-FIXTURE-0001");
     assertThat(e.message()).doesNotContain("tracking.example").contains("£13,354");
+  }
+
+  /** ADR-142: every labelled sender, with the name left blank and the next field on its line. */
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "dealer-leads@messages.cargurus.com|Lead submission from CarGurus|:",
+        "noreply@clickdealer.co.uk|A customer made an enquiry|:",
+        "enquiries@clickdealer.co.uk|New Enquiry|="
+      })
+  @DisplayName("a blank name before another field on the same line is no name, never \"Email:\"")
+  void blankNameIsNotTheNextLabel(String sender, String subject, String sep) {
+    for (String body :
+        java.util.List.of(
+            "Name: Email: sam.fixture@example.com Telephone: 07700900711",
+            "Name: Email: sam.fixture@example.com\nTelephone: 07700900711",
+            "Name:\nEmail: sam.fixture@example.com\nTelephone: 07700900711")) {
+      ParsedEnquiry e = read(sender, subject, body.replace(":", sep));
+      assertThat(e.firstName()).as(body).isNull();
+      assertThat(e.lastName()).as(body).isNull();
+      assertThat(e.email()).as(body).isEqualTo("sam.fixture@example.com");
+      assertThat(e.phone()).as(body).isEqualTo("07700900711");
+    }
+    ParsedEnquiry named =
+        read(sender, subject, "Name: Sam Fixture Email: sam.fixture@example.com".replace(":", sep));
+    assertThat(named.firstName()).isEqualTo("Sam");
+    assertThat(named.lastName()).isEqualTo("Fixture");
+  }
+
+  private static ParsedEnquiry read(String sender, String subject, String body) {
+    var result =
+        LeadEmailParsers.parse(
+            new MailMessage("<fx-blank@fixtures.example>", sender, subject, null, body));
+    assertThat(result).isInstanceOf(LeadEmailParsers.Parsed.class);
+    return ((LeadEmailParsers.Parsed) result).enquiry();
   }
 
   @Test

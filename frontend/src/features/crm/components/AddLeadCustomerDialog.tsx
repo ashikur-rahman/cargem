@@ -3,6 +3,8 @@ import { type FormEvent, useState } from "react";
 import { crmApi, type AddLeadCustomerBody } from "@/features/crm/api";
 import type { LeadDetail } from "@/features/crm/types";
 import Dialog from "@/components/ui/Dialog";
+import { useCustomerFill } from "@/features/crm/customerFill";
+import CustomerMatchNotice from "./CustomerMatchNotice";
 import PostcodeLookup from "./PostcodeLookup";
 
 type Field = keyof AddLeadCustomerBody;
@@ -55,6 +57,23 @@ export default function AddLeadCustomerDialog({
     return out;
   });
 
+  const known = useCustomerFill<Field>({
+    form,
+    setForm,
+    keys: { email: "email", mobile: "mobile" },
+    values: (c) => ({
+      firstName: c.firstName,
+      lastName: c.lastName,
+      mobile: c.mobile,
+      email: c.email,
+      postcode: c.postcode,
+      addressLine1: c.addressLine1,
+      addressLine2: c.addressLine2,
+      city: c.city,
+      county: c.county,
+    }),
+  });
+
   const save = useMutation({
     mutationFn: () => {
       const body: AddLeadCustomerBody = {};
@@ -85,6 +104,7 @@ export default function AddLeadCustomerDialog({
           The enquiry came without a phone or email. Add what you have learned;
           a phone or email that is already on a customer links that customer.
         </p>
+        <CustomerMatchNotice {...known} />
         <div className="form-grid">
           {FIELDS.map((f) =>
             f.key === "postcode" ? (
@@ -133,7 +153,11 @@ export default function AddLeadCustomerDialog({
             className="button-primary"
             disabled={!hasContact || save.isPending}
           >
-            {save.isPending ? "Saving…" : "Add customer"}
+            {save.isPending
+              ? "Saving…"
+              : known.match
+                ? "Link this customer"
+                : "Add customer"}
           </button>
           <button type="button" className="button-secondary" onClick={onClose}>
             Cancel

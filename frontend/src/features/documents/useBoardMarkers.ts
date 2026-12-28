@@ -12,15 +12,25 @@ export type BoardMarker = {
   financeAt?: string;
 };
 
-/** The markers of every card on the board, in one request, keyed by lead id. */
+/** The server takes this many leads in one request; a longer board asks more than once. */
+const PER_REQUEST = 500;
+
+/** The markers of every card on the board, keyed by lead id. */
 export function useBoardMarkers(leadIds: string[]): Map<string, BoardMarker> {
   const key = useMemo(() => [...leadIds].sort(), [leadIds]);
   const q = useQuery({
     queryKey: ["documents", "board-markers", key],
-    queryFn: () =>
-      api.post<BoardMarker[]>("/crm/board/document-markers", {
-        leads: key.slice(0, 500),
-      }),
+    queryFn: async () => {
+      const parts: string[][] = [];
+      for (let i = 0; i < key.length; i += PER_REQUEST)
+        parts.push(key.slice(i, i + PER_REQUEST));
+      const markers = await Promise.all(
+        parts.map((leads) =>
+          api.post<BoardMarker[]>("/crm/board/document-markers", { leads }),
+        ),
+      );
+      return markers.flat();
+    },
     enabled: key.length > 0,
     placeholderData: (prev) => prev,
   });

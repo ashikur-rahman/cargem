@@ -9,6 +9,8 @@ import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
 import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import MoveStageDialog from "@/features/crm/components/MoveStageDialog";
 import PhoneFilters from "@/components/ui/PhoneFilters";
+import BoardSelectionBar from "@/features/crm/components/BoardSelectionBar";
+import { useBoardSelection } from "@/features/crm/boardSelection";
 import { useNarrow } from "@/lib/useNarrow";
 import type { BoardColumn, LeadCard } from "@/features/crm/types";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
@@ -31,7 +33,7 @@ import {
 } from "@/features/documents/useBoardMarkers";
 import "@/styles/documents.css";
 import CopyButton from "@/components/ui/CopyButton";
-import { confirmMoveBack } from "@/features/crm/confirmMoveBack";
+import { confirmMove } from "@/features/crm/confirmMove";
 
 /**
  * Board sort orders. Longest in stage is the default (client 24 Dec, 10:47): the leads that have
@@ -105,7 +107,8 @@ function matches(card: LeadCard, q: string): boolean {
 
 /**
  * The lead board (EP-LBC-001, UI_UX §11.1 `/crm/leads/board`): leads in stage columns, newest
- * first; won leads stay in the Won column until a manager hides them (EP-LBC-008). Clicking anywhere
+ * first and without a limit; won leads stay in the Won column until they are hidden (EP-LBC-008), one
+ * at a time from the lead or several with "Select leads" (ADR-142). Clicking anywhere
  * on a card opens the lead. An open card moves by its "Move to" list or by dragging it to another
  * column; both call the same stage command (EP-LBC-004), and the server decides.
  */
@@ -119,6 +122,7 @@ export default function LeadBoardPage() {
   const [losing, setLosing] = useState<LeadCard | null>(null);
   const [movingLead, setMovingLead] = useState<LeadCard | null>(null);
   const narrow = useNarrow();
+  const selection = useBoardSelection();
   // Search, filters and sort live in the URL (AGENTS.md §7), and only narrow what the board shows.
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
@@ -243,7 +247,7 @@ export default function LeadBoardPage() {
     if (
       card &&
       from.code !== column.code &&
-      !confirmMoveBack(
+      !confirmMove(
         card,
         column.code,
         columns.map((c) => c.code),
@@ -278,6 +282,15 @@ export default function LeadBoardPage() {
         </div>
         <div className="page-actions">
           <LeadViewSwitch />
+          {canAssign && !selection.on && (
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={selection.start}
+            >
+              Select leads
+            </button>
+          )}
           {canCreate && <NewEnquiryButton />}
         </div>
       </header>
@@ -464,6 +477,21 @@ export default function LeadBoardPage() {
                 >
                   {filtering ? column.leads.length : column.count}
                 </span>
+                {selection.on && column.leads.length > 0 && (
+                  <label className="board-select-all">
+                    <input
+                      type="checkbox"
+                      aria-label={`Choose all ${column.leads.length} in ${column.label}`}
+                      checked={column.leads.every((l) =>
+                        selection.chosen.has(l.publicId),
+                      )}
+                      onChange={() =>
+                        selection.toggle(column.leads.map((l) => l.publicId))
+                      }
+                    />
+                    All
+                  </label>
+                )}
               </header>
               <div className="board-column-tools">
                 <p className="board-column-hint">
@@ -525,7 +553,13 @@ export default function LeadBoardPage() {
                       }}
                       marker={markers.get(lead.publicId)}
                       columns={columns}
-                      canMove={canMove && lead.open}
+                      canMove={canMove && lead.open && !selection.on}
+                      chosen={
+                        selection.on
+                          ? selection.chosen.has(lead.publicId)
+                          : undefined
+                      }
+                      onChoose={() => selection.toggle([lead.publicId])}
                       // New Lead cards start collapsed (client 21 Dec, on trial); on a phone all do.
                       startCollapsed={
                         narrow || lead.stageCode === columns[0]?.code
@@ -543,7 +577,7 @@ export default function LeadBoardPage() {
                       }
                       onMove={(stage) => {
                         if (
-                          confirmMoveBack(
+                          confirmMove(
                             lead,
                             stage,
                             columns.map((c) => c.code),
@@ -577,6 +611,7 @@ export default function LeadBoardPage() {
       {losing && (
         <MarkLostDialog lead={losing} onClose={() => setLosing(null)} />
       )}
+      {selection.on && <BoardSelectionBar selection={selection} />}
     </main>
   );
 }
@@ -630,7 +665,12 @@ function BoardCard({
   onDragEnd,
   dropMark = null,
   onDragOverCard,
+  chosen,
+  onChoose,
 }: {
+  /** Whether the card is chosen; absent when leads are not being chosen. */
+  chosen: boolean | undefined;
+  onChoose: () => void;
   dropMark?: "before" | "after" | null;
   onDragOverCard?: (e: DragEvent<HTMLLIElement>) => void;
   lead: LeadCard;
@@ -656,7 +696,7 @@ function BoardCard({
   const [collapsed, setCollapsed] = useState(startCollapsed);
   return (
     <li
-      className={`board-card is-clickable${flagged ? " is-flagged" : ""}${collapsed ? " is-collapsed" : ""}${dropMark ? ` is-drop-${dropMark}` : ""}`}
+      className={`board-card is-clickable${flagged ? " is-flagged" : ""}${collapsed ? " is-collapsed" : ""}${chosen ? " is-chosen" : ""}${dropMark ? ` is-drop-${dropMark}` : ""}`}
       draggable={canMove && !narrow}
       onDragOver={onDragOverCard}
       onDragStart={(e) => {
@@ -682,13 +722,21 @@ function BoardCard({
       >
         <Icon name={collapsed ? "chevron-down" : "chevron-up"} size={14} />
       </button>
-      <Link
-        className="board-card-title"
-        to={`/crm/leads/${lead.publicId}`}
-        draggable={false}
-      >
-        {lead.customerName}
-      </Link>
+      {chosen === undefined ? (
+        <Link
+          className="board-card-title"
+          to={`/crm/leads/${lead.publicId}`}
+          draggable={false}
+        >
+          {lead.customerName}
+        </Link>
+      ) : (
+        // While choosing, a click anywhere on the card chooses it instead of opening the lead.
+        <label className="board-card-title">
+          <input type="checkbox" checked={chosen} onChange={onChoose} />{" "}
+          {lead.customerName}
+        </label>
+      )}
       {/* Plate and copy on the left; source and site on the right (client 18 Dec, ADR-141). */}
       <div className="board-card-tags">
         {lead.vehicleRegistration ? (

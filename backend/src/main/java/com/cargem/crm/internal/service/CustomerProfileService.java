@@ -70,8 +70,8 @@ public class CustomerProfileService {
   @Transactional
   public CustomerDtos.CustomerDetail create(CustomerDtos.CreateCustomerRequest request) {
     String email = normaliseEmail(request.email());
-    String mobile = normalisePhone(request.mobile(), "mobile");
-    String telephone = normalisePhone(request.telephone(), "telephone");
+    String mobile = ukPhone(request.mobile(), "mobile");
+    String telephone = ukPhone(request.telephone(), "telephone");
 
     boolean hasName =
         notBlank(request.firstName())
@@ -87,12 +87,9 @@ public class CustomerProfileService {
           ErrorCode.VALIDATION_FAILED, "At least one of mobile, telephone or email is required");
     }
 
-    if (email != null && customers.findFirstByEmailAndDeletedAtIsNull(email).isPresent()) {
-      throw new DomainException(ErrorCode.DUPLICATE_CUSTOMER);
-    }
-    if (mobile != null
-        && (customers.findFirstByMobileAndDeletedAtIsNull(mobile).isPresent()
-            || customers.findFirstByPhoneAndDeletedAtIsNull(mobile).isPresent())) {
+    PersonNames.require(request.firstName(), request.middleName(), request.lastName());
+    // The same email or number however it is typed, on the profile or as an extra contact.
+    if (!holdersOf(email, mobile, telephone).isEmpty()) {
       throw new DomainException(ErrorCode.DUPLICATE_CUSTOMER);
     }
 
@@ -170,8 +167,9 @@ public class CustomerProfileService {
       String leadPublicId, CustomerDtos.CreateCustomerRequest request) {
     com.cargem.crm.internal.domain.Lead lead = leads.leadWithoutCustomer(leadPublicId);
     String email = normaliseEmail(request.email());
-    String mobile = normalisePhone(request.mobile(), "mobile");
-    java.util.Set<Long> ids = leads.customersMatching(email, mobile);
+    String mobile = ukPhone(request.mobile(), "mobile");
+    String telephone = ukPhone(request.telephone(), "telephone");
+    java.util.Set<Long> ids = holdersOf(email, mobile, telephone);
     if (ids.size() > 1) {
       throw new DomainException(
           ErrorCode.VALIDATION_FAILED,
@@ -216,6 +214,11 @@ public class CustomerProfileService {
       if (phone != null) {
         requireNotHeldByAnother(customer, CustomerContact.Kind.PHONE, phone);
       }
+    }
+
+    if (!java.util.Objects.equals(customer.getFirstName(), request.firstName())
+        || !java.util.Objects.equals(customer.getLastName(), request.lastName())) {
+      PersonNames.require(request.firstName(), request.lastName());
     }
 
     java.util.List<String> changed = new java.util.ArrayList<>();
@@ -421,6 +424,62 @@ public class CustomerProfileService {
       ids.addAll(contacts.findCustomerIds(kind.name(), forms));
     }
     return ids;
+  }
+
+  private java.util.Set<Long> holdersOf(String email, String... phones) {
+    java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+    if (email != null) {
+      ids.addAll(ownersOf(CustomerContact.Kind.EMAIL, email));
+    }
+    for (String phone : phones) {
+      if (phone != null) {
+        ids.addAll(ownersOf(CustomerContact.Kind.PHONE, phone));
+      }
+    }
+    return ids;
+  }
+
+  /**
+   * EP-CUST-010 (ADR-142): the customers who already have this email or one of these numbers, so a
+   * form can fill itself from the record instead of making a second one. Whole values only: a part
+   * of a number or an unfinished address finds nobody, so this cannot be used to look people up.
+   */
+  @Transactional(readOnly = true)
+  public List<CustomerDtos.MatchedCustomer> match(CustomerDtos.CustomerMatchRequest request) {
+    String email =
+        notBlank(request.email()) && EMAIL.matcher(request.email().trim()).matches()
+            ? normaliseEmail(request.email())
+            : null;
+    java.util.Set<Long> ids =
+        holdersOf(email, wholePhone(request.mobile()), wholePhone(request.telephone()));
+    return customers.findAllById(ids).stream()
+        .map(
+            c ->
+                new CustomerDtos.MatchedCustomer(
+                    c.getPublicId().toString(),
+                    c.getTitle(),
+                    c.getFirstName(),
+                    c.getMiddleName(),
+                    c.getLastName(),
+                    c.getCompanyName(),
+                    c.getEmail(),
+                    c.getMobile() != null ? c.getMobile() : c.getPhone(),
+                    c.getTelephone(),
+                    c.getAddressLine1(),
+                    c.getAddressLine2(),
+                    c.getCity(),
+                    c.getCounty(),
+                    c.getPostcode()))
+        .toList();
+  }
+
+  /** A complete number in one form, or null while it is still being typed. */
+  private static String wholePhone(String value) {
+    if (!notBlank(value)) {
+      return null;
+    }
+    String digits = value.replaceAll("[^0-9]", "");
+    return digits.length() < 10 || digits.length() > 15 ? null : ukPhone(value, "phone");
   }
 
   private void requireNotHeldByAnother(Customer customer, CustomerContact.Kind kind, String value) {

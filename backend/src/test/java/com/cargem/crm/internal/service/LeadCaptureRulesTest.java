@@ -31,10 +31,11 @@ class LeadCaptureRulesTest {
   }
 
   @Test
-  @DisplayName("matching looks a UK number up in its E.164, national and 44 forms")
+  @DisplayName("matching looks a UK number up in every form it may be stored in")
   void variantsCoverStoredForms() {
     assertThat(LeadCaptureService.phoneVariants("+447700900123"))
-        .containsExactly("+447700900123", "07700900123", "447700900123");
+        .containsExactly(
+            "+447700900123", "07700900123", "447700900123", "00447700900123", "+4407700900123");
     assertThat(LeadCaptureService.phoneVariants("+33612345678")).containsExactly("+33612345678");
   }
 }

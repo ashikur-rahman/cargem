@@ -13,9 +13,12 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
 
   Optional<Lead> findByPublicId(UUID publicId);
 
+  List<Lead> findByPublicIdIn(java.util.Collection<UUID> publicIds);
+
   /**
    * The board: open leads and won leads (a won lead stays in the Won column), never lost ones, in
-   * stage order, newest first within a stage. Hidden leads only when asked (EP-LBC-008).
+   * stage order, newest first within a stage, with no limit (ADR-142). Hidden leads only when asked
+   * (EP-LBC-008).
    */
   @Query(
       """
@@ -30,9 +33,7 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
       order by s.position asc, l.createdAt desc, l.id desc
       """)
   List<Lead> findBoard(
-      @Param("assignedUserId") Long assignedUserId,
-      @Param("includeHidden") boolean includeHidden,
-      Pageable pageable);
+      @Param("assignedUserId") Long assignedUserId, @Param("includeHidden") boolean includeHidden);
 
   /** EP-LBC-025: lost leads, most recently lost first; the same scope as the board. */
   @Query(

@@ -7,6 +7,8 @@ import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
 import NewEnquiryButton from "@/features/crm/components/NewEnquiryButton";
 import ReceivedFilter from "@/features/crm/components/ReceivedFilter";
 import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
+import BoardSelectionBar from "@/features/crm/components/BoardSelectionBar";
+import { useBoardSelection } from "@/features/crm/boardSelection";
 import { useLeadPreferences } from "@/features/crm/preferences";
 import {
   EmptyState,
@@ -23,13 +25,13 @@ const UNASSIGNED = "none";
 
 /**
  * Leads on the board (EP-LBC-001) as one list, newest first. Someone who sees every lead
- * (crm.assign_lead) filters by source, stage and salesperson; someone who may hide leads
- * (crm.configure) can include hidden ones. Filters live in the URL (AGENTS §7).
+ * (crm.assign_lead) filters by source, stage and salesperson, includes hidden ones, and hides or
+ * shows several at once (ADR-142). Filters live in the URL (AGENTS §7).
  */
 export default function LeadsPage() {
   const canCreate = useCan(P.crmViewLead);
   const canFilter = useCan(P.crmAssignLead);
-  const canHide = useCan(P.crmConfigure);
+  const selection = useBoardSelection();
   const [params, setParams] = useSearchParams();
   const source = params.get("source") ?? "";
   const stage = params.get("stage") ?? "";
@@ -41,7 +43,7 @@ export default function LeadsPage() {
   const fromDay = params.get("from") ?? "";
   const toDay = params.get("to") ?? "";
   const [first, last] = receivedRange(received, fromDay, toDay);
-  const includeHidden = canHide && params.get("hidden") === "1";
+  const includeHidden = canFilter && params.get("hidden") === "1";
   const location = useLocation();
   const canBoard = useCan(P.crmMoveLead);
   const prefs = useLeadPreferences();
@@ -106,6 +108,8 @@ export default function LeadsPage() {
   const filtered = Boolean(
     source || stage || assignee || status || first || last,
   );
+  // A lost lead is not on the board, so there is nothing to hide.
+  const selecting = selection.on && status !== "lost";
   // Rows drawn a step at a time as the list scrolls (client 24 Dec); every lead is already loaded.
   const rows = useStepLimit<HTMLDivElement>(leads.length, 50, params.toString());
 
@@ -136,6 +140,15 @@ export default function LeadsPage() {
         </div>
         <div className="page-actions">
           <LeadViewSwitch />
+          {canFilter && !selection.on && (
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={selection.start}
+            >
+              Select leads
+            </button>
+          )}
           {canCreate && <NewEnquiryButton />}
         </div>
       </header>
@@ -225,18 +238,16 @@ export default function LeadsPage() {
                   ))}
                 </select>
               </div>
-              {canHide && (
-                <label className="toolbar-check">
-                  <input
-                    type="checkbox"
-                    checked={includeHidden}
-                    onChange={(e) =>
-                      setFilter("hidden", e.target.checked ? "1" : "")
-                    }
-                  />
-                  Show hidden leads
-                </label>
-              )}
+              <label className="toolbar-check">
+                <input
+                  type="checkbox"
+                  checked={includeHidden}
+                  onChange={(e) =>
+                    setFilter("hidden", e.target.checked ? "1" : "")
+                  }
+                />
+                Show hidden leads
+              </label>
             </>
           )}
           </PhoneFilters>
@@ -299,6 +310,20 @@ export default function LeadsPage() {
           <table className="data-table phone-rows leads-table">
             <thead>
               <tr>
+                {selecting && (
+                  <th scope="col">
+                    <input
+                      type="checkbox"
+                      aria-label={`Choose all ${leads.length} leads listed`}
+                      checked={leads.every((l) =>
+                        selection.chosen.has(l.publicId),
+                      )}
+                      onChange={() =>
+                        selection.toggle(leads.map((l) => l.publicId))
+                      }
+                    />
+                  </th>
+                )}
                 <th scope="col">Name</th>
                 <th scope="col">Phone</th>
                 <th scope="col">Source</th>
@@ -311,6 +336,16 @@ export default function LeadsPage() {
             <tbody>
               {leads.slice(0, rows.limit).map((lead) => (
                 <tr key={lead.publicId}>
+                  {selecting && (
+                    <td className="select-cell">
+                      <input
+                        type="checkbox"
+                        aria-label={`Choose ${lead.customerName}`}
+                        checked={selection.chosen.has(lead.publicId)}
+                        onChange={() => selection.toggle([lead.publicId])}
+                      />
+                    </td>
+                  )}
                   <td>
                     <Link
                       className="row-link"
@@ -365,6 +400,9 @@ export default function LeadsPage() {
             </div>
           )}
         </div>
+      )}
+      {selection.on && (
+        <BoardSelectionBar selection={selection} canShow={includeHidden} />
       )}
     </main>
   );

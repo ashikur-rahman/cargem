@@ -2,20 +2,30 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-28 (documents only) · 2026-12-24 end of day · `CRM` = `main` = `e9282d7` on both remotes, live on the server · the script prints the exact commit.
+> **Last updated:** 2026-12-28 (seven CRM fixes on a branch, `ADR-142`) · 2026-12-24 end of day · `CRM` = `main` = `e9282d7` on both remotes, live on the server · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 2026-12-28: answers recorded, no development
+### 2026-12-28: seven CRM fixes built on `crm-fixes-28dec`, not pushed (`ADR-142`)
+
+- The board has no limit and leads are hidden one or several at a time; reopen after Won or Lost; a question before Won;
+  follow-ups move with a reassigned lead and close with a lost one; one customer per email and phone, with forms that fill
+  from the record; no customer named "Email:"; the diary search finds a phone as typed. No migration. Tests and results:
+  `docs/journal/2026-12-28-crm-fixes.md`.
+- Points 3 (the board limit) and 5 ("Email:") of the 24 Dec list below are done here. Follow-ups already stranded, and the
+  one customer already named "Email:", are not changed by it.
+- Waiting for the user to try it, then for a yes to push.
+
+### 2026-12-28: answers recorded; `MD-16…MD-23` are not to be built yet
 
 - The user answered most open CRM questions (10:08 and 10:33): `MD-16…MD-23` and `MD-07`. **None of it is to be built until
-  the user says so.** The code is unchanged at `e9282d7`; these are documents only.
+  the user says so.** That part is documents only.
 - Before building any of it, get answers to `C-1…C-6` at the end of `MANAGEMENT_DECISIONS.md`, and to the temperature
   thresholds in `MD-18`. New requirements and stories are still to be written for `MD-16…MD-23`.
 - From the list below, item 6 is answered (`MD-23`). Item 5: the cause is an email with a blank name and the next label on
-  the same line ("Name: Email: …"), reproduced on a private copy, not fixed.
+  the same line ("Name: Email: …"), reproduced on a private copy, fixed by `ADR-142`.
 
 ### Position 2026-12-24 end of day: `e9282d7` live on the server; restart here on Monday 28 Dec
 

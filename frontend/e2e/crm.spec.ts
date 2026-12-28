@@ -170,6 +170,8 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await history.getByRole("button", { name: "Close" }).click();
 
   // Won stays on the board until a manager hides it; hidden leads are found with the check box.
+  // Won asks first (ADR-142).
+  page.once("dialog", (d) => void d.accept());
   await page.getByLabel("Stage", { exact: true }).selectOption("WON");
   await page.getByRole("button", { name: "Move", exact: true }).click();
   await expect(page.locator(".header-actions").getByText("Won", { exact: true })).toBeVisible();

@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/leads/{publicId}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/leads/{publicId}/registrations": {
         parameters: {
             query?: never;
@@ -708,6 +724,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/leads/board-visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["boardVisibilityOfMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/customers": {
         parameters: {
             query?: never;
@@ -750,6 +782,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["addContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/customers/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["match"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3166,6 +3214,14 @@ export interface components {
             userId?: number;
             reason?: string;
         };
+        BoardVisibilityBody: {
+            leads: string[];
+            hidden?: boolean;
+        };
+        BoardVisibilityResult: {
+            /** Format: int32 */
+            changed?: number;
+        };
         ContactItem: {
             /** Format: int64 */
             id?: number;
@@ -3242,6 +3298,27 @@ export interface components {
             kind: string;
             value: string;
             label?: string;
+        };
+        CustomerMatchRequest: {
+            email?: string;
+            mobile?: string;
+            telephone?: string;
+        };
+        MatchedCustomer: {
+            publicId?: string;
+            title?: string;
+            firstName?: string;
+            middleName?: string;
+            lastName?: string;
+            companyName?: string;
+            email?: string;
+            mobile?: string;
+            telephone?: string;
+            addressLine1?: string;
+            addressLine2?: string;
+            city?: string;
+            county?: string;
+            postcode?: string;
         };
         BoardMarkersRequest: {
             leads: string[];
@@ -4176,9 +4253,9 @@ export interface components {
             days?: components["schemas"]["Day"][];
         };
         CsrfToken: {
-            headerName?: string;
-            token?: string;
             parameterName?: string;
+            token?: string;
+            headerName?: string;
         };
         CsrfResponse: {
             token?: string;
@@ -5253,6 +5330,28 @@ export interface operations {
             };
         };
     };
+    reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadDetail"];
+                };
+            };
+        };
+    };
     addRegistration: {
         parameters: {
             query?: never;
@@ -5557,6 +5656,30 @@ export interface operations {
             };
         };
     };
+    boardVisibilityOfMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardVisibilityBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardVisibilityResult"];
+                };
+            };
+        };
+    };
     list_3: {
         parameters: {
             query?: {
@@ -5655,6 +5778,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
+    match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MatchedCustomer"][];
                 };
             };
         };

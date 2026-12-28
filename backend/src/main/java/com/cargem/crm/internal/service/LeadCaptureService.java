@@ -133,8 +133,8 @@ public class LeadCaptureService {
     String email = in.email();
     String phone = toE164(in.phone());
     String vrm = in.vrm();
-    String first = trimmed(in.firstName());
-    String last = trimmed(in.lastName());
+    String first = PersonNames.orNull(in.firstName());
+    String last = PersonNames.orNull(in.lastName());
     if (email == null && phone == null && first == null && vrm == null) {
       throw new DomainException(
           ErrorCode.VALIDATION_FAILED,
@@ -268,14 +268,28 @@ public class LeadCaptureService {
 
   /**
    * The forms a stored number may have, for matching: profiles store numbers as typed, so a UK
-   * number is looked up as {@code +44…}, {@code 0…} and {@code 44…}.
+   * number is looked up as {@code +44…}, {@code 0…}, {@code 44…} and the longer international
+   * forms.
    */
   static List<String> phoneVariants(String e164) {
     if (e164.startsWith("+44") && e164.length() > 3) {
       String national = e164.substring(3);
-      return List.of(e164, "0" + national, "44" + national);
+      return List.of(e164, "0" + national, "44" + national, "0044" + national, "+440" + national);
     }
     return List.of(e164);
+  }
+
+  /**
+   * The digits to look for when a phone, or part of one, is typed into a search: without the
+   * leading {@code 0}, {@code 44} or {@code 0044}, so {@code 07700 900} finds {@code
+   * +447700900123}. Null when the text is not a phone or has fewer than three digits to go on.
+   */
+  static String phoneTail(String typed) {
+    if (typed == null || !typed.matches("[0-9+()\\-. ]+")) {
+      return null;
+    }
+    String digits = typed.replaceAll("[^0-9]", "").replaceFirst("^(?:0044|44|0)0?", "");
+    return digits.length() < 3 ? null : digits;
   }
 
   static String normaliseEmail(String value) {
@@ -319,10 +333,6 @@ public class LeadCaptureService {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "registration is too long");
     }
     return vrm;
-  }
-
-  private static String trimmed(String value) {
-    return value == null || value.isBlank() ? null : value.trim();
   }
 
   /**

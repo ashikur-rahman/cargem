@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Dialog from "@/components/ui/Dialog";
 import Icon from "@/components/ui/Icon";
 import { crmApi } from "@/features/crm/api";
-import { confirmMoveBack } from "@/features/crm/confirmMoveBack";
+import { confirmMove } from "@/features/crm/confirmMove";
 
 /**
  * Every stage in one list, for a phone, where a card cannot be dragged (ADR-141). The same command
@@ -46,7 +46,7 @@ export default function MoveStageDialog({
                 disabled={here || move.isPending}
                 onClick={() => {
                   if (
-                    confirmMoveBack(
+                    confirmMove(
                       lead,
                       s.code,
                       stages.map((x) => x.code),

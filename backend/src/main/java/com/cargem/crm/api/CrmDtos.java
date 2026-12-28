@@ -84,6 +84,9 @@ public final class CrmDtos {
   /** EP-LBC-008. */
   public record BoardVisibilityRequest(boolean hidden) {}
 
+  /** EP-LBC-030: how many of the leads asked for changed. */
+  public record BoardVisibilityResult(int changed) {}
+
   /** One entry of a lead's conversation (EP-LBC-009). */
   public record MessageItem(
       long id,
