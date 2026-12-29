@@ -445,7 +445,11 @@ export default function EmailIntakePage() {
                               {OUTCOME_TEXT[item.leadOutcome ?? "CREATED"]}
                             </Link>
                           ) : item.state === "IGNORED" ? (
-                            "Not a lead"
+                            item.clearedBySystem ? (
+                              "Cleared by the system after 7 days"
+                            ) : (
+                              "Not a lead"
+                            )
                           ) : (
                             (REASON_TEXT[item.reason ?? ""] ??
                             item.reason ??

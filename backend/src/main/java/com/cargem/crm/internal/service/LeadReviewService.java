@@ -56,7 +56,12 @@ public class LeadReviewService {
   /** EP-LBC-021: the leads due for review in the caller's dealership, longest held first. */
   @Transactional(readOnly = true)
   public List<CrmDtos.ReviewDueItem> due() {
-    long dealership = currentUser().dealershipId();
+    return dueIn(currentUser().dealershipId());
+  }
+
+  /** The same list for one dealership, for the morning email (ADR-150). */
+  @Transactional(readOnly = true)
+  public List<CrmDtos.ReviewDueItem> dueIn(long dealership) {
     Instant now = clock.instant();
     Instant cutoff = now.minus(REVIEW_AFTER);
     Map<Long, String> sites = identity.siteNames(dealership);

@@ -101,7 +101,8 @@ export default function AppShell() {
     <div className={collapsedPref ? "shell is-collapsed" : "shell"}>
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true" />
+          {/* The client's logo (user 29 Dec 10:08); the name beside it is the text. */}
+          <img className="brand-mark" src="/icons/logo.png" alt="" width={36} height={36} />
           <span className="brand-name">Cargem</span>
           <button
             type="button"

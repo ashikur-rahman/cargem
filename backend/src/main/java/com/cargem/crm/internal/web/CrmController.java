@@ -242,6 +242,14 @@ public class CrmController {
     return leads.correctDeposit(publicId, depositId, body);
   }
 
+  /** EP-LBC-034 (ADR-149): mark a lead hot, warm or cold by hand, or hand it back to the system. */
+  @org.springframework.web.bind.annotation.PutMapping("/leads/{publicId}/temperature")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')")
+  public CrmDtos.LeadDetail markTemperature(
+      @PathVariable String publicId, @Valid @RequestBody CrmDtos.MarkTemperatureRequest body) {
+    return leads.markTemperature(publicId, body);
+  }
+
   /** EP-LBC-026 (ADR-134): another registration on an open lead, optionally made primary. */
   @PostMapping("/leads/{publicId}/registrations")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')")

@@ -143,6 +143,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-145 | A stage asks for its details when a lead is moved into it, kept with the move: how the customer was contacted, the deposit and how it was paid, the viewing and the handover (both in the diary); a board card has one forward arrow and no Mark lost | Accepted 2026-12-28 (user, 13:41, 13:49 and 13:54) | Continuous |
 | ADR-146 | A deposit typed in by hand is corrected by a Sales Manager or System Admin, with a reason; what was typed first and every correction stay in the lead's history | Accepted 2026-12-28 (user, 16:06) | Continuous |
 | ADR-147 | Staff choose one of four colour schemes and light or dark in the top bar, kept in their browser; status colours never change; a registration is a white plate with a blue band | Accepted 2026-12-28 (user, 16:05 and 16:10) | Continuous |
+| ADR-148 | Won needs a recorded deposit of £401 or more besides the £99 reservation; cash counts, and only a Sales Manager or System Admin enters it | Accepted 2026-12-29 (user, 09:49) | Continuous |
+| ADR-149 | A lead is hot, warm or cold by what is recorded on it, shown as a small red, yellow or blue mark on its card; a person's own mark, made from that card, wins for 7 days | Accepted 2026-12-29 (user, 09:49) | Continuous |
+| ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, off until one server is chosen | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1798,6 +1801,68 @@ with a blank name made a customer called "Email:".
 can no longer hide leads; no seeded role is like that. Follow-ups already left with a previous salesperson or on a lost
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
+
+### ADR-150 — Quiet leads, close viewings, old review emails and the review email
+
+**Status:** Accepted 2026-12-29 (user, 09:49, points 4, 5, 6 and 8). Closes `Q-038`, `C-4`, `C-5` and `C-6`. Amends `ADR-118`
+(adds its email) and `ADR-137` (adds the 48-hour warning).
+
+**Decision.**
+1. **Quiet leads.** An open lead with an owner, nothing booked ahead and nothing recorded for 48 clock hours nudges its owner,
+   and again after each further 48. When two nudges have passed with still nothing recorded (6 days), the holders of
+   `crm.assign_lead` see it too. The user gave the 48 hours; "two missed nudges" is the suggestion they were told would be used.
+2. **What ends a nudge:** something recorded or booked, never dismissing it. A new owner starts with the full 48 hours. It is
+   worked out when asked, with no stored counter (`ENG-R-25`), and nothing is reassigned.
+3. **Two viewings of the same car** that start less than 48 hours apart give a warning where the car is booked. Never a refusal.
+4. **Review emails.** Every hour the system clears lead emails that have waited more than 7 days: `IGNORED`, as a person's
+   Delete does, with `system_cleared_at`. Finance emails and emails that could not be read are left. The original stays.
+5. **The 48-hour review counts clock hours**, as built. Its email goes at 08:00 to the holders of `crm.assign_lead`: how many
+   leads passed 48 hours since yesterday and how many wait in all, with a link and no names; nothing on a morning with nothing new.
+   **It is off** until `CRM_REVIEW_EMAIL_ENABLED` is true, because the PC and the server would each send it.
+
+**Alternatives.** *An email for each lead:* too many to read. *Refusing the second viewing:* the user said warn.
+
+**Not part of this.** Snoozing a nudge (`ENG-R-23`), intervals per stage (`ENG-R-20`), a viewing report (`MD-20`).
+
+**Consequences.** `V22_48`, additive. `EP-LBC-035/036`; `EP-ACT-008` takes `type`. The settings are in `application.yml`.
+The first run clears every email that is already older than 7 days.
+
+### ADR-149 — Hot, warm and cold: worked out by the system, marked by hand from the card
+
+**Status:** Accepted 2026-12-29 (user, 09:49, point 7: *"Yes thats good and mark the lead board cards by small color and
+hovering over that color user can see the state also can change the state"*). Builds `MD-18`.
+
+**Decision.**
+1. **Hot:** any one of a reservation or deposit, a visit booked in the next 7 days, a customer who came in during the last 3
+   days, finance in progress or approved, two or more enquiries in 7 days. **Cold:** not hot, nothing booked, and either 14 days
+   without a sign from the customer or three calls in a row not answered. **Warm:** everything else.
+2. **Worked out when shown**, never stored, never from an AI or provider score. It moves no card and changes no order or stage.
+3. **By hand:** a person who may move the lead can mark it. The mark keeps who, when and why, wins for 7 days, or until **Back to
+   automatic**. Hot to cold needs a reason (`CRM-R-99`). Audited without the reason's words.
+4. **On screen:** red with a flame, yellow with a sun, blue with a snowflake, so never colour alone. Hovering, tapping or the
+   keyboard opens the state, why, and the three choices. Also on the lead's page and in the Leads list.
+5. **Calls not answered** are recorded when a call is marked done: **Customer did not answer**.
+
+**Alternatives.** *A nightly job that stores the level:* it would be wrong until the next night and could disagree with the card.
+
+**Consequences.** `V22_46` and `V22_47`, additive. `EP-LBC-034`. CRM learns of finance through a port that the documents module
+implements. A customer's reply to a person's own mailbox is not seen, so an email without a reply counts for nothing.
+
+### ADR-148 — What Won needs, and who enters cash
+
+**Status:** Accepted 2026-12-29 (user, 09:49, points 1 and 2: *"no, it needs the further £401 or more"*; *"cash count towards
+Won but sales manager need to enter it"*). Builds `MD-16`. Amends `ADR-145` (cash) and `ADR-142` (the question before Won).
+
+**Decision.**
+1. A move to Won, by any route, is refused until the payments recorded on the lead come to £401 or more **besides** the £99
+   reservation (one payment of exactly £99).
+2. What is missing can be typed in the Won pop-up and is saved with the move. The pop-up also says that the lead closes and who can
+   reopen it, in place of the browser's question.
+3. Every way of paying counts. **Cash** is entered only by the holders of `crm.configure` (Sales Manager, System Admin); the
+   choice is hidden from others and the server refuses it.
+
+**Consequences.** No migration. No new permission. Leads that are Won already are not touched. A caller of `EP-LBC-004` that sends
+only `WON` is refused when the deposit is short.
 
 ### ADR-146 — A deposit typed in by hand is corrected with a reason, and every version is kept
 

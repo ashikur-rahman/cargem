@@ -623,7 +623,8 @@ public class EmailIngestionService {
         base.receivedAt(),
         false,
         sender,
-        subject);
+        subject,
+        base.clearedBySystem());
   }
 
   private static EmailIntakeDtos.IngestionItemView view(IngestionItem i, boolean replayed) {
@@ -640,7 +641,8 @@ public class EmailIngestionService {
         i.getReceivedAt(),
         replayed,
         null,
-        null);
+        null,
+        i.isClearedBySystem());
   }
 
   private static String sha256(byte[] raw) {

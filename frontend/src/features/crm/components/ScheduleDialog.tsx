@@ -453,6 +453,7 @@ export default function ScheduleDialog({
                   vrm={vrm}
                   startIso={startIso}
                   endIso={endIso}
+                  typeCode={kind}
                 />
               )}
             </div>

@@ -4,6 +4,8 @@ import com.cargem.crm.api.CrmDtos;
 import com.cargem.crm.internal.domain.Lead;
 import com.cargem.crm.internal.domain.PipelineStage;
 import com.cargem.crm.internal.repo.LeadReservationRepository;
+import com.cargem.identity.api.IdentityPort;
+import com.cargem.identity.api.Permissions;
 import com.cargem.platform.api.Money;
 import com.cargem.platform.api.error.DomainException;
 import com.cargem.platform.api.error.ErrorCode;
@@ -20,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +46,13 @@ public class StageDetailsService {
   static final String DEPOSIT_STAGE = LeadReservationService.RESERVED_STAGE;
   static final String VIEWING_STAGE = "BOOKING_VIEWING";
   static final String HANDOVER_STAGE = "HANDOVER";
+  static final String WON_STAGE = "WON";
+
+  /** What reserves a car (ADR-081); on its own it is not a deposit (C-1, user 29 Dec 09:49). */
+  static final BigDecimal RESERVATION = new BigDecimal("99.00");
+
+  /** The further deposit a lead needs before Won, or more (ADR-081, ADR-148). */
+  static final BigDecimal DEPOSIT_FOR_WON = new BigDecimal("401.00");
 
   /** A viewing is booked as a test drive, titled "Test Drive / Viewing" (user 13:54). */
   static final String VIEWING_TYPE = "TEST_DRIVE";
@@ -73,10 +83,15 @@ public class StageDetailsService {
 
   private final LeadReservationService reservations;
   private final ActivityService activities;
+  private final IdentityPort identity;
   private final Clock clock;
 
   public StageDetailsService(
-      LeadReservationService reservations, ActivityService activities, Clock clock) {
+      LeadReservationService reservations,
+      ActivityService activities,
+      IdentityPort identity,
+      Clock clock) {
+    this.identity = identity;
     this.reservations = reservations;
     this.activities = activities;
     this.clock = clock;
@@ -100,7 +115,8 @@ public class StageDetailsService {
       Lead lead, PipelineStage target, CrmDtos.MoveStageRequest request, long actor, Instant now) {
     String stage = target.getCode();
     refuseIfNotAsked(request.contact() != null, CONTACT_STAGE.equals(stage), target);
-    refuseIfNotAsked(request.deposit() != null, DEPOSIT_STAGE.equals(stage), target);
+    refuseIfNotAsked(
+        request.deposit() != null, DEPOSIT_STAGE.equals(stage) || WON_STAGE.equals(stage), target);
     refuseIfNotAsked(
         request.booking() != null,
         VIEWING_STAGE.equals(stage) || HANDOVER_STAGE.equals(stage),
@@ -110,6 +126,7 @@ public class StageDetailsService {
       case DEPOSIT_STAGE -> deposit(lead, request.deposit(), actor, now);
       case VIEWING_STAGE -> booking(lead, VIEWING_TYPE, "viewing", request.booking());
       case HANDOVER_STAGE -> booking(lead, HANDOVER_TYPE, "handover", request.booking());
+      case WON_STAGE -> won(lead, request.deposit(), actor, now);
       default -> Kept.NOTHING;
     };
   }
@@ -119,7 +136,8 @@ public class StageDetailsService {
     return new CrmDtos.OnRecord(
         reservations.latestOf(lead).orElse(null),
         booked(lead, VIEWING_TYPE),
-        booked(lead, HANDOVER_TYPE));
+        booked(lead, HANDOVER_TYPE),
+        neededForWon(lead).map(n -> Money.of(n).asString()).orElse(null));
   }
 
   // --- Commu. Started ------------------------------------------------------
@@ -161,9 +179,60 @@ public class StageDetailsService {
           .orElseThrow(() -> refuse("Enter the deposit amount and how it was paid"));
     }
     String method = methodOf(paid.method());
+    if ("CASH".equals(method) && !entersCash()) {
+      throw new DomainException(
+          ErrorCode.FORBIDDEN, "Cash is entered by a Sales Manager. Ask them to record it.");
+    }
     BigDecimal amount = reservations.recordTyped(lead, paid.amount(), method, actor, now);
     return Kept.of(
         pounds(amount) + " by " + METHODS.get(method), Map.of("deposit", figures(amount, method)));
+  }
+
+  /**
+   * ADR-148 (MD-16, C-1 and C-2, user 29 Dec 09:49): no lead is Won before its deposit is recorded.
+   * The £99 that reserves the car is not enough; what is paid beside it must come to £401 or more.
+   * What is still missing can be typed with the move.
+   */
+  private Kept won(Lead lead, CrmDtos.DepositPaid paid, long actor, Instant now) {
+    Kept kept = paid == null ? Kept.NOTHING : deposit(lead, paid, actor, now);
+    neededForWon(lead)
+        .ifPresent(
+            needed -> {
+              throw refuse(
+                  "Before Won, a lead needs a deposit of "
+                      + pounds(DEPOSIT_FOR_WON)
+                      + " or more besides the "
+                      + pounds(RESERVATION)
+                      + " reservation. "
+                      + pounds(needed)
+                      + " is still to be recorded.");
+            });
+    return kept;
+  }
+
+  /** What must still be paid before Won, or nothing when enough is recorded. */
+  private Optional<BigDecimal> neededForWon(Lead lead) {
+    List<BigDecimal> paid =
+        reservations.depositsOf(lead.getDealershipId(), List.of(lead.getId())).payments().stream()
+            .map(LeadReservationRepository.Payment::amount)
+            .toList();
+    BigDecimal needed =
+        DEPOSIT_FOR_WON.subtract(paid.stream().reduce(BigDecimal.ZERO, BigDecimal::add));
+    // One payment of exactly £99 is the reservation.
+    if (paid.stream().anyMatch(a -> a.compareTo(RESERVATION) == 0)) {
+      needed = needed.add(RESERVATION);
+    }
+    return needed.signum() > 0 ? Optional.of(needed) : Optional.empty();
+  }
+
+  /**
+   * Cash is entered by the Sales Manager (C-2): the holders of crm.configure, as corrections are.
+   */
+  private boolean entersCash() {
+    return identity
+        .currentUser()
+        .map(u -> u.permissions().contains(Permissions.CRM_CONFIGURE))
+        .orElse(false);
   }
 
   /**

@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
@@ -237,6 +238,24 @@ class ScheduleTest extends IntegrationTestBase {
                         + start.plus(Duration.ofMinutes(30)))
                 .getBody());
     assertThat(none).isEmpty();
+
+    // ADR-150 (C-4): two viewings of one car less than 48 hours apart are a warning too, before or
+    // after; other bookings, and a viewing 48 hours away, are not.
+    for (Duration apart : List.of(Duration.ofHours(47), Duration.ofHours(-47))) {
+      JsonNode near = viewings(start.plus(apart), "&type=TEST_DRIVE");
+      assertThat(near).as("%s", apart).hasSize(1);
+      assertThat(near.get(0).get("sameTime").asBoolean()).isFalse();
+    }
+    assertThat(viewings(start, "&type=TEST_DRIVE").get(0).get("sameTime").asBoolean()).isTrue();
+    assertThat(viewings(start.plus(Duration.ofHours(48)), "&type=TEST_DRIVE")).isEmpty();
+    assertThat(viewings(start.plus(Duration.ofHours(47)), "&type=HANDOVER")).isEmpty();
+  }
+
+  private JsonNode viewings(Instant from, String more) throws Exception {
+    return mapper.readTree(
+        reception
+            .getRaw(ACTIVITIES + "/vehicle-clashes?registration=EF56GHJ&from=" + from + more)
+            .getBody());
   }
 
   @Test

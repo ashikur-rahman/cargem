@@ -22,9 +22,12 @@ function formatPlate(vrm: string): string {
 export function RegPlate({
   vrm,
   primary = false,
+  copy = true,
 }: {
   vrm: string;
   primary?: boolean;
+  /** Off where the plate sits inside a control: a button may not hold another button. */
+  copy?: boolean;
 }) {
   // With a copy button beside it, as on the board (client 24 Dec).
   return (
@@ -39,7 +42,7 @@ export function RegPlate({
       >
         {formatPlate(vrm)}
       </span>
-      <CopyButton text={formatPlate(vrm)} />
+      {copy && <CopyButton text={formatPlate(vrm)} />}
     </span>
   );
 }

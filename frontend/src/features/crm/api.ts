@@ -38,6 +38,7 @@ import type {
   MessageItem,
   NewMessageBody,
   PreviousEnquiry,
+  Temperature,
   UpdateCustomerBody,
   CrmPreferences,
   LeadView,
@@ -51,6 +52,11 @@ export const crmApi = {
     ),
   /** EP-LBC-025: lost leads, which the board leaves out (client 21 Dec). */
   lost: () => api.get<LostLeads>("/crm/leads/lost"),
+  /** EP-LBC-034 (ADR-149): a person's own mark; no temperature hands it back to the system. */
+  markTemperature: (
+    publicId: string,
+    body: { temperature?: Temperature; reason?: string },
+  ) => api.put<LeadDetail>(`/crm/leads/${publicId}/temperature`, body),
   setBoardVisibility: (publicId: string, hidden: boolean) =>
     api.post<LeadDetail>(`/crm/leads/${publicId}/board-visibility`, { hidden }),
   /** EP-LBC-030 (ADR-142): several leads at once. */

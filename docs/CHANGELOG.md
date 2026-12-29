@@ -5,6 +5,17 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-29 — Won's deposit, hot and cold leads, nudges, and the logo (ADR-148 to ADR-150, user 09:49, 10:08)
+
+- **Won** needs £401 or more besides the £99; the pop-up takes what is missing. **Cash** is entered by a Sales Manager only.
+- **Hot, warm, cold:** a red, yellow or blue mark on each card that says why and is changed from there.
+- **Quiet leads:** a nudge after 48 hours, the managers after two missed ones. **Viewings** of one car within 48 hours: a warning.
+- **Review emails** older than 7 days are cleared by the system. **The 48-hour review's email** is built and off.
+- **Logo** at the top of the side menu.
+- **API:** `EP-LBC-034…036`; `EP-LBC-004`, `EP-ACT-004`, `EP-ACT-008` amended. `V22_46` to `V22_48`, additive. No new permission or dependency.
+- Dealership moves (`C-3`) are recorded only.
+- Files: `DECISIONS`, `MANAGEMENT_DECISIONS`, `CLARIFICATION_REGISTER`, `PRODUCT_REQUIREMENTS`, `M-CRM`, `M-CRM-ACTIVITIES`, `M-CRM-ENGAGEMENT`, `M-LEAD-LIFECYCLE`, `API_SPECIFICATION`, `ERD`, `SECURITY_DESIGN`, `UI_UX_SPECIFICATION`, `END_TO_END_FLOW` 1.38, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-29-lead-rules.md`.
+
 ## 2026-12-29 — Pushed to `main`; six customer names corrected (user 09:42)
 
 - `CRM` and `main` go from `f2d532f` to `dc29843` on both remotes (`ADR-146`, `ADR-147`, `V22_45`). Data only on the PC: no code.

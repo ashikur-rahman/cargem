@@ -27,7 +27,9 @@ public final class EmailIntakeDtos {
       Instant receivedAt,
       boolean replayed,
       String sender,
-      String subject) {}
+      String subject,
+      // ADR-150: deleted by the system after 7 days without a review, not by a person.
+      boolean clearedBySystem) {}
 
   /** One page of the list (ADR-109): 30 items, newest first, and the total. */
   public record IngestionList(

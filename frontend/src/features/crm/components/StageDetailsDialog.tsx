@@ -12,6 +12,7 @@ import VehicleClashNotice from "@/features/crm/components/VehicleClashNotice";
 import {
   CONTACT_CHANNELS,
   type ContactChannel,
+  covers,
   depositAmount,
   type DepositMethod,
   depositProblem,
@@ -20,7 +21,11 @@ import {
   STAGE_BOOKINGS,
   stageAsks,
 } from "@/features/crm/stageDetails";
-import type { BookedItem, ReservationItem } from "@/features/crm/types";
+import type {
+  BookedItem,
+  OnRecord as LeadOnRecord,
+  ReservationItem,
+} from "@/features/crm/types";
 import {
   formatDate,
   formatDay,
@@ -107,6 +112,8 @@ export default function StageDetailsDialog({
         <ContactForm onSave={save} />
       ) : ask === "deposit" ? (
         <DepositForm paid={onRecord?.deposit} onSave={save} />
+      ) : ask === "won" ? (
+        <WonForm onRecord={onRecord} onSave={save} />
       ) : ask ? (
         <BookingForm
           kind={ask}
@@ -214,6 +221,64 @@ function DepositForm({
   );
 }
 
+/**
+ * Into Won (ADR-148, user 29 Dec 09:49): the lead closes, and it needs a deposit of £401 or more
+ * besides the £99 reservation. When some of it is missing it can be recorded here.
+ */
+function WonForm({
+  onRecord,
+  onSave,
+}: FormProps & { onRecord: LeadOnRecord | undefined }) {
+  const [typed, setTyped] = useState("");
+  const [method, setMethod] = useState<DepositMethod | null>(null);
+  const [tried, setTried] = useState(false);
+  const needed = onRecord?.neededForWon;
+  const amount = depositAmount(typed);
+  const problem = !needed
+    ? null
+    : (depositProblem(typed, method) ??
+      (covers(amount!, needed)
+        ? null
+        : `Enter ${formatMoney(needed)} or more. Record a smaller payment under Reserved / Deposit.`));
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setTried(true);
+    if (!needed) onSave({});
+    else if (!problem && amount && method)
+      onSave({ deposit: { amount, method } });
+  }
+
+  return (
+    <StageForm id={FORM} problem={tried ? problem : null} onSubmit={onSubmit}>
+      {needed ? (
+        <>
+          <p className="notice notice-warning">
+            Won needs a deposit of £401 or more besides the £99 reservation.{" "}
+            <strong>{formatMoney(needed)}</strong> is still to be recorded.
+          </p>
+          <DepositFields
+            typed={typed}
+            onTyped={setTyped}
+            method={method}
+            onMethod={setMethod}
+          />
+        </>
+      ) : (
+        <div className="stage-on-record">
+          <p>
+            <Icon name="check" size={18} />
+            <span>The deposit is recorded.</span>
+          </p>
+        </div>
+      )}
+      <p className="text-muted">
+        The lead closes. Only a Sales Manager or System Admin can reopen it.
+      </p>
+    </StageForm>
+  );
+}
+
 /** Into Viewing or Handover: the day and the time, which go in the diary for reception to see. */
 function BookingForm({
   kind,
@@ -315,7 +380,12 @@ function BookingForm({
                 That time has already passed. Check it before you save.
               </p>
             )}
-            <VehicleClashNotice vrm={vrm} startIso={startIso} endIso={endIso} />
+            <VehicleClashNotice
+              vrm={vrm}
+              startIso={startIso}
+              endIso={endIso}
+              typeCode={kind === "viewing" ? "TEST_DRIVE" : "HANDOVER"}
+            />
           </div>
         </div>
       )}

@@ -57,6 +57,10 @@ public class IngestionItem {
   @Column(name = "failure_detail", length = 40)
   private String failureDetail;
 
+  /** When the system cleared it from the review list (ADR-150); null when a person deleted it. */
+  @Column(name = "system_cleared_at")
+  private Instant systemClearedAt;
+
   @Column(name = "parser_source", length = 40)
   private String parserSource;
 
@@ -196,6 +200,10 @@ public class IngestionItem {
 
   public String getState() {
     return state;
+  }
+
+  public boolean isClearedBySystem() {
+    return systemClearedAt != null && State.IGNORED.name().equals(state);
   }
 
   public String getFailureDetail() {

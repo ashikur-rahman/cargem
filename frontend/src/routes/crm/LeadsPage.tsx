@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
+import TemperatureMark from "@/features/crm/components/TemperatureMark";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadCounts from "@/features/crm/components/LeadCounts";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
@@ -349,6 +350,7 @@ export default function LeadsPage() {
                     </td>
                   )}
                   <td>
+                    <TemperatureMark lead={lead} />
                     <Link
                       className="row-link"
                       to={`/crm/leads/${lead.publicId}`}

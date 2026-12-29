@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { type ActivityItem, activitiesApi, bookingLink } from "@/features/crm/activities";
 import { crmApi } from "@/features/crm/api";
 import LeadAlertsBell from "@/features/crm/components/LeadAlertsBell";
+import QuietLeadsCard from "@/features/crm/components/QuietLeadsCard";
 import { ReviewDueCard } from "@/features/crm/components/LeadReview";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
@@ -33,7 +34,8 @@ export default function MyDayPage() {
     enabled: canAssign,
   });
   const done = useMutation({
-    mutationFn: (id: number) => activitiesApi.complete(id),
+    mutationFn: ({ id, noAnswer }: { id: number; noAnswer: boolean }) =>
+      activitiesApi.complete(id, undefined, noAnswer),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
   });
 
@@ -93,9 +95,11 @@ export default function MyDayPage() {
 
       <section className="card" aria-labelledby="today-title">
         <h2 id="today-title">Overdue and today</h2>
-        <FollowUpTable items={d.overdueAndToday} empty="Nothing overdue or due today." onDone={canAct && mine ? (id) => done.mutate(id) : undefined} busy={done.isPending} />
+        <FollowUpTable items={d.overdueAndToday} empty="Nothing overdue or due today." onDone={canAct && mine ? (id, noAnswer) => done.mutate({ id, noAnswer }) : undefined} busy={done.isPending} />
       </section>
 
+      {mine && <QuietLeadsCard />}
+      <QuietLeadsCard team />
       <ReviewDueCard />
 
       <div className="lead-grid lead-grid-halves">
@@ -131,7 +135,8 @@ function FollowUpTable({
 }: {
   items: ActivityItem[];
   empty: string;
-  onDone?: ((id: number) => void) | undefined;
+  /** `noAnswer` for a call the customer did not answer (ADR-149). */
+  onDone?: ((id: number, noAnswer: boolean) => void) | undefined;
   busy?: boolean;
 }) {
   if (items.length === 0) return <p className="text-muted">{empty}</p>;
@@ -169,9 +174,14 @@ function FollowUpTable({
               </td>
               {onDone && (
                 <td>
-                  <button type="button" className="button-secondary" disabled={busy} onClick={() => onDone(a.id)}>
+                  <button type="button" className="button-secondary" disabled={busy} onClick={() => onDone(a.id, false)}>
                     Done
                   </button>
+                  {a.typeCode === "CALL" && (
+                    <button type="button" className="button-ghost" disabled={busy} onClick={() => onDone(a.id, true)}>
+                      No answer
+                    </button>
+                  )}
                 </td>
               )}
             </tr>

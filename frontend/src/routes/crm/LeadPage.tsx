@@ -37,6 +37,7 @@ import type {
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import { ApiError } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
+import TemperatureMark from "@/features/crm/components/TemperatureMark";
 import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
@@ -228,6 +229,7 @@ export default function LeadPage() {
           {/* Time in stage beside the reservation markers (client 21 Dec, 15:45). */}
           {(isOpen || l.reservation || correctable.length > 0) && (
             <div className="doc-markers lead-head-markers">
+              {isOpen && <TemperatureMark lead={l} labelled />}
               {l.reservation && <ReservedMarker r={l.reservation} />}
               {/* Beside the amount, and on a lead that shows none: moved back, or lost. */}
               {correctable.length > 0 && (

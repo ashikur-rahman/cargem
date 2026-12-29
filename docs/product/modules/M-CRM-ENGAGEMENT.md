@@ -84,11 +84,11 @@ One week is an **example**, not a constant.
 | ID | Rule |
 |---|---|
 | ENG-R-19 | A **nudge** is raised when an open lead has had no outbound contact or activity for a configured interval. |
-| ENG-R-20 | The interval is **configuration per stage or per board**, not a literal. The default seeds at 7 days and is editable. |
+| ENG-R-20 | The interval is a setting, not a literal: **48 clock hours** (user 2026-12-29, `ADR-150`; it seeded at 7 days before). One interval for every stage; per stage is not built. |
 | ENG-R-21 | The nudge is **in-app**, addressed to the assigned owner; a manager sees overdue nudges for their scope. |
 | ENG-R-22 | A nudge is satisfiable by a **recorded interaction** (call, email, WhatsApp, note, activity), not by dismissing it. |
-| ENG-R-23 | A nudge may be **snoozed** with a reason and a new date; snoozing is recorded and visible to the manager. |
-| ENG-R-24 | Nudges **repeat** while the lead stays silent, up to a configured maximum, then escalate to the **sales manager, sales controller and administrator** — all three, for every escalation (confirmed 2026-12-10). |
+| ENG-R-23 | A nudge may be **snoozed** with a reason and a new date; snoozing is recorded and visible to the manager. Not built. |
+| ENG-R-24 | Nudges **repeat** while the lead stays silent, up to a configured maximum, then escalate to the **sales manager, sales controller and administrator** — all three, for every escalation (confirmed 2026-12-10). Built 2026-12-29 (`ADR-150`): after **two** missed nudges, to the holders of `crm.assign_lead`, in-app. |
 | ENG-R-25 | The nudge is derived from the last interaction timestamp — never a stored "days since" counter — so the board, the report and the alert agree (`AGE-R-2` discipline). |
 | ENG-R-26 | A closed lead (won or lost) raises no nudge. |
 | ENG-R-27 | A customer marked "do not contact" suppresses customer-facing follow-up but **not** the internal reminder: the owner still has to decide what to do. |
@@ -215,7 +215,7 @@ The customer profile consolidates every channel into one chronological record.
 | `Q-035` | Which telephony system, and which integration path does it support? |
 | `Q-036` | Can recordings be retrieved by API, and with what identifiers? |
 | `Q-037` | What is the lawful basis and retention for recordings linked to a customer? |
-| `Q-038` | What is the follow-up interval per stage, and after how many nudges does it escalate? |
+| `Q-038` | **Answered 2026-12-29:** 48 hours for every stage; the managers after two missed nudges (`ADR-150`). |
 | `Q-039` | What weights and threshold should stock matching seed with? |
 | `Q-040` | What happens to a lost lead's matching window when the customer reacts — new lead or reactivation? |
 | `Q-041` | Who may override a suppressed match, and is it a manager-only action? |

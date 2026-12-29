@@ -234,7 +234,7 @@ flexibility the client asked for while keeping the ability to reorder where acco
 | ID | Rule |
 |---|---|
 | CRM-R-40 | A lead or booking carries a **temperature**: `COLD`, `WARM`, `HOT`. |
-| CRM-R-41 | Temperature is worked out from the lead's own activity, and a person can set it by hand, with the actor and timestamp recorded (`MD-18`, 2026-12-28; thresholds proposed, not built). It is never inferred from the AI score. |
+| CRM-R-41 | Temperature is worked out from the lead's own activity, and a person can set it by hand for 7 days, with the actor and timestamp recorded (`MD-18`; thresholds approved and built 2026-12-29, `ADR-149`). It is never inferred from the AI score. |
 | CRM-R-98 | Temperature is shown in the diary and the lead list, as text with colour — never colour alone. |
 | CRM-R-99 | Temperature change is audited, and a change from hot to cold requires a reason. |
 | CRM-R-85 | **Hot leads are highlighted to sales managers**, as a review signal, without changing queue priority. |

@@ -58,7 +58,7 @@ class DepositCorrectionTest extends IntegrationTestBase {
       "a manager corrects the amount and how it was paid: every screen shows the corrected figure,"
           + " and what was typed first stays in the lead's history")
   void aManagerCorrects() throws Exception {
-    String lead = leadWithDeposit("07700 904001", "990", "CASH");
+    String lead = leadWithDeposit("07700 904001", "990", "BANK_TRANSFER");
     JsonNode typed = deposits(exec, lead).get(0);
     assertThat(typed.get("amount").asText()).isEqualTo("990.00");
     assertThat(typed.get("recordedByName").asText()).isEqualTo(nameOf(execEmail));
@@ -72,7 +72,8 @@ class DepositCorrectionTest extends IntegrationTestBase {
     assertThat(after.get("reservation").get("method").asText()).isEqualTo("CARD_MACHINE");
     assertThat(after.get("onRecord").get("deposit").get("amount").asText()).isEqualTo("99.00");
     assertThat(card(exec, lead).get("reservation").get("amount").asText()).isEqualTo("99.00");
-    assertThat(after.get("stageHistory").get(0).get("reason").asText()).isEqualTo("£990 by cash");
+    assertThat(after.get("stageHistory").get(0).get("reason").asText())
+        .isEqualTo("£990 by bank transfer");
 
     assertThat(after.get("deposits")).hasSize(1);
     JsonNode now = after.get("deposits").get(0);
@@ -85,7 +86,7 @@ class DepositCorrectionTest extends IntegrationTestBase {
     assertThat(kept.get("byName").asText()).isEqualTo(nameOf(managerEmail));
     assertThat(kept.get("reason").asText()).isEqualTo("One nought too many");
     assertThat(kept.get("oldAmount").asText()).isEqualTo("990.00");
-    assertThat(kept.get("oldMethod").asText()).isEqualTo("CASH");
+    assertThat(kept.get("oldMethod").asText()).isEqualTo("BANK_TRANSFER");
     assertThat(kept.get("newAmount").asText()).isEqualTo("99.00");
     assertThat(kept.get("newMethod").asText()).isEqualTo("CARD_MACHINE");
     // The salesperson reads the same history.
@@ -97,7 +98,7 @@ class DepositCorrectionTest extends IntegrationTestBase {
       "the audit says who corrected it and both figures, that a reason was given, and never the"
           + " reason's words")
   void itIsAudited() throws Exception {
-    String lead = leadWithDeposit("07700 904002", "990", "CASH");
+    String lead = leadWithDeposit("07700 904002", "990", "BANK_TRANSFER");
     corrected(manager, lead, deposits(manager, lead).get(0), "99", "CASH", "Mrs Example rang");
 
     Map<String, Object> row =
@@ -109,7 +110,7 @@ class DepositCorrectionTest extends IntegrationTestBase {
     assertThat(row.get("actor_user_id")).isEqualTo(userId(managerEmail));
     assertThat(String.valueOf(row)).doesNotContain("Example");
     JsonNode changes = mapper.readTree((String) row.get("changes"));
-    assertThat(changes.get("from").toString()).contains("\"990.00\"", "\"CASH\"");
+    assertThat(changes.get("from").toString()).contains("\"990.00\"", "\"BANK_TRANSFER\"");
     assertThat(changes.get("to").toString()).contains("\"99.00\"", "\"CASH\"");
     assertThat(changes.get("reasonGiven").asBoolean()).isTrue();
   }
@@ -119,7 +120,7 @@ class DepositCorrectionTest extends IntegrationTestBase {
       "it can be corrected again, and each correction is kept, latest first; a second person who"
           + " had not seen the first is refused")
   void everyCorrectionIsKept() throws Exception {
-    String lead = leadWithDeposit("07700 904003", "990", "CASH");
+    String lead = leadWithDeposit("07700 904003", "990", "BANK_TRANSFER");
     JsonNode first = deposits(manager, lead).get(0);
     JsonNode second = corrected(manager, lead, first, "99", "CASH", "One nought too many");
 
@@ -149,13 +150,13 @@ class DepositCorrectionTest extends IntegrationTestBase {
       "without a reason, with nothing changed, or with an amount or way of paying a deposit cannot"
           + " have, it is refused and stays as it was")
   void whatIsRefused() throws Exception {
-    String lead = leadWithDeposit("07700 904004", "990", "CASH");
+    String lead = leadWithDeposit("07700 904004", "990", "BANK_TRANSFER");
     JsonNode deposit = deposits(manager, lead).get(0);
 
     assertThat(refused(lead, deposit, "99", "CASH", null)).contains("Give a reason");
     assertThat(refused(lead, deposit, "99", "CASH", "   ")).contains("Give a reason");
     refused(lead, deposit, "99", "CASH", "x".repeat(501));
-    assertThat(refused(lead, deposit, "990.00", "CASH", "Nothing to put right"))
+    assertThat(refused(lead, deposit, "990.00", "BANK_TRANSFER", "Nothing to put right"))
         .contains("Change the amount or how it was paid");
     for (String amount : List.of("0", "-5", "10.005")) {
       refused(lead, deposit, amount, "CASH", "Typed wrongly");
@@ -178,9 +179,9 @@ class DepositCorrectionTest extends IntegrationTestBase {
       "a payment a reservation email reported is not corrected, and a deposit is only found on its"
           + " own lead")
   void onlyATypedDepositOfThisLead() throws Exception {
-    String lead = leadWithDeposit("07700 904005", "990", "CASH");
+    String lead = leadWithDeposit("07700 904005", "990", "BANK_TRANSFER");
     JsonNode typed = deposits(manager, lead).get(0);
-    String other = leadWithDeposit("07700 904006", "250", "CASH");
+    String other = leadWithDeposit("07700 904006", "250", "BANK_TRANSFER");
     jdbc.update(
         "INSERT INTO lead_reservations (dealership_id, lead_id, vrm, amount, reserved_at)"
             + " SELECT dealership_id, id, vehicle_vrm, 99.00, now() + interval '1 minute'"
@@ -199,7 +200,7 @@ class DepositCorrectionTest extends IntegrationTestBase {
   @Test
   @DisplayName("with two deposits, the older one is corrected and the lead still shows the latest")
   void oneOfSeveral() throws Exception {
-    String lead = leadWithDeposit("07700 904007", "990", "CASH");
+    String lead = leadWithDeposit("07700 904007", "990", "BANK_TRANSFER");
     moved(exec, lead, StageMoves.into("QUALIFIED"));
     moved(exec, lead, deposit("401", "STRIPE_LINK"));
     JsonNode both = deposits(manager, lead);
@@ -215,21 +216,21 @@ class DepositCorrectionTest extends IntegrationTestBase {
   @Test
   @DisplayName("what was paid can be put right wherever the lead stands: moved back, won or lost")
   void whereverTheLeadStands() throws Exception {
-    String back = leadWithDeposit("07700 904008", "990", "CASH");
+    String back = leadWithDeposit("07700 904008", "990", "BANK_TRANSFER");
     moved(exec, back, StageMoves.into("QUALIFIED"));
     JsonNode onRecord =
         corrected(manager, back, deposits(manager, back).get(0), "99", "CASH", "Typed wrongly")
             .get("onRecord");
     assertThat(onRecord.get("deposit").get("amount").asText()).isEqualTo("99.00");
 
-    String won = leadWithDeposit("07700 904009", "990", "CASH");
+    String won = leadWithDeposit("07700 904009", "990", "BANK_TRANSFER");
     moved(exec, won, Map.of("stageCode", "WON"));
     JsonNode sold =
         corrected(manager, won, deposits(manager, won).get(0), "99", "CASH", "Typed wrongly");
     assertThat(sold.has("wonAt")).isTrue();
     assertThat(sold.get("reservation").get("amount").asText()).isEqualTo("99.00");
 
-    String lost = leadWithDeposit("07700 904010", "990", "CASH");
+    String lost = leadWithDeposit("07700 904010", "990", "BANK_TRANSFER");
     lose(lost);
     JsonNode gone =
         corrected(manager, lost, deposits(manager, lost).get(0), "99", "CASH", "Typed wrongly");
@@ -240,7 +241,7 @@ class DepositCorrectionTest extends IntegrationTestBase {
   @Test
   @DisplayName("the customer's next lead shows the correction with the earlier enquiry")
   void theNextLeadShowsIt() throws Exception {
-    String earlier = leadWithDeposit("07700 904011", "990", "CASH");
+    String earlier = leadWithDeposit("07700 904011", "990", "BANK_TRANSFER");
     corrected(manager, earlier, deposits(manager, earlier).get(0), "99", "CASH", "Typed wrongly");
     lose(earlier);
     String next = lead(exec, "07700 904011");
@@ -259,7 +260,7 @@ class DepositCorrectionTest extends IntegrationTestBase {
       "only a Sales Manager and a System Admin may: not the salesperson who typed it, nor anyone"
           + " else, and another dealership does not find it")
   void whoMay() throws Exception {
-    String lead = leadWithDeposit("07700 904012", "990", "CASH");
+    String lead = leadWithDeposit("07700 904012", "990", "BANK_TRANSFER");
     JsonNode deposit = deposits(manager, lead).get(0);
     assertThat(
             jdbc.queryForList(

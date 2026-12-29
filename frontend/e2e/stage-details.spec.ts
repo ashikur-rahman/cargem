@@ -86,13 +86,16 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   await stagePopUp(page).getByRole("button", { name: /^Move to / }).click();
   await expect(stagePopUp(page).getByRole("alert")).toContainText("more than £0");
   await stagePopUp(page).getByLabel("Deposit amount").fill("250.50");
-  await stagePopUp(page).getByRole("radio", { name: "Cash" }).check();
+  // Cash is for a Sales Manager to enter (ADR-148).
+  await expect(stagePopUp(page).getByRole("radio", { name: "Cash" })).toHaveCount(0);
+  await expect(stagePopUp(page)).toContainText("Ask a Sales Manager to enter it");
+  await stagePopUp(page).getByRole("radio", { name: "Bank transfer" }).check();
   await expectAccessible(page, "dialog");
   await shot(page, "2-deposit");
-  await paid(page, "250.50", "Cash");
+  await paid(page, "250.50", "Bank transfer");
   await expect(
     cardIn("RESERVED_DEPOSIT").getByRole("img", {
-      name: new RegExp(`^Reserved: £250.50 by cash on ${vrm}`),
+      name: new RegExp(`^Reserved: £250.50 by bank transfer on ${vrm}`),
     }),
   ).toBeVisible();
 
@@ -129,7 +132,7 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   await page.goto(leadUrl);
   await page.getByLabel("Stage", { exact: true }).selectOption("RESERVED_DEPOSIT");
   await page.getByRole("button", { name: "Move", exact: true }).click();
-  await expect(stagePopUp(page)).toContainText("£250.50 is already recorded: cash");
+  await expect(stagePopUp(page)).toContainText("£250.50 is already recorded: bank transfer");
   await expect(stagePopUp(page).getByLabel("Deposit amount")).toHaveCount(0);
   await expectAccessible(page, "dialog");
   await shot(page, "5-already-recorded");
@@ -162,7 +165,7 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   await expect(
     history.getByText("Contacted by email and call: Wants to see it at the weekend"),
   ).toBeVisible();
-  await expect(history.getByText("£250.50 by cash")).toBeVisible();
+  await expect(history.getByText("£250.50 by bank transfer")).toBeVisible();
   await expect(history.getByText(/^Booked for .*10:30$/)).toBeVisible();
   await expect(history.getByText(/^Booked for .*15:00$/)).toBeVisible();
   await expect(history.getByText("£250.50 already recorded")).toBeVisible();

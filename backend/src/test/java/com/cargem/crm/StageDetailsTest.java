@@ -112,16 +112,19 @@ class StageDetailsTest extends IntegrationTestBase {
     assertThat(stageOf(lead)).isEqualTo("NEW_LEAD");
     assertThat(payments()).isZero();
 
-    // A salesperson may take cash (user 28 Dec 13:54).
-    JsonNode moved = moved(exec, lead, deposit("1250.5", "CASH"));
+    // Cash is entered by a Sales Manager only (ADR-148, user 29 Dec 09:49).
+    assertThat(status(exec, lead, deposit("1250.5", "CASH"))).isEqualTo(403);
+    assertThat(stageOf(lead)).isEqualTo("NEW_LEAD");
+    assertThat(payments()).isZero();
+    JsonNode moved = moved(exec, lead, deposit("1250.5", "BANK_TRANSFER"));
     assertThat(moved.get("stageCode").asText()).isEqualTo("RESERVED_DEPOSIT");
     // The reply already carries the marker, read from the stage the lead is now in.
     assertThat(moved.get("reservation").get("amount").isTextual()).isTrue();
     assertThat(moved.get("reservation").get("amount").asText()).isEqualTo("1250.50");
-    assertThat(moved.get("reservation").get("method").asText()).isEqualTo("CASH");
+    assertThat(moved.get("reservation").get("method").asText()).isEqualTo("BANK_TRANSFER");
     assertThat(moved.get("reservation").get("registration").asText()).isEqualTo("AB12CDE");
     assertThat(moved.get("stageHistory").get(0).get("reason").asText())
-        .isEqualTo("£1,250.50 by cash");
+        .isEqualTo("£1,250.50 by bank transfer");
     assertThat(card(exec, lead).get("reservation").get("amount").asText()).isEqualTo("1250.50");
 
     Map<String, Object> row =
@@ -130,7 +133,7 @@ class StageDetailsTest extends IntegrationTestBase {
     assertThat(row.get("ingestion_id")).isNull();
     JsonNode audited = mapper.readTree(lastStatusChange(lead)).get("deposit");
     assertThat(audited.get("amount").asText()).isEqualTo("1250.50");
-    assertThat(audited.get("method").asText()).isEqualTo("CASH");
+    assertThat(audited.get("method").asText()).isEqualTo("BANK_TRANSFER");
   }
 
   @Test
@@ -286,14 +289,14 @@ class StageDetailsTest extends IntegrationTestBase {
       moved(exec, lead, StageMoves.into("BOOKING_VIEWING"));
       moved(exec, lead, StageMoves.into("RESERVED_DEPOSIT"));
       assertThat(payments()).isEqualTo(1);
-      // New Lead and Won ask for nothing.
+      // New Lead asks for nothing.
       moved(exec, lead, Map.of("stageCode", "NEW_LEAD"));
 
       Map<String, Object> mixed = new HashMap<>(StageMoves.into("QUALIFIED"));
       mixed.put("deposit", Map.of("amount", "50.00", "method", "CASH"));
       assertThat(refused(exec, lead, mixed)).contains("do not belong to");
       assertThat(payments()).isEqualTo(1);
-      moved(exec, lead, Map.of("stageCode", "WON"));
+      moved(exec, lead, StageMoves.into("WON"));
     } finally {
       order.forEach(
           s ->

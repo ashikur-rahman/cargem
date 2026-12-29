@@ -83,8 +83,16 @@ public class ActivityService {
   private final IdentityPort identity;
   private final AuditPort audit;
   private final Clock clock;
+  private final Duration viewingGap;
 
-  public ActivityService(JdbcTemplate jdbc, IdentityPort identity, AuditPort audit, Clock clock) {
+  public ActivityService(
+      JdbcTemplate jdbc,
+      IdentityPort identity,
+      AuditPort audit,
+      Clock clock,
+      @org.springframework.beans.factory.annotation.Value("${cargem.crm.viewing-gap:PT48H}")
+          Duration viewingGap) {
+    this.viewingGap = viewingGap;
     this.jdbc = jdbc;
     this.identity = identity;
     this.audit = audit;
@@ -487,18 +495,23 @@ public class ActivityService {
   @Transactional
   public CrmDtos.ActivityItem complete(long id, CrmDtos.CompleteActivityRequest request) {
     IdentityPort.CurrentUser me = me();
-    requireOpen(me, id);
+    CrmDtos.ActivityItem current = requireOpen(me, id);
+    boolean noAnswer = request != null && Boolean.TRUE.equals(request.noAnswer());
+    if (noAnswer && !"CALL".equals(current.typeCode())) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Only a call can end with no answer");
+    }
     String outcome =
         request == null || request.outcome() == null || request.outcome().isBlank()
-            ? null
+            ? (noAnswer ? "No answer" : null)
             : request.outcome().trim();
     jdbc.update(
         "UPDATE crm_activities SET status = 'COMPLETED', completed_at = ?, completed_by = ?,"
-            + " outcome = ?, version = version + 1, updated_at = ?"
+            + " outcome = ?, no_answer = ?, version = version + 1, updated_at = ?"
             + " WHERE id = ? AND dealership_id = ? AND status = 'OPEN'",
         Timestamp.from(clock.instant()),
         me.id(),
         outcome,
+        noAnswer,
         Timestamp.from(clock.instant()),
         id,
         me.dealershipId());
@@ -655,25 +668,32 @@ public class ActivityService {
 
   /**
    * EP-ACT-008: other open bookings of the same car that overlap the given times, so the dialog can
-   * warn before a double booking. A warning, never a refusal (ADR-137).
+   * warn before a double booking. For a viewing ({@code typeCode} TEST_DRIVE) also the car's other
+   * viewings that start less than 48 hours before or after it (ADR-150, C-4). A warning, never a
+   * refusal (ADR-137).
    */
   @Transactional(readOnly = true)
   public List<CrmDtos.VehicleClash> vehicleClashes(
-      String registration, Instant from, Instant to, Long excludeId) {
+      String registration, Instant from, Instant to, Long excludeId, String typeCode) {
     IdentityPort.CurrentUser me = me();
     String vrm = normaliseVrm(registration);
     if (vrm == null || from == null) {
       return List.of();
     }
     Instant end = to != null && to.isAfter(from) ? to : from.plus(DEFAULT_LENGTH);
+    boolean viewing = StageDetailsService.VIEWING_TYPE.equalsIgnoreCase(typeCode);
+    String overlaps = "(a.due_at < ? AND COALESCE(a.ends_at, a.due_at + interval '1 hour') > ?)";
     return jdbc.query(
-        "SELECT a.id, t.label, a.due_at, a.ends_at,"
-            + " TRIM(CONCAT(u.first_name, ' ', u.last_name)) AS responsible_name"
+        "SELECT a.id, t.label, a.due_at, a.ends_at, "
+            + overlaps
+            + " AS same_time, TRIM(CONCAT(u.first_name, ' ', u.last_name)) AS responsible_name"
             + " FROM crm_activities a JOIN activity_types t ON t.id = a.type_id"
             + " JOIN users u ON u.id = a.responsible_user_id"
             + " WHERE a.dealership_id = ? AND a.status = 'OPEN' AND t.on_premises"
             + " AND a.vehicle_registration = ? AND a.id <> ?"
-            + " AND a.due_at < ? AND COALESCE(a.ends_at, a.due_at + interval '1 hour') > ?"
+            + " AND ("
+            + overlaps
+            + " OR (? AND t.code = ? AND a.due_at > ? AND a.due_at < ?))"
             + " ORDER BY a.due_at LIMIT 20",
         (rs, i) -> {
           Timestamp ends = rs.getTimestamp("ends_at");
@@ -682,13 +702,20 @@ public class ActivityService {
               rs.getString("label"),
               rs.getTimestamp("due_at").toInstant(),
               ends == null ? null : ends.toInstant(),
-              rs.getString("responsible_name"));
+              rs.getString("responsible_name"),
+              rs.getBoolean("same_time"));
         },
+        Timestamp.from(end),
+        Timestamp.from(from),
         me.dealershipId(),
         vrm,
         excludeId == null ? -1L : excludeId,
         Timestamp.from(end),
-        Timestamp.from(from));
+        Timestamp.from(from),
+        viewing,
+        StageDetailsService.VIEWING_TYPE,
+        Timestamp.from(from.minus(viewingGap)),
+        Timestamp.from(from.plus(viewingGap)));
   }
 
   /**

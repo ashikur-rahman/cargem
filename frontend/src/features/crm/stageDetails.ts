@@ -3,15 +3,17 @@ import type { IconName } from "@/components/ui/Icon";
 /**
  * What a stage asks for when a lead is moved into it (ADR-145, user 28 Dec 13:49 and 13:54). It goes
  * by the stage's code, never its place, so it still asks after the stages are put in another order
- * (ADR-144). The server asks for the same and decides.
+ * (ADR-144). Won says that the lead closes and asks for the deposit it still needs (ADR-148). The
+ * server asks for the same and decides.
  */
-export type StageAsk = "contact" | "deposit" | "viewing" | "handover";
+export type StageAsk = "contact" | "deposit" | "viewing" | "handover" | "won";
 
 const ASKS: Partial<Record<string, StageAsk>> = {
   QUALIFIED: "contact",
   RESERVED_DEPOSIT: "deposit",
   BOOKING_VIEWING: "viewing",
   HANDOVER: "handover",
+  WON: "won",
 };
 
 export function stageAsks(stageCode: string): StageAsk | undefined {
@@ -56,6 +58,12 @@ export function depositProblem(
   if (!depositAmount(typed))
     return "Enter the deposit in pounds, more than £0, such as 99 or 250.50.";
   return method ? null : "Choose how the deposit was paid.";
+}
+
+/** Whether one amount as the API writes it ("401.00") covers another; compared in whole pence. */
+export function covers(amount: string, needed: string): boolean {
+  const pence = (a: string) => Number(a.replace(".", ""));
+  return pence(amount) >= pence(needed);
 }
 
 /** What Viewing and Handover put in the diary, and for how long, as Schedule does. */

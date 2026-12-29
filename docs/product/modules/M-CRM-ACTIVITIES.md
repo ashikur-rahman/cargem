@@ -160,7 +160,7 @@ interaction is a failure, not a preference.
 | ID | Rule |
 |---|---|
 | PIPE-R-12 | **Temperature** — cold, warm, hot — is separate from the pipeline **stage**, and moving a card never changes it. |
-| PIPE-R-13 | Temperature remains a human assessment (`CRM-R-41`) and is never derived from the stage or the AI score. |
+| PIPE-R-13 | Temperature is worked out from the lead's activity or marked by a person (`CRM-R-41`, `ADR-149`), and is never derived from the stage or the AI score. |
 | PIPE-R-14 | Hot leads are highlighted to sales managers without affecting board order or stage. |
 
 **This distinction was already recorded for the reservation queue, and it applies here too.** A stage says

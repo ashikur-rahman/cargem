@@ -164,7 +164,10 @@ public class ActivityController {
     return activities.arrived(id);
   }
 
-  /** EP-ACT-008 (ADR-137): open bookings of the same car at overlapping times, to warn. */
+  /**
+   * EP-ACT-008 (ADR-137): open bookings of the same car at overlapping times, and for a viewing the
+   * car's other viewings within 48 hours (ADR-150), to warn.
+   */
   @GetMapping("/activities/vehicle-clashes")
   @PreAuthorize(BOOKS)
   public List<CrmDtos.VehicleClash> vehicleClashes(
@@ -172,8 +175,9 @@ public class ActivityController {
       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
           Instant to,
-      @RequestParam(required = false) Long excludeId) {
-    return activities.vehicleClashes(registration, from, to, excludeId);
+      @RequestParam(required = false) Long excludeId,
+      @RequestParam(required = false) String type) {
+    return activities.vehicleClashes(registration, from, to, excludeId, type);
   }
 
   /** EP-ACT-009 (ADR-137): the caller's customers who have arrived, not yet acknowledged. */

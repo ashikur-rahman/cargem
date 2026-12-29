@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.cargem.support.HttpSession;
 import com.cargem.support.IntegrationTestBase;
 import com.cargem.support.SecondDealership;
+import com.cargem.support.StageMoves;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -90,7 +91,7 @@ class LeadRegistrationTest extends IntegrationTestBase {
 
     post(LEADS + "/" + id + "/primary", Map.of("registration", "AB12CDE"), 422);
 
-    post(LEADS + "/" + id + "/stage", Map.of("stageCode", "WON"), 200);
+    post(LEADS + "/" + id + "/stage", StageMoves.into("WON"), 200);
     assertThat(
             jdbc.queryForObject(
                 "SELECT vehicle_vrm FROM leads WHERE won_at IS NOT NULL", String.class))
@@ -122,7 +123,7 @@ class LeadRegistrationTest extends IntegrationTestBase {
                 String.class))
         .isEqualTo("CARWOW");
 
-    post(LEADS + "/" + id + "/stage", Map.of("stageCode", "WON"), 200);
+    post(LEADS + "/" + id + "/stage", StageMoves.into("WON"), 200);
     JsonNode overview = mapper.readTree(manager.getRaw("/api/v1/crm/reports/overview").getBody());
     long autotrader = 0;
     long carwow = 0;

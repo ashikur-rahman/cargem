@@ -110,7 +110,9 @@ function Enquiry({ enquiry: p }: { enquiry: PreviousEnquiry }) {
     <details className="previous-enquiry">
       <summary>
         <span className="previous-when">{formatDate(p.createdAt)}</span>
-        {p.vehicleRegistration && <RegPlate vrm={p.vehicleRegistration} primary />}
+        {p.vehicleRegistration && (
+          <RegPlate vrm={p.vehicleRegistration} primary copy={false} />
+        )}
         <SourceTag code={p.sourceCode} />
         <span className={`badge ${badge}`}>{outcome}</span>
         <span className="text-subtle">

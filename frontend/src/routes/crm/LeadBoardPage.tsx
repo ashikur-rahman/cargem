@@ -26,6 +26,7 @@ import {
   relativeDays,
 } from "@/lib/format";
 import { DocMarkers } from "@/features/documents/BoardDocMarkers";
+import TemperatureMark from "@/features/crm/components/TemperatureMark";
 import { ReservationMarkers } from "@/features/crm/components/ReservationMarkers";
 import {
   useBoardMarkers,
@@ -663,6 +664,7 @@ function BoardCard({
       >
         <Icon name={collapsed ? "chevron-down" : "chevron-up"} size={14} />
       </button>
+      {chosen === undefined && <TemperatureMark lead={lead} />}
       {chosen === undefined ? (
         <Link
           className="board-card-title"

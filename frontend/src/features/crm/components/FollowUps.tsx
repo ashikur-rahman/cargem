@@ -46,11 +46,12 @@ export default function FollowUps({
     mode: "done" | "cancel";
   } | null>(null);
   const [note, setNote] = useState("");
+  const [noAnswer, setNoAnswer] = useState(false);
 
   const close = useMutation({
     mutationFn: ({ id, mode }: { id: number; mode: "done" | "cancel" }) =>
       mode === "done"
-        ? activitiesApi.complete(id, note.trim())
+        ? activitiesApi.complete(id, note.trim(), noAnswer)
         : activitiesApi.cancel(id, note.trim()),
     onSuccess: () => {
       setClosing(null);
@@ -92,8 +93,11 @@ export default function FollowUps({
               onStart={(mode) => {
                 setClosing({ id: a.id, mode });
                 setNote("");
+                setNoAnswer(false);
               }}
               onNote={setNote}
+              noAnswer={noAnswer}
+              onNoAnswer={setNoAnswer}
               onConfirm={() => closing && close.mutate(closing)}
               onAbort={() => setClosing(null)}
             />
@@ -130,18 +134,23 @@ function FollowUpRow({
   item: a,
   closing,
   note,
+  noAnswer,
   busy,
   onStart,
   onNote,
+  onNoAnswer,
   onConfirm,
   onAbort,
 }: {
   item: ActivityItem;
   closing: "done" | "cancel" | null;
   note: string;
+  /** The customer did not answer this call (ADR-149): three in a row make a lead cold. */
+  noAnswer: boolean;
   busy: boolean;
   onStart: (mode: "done" | "cancel") => void;
   onNote: (value: string) => void;
+  onNoAnswer: (value: boolean) => void;
   onConfirm: () => void;
   onAbort: () => void;
 }) {
@@ -184,6 +193,16 @@ function FollowUpRow({
             maxLength={255}
             onChange={(e) => onNote(e.target.value)}
           />
+          {closing === "done" && a.typeCode === "CALL" && (
+            <label className="followup-no-answer">
+              <input
+                type="checkbox"
+                checked={noAnswer}
+                onChange={(e) => onNoAnswer(e.target.checked)}
+              />
+              Customer did not answer
+            </label>
+          )}
           <button
             type="button"
             className="button-secondary"

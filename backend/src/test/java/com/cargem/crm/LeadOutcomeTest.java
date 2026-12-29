@@ -221,7 +221,7 @@ class LeadOutcomeTest extends IntegrationTestBase {
   void wonAndReopened() throws Exception {
     String lead = lead("07700 900808");
     manager.post(LEADS + "/" + lead + "/stage", StageMoves.into("RESERVED_DEPOSIT"));
-    manager.post(LEADS + "/" + lead + "/stage", Map.of("stageCode", "WON"));
+    manager.post(LEADS + "/" + lead + "/stage", StageMoves.into("WON"));
     manager.post(LEADS + "/" + lead + "/board-visibility", Map.of("hidden", true));
 
     HttpSession admin = as("out.adm" + run + "@example.test", "SYSTEM_ADMIN");

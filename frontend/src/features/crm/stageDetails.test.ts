@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { depositAmount, paidBy, stageAsks } from "./stageDetails";
+import { covers, depositAmount, paidBy, stageAsks } from "./stageDetails";
 
 describe("what a stage asks for", () => {
-  it("goes by the stage, and the first and last stages ask for nothing", () => {
+  it("goes by the stage, and the first stage asks for nothing", () => {
     expect(stageAsks("QUALIFIED")).toBe("contact");
     expect(stageAsks("RESERVED_DEPOSIT")).toBe("deposit");
     expect(stageAsks("BOOKING_VIEWING")).toBe("viewing");
     expect(stageAsks("HANDOVER")).toBe("handover");
     expect(stageAsks("NEW_LEAD")).toBeUndefined();
-    expect(stageAsks("WON")).toBeUndefined();
+    expect(stageAsks("WON")).toBe("won");
+  });
+
+  it("compares what is paid with what Won still needs to the penny", () => {
+    expect(covers("401.00", "401.00")).toBe(true);
+    expect(covers("400.99", "401.00")).toBe(false);
+    expect(covers("1250.50", "401.00")).toBe(true);
   });
 });
 

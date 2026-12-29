@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { P, type Session, SessionContext } from "@/lib/permissions";
 import StageDetailsDialog from "./StageDetailsDialog";
 
 const lead = {
@@ -11,17 +12,29 @@ const lead = {
 };
 
 /** The pop-up as first drawn, with what the server holds for the lead already loaded. */
-function draw(code: string, label: string, onRecord: object = {}): string {
+function draw(
+  code: string,
+  label: string,
+  onRecord: object = {},
+  permissions: string[] = [],
+): string {
+  const session: Session = {
+    user: {} as Session["user"],
+    roles: [],
+    permissions: new Set(permissions),
+  };
   const client = new QueryClient();
   client.setQueryData(["crm", "lead", "l-1"], { ...lead, onRecord });
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
-      <StageDetailsDialog
-        lead={lead}
-        stage={{ code, label }}
-        onClose={() => {}}
-        onMoved={() => {}}
-      />
+      <SessionContext.Provider value={session}>
+        <StageDetailsDialog
+          lead={lead}
+          stage={{ code, label }}
+          onClose={() => {}}
+          onMoved={() => {}}
+        />
+      </SessionContext.Provider>
     </QueryClientProvider>,
   );
 }
@@ -38,12 +51,30 @@ describe("the pop-up of a stage", () => {
     expect(html).toContain("Note (optional)");
   });
 
-  it("asks for the deposit and one way it was paid", () => {
-    const html = draw("RESERVED_DEPOSIT", "Reserved / Deposit");
+  it("asks for the deposit and one way it was paid; cash only from a Sales Manager", () => {
+    const html = draw("RESERVED_DEPOSIT", "Reserved / Deposit", {}, [
+      P.crmConfigure,
+    ]);
     expect(html).toContain("Deposit amount");
     expect(count(html, /type="radio"/g)).toBe(4);
     for (const way of ["Card machine", "Bank transfer", "Stripe link", "Cash"])
       expect(html).toContain(`<span>${way}</span>`);
+    expect(html).not.toContain("Ask a Sales Manager");
+
+    const theirs = draw("RESERVED_DEPOSIT", "Reserved / Deposit");
+    expect(count(theirs, /type="radio"/g)).toBe(3);
+    expect(theirs).toContain("Paid in cash? Ask a Sales Manager to enter it.");
+  });
+
+  it("says that Won closes the lead, and asks for the deposit it still needs", () => {
+    const short = draw("WON", "Won", { neededForWon: "401.00" });
+    expect(short).toContain("<strong>£401</strong> is still to be recorded");
+    expect(short).toContain("Deposit amount");
+    expect(short).toContain("Only a Sales Manager or System Admin can reopen it");
+    const paid = draw("WON", "Won");
+    expect(paid).toContain("The deposit is recorded.");
+    expect(paid).not.toContain("Deposit amount");
+    expect(paid).toContain("Only a Sales Manager or System Admin can reopen it");
   });
 
   it("does not ask again for a payment the lead has", () => {

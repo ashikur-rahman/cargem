@@ -93,6 +93,8 @@ export type VehicleClash = {
   dueAt: string;
   endsAt?: string;
   responsibleName: string;
+  /** False for another viewing of the car within 48 hours that does not overlap (ADR-150). */
+  sameTime: boolean;
 };
 
 export type DiaryCustomer = {
@@ -153,11 +155,12 @@ export const activitiesApi = {
     }),
   /** EP-ACT-012 (ADR-139): a booking's recorded edits, newest first. */
   edits: (id: number) => api.get<ActivityEdit[]>(`/crm/activities/${id}/edits`),
-  complete: (id: number, outcome?: string) =>
-    api.post<ActivityItem>(
-      `/crm/activities/${id}/complete`,
-      outcome ? { outcome } : {},
-    ),
+  /** `noAnswer`: a call the customer did not answer (ADR-149). */
+  complete: (id: number, outcome?: string, noAnswer = false) =>
+    api.post<ActivityItem>(`/crm/activities/${id}/complete`, {
+      ...(outcome ? { outcome } : {}),
+      ...(noAnswer ? { noAnswer } : {}),
+    }),
   cancel: (id: number, reason: string) =>
     api.post<ActivityItem>(`/crm/activities/${id}/cancel`, { reason }),
   myDay: (userId?: number) =>
@@ -174,16 +177,21 @@ export const activitiesApi = {
   /** EP-ACT-007: reception marks the customer arrived. */
   arrived: (id: number) =>
     api.post<ActivityItem>(`/crm/activities/${id}/arrived`, {}),
-  /** EP-ACT-008: other bookings of the same car at overlapping times. */
+  /**
+   * EP-ACT-008: other bookings of the same car at overlapping times, and for a viewing the car's
+   * other viewings within 48 hours (ADR-150).
+   */
   clashes: (
     registration: string,
     from: string,
     to?: string,
     excludeId?: number,
+    type?: string,
   ) => {
     const q = new URLSearchParams({ registration, from });
     if (to) q.set("to", to);
     if (excludeId) q.set("excludeId", String(excludeId));
+    if (type) q.set("type", type);
     return api.get<VehicleClash[]>(
       `/crm/activities/vehicle-clashes?${q.toString()}`,
     );

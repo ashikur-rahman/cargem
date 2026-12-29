@@ -92,6 +92,18 @@ public class Lead {
   @Column(name = "temperature", nullable = false, length = 8)
   private String temperature = Temperature.WARM.name();
 
+  /**
+   * ADR-149: when a person marked {@link #temperature} by hand; null while the system works it out.
+   */
+  @Column(name = "temperature_set_at")
+  private Instant temperatureSetAt;
+
+  @Column(name = "temperature_set_by")
+  private Long temperatureSetBy;
+
+  @Column(name = "temperature_reason", length = 500)
+  private String temperatureReason;
+
   /** ADR-084: entering a stage resets the clock. Days in stage is derived from this. */
   @Column(name = "entered_stage_at", nullable = false)
   private Instant enteredStageAt = Instant.now();
@@ -264,8 +276,12 @@ public class Lead {
     this.updatedAt = now;
   }
 
-  public void setTemperature(Temperature value, Instant now) {
-    this.temperature = value.name();
+  /** ADR-149: a person's own mark, or with no value back to what the system works out. */
+  public void markTemperature(Temperature value, long by, String reason, Instant now) {
+    this.temperature = (value == null ? Temperature.WARM : value).name();
+    this.temperatureSetAt = value == null ? null : now;
+    this.temperatureSetBy = value == null ? null : by;
+    this.temperatureReason = value == null ? null : reason;
     this.updatedAt = now;
   }
 

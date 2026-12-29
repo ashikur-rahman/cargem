@@ -28,6 +28,13 @@ public final class StageMoves {
               stageCode,
               "booking",
               Map.of("dueAt", Instant.now().plus(Duration.ofDays(1)).toString()));
+        // The deposit a lead needs before Won (ADR-148).
+      case "WON" ->
+          Map.of(
+              "stageCode",
+              stageCode,
+              "deposit",
+              Map.of("amount", "401.00", "method", "CARD_MACHINE"));
       default -> Map.of("stageCode", stageCode);
     };
   }

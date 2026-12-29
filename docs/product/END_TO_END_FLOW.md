@@ -4,7 +4,7 @@
 > **Purpose:** the single picture of how a vehicle moves through the business and the system, for the
 > client and the delivery team.
 > **Status:** Living document — **update this at the end of every module walkthrough**
-> **Version:** 1.37 · **Last updated:** 2026-12-28
+> **Version:** 1.38 · **Last updated:** 2026-12-29
 > **Related:** [M-DUE_IN](modules/M-DUE_IN.md) · [M-NEW_IN](modules/M-NEW_IN.md) · [M-LOGISTICS](modules/M-LOGISTICS.md) · [M-JOBS](modules/M-JOBS.md) · [M-MOBILE](modules/M-MOBILE.md) · [M-METRICS](modules/M-METRICS.md) · [M-BOOKING](modules/M-BOOKING.md) · [M-CRM](modules/M-CRM.md) · [M-PAYMENT](modules/M-PAYMENT.md) · [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [PARITY_MATRIX](../engineering/PARITY_MATRIX.md)
 
 ---
@@ -383,6 +383,7 @@ This document is part of the delivery process, not an afterthought.
 
 | Version | Date | Change | Session |
 |---|---|---|---|
+| 1.38 | 2026-12-29 | **Lead rules over stages 19a to 26 (`ADR-148…150`).** Won needs £401 or more besides the £99 reservation, cash entered by a Sales Manager; leads show hot, warm or cold; a quiet lead nudges its salesperson, then the managers; two viewings of a car within 48 hours give a warning. No stage added, renumbered or removed | Lead rules |
 | 1.37 | 2026-12-28 | **A mistyped deposit is corrected with a reason (`ADR-146`), stage 19a.** A Sales Manager or System Admin changes the amount or how it was paid; the first entry and every correction stay in the lead's History. No stage added, renumbered or removed | Correct deposit |
 | 1.36 | 2026-12-28 | **The lead board over stages 19a, 20 and 26 (`ADR-142…145`).** Reserved / Deposit now comes before Viewing on the board. Moving a lead records how the customer was contacted, what deposit was paid and how, and when the viewing and the handover are; the last two are booked in the diary for reception. Lead board added to the diagram. No stage added, renumbered or removed | Board stages, stage pop-ups |
 | 1.35 | 2026-12-21 | **Several reservations on one car (`ADR-136` amended, user 15:29).** Cards show "Reserved by" and the first four letters of each other reserving lead's salesperson; a reserved lead lists the other open leads on its car beside £99. No stage added, renumbered or removed | Board, lead page |

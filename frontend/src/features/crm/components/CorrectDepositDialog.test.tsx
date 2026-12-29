@@ -2,7 +2,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DepositItem } from "@/features/crm/types";
+import { P, type Session, SessionContext } from "@/lib/permissions";
 import CorrectDepositDialog from "./CorrectDepositDialog";
+
+/** Only those who may enter cash can open this pop-up. */
+const manager: Session = {
+  user: {} as Session["user"],
+  roles: [],
+  permissions: new Set<string>([P.crmConfigure]),
+};
 
 const typed: DepositItem = {
   id: 7,
@@ -17,11 +25,13 @@ const typed: DepositItem = {
 function draw(deposits: DepositItem[]): string {
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
-      <CorrectDepositDialog
-        leadPublicId="l-1"
-        deposits={deposits}
-        onClose={() => {}}
-      />
+      <SessionContext.Provider value={manager}>
+        <CorrectDepositDialog
+          leadPublicId="l-1"
+          deposits={deposits}
+          onClose={() => {}}
+        />
+      </SessionContext.Provider>
     </QueryClientProvider>,
   );
 }

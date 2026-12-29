@@ -14,6 +14,9 @@ type Present<T, K extends keyof T> = Omit<T, K> & {
   [P in K]-?: NonNullable<T[P]>;
 };
 
+/** ADR-149; absent on a closed lead. */
+export type Temperature = "HOT" | "WARM" | "COLD";
+
 export type CustomerMatch = "CREATED" | "MATCHED" | "NONE" | "AMBIGUOUS";
 
 /**
@@ -48,6 +51,8 @@ export type OnRecord = {
   deposit?: ReservationItem;
   viewing?: BookedItem;
   handover?: BookedItem;
+  /** ADR-148: what must still be paid before Won, as a money string; absent when enough is. */
+  neededForWon?: string;
 };
 
 /** ADR-136: a reservation on another lead for one of this lead's registrations. */
@@ -76,8 +81,9 @@ export type LeadCard = Omit<
     | "hidden"
     | "createdAt"
   >,
-  "reservation" | "reservedElsewhere"
+  "reservation" | "reservedElsewhere" | "temperature"
 > & {
+  temperature?: Temperature;
   reservation?: ReservationItem;
   reservedElsewhere?: ReservedElsewhere[];
   /** ADR-143: whole clock hours in the stage, and hours left before its target. */
@@ -201,7 +207,9 @@ export type LeadDetail = Omit<
   | "openElsewhere"
   | "onRecord"
   | "deposits"
+  | "temperature"
 > & {
+  temperature?: Temperature;
   registrations?: RegistrationItem[];
   reservation?: ReservationItem;
   reservedElsewhere?: ReservedElsewhere[];

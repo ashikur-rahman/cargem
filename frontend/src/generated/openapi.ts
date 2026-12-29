@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/leads/{publicId}/temperature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["markTemperature"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/lead-sources/{code}/weight": {
         parameters: {
             query?: never;
@@ -1716,6 +1732,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/quiet-leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["quietLeads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/quiet-leads/missed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["missedNudges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/ping": {
         parameters: {
             query?: never;
@@ -2502,6 +2550,180 @@ export interface components {
             leadView?: string;
             chosen?: boolean;
         };
+        MarkTemperatureRequest: {
+            temperature?: string;
+            reason?: string;
+        };
+        AssignmentItem: {
+            /** Format: int64 */
+            fromUserId?: number;
+            /** Format: int64 */
+            toUserId?: number;
+            assignmentType?: string;
+            reason?: string;
+            /** Format: int64 */
+            actorUserId?: number;
+            /** Format: date-time */
+            assignedAt?: string;
+            fromUserName?: string;
+            toUserName?: string;
+            actorName?: string;
+            actorRole?: string;
+            siteName?: string;
+        };
+        BookedItem: {
+            /** Format: date-time */
+            dueAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            responsibleName?: string;
+        };
+        DepositCorrection: {
+            /** Format: date-time */
+            at?: string;
+            byName?: string;
+            reason?: string;
+            oldAmount?: string;
+            oldMethod?: string;
+            newAmount?: string;
+            newMethod?: string;
+        };
+        DepositItem: {
+            /** Format: int64 */
+            id?: number;
+            registration?: string;
+            amount?: string;
+            method?: string;
+            /** Format: date-time */
+            reservedAt?: string;
+            recordedByName?: string;
+            /** Format: int64 */
+            version?: number;
+            corrections?: components["schemas"]["DepositCorrection"][];
+        };
+        EnquiryItem: {
+            publicId?: string;
+            vehicleRegistration?: string;
+            sourceCode?: string;
+            stageCode?: string;
+            open?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            assignedUserName?: string;
+            outcome?: string;
+            openable?: boolean;
+        };
+        LeadDetail: {
+            publicId?: string;
+            customerName?: string;
+            customerEmail?: string;
+            customerPhone?: string;
+            sourceCode?: string;
+            stageCode?: string;
+            stageLabel?: string;
+            /** Format: int32 */
+            stageMaxDays?: number;
+            /** Format: int64 */
+            daysInStage?: number;
+            /** Format: int64 */
+            daysRemaining?: number;
+            ageing?: string;
+            /** Format: int64 */
+            assignedUserId?: number;
+            temperature?: string;
+            doNotContact?: boolean;
+            /** Format: date-time */
+            wonAt?: string;
+            /** Format: date-time */
+            lostAt?: string;
+            lostReasonCode?: string;
+            notes?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            stageHistory?: components["schemas"]["StageHistoryItem"][];
+            assignments?: components["schemas"]["AssignmentItem"][];
+            customerPublicId?: string;
+            customerMatch?: string;
+            intakeFirstName?: string;
+            intakeLastName?: string;
+            vehicleRegistration?: string;
+            stockVehicleLinked?: boolean;
+            sourceTouches?: components["schemas"]["SourceTouchItem"][];
+            customerEnquiries?: components["schemas"]["EnquiryItem"][];
+            assignedUserName?: string;
+            boardHidden?: boolean;
+            outcome?: string;
+            receivedRegistration?: string;
+            registrations?: components["schemas"]["RegistrationItem"][];
+            reservation?: components["schemas"]["ReservationItem"];
+            reservedElsewhere?: components["schemas"]["ReservedElsewhere"][];
+            openElsewhere?: components["schemas"]["OpenOnRegistration"][];
+            onRecord?: components["schemas"]["OnRecord"];
+            deposits?: components["schemas"]["DepositItem"][];
+            temperatureInfo?: components["schemas"]["TemperatureInfo"];
+        };
+        OnRecord: {
+            deposit?: components["schemas"]["ReservationItem"];
+            viewing?: components["schemas"]["BookedItem"];
+            handover?: components["schemas"]["BookedItem"];
+            neededForWon?: string;
+        };
+        OpenOnRegistration: {
+            registration?: string;
+            heldBy?: string;
+            reserved?: boolean;
+            leadPublicId?: string;
+        };
+        RegistrationItem: {
+            vrm?: string;
+            primary?: boolean;
+            origin?: string;
+            /** Format: date-time */
+            addedAt?: string;
+            addedByName?: string;
+        };
+        ReservationItem: {
+            registration?: string;
+            amount?: string;
+            /** Format: date-time */
+            reservedAt?: string;
+            method?: string;
+        };
+        ReservedElsewhere: {
+            registration?: string;
+            amount?: string;
+            /** Format: date-time */
+            reservedAt?: string;
+            leadPublicId?: string;
+            assignedUserName?: string;
+            heldBy?: string;
+        };
+        SourceTouchItem: {
+            sourceCode?: string;
+            channel?: string;
+            /** Format: date-time */
+            touchedAt?: string;
+        };
+        StageHistoryItem: {
+            fromStageCode?: string;
+            toStageCode?: string;
+            /** Format: date-time */
+            enteredAt?: string;
+            /** Format: int64 */
+            actorUserId?: number;
+            reason?: string;
+            contactChannels?: string[];
+            note?: string;
+        };
+        TemperatureInfo: {
+            why?: string;
+            marked?: boolean;
+            /** Format: date-time */
+            markedAt?: string;
+            /** Format: date-time */
+            until?: string;
+            reason?: string;
+        };
         SourceWeightRequest: {
             /** Format: int32 */
             weight: number;
@@ -2715,6 +2937,7 @@ export interface components {
             replayed?: boolean;
             sender?: string;
             subject?: string;
+            clearedBySystem?: boolean;
         };
         LastCheck: {
             /** Format: int32 */
@@ -3035,165 +3258,6 @@ export interface components {
             county?: string;
             postcode?: string;
         };
-        AssignmentItem: {
-            /** Format: int64 */
-            fromUserId?: number;
-            /** Format: int64 */
-            toUserId?: number;
-            assignmentType?: string;
-            reason?: string;
-            /** Format: int64 */
-            actorUserId?: number;
-            /** Format: date-time */
-            assignedAt?: string;
-            fromUserName?: string;
-            toUserName?: string;
-            actorName?: string;
-            actorRole?: string;
-            siteName?: string;
-        };
-        BookedItem: {
-            /** Format: date-time */
-            dueAt?: string;
-            /** Format: date-time */
-            endsAt?: string;
-            responsibleName?: string;
-        };
-        DepositCorrection: {
-            /** Format: date-time */
-            at?: string;
-            byName?: string;
-            reason?: string;
-            oldAmount?: string;
-            oldMethod?: string;
-            newAmount?: string;
-            newMethod?: string;
-        };
-        DepositItem: {
-            /** Format: int64 */
-            id?: number;
-            registration?: string;
-            amount?: string;
-            method?: string;
-            /** Format: date-time */
-            reservedAt?: string;
-            recordedByName?: string;
-            /** Format: int64 */
-            version?: number;
-            corrections?: components["schemas"]["DepositCorrection"][];
-        };
-        EnquiryItem: {
-            publicId?: string;
-            vehicleRegistration?: string;
-            sourceCode?: string;
-            stageCode?: string;
-            open?: boolean;
-            /** Format: date-time */
-            createdAt?: string;
-            assignedUserName?: string;
-            outcome?: string;
-            openable?: boolean;
-        };
-        LeadDetail: {
-            publicId?: string;
-            customerName?: string;
-            customerEmail?: string;
-            customerPhone?: string;
-            sourceCode?: string;
-            stageCode?: string;
-            stageLabel?: string;
-            /** Format: int32 */
-            stageMaxDays?: number;
-            /** Format: int64 */
-            daysInStage?: number;
-            /** Format: int64 */
-            daysRemaining?: number;
-            ageing?: string;
-            /** Format: int64 */
-            assignedUserId?: number;
-            temperature?: string;
-            doNotContact?: boolean;
-            /** Format: date-time */
-            wonAt?: string;
-            /** Format: date-time */
-            lostAt?: string;
-            lostReasonCode?: string;
-            notes?: string;
-            /** Format: date-time */
-            createdAt?: string;
-            stageHistory?: components["schemas"]["StageHistoryItem"][];
-            assignments?: components["schemas"]["AssignmentItem"][];
-            customerPublicId?: string;
-            customerMatch?: string;
-            intakeFirstName?: string;
-            intakeLastName?: string;
-            vehicleRegistration?: string;
-            stockVehicleLinked?: boolean;
-            sourceTouches?: components["schemas"]["SourceTouchItem"][];
-            customerEnquiries?: components["schemas"]["EnquiryItem"][];
-            assignedUserName?: string;
-            boardHidden?: boolean;
-            outcome?: string;
-            receivedRegistration?: string;
-            registrations?: components["schemas"]["RegistrationItem"][];
-            reservation?: components["schemas"]["ReservationItem"];
-            reservedElsewhere?: components["schemas"]["ReservedElsewhere"][];
-            openElsewhere?: components["schemas"]["OpenOnRegistration"][];
-            onRecord?: components["schemas"]["OnRecord"];
-            deposits?: components["schemas"]["DepositItem"][];
-        };
-        OnRecord: {
-            deposit?: components["schemas"]["ReservationItem"];
-            viewing?: components["schemas"]["BookedItem"];
-            handover?: components["schemas"]["BookedItem"];
-        };
-        OpenOnRegistration: {
-            registration?: string;
-            heldBy?: string;
-            reserved?: boolean;
-            leadPublicId?: string;
-        };
-        RegistrationItem: {
-            vrm?: string;
-            primary?: boolean;
-            origin?: string;
-            /** Format: date-time */
-            addedAt?: string;
-            addedByName?: string;
-        };
-        ReservationItem: {
-            registration?: string;
-            amount?: string;
-            /** Format: date-time */
-            reservedAt?: string;
-            method?: string;
-        };
-        ReservedElsewhere: {
-            registration?: string;
-            amount?: string;
-            /** Format: date-time */
-            reservedAt?: string;
-            leadPublicId?: string;
-            assignedUserName?: string;
-            heldBy?: string;
-        };
-        SourceTouchItem: {
-            sourceCode?: string;
-            channel?: string;
-            /** Format: date-time */
-            touchedAt?: string;
-        };
-        StageHistoryItem: {
-            fromStageCode?: string;
-            toStageCode?: string;
-            /** Format: date-time */
-            enteredAt?: string;
-            /** Format: int64 */
-            actorUserId?: number;
-            reason?: string;
-            contactChannels?: string[];
-            note?: string;
-        };
         SendMessage: {
             templateCode: string;
             values?: {
@@ -3504,6 +3568,7 @@ export interface components {
         };
         CompleteActivityRequest: {
             outcome?: string;
+            noAnswer?: boolean;
         };
         CancelActivityRequest: {
             reason: string;
@@ -3979,6 +4044,19 @@ export interface components {
             /** Format: int64 */
             inProgress?: number;
         };
+        QuietLead: {
+            publicId?: string;
+            name?: string;
+            vehicleRegistration?: string;
+            stageLabel?: string;
+            assignedUserName?: string;
+            /** Format: date-time */
+            quietSince?: string;
+            /** Format: int64 */
+            hoursQuiet?: number;
+            /** Format: int64 */
+            nudges?: number;
+        };
         MyDay: {
             /** Format: int64 */
             userId?: number;
@@ -4099,6 +4177,7 @@ export interface components {
             hoursInStage?: number;
             /** Format: int64 */
             hoursRemaining?: number;
+            temperatureInfo?: components["schemas"]["TemperatureInfo"];
         };
         LostLeads: {
             /** Format: int64 */
@@ -4273,6 +4352,7 @@ export interface components {
             /** Format: date-time */
             endsAt?: string;
             responsibleName?: string;
+            sameTime?: boolean;
         };
         ActivityOptions: {
             types?: components["schemas"]["Option"][];
@@ -4617,6 +4697,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Preferences"];
+                };
+            };
+        };
+    };
+    markTemperature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkTemperatureRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadDetail"];
                 };
             };
         };
@@ -7425,6 +7531,46 @@ export interface operations {
             };
         };
     };
+    quietLeads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuietLead"][];
+                };
+            };
+        };
+    };
+    missedNudges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuietLead"][];
+                };
+            };
+        };
+    };
     ping: {
         parameters: {
             query?: never;
@@ -7862,6 +8008,7 @@ export interface operations {
                 from: string;
                 to?: string;
                 excludeId?: number;
+                type?: string;
             };
             header?: never;
             path?: never;

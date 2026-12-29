@@ -1,0 +1,166 @@
+/* Hot, warm and cold (ADR-149, user 29 Dec 09:49): a small coloured mark and the panel it opens. */
+.temp {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+}
+
+/* Open, it lies over the other controls of its card and of the cards around it. */
+.temp:has(.temp-panel) {
+  z-index: 30;
+}
+
+.temp-mark {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  cursor: pointer;
+  border: 0;
+  border-radius: 999px;
+}
+
+.temp-mark.is-labelled {
+  width: auto;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.temp-mark.is-hot,
+.temp-choice.is-hot[aria-pressed="true"] {
+  color: var(--color-on-hot);
+  background: var(--color-hot);
+}
+
+.temp-mark.is-warm,
+.temp-choice.is-warm[aria-pressed="true"] {
+  color: var(--color-on-warm);
+  background: var(--color-warm);
+}
+
+.temp-mark.is-cold,
+.temp-choice.is-cold[aria-pressed="true"] {
+  color: var(--color-on-cold);
+  background: var(--color-cold);
+}
+
+/* The name makes room for the mark at its left. */
+.board-card > .temp {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+}
+
+.board-card > .temp + .board-card-title {
+  padding-left: 27px;
+}
+
+.leads-table .temp {
+  margin-right: 7px;
+  vertical-align: middle;
+}
+
+.temp-panel {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  text-align: left;
+  white-space: normal;
+  cursor: default;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.temp-why {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.temp-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.temp-choice {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-surface-muted);
+  border: 0;
+  border-radius: 8px;
+}
+
+.temp-choice:disabled {
+  cursor: default;
+}
+
+.temp-auto {
+  align-self: flex-start;
+  padding: 4px 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-accent-text);
+  text-decoration: underline;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.temp-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: var(--text-xs);
+}
+
+@media (width <= 767px) {
+  .temp-mark:not(.is-labelled) {
+    width: 24px;
+    height: 24px;
+  }
+
+  .board-card > .temp {
+    top: 13px;
+    left: 16px;
+  }
+
+  .board-card > .temp + .board-card-title {
+    padding-left: 32px;
+  }
+
+  .temp-choice {
+    height: 44px;
+  }
+}
+
+.followup-close .followup-no-answer {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--text-sm);
+}
+
+.followup-close .followup-no-answer input {
+  width: auto;
+}

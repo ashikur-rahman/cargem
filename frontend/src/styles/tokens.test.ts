@@ -176,6 +176,14 @@ describe("theme contract", () => {
     expect(light.filter((token) => !(token in dark))).toEqual([]);
   });
 
+  it("hot, warm and cold are readable, and the same in every theme", () => {
+    const root = block(":root");
+    for (const level of ["hot", "warm", "cold"]) {
+      expect(contrast(resolve(root, `color-on-${level}`), resolve(root, `color-${level}`)), level).toBeGreaterThanOrEqual(4.5);
+      for (const { id, theme } of CHOICES) expect(palette(id, theme)).not.toHaveProperty(`color-${level}`);
+    }
+  });
+
   it("a registration plate is readable, and the same in every theme", () => {
     const root = block(":root");
     expect(contrast(resolve(root, "plate-fg"), resolve(root, "plate-bg"))).toBeGreaterThanOrEqual(7);

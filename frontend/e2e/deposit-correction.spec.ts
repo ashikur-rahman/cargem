@@ -68,8 +68,8 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
   await page.getByLabel("Stage", { exact: true }).selectOption("RESERVED_DEPOSIT");
   await page.getByRole("button", { name: "Move", exact: true }).click();
   await expect(stagePopUp(page)).toBeVisible();
-  await paid(page, "990", "Cash");
-  await expect(marker(page, "£990 by cash")).toBeVisible();
+  await paid(page, "990", "Bank transfer");
+  await expect(marker(page, "£990 by bank transfer")).toBeVisible();
   // Whoever typed it cannot change it.
   await expect(correctButton(page)).toHaveCount(0);
 
@@ -78,12 +78,12 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
   ).newPage();
   await signIn(manager, "e2e.sales");
   await manager.goto(leadUrl);
-  await expect(marker(manager, "£990 by cash")).toBeVisible();
+  await expect(marker(manager, "£990 by bank transfer")).toBeVisible();
   await shot(manager, "1-lead");
   await correctButton(manager).click();
-  await expect(popUp(manager)).toContainText("Now £990 by cash, typed by E2E Executive on ");
+  await expect(popUp(manager)).toContainText("Now £990 by bank transfer, typed by E2E Executive on ");
   await expect(popUp(manager).getByLabel("Deposit amount")).toHaveValue("990");
-  await expect(popUp(manager).getByRole("radio", { name: "Cash" })).toBeChecked();
+  await expect(popUp(manager).getByRole("radio", { name: "Bank transfer" })).toBeChecked();
 
   // Something has to change, and it needs a reason.
   await save(manager);
@@ -107,7 +107,7 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
   await colleague.close();
   await save(manager);
   await expect(popUp(manager).getByRole("alert")).toContainText("Someone else corrected this");
-  await expect(popUp(manager)).toContainText("Now £199 by cash, first typed by E2E Executive on ");
+  await expect(popUp(manager)).toContainText("Now £199 by bank transfer, first typed by E2E Executive on ");
   await expect(popUp(manager).getByLabel("Reason for the correction")).toHaveValue(
     "One nought too many",
   );
@@ -123,11 +123,11 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
     const history = who.getByRole("dialog", { name: "History" });
     const steps = history.locator("li.htl-item");
     await expect(steps.filter({ hasText: "Deposit corrected" })).toHaveCount(2);
-    await expect(steps.nth(0)).toContainText(/£199 by cash\s*to\s*£99 by card machine/);
+    await expect(steps.nth(0)).toContainText(/£199 by bank transfer\s*to\s*£99 by card machine/);
     await expect(steps.nth(0)).toContainText("One nought too many · by ");
-    await expect(steps.nth(1)).toContainText(/£990 by cash\s*to\s*£199 by cash/);
+    await expect(steps.nth(1)).toContainText(/£990 by bank transfer\s*to\s*£199 by bank transfer/);
     await expect(steps.nth(2)).toContainText("Reserved / Deposit");
-    await expect(steps.nth(2)).toContainText("£990 by cash");
+    await expect(steps.nth(2)).toContainText("£990 by bank transfer");
   }
   await expectAccessible(manager, "dialog[open]");
   await shot(manager, "3-history");
@@ -162,8 +162,8 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
     .getByRole("region", { name: "Previous enquiries" })
     .locator("details.previous-enquiry");
   await earlier.locator("summary").click();
-  await expect(earlier).toContainText("Deposit corrected: £990 by cash to £199 by cash");
-  await expect(earlier).toContainText("Deposit corrected: £199 by cash to £99 by card machine");
+  await expect(earlier).toContainText("Deposit corrected: £990 by bank transfer to £199 by bank transfer");
+  await expect(earlier).toContainText("Deposit corrected: £199 by bank transfer to £99 by card machine");
   await earlier.scrollIntoViewIfNeeded();
   await shot(page, "6-next-lead");
 

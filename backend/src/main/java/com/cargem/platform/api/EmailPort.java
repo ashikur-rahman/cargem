@@ -17,6 +17,12 @@ public interface EmailPort {
   boolean isConfigured();
 
   /**
+   * Sends a plain notice from the system to a member of staff (ADR-150). Throws when it cannot
+   * send, as {@link #sendAs} does; neither the address nor the text is logged.
+   */
+  void sendNotice(String to, String subject, String textBody);
+
+  /**
    * Sends a message written by a member of staff, from their own address (ADR-085). Unlike the
    * system mails this throws when it cannot send, because the caller records the outcome: an {@link
    * IllegalStateException} when no transport is configured, any other runtime exception for a

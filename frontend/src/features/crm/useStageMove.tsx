@@ -4,7 +4,7 @@ import { crmApi } from "@/features/crm/api";
 import StageDetailsDialog, {
   type MovingLead,
 } from "@/features/crm/components/StageDetailsDialog";
-import { confirmMove } from "@/features/crm/confirmMove";
+import { confirmMoveBack } from "@/features/crm/confirmMoveBack";
 import { stageAsks } from "@/features/crm/stageDetails";
 
 type Stage = { code: string; label: string };
@@ -17,7 +17,7 @@ type After = {
 
 /**
  * Moving a lead, wherever it is done from (ADR-145): the board's arrow, a drag, the lead's page or
- * Move stage on a phone. First the question some moves already ask (confirmMove), then the pop-up of
+ * Move stage on a phone. First the question before a reserved lead goes back (confirmMoveBack), then the pop-up of
  * the stage the lead lands in, if that stage asks for something, then the move. One path, so no
  * place can skip a question. Render `dialog` somewhere on the page.
  */
@@ -34,7 +34,7 @@ export function useStageMove(stages: Stage[]) {
 
   function start(lead: MovingLead, to: string, after: After = {}) {
     const codes = stages.map((s) => s.code);
-    if (!confirmMove(lead, to, codes)) return;
+    if (!confirmMoveBack(lead, to, codes)) return;
     move.reset();
     const stage = stages.find((s) => s.code === to);
     if (stage && stageAsks(to)) {

@@ -76,6 +76,16 @@ public class EmailService implements EmailPort {
   }
 
   @Override
+  public void sendNotice(String to, String subject, String textBody) {
+    com.cargem.platform.api.MailTransport t = transport.getIfAvailable();
+    if (t != null && t.enabled()) {
+      t.send(t.fallbackSender(), t.fallbackSender(), to, subject, textBody, null);
+      return;
+    }
+    sendAs(fromAddress, "Cargem", to, subject, textBody, null);
+  }
+
+  @Override
   public void sendAs(
       String fromAddress,
       String fromName,

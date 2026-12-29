@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { paid, stagePopUp } from "./support/stage-pop-ups";
 import { freshTotp } from "./support/totp";
 
 /**
@@ -80,13 +81,12 @@ test("leads leave the board together, Won asks first, and a mistake is reopened"
 
   await page.goto(`/crm/leads/${won}`);
   await page.getByLabel("Stage", { exact: true }).selectOption("WON");
-  const asked: string[] = [];
-  page.once("dialog", (d) => (asked.push(d.message()), void d.dismiss()));
   await page.getByRole("button", { name: "Move", exact: true }).click();
-  expect(asked[0]).toContain(`Mark Winner Outcome${stamp} as Won?`);
+  await expect(stagePopUp(page)).toContainText("The lead closes.");
+  await stagePopUp(page).getByRole("button", { name: "Cancel" }).click();
   await expect(page.locator(".badge-success", { hasText: "Won" })).toHaveCount(0);
-  page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Move", exact: true }).click();
+  await paid(page, "401");
   await expect(page.locator(".badge-success", { hasText: "Won" })).toBeVisible();
   await shot(page, "won-reopen");
   await page.getByRole("button", { name: "Reopen lead" }).click();

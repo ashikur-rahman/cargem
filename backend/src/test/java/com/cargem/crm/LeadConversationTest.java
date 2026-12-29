@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.cargem.support.HttpSession;
 import com.cargem.support.IntegrationTestBase;
 import com.cargem.support.SecondDealership;
+import com.cargem.support.StageMoves;
 import com.cargem.support.TestUserFactory;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.HashMap;
@@ -185,7 +186,7 @@ class LeadConversationTest extends IntegrationTestBase {
   @DisplayName("a won lead stays on the board until a manager hides it; a salesperson cannot hide")
   void wonLeadStaysUntilHidden() throws Exception {
     String lead = leadFor(execId, null, "07700 900404");
-    manager.post("/api/v1/crm/leads/" + lead + "/stage", Map.of("stageCode", "WON"));
+    manager.post("/api/v1/crm/leads/" + lead + "/stage", StageMoves.into("WON"));
 
     JsonNode won = column(manager, "/api/v1/crm/board", "WON");
     assertThat(won.get("leads").get(0).get("publicId").asText()).isEqualTo(lead);

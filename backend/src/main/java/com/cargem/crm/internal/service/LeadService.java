@@ -66,6 +66,7 @@ public class LeadService {
   private final com.cargem.crm.internal.repo.CustomerVehicleInterestRepository interests;
   private final LeadReservationService reservations;
   private final StageDetailsService stageDetails;
+  private final LeadTemperatureService temperatures;
 
   public LeadService(
       LeadRepository leads,
@@ -85,7 +86,9 @@ public class LeadService {
       com.cargem.crm.internal.repo.LeadRegistrationRepository registrations,
       com.cargem.crm.internal.repo.CustomerVehicleInterestRepository interests,
       LeadReservationService reservations,
-      StageDetailsService stageDetails) {
+      StageDetailsService stageDetails,
+      LeadTemperatureService temperatures) {
+    this.temperatures = temperatures;
     this.reservations = reservations;
     this.stageDetails = stageDetails;
     this.registrations = registrations;
@@ -126,7 +129,9 @@ public class LeadService {
     Map<Long, Instant> nextDue = activities.nextDueByLead(open.stream().map(Lead::getId).toList());
     // ADR-136: "£99 reserved" on a reserved lead, "Reserved elsewhere" on the others of that car.
     List<Long> ids = open.stream().map(Lead::getId).toList();
-    Markers markers = new Markers(reservations.markers(dealershipId(), ids), boardElsewhere(ids));
+    Map<Long, CrmDtos.ReservationItem> reserved = reservations.markers(dealershipId(), ids);
+    Markers markers =
+        new Markers(reserved, boardElsewhere(ids), temperatures.of(dealershipId(), open, reserved));
     List<CrmDtos.BoardColumn> columns =
         configured.stream()
             .map(
@@ -228,6 +233,7 @@ public class LeadService {
     long dealership = dealershipId();
     CrmDtos.ReservationItem reservation =
         reservations.markers(dealership, List.of(lead.getId())).get(lead.getId());
+    LeadTemperatureService.Reading temperature = temperatureOf(lead, reservation);
     List<CrmDtos.ReservedElsewhere> reservedElsewhere = reservedElsewhere(dealership, lead);
     List<CrmDtos.OpenOnRegistration> openElsewhere = openElsewhere(dealership, lead, reservation);
 
@@ -244,7 +250,7 @@ public class LeadService {
         StageAgeing.daysRemaining(lead.getEnteredStageAt(), stage.getMaxDays(), now),
         ageing(lead, now),
         lead.getAssignedUserId(),
-        lead.getTemperature(),
+        temperature == null ? null : temperature.level().name(),
         lead.isDoNotContact(),
         lead.getWonAt(),
         lead.getLostAt(),
@@ -270,7 +276,65 @@ public class LeadService {
         reservedElsewhere,
         openElsewhere,
         lead.isOpen() ? stageDetails.onRecord(lead) : null,
-        paid.of(lead.getId(), names));
+        paid.of(lead.getId(), names),
+        temperature == null ? null : temperature.info());
+  }
+
+  /** ADR-149: null on a closed lead. */
+  private LeadTemperatureService.Reading temperatureOf(
+      Lead lead, CrmDtos.ReservationItem reservation) {
+    Map<Long, CrmDtos.ReservationItem> reserved =
+        reservation == null ? Map.of() : Map.of(lead.getId(), reservation);
+    return temperatures.of(dealershipId(), List.of(lead), reserved).get(lead.getId());
+  }
+
+  /**
+   * EP-LBC-034 (ADR-149, user 29 Dec 09:49): a person marks an open lead hot, warm or cold, or
+   * hands it back to the system. A hot lead marked cold needs a reason (CRM-R-99).
+   */
+  @Transactional
+  public CrmDtos.LeadDetail markTemperature(
+      String publicId, CrmDtos.MarkTemperatureRequest request) {
+    Lead lead = requireVisibleLead(publicId);
+    requireOpen(lead);
+    Lead.Temperature wanted = null;
+    if (request.temperature() != null && !request.temperature().isBlank()) {
+      try {
+        wanted =
+            Lead.Temperature.valueOf(
+                request.temperature().trim().toUpperCase(java.util.Locale.ROOT));
+      } catch (IllegalArgumentException ex) {
+        throw new DomainException(
+            ErrorCode.VALIDATION_FAILED, "A lead is hot, warm or cold, or automatic");
+      }
+    }
+    String reason =
+        request.reason() == null || request.reason().isBlank() ? null : request.reason().trim();
+    Lead.Temperature before =
+        temperatureOf(
+                lead, reservations.markers(dealershipId(), List.of(lead.getId())).get(lead.getId()))
+            .level();
+    if (before == Lead.Temperature.HOT && wanted == Lead.Temperature.COLD && reason == null) {
+      throw new DomainException(
+          ErrorCode.VALIDATION_FAILED, "Give a reason for marking a hot lead cold");
+    }
+    lead.markTemperature(wanted, actorId(), reason, clock.instant());
+    // Now, not at commit: the reply reads the mark from the database.
+    leads.saveAndFlush(lead);
+    audit.record(
+        AuditAction.LEAD_TEMPERATURE_CHANGED,
+        "LEAD",
+        lead.getId(),
+        null,
+        null,
+        Map.of(
+            "from",
+            before.name(),
+            "to",
+            wanted == null ? "AUTOMATIC" : wanted.name(),
+            "reasonGiven",
+            reason != null));
+    return detail(publicId);
   }
 
   /**
@@ -912,8 +976,9 @@ public class LeadService {
   /** ADR-136: the reservation markers of the cards on one board. */
   private record Markers(
       Map<Long, CrmDtos.ReservationItem> own,
-      Map<Long, List<CrmDtos.ReservedElsewhere>> elsewhere) {
-    static final Markers NONE = new Markers(Map.of(), Map.of());
+      Map<Long, List<CrmDtos.ReservedElsewhere>> elsewhere,
+      Map<Long, LeadTemperatureService.Reading> temperatures) {
+    static final Markers NONE = new Markers(Map.of(), Map.of(), Map.of());
   }
 
   private CrmDtos.LeadCard card(
@@ -924,6 +989,7 @@ public class LeadService {
       Map<Long, Instant> nextDue,
       Markers markers) {
     PipelineStage stage = lead.getStage();
+    LeadTemperatureService.Reading temperature = markers.temperatures().get(lead.getId());
     return new CrmDtos.LeadCard(
         lead.getPublicId().toString(),
         lead.displayName(),
@@ -933,7 +999,7 @@ public class LeadService {
         stage.getLabel(),
         stage.getPosition(),
         lead.getAssignedUserId(),
-        lead.getTemperature(),
+        temperature == null ? null : temperature.level().name(),
         StageAgeing.daysBetween(lead.getEnteredStageAt(), now),
         StageAgeing.daysRemaining(lead.getEnteredStageAt(), stage.getMaxDays(), now),
         ageing(lead, now),
@@ -950,7 +1016,8 @@ public class LeadService {
             ? null
             : markers.elsewhere().get(lead.getId()),
         StageAgeing.hoursBetween(lead.getEnteredStageAt(), now),
-        StageAgeing.hoursRemaining(lead.getEnteredStageAt(), stage.getTargetHours(), now));
+        StageAgeing.hoursRemaining(lead.getEnteredStageAt(), stage.getTargetHours(), now),
+        temperature == null ? null : temperature.info());
   }
 
   private String ageing(Lead lead, Instant now) {

@@ -2,6 +2,7 @@ package com.cargem.crm.internal.web;
 
 import com.cargem.crm.api.CrmDtos;
 import com.cargem.crm.internal.service.LeadReviewService;
+import com.cargem.crm.internal.service.QuietLeadService;
 import com.cargem.identity.api.Permissions;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -15,17 +16,34 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The 48-hour lead review (ADR-118, MD-07). Only the people who assign leads see or record it; a
- * salesperson is never shown that their lead is under review by this endpoint.
+ * Leads that need attention: the 48-hour review (ADR-118, MD-07) and the ones gone quiet (ADR-150).
+ * Only the people who assign leads see or record it; a salesperson is never shown that their lead
+ * is under review by this endpoint.
  */
 @RestController
 @RequestMapping("/api/v1/crm")
 public class LeadReviewController {
 
   private final LeadReviewService reviews;
+  private final QuietLeadService quiet;
 
-  public LeadReviewController(LeadReviewService reviews) {
+  public LeadReviewController(LeadReviewService reviews, QuietLeadService quiet) {
     this.reviews = reviews;
+    this.quiet = quiet;
+  }
+
+  /** EP-LBC-035 (ADR-150): the caller's own leads with nothing recorded for 48 hours or more. */
+  @GetMapping("/quiet-leads")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')")
+  public List<CrmDtos.QuietLead> quietLeads() {
+    return quiet.mine();
+  }
+
+  /** EP-LBC-036 (ADR-150): the dealership's quiet leads whose nudges were missed. */
+  @GetMapping("/quiet-leads/missed")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_ASSIGN_LEAD + "')")
+  public List<CrmDtos.QuietLead> missedNudges() {
+    return quiet.missedByTeam();
   }
 
   /** EP-LBC-021: leads held 48 hours or more without reaching Reserved / Deposit. */

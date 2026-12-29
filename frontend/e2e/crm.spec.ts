@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { contacted } from "./support/stage-pop-ups";
+import { contacted, paid } from "./support/stage-pop-ups";
 import { totp } from "./support/totp";
 
 /**
@@ -179,10 +179,10 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await history.getByRole("button", { name: "Close" }).click();
 
   // Won stays on the board until a manager hides it; hidden leads are found with the check box.
-  // Won asks first (ADR-142).
-  page.once("dialog", (d) => void d.accept());
+  // Won asks for the deposit it needs (ADR-148).
   await page.getByLabel("Stage", { exact: true }).selectOption("WON");
   await page.getByRole("button", { name: "Move", exact: true }).click();
+  await paid(page, "401");
   await expect(page.locator(".header-actions").getByText("Won", { exact: true })).toBeVisible();
   await page.goto("/crm/leads/board");
   const wonColumn = page.getByRole("region", { name: "Won / Sold" });

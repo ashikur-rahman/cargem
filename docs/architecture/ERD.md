@@ -1104,6 +1104,11 @@ Indexes `ix_lres_lead (dealership_id, lead_id)`, `ix_lres_vrm (dealership_id, vr
 A lead counts as reserved while it has a row here, is not lost and stands at Reserved / Deposit or later. **Not a stock
 reservation:** `vehicle_reservations` (§6.2) is a different thing and is not written.
 
+**Lead rules (`V22_46` to `V22_48`, 2026-12-29, `ADR-149`, `ADR-150`), all additive.** `leads.temperature` holds a person's own mark
+and counts only with `temperature_set_at` (when), `temperature_set_by` (FK → `users`, `ON DELETE SET NULL`) and `temperature_reason`
+(500); what the system works out is never stored. `crm_activities.no_answer` marks a finished call nobody answered.
+`integration_ingestion.system_cleared_at` is set when the system, not a person, cleared an email from the review list.
+
 `lead_reservation_edits` (`V22_45`, 2026-12-28, `ADR-146`): one correction of a typed deposit. `id`, `dealership_id` (FK →
 `dealerships`, `ON DELETE RESTRICT`), `reservation_id` (FK → `lead_reservations`, `ON DELETE CASCADE`), `edited_by` (FK →
 `users`, `ON DELETE SET NULL`), `edited_at`, `reason` (500, not blank: `ck_lead_reservation_edits_reason`), `old_amount`,

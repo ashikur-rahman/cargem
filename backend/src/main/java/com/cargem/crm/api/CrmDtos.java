@@ -41,7 +41,38 @@ public final class CrmDtos {
       // ADR-143: whole clock hours in the stage, and hours left before its target (absent when the
       // stage has none).
       long hoursInStage,
-      Long hoursRemaining) {}
+      Long hoursRemaining,
+      // ADR-149: why the lead is hot, warm or cold; absent on a closed lead, as temperature is.
+      TemperatureInfo temperatureInfo) {}
+
+  /**
+   * ADR-149: why a lead has its temperature. {@code marked} when a person set it by hand: then when
+   * they did, until when it holds, and the reason they gave, if any. Otherwise the system worked it
+   * out and {@code why} says from what.
+   */
+  public record TemperatureInfo(
+      String why, boolean marked, Instant markedAt, Instant until, String reason) {}
+
+  /**
+   * EP-LBC-034 (ADR-149): HOT, WARM or COLD, or no temperature to go back to automatic. A hot lead
+   * marked cold needs a reason.
+   */
+  public record MarkTemperatureRequest(
+      String temperature, @jakarta.validation.constraints.Size(max = 500) String reason) {}
+
+  /**
+   * EP-LBC-035/036 (ADR-150): an open lead nothing was recorded on since {@code quietSince}; {@code
+   * nudges} is how many times its owner has been nudged.
+   */
+  public record QuietLead(
+      String publicId,
+      String name,
+      String vehicleRegistration,
+      String stageLabel,
+      String assignedUserName,
+      Instant quietSince,
+      long hoursQuiet,
+      long nudges) {}
 
   /**
    * ADR-136: a paid reservation a lead email reported: the registration it named (absent when it
@@ -295,7 +326,9 @@ public final class CrmDtos {
       // ADR-145: what this open lead already has of what the stages ask for.
       OnRecord onRecord,
       // ADR-146: every payment on the lead, whatever its stage, latest first.
-      List<DepositItem> deposits) {
+      List<DepositItem> deposits,
+      // ADR-149: why the lead is hot, warm or cold; absent on a closed lead.
+      TemperatureInfo temperatureInfo) {
 
     /** ADR-135: the reply when a capture went onto an open lead the caller may not open. */
     public static LeadDetail attachedElsewhere(String publicId, String assignedUserName) {
@@ -338,7 +371,8 @@ public final class CrmDtos {
           List.of(),
           List.of(),
           null,
-          List.of());
+          List.of(),
+          null);
     }
 
     public LeadDetail withOutcome(String value) {
@@ -381,7 +415,8 @@ public final class CrmDtos {
           reservedElsewhere,
           openElsewhere,
           onRecord,
-          deposits);
+          deposits,
+          temperatureInfo);
     }
   }
 
@@ -412,8 +447,11 @@ public final class CrmDtos {
   /**
    * ADR-145: the latest payment recorded on a lead, whatever its stage, and its next viewing and
    * handover from today on; each absent when there is none. A stage does not ask for these twice.
+   * {@code neededForWon} is what must still be paid before the lead can be Won, as a money string;
+   * absent when enough is recorded (ADR-148).
    */
-  public record OnRecord(ReservationItem deposit, BookedItem viewing, BookedItem handover) {}
+  public record OnRecord(
+      ReservationItem deposit, BookedItem viewing, BookedItem handover, String neededForWon) {}
 
   /** A booking already in the diary: when, and the person it is with. */
   public record BookedItem(Instant dueAt, Instant endsAt, String responsibleName) {}
@@ -675,7 +713,9 @@ public final class CrmDtos {
 
   /** EP-ACT-004. */
   public record CompleteActivityRequest(
-      @jakarta.validation.constraints.Size(max = 255) String outcome) {}
+      @jakarta.validation.constraints.Size(max = 255) String outcome,
+      // ADR-149: a call the customer did not answer; absent means they did.
+      Boolean noAnswer) {}
 
   /** EP-ACT-005: the reason is required (ACT-R-7). */
   public record CancelActivityRequest(
@@ -702,7 +742,9 @@ public final class CrmDtos {
       String typeLabel,
       java.time.Instant dueAt,
       java.time.Instant endsAt,
-      String responsibleName) {}
+      String responsibleName,
+      // ADR-150: true when the times overlap; false for another viewing within 48 hours.
+      boolean sameTime) {}
 
   public record StageCount(String code, String label, long count) {}
 

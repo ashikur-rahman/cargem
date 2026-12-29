@@ -14,6 +14,9 @@ cargem:
     routing:
       initial-delay: PT1H
   integration:
+    # Clearing review emails (ADR-150): tests run it themselves.
+    review-clearing:
+      initial-delay: PT1H
     mail-mock:
       enabled: true
     # The Microsoft 365 reader stays off in tests unless a test turns it on against a fake Graph.
