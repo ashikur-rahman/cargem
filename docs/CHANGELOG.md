@@ -5,6 +5,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-29 — End of day: handoff for 30 December (user 17:05)
+
+- Where every version runs, what waits for the user, what is decided but not built, and the next steps. No code.
+- Files: `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-29-wrap-up.md`.
+
 ## 2026-12-29 — Cazoo emails keep only the enquiry (INT-R-50, user 14:13)
 
 - Cazoo's advert button, Trustpilot and social links, notices, "Original Recipients" and "CorrelationID" are removed from the lead's message and Email intake. The original is kept, and the reference is still read.
