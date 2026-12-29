@@ -54,7 +54,7 @@ The user closed the day at 17:05. Run `node scripts/session-start.mjs`, read thi
 - What is left of `MD-20` (a viewing report), `MD-21`, `MD-22` and `MD-23`.
 
 **Known fault, on `main` and 8089:** an email closed without sending stays in memory while the form looks empty, on the lead page
-and in the Inbox. It is fixed only on the new lead page's branch, and not in the Inbox.
+and in the Inbox, so the next email to the same customer could carry the old text. The new lead page's branch fixes both places.
 
 **Stays as it is:** the 38 open leads of the test administrator (the user is testing, 12:17).
 
