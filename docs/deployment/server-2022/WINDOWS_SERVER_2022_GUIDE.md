@@ -444,6 +444,7 @@ sudo nano /opt/cargem/app/.env
 | `M365_ENABLED` | **`false` until switch-over day** (step 9.5). |
 | `M365_SEND_ENABLED` | **`false` until switch-over day** (step 9.5). |
 | `AUTOTRADER_POLL_ENABLED` | **`false` until switch-over day** (add the line if it is not there). |
+| `CRM_REVIEW_EMAIL_ENABLED` | The 08:00 email about leads past 48 hours. On for the server without this line; `false` turns it off. People receive it once `M365_SEND_ENABLED` is `true`. |
 | `RESERVATION_BACKFILL_ENABLED` | `true` for the **first start on the server only**, then back to `false` (step 10.4). |
 | `DB_PASSWORD` | Already generated. **Never change it** after the first deploy. |
 

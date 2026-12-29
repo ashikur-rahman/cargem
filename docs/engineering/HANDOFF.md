@@ -2,20 +2,21 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-29, later · `CRM` = `main` = `dc29843` on both remotes, the same version as the PC's 8089 · start with the two sections just below · the script prints the exact commit.
+> **Last updated:** 2026-12-29 12:20 · `CRM` = `main` on both remotes, the same version as the PC's 8089 · start with the two sections just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 2026-12-29, later: the eight answers are built and on the PC only
+### 2026-12-29 12:20: the eight answers are built, on the PC and on `main`
 
 - Branch `lead-rules-29dec` in `.worktrees/crm-fixes`, from `d67f996`: `ADR-148` (Won and cash), `ADR-149` (hot, warm, cold),
   `ADR-150` (quiet leads, viewings within 48 hours, old review emails, the review email), `V22_46` to `V22_48`, and the logo.
-  **Not pushed: waits for the user to try it and say so.**
+  Pushed to `CRM` and `main` on both remotes at the user's yes (12:17). The server's update is not confirmed.
 - Points 2 to 9 of the list below are answered (09:49). Dealership moves (`C-3`) are recorded, not built; they belong with V23.
-- Waiting for the user: which server sends the 48-hour review's email (it is off), whether the server shows the Theme switch,
-  and point 10's other offers.
+- The server sends the 48-hour review's email, the PC does not (12:17). It reaches people once `M365_SEND_ENABLED` is true there.
+- The 38 open leads of the test administrator stay as they are: the user is testing (12:17).
+- Waiting for the user: whether the server shows the Theme switch and the light bars, and point 10's other offers.
 - Way back on the PC: images `cargem-backend-before-v22-48` and `cargem-frontend-before-v22-48`, and the dump
   `C:\cargem-backups\cargem-before-v22-48-20261229.dump`.
 - Journal: `2026-12-29-lead-rules.md`.

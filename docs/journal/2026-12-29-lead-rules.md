@@ -2,7 +2,7 @@
 
 > **Goal:** build what the user answered at 09:49, and put their logo in the menu (10:08). On the PC first; no push until they
 > have tried it.
-> **Status:** built, tested, and installed on the PC (8089, `V22.48`). Not pushed.
+> **Status:** built, tested, installed on the PC (8089, `V22.48`), and pushed to `CRM` and `main` at the user's yes (12:17).
 
 ## 1. Requested
 
@@ -43,11 +43,13 @@ By hand, on aged made-up leads: Quiet leads for a salesperson, Missed nudges for
 ## 5. Not built, and to know
 
 - Snoozing a nudge, an interval per stage, a viewing report, moving between dealerships.
-- The review email is off. It needs one server chosen to send it (`CRM_REVIEW_EMAIL_ENABLED=true`).
+- The server sends the review email (user 12:17); the PC does not. People receive it once `M365_SEND_ENABLED` is true there,
+  which the server guide keeps for switch-over day. Whether it is true already is not known here.
+- 38 open leads belong to the test administrator. The user keeps them as they are, for testing (12:17).
 - The first clearing after an install takes every lead email older than 7 days: 271 on the PC at 10:35, none younger. They can
   still be found. 275 older finance emails stay for a person, by the rule in `ADR-150`.
 - An email that a customer sends to a person's own mailbox is not seen, so silence there does not count towards Cold.
 
 ## 6. Next step
 
-The user tries it on 8089, then says whether it goes to `CRM` and `main` on both remotes.
+Ask the user whether the server shows the light bars and the logo.

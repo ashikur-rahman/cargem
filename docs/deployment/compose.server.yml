@@ -5,7 +5,9 @@
 # What it changes, and nothing else:
 #   * every container restarts by itself after a crash or a reboot (restart: unless-stopped);
 #   * PostgreSQL, the backend and Mailpit listen on the server itself only (127.0.0.1), so they are
-#     not reachable from the office network or the internet. Only the app on port 8089 is published.
+#     not reachable from the office network or the internet. Only the app on port 8089 is published;
+#   * the server, not the PC, sends the morning email about the 48-hour review (ADR-150). It reaches
+#     people once M365_SEND_ENABLED is true; until then it stays in Mailpit.
 #
 # The app container (frontend, port 8089) serves the screens and passes /api to the backend, exactly
 # as on the development machine. The Spring profile, database, migrations and mail stay as in
@@ -19,6 +21,8 @@ services:
 
   backend:
     restart: unless-stopped
+    environment:
+      CRM_REVIEW_EMAIL_ENABLED: ${CRM_REVIEW_EMAIL_ENABLED:-true}
     ports: !override
       - "127.0.0.1:8080:8080"
 

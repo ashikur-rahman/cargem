@@ -63,6 +63,8 @@ services:
       M365_SEND_ENABLED: ${M365_SEND_ENABLED:-false}
       M365_SEND_DOMAINS: ${M365_SEND_DOMAINS:-}
       M365_SEND_FALLBACK: ${M365_SEND_FALLBACK:-}
+      # ADR-150: the 08:00 email about leads past 48 hours. One machine only: the server turns it on.
+      CRM_REVIEW_EMAIL_ENABLED: ${CRM_REVIEW_EMAIL_ENABLED:-false}
       # DEBUG prints each mailbox step (sign-in, granted roles, HTTP status, Microsoft error code, counts).
       LOGGING_LEVEL_COM_CARGEM_INTEGRATION_INTERNAL_MAILBOX: ${M365_LOG_LEVEL:-INFO}
       # ADR-132: lead API gateway, Autotrader Deal Sync (sandbox until AUTOTRADER_ENV=production).

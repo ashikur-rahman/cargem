@@ -145,7 +145,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-147 | Staff choose one of four colour schemes and light or dark in the top bar, kept in their browser; status colours never change; a registration is a white plate with a blue band | Accepted 2026-12-28 (user, 16:05 and 16:10) | Continuous |
 | ADR-148 | Won needs a recorded deposit of £401 or more besides the £99 reservation; cash counts, and only a Sales Manager or System Admin enters it | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-149 | A lead is hot, warm or cold by what is recorded on it, shown as light red, yellow and blue bars on its card; a person's own mark, made from that card, wins for 7 days | Accepted 2026-12-29 (user, 09:49) | Continuous |
-| ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, off until one server is chosen | Accepted 2026-12-29 (user, 09:49) | Continuous |
+| ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1818,7 +1818,8 @@ make two customers; that is not part of this decision.
    Delete does, with `system_cleared_at`. Finance emails and emails that could not be read are left. The original stays.
 5. **The 48-hour review counts clock hours**, as built. Its email goes at 08:00 to the holders of `crm.assign_lead`: how many
    leads passed 48 hours since yesterday and how many wait in all, with a link and no names; nothing on a morning with nothing new.
-   **It is off** until `CRM_REVIEW_EMAIL_ENABLED` is true, because the PC and the server would each send it.
+   **The server sends it, not the PC** (user, 29 Dec 12:17), because both would otherwise send it: `compose.server.yml` turns
+   `CRM_REVIEW_EMAIL_ENABLED` on. Until the server's `M365_SEND_ENABLED` is true it goes to the server's Mailpit only.
 
 **Alternatives.** *An email for each lead:* too many to read. *Refusing the second viewing:* the user said warn.
 

@@ -134,7 +134,7 @@
 | **Implementation implications** | None. If approved, implement as a configurable rule on the existing nudge/SLA engine, not a second timer. |
 | **Dependencies** | Management confirmation of interval, inactivity definition and recipients. |
 | **Acceptance criteria** | To be written on approval. |
-| **Open questions** | **Answered 2026-12-28 10:33:** the 48 hours count **business hours**, and an **email** goes out as well as the in-app notice. Not built: `ADR-118` still counts clock hours and sends no email. Remaining: what a business hour is (`C-6`). **Settled 2026-12-29 09:49:** "No business hours it clock 48 hours". The email is built and off until one server is chosen to send it (`ADR-150`). |
+| **Open questions** | **Answered 2026-12-28 10:33:** the 48 hours count **business hours**, and an **email** goes out as well as the in-app notice. Not built: `ADR-118` still counts clock hours and sends no email. Remaining: what a business hour is (`C-6`). **Settled 2026-12-29 09:49:** "No business hours it clock 48 hours". The email is built and the server sends it (`ADR-150`, user 12:17). |
 | **Supersedes** | Nothing. |
 
 ## MD-08 — Platform authority is separate from dealership authority
