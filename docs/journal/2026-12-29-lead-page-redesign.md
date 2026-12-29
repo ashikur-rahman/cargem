@@ -66,10 +66,12 @@ and a lead filled to the brim (long names, eight cars, 60 messages, 19 other lea
 - **A long name** of the customer was broken over four lines beside its buttons, and one of the salesperson pushed the page wider on a
   narrow phone. The buttons go under the name now, and the pill cuts its text short.
 
-Checked again: `tsc`, `eslint`, `vitest` 190; all 33 browser specs. Three of them (`chat`, `documents`, `lead-dates`) failed in the
+Corrected on the branch (`ee09a5d`); the copy at `localhost:8091` gets it on 30 December. Checked again: `tsc`, `eslint`, `vitest`
+190, axe on a desk, a tablet and a phone (256 checks, none failed), all 33 browser specs. Three of them (`chat`, `documents`, `lead-dates`) failed in the
 first run because of how it was run, and passed after: several specs signed in within the same 30 seconds with one code, and more
 leads had piled up in one stage than the board loads at first.
 
 ## 7. Next step
 
-The user tries it at `localhost:8091`. Then: changes, or their yes to merge.
+The user stopped for the day at 17:05 and goes on on 30 December. First the corrected version goes to `localhost:8091`, then the user
+tries it. After that: changes, or their yes to merge.

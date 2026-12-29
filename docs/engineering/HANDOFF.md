@@ -8,14 +8,17 @@
 
 ## 0. Where to start, right now
 
-### 2026-12-29 17:10: the new lead page, on its own branch, to try at `localhost:8091`
+### 2026-12-29 17:10, end of day: the new lead page, on its own branch, to try at `localhost:8091`
 
-- Branch `feature/redesign-lead-insider-page`, two commits on `9f3c9dd`, front end only (`ADR-158`): the lead page after the user's
+- Branch `feature/redesign-lead-insider-page`, from `9f3c9dd`, front end only (`ADR-158`): the lead page after the user's
   picture. The user (14:54): *"Do not merge into any other branch or deploy without approval."* So not pushed, not merged, not on 8089.
 - Made in the cloud, which cannot push. The branch is handed over as a bundle; the PC fetches it.
 - On the PC since 16:49 (user's yes, 16:46): a second front end, container `cargem-lead-page-frontend`, at `http://localhost:8091`, on
   the server and the live data of 8089, which was not touched. To remove it:
   `bash /c/cargem-backups/lead-page-redesign/second-front-end.sh remove`.
+- **First on 30 December:** that copy still shows the first version, `b1c5aab`. The branch has the corrections of 17:00 (`ee09a5d`: the
+  count that hid its icon, long names). Bring them there with `second-front-end.sh update`; the bundle, the script and its README are
+  in the project files, folder `lead-page-redesign`. Then the user tries the page and says what to change.
 - Every old function and its new place: `docs/demos/LEAD-PAGE-GUIDE.md`, section 1. The steps to try are in the same guide.
 - `vehicle-identity-29dec` also starts at `9f3c9dd`. Tried together: the code joins by itself; `DECISIONS`, `SESSION_JOURNAL` and
   `HANDOFF` clash because both add lines at the same place, and keeping both sides is right. Type check, lint, 231 screen tests and
