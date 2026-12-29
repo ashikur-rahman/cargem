@@ -29,6 +29,15 @@ final class LeadEmailText {
   private static final String COPYRIGHT = "(?:\u00a9|&copy;|\\([cC]\\))";
   private static final String TO_END = "[\\s\\S]*+";
 
+  /**
+   * One picture or web link in Cazoo's footer. Its plain-text part shows a link as "( https://… )";
+   * a copy passed on by Outlook shows "&lt;https://…>" and "[https://…]".
+   */
+  private static final String CAZOO_LINK =
+      "(?:\\(\\s*+https?://[^()]{0,2000}+\\)|<https?://[^>]{0,2000}+>|\\[[^\\]]{0,2000}+\\])";
+
+  private static final String CAZOO_LINKS = "(?:\\s*+" + CAZOO_LINK + "){0,40}+\\s*+";
+
   /** Footers by source: everything from the first match to the end of the email goes. */
   private static final Map<String, List<Pattern>> FOOTERS =
       Map.of(
@@ -92,7 +101,24 @@ final class LeadEmailText {
           List.of(
               phrase("View on AA Cars\\h*+(?:>|\\r?\\n|\\z)" + TO_END),
               phrase("(?:=++ )?Sell more cars with free breakdown cover" + TO_END),
-              phrase("The senders of this email are The Used Car Sites Limited" + TO_END)));
+              phrase("The senders of this email are The Used Car Sites Limited" + TO_END)),
+          "CAZOO",
+          List.of(
+              // The advert button, review and social media links go only as part of this block: a
+              // link anywhere else may be the customer's.
+              phrase(
+                  "(?:View vehicle advert|\\[cazoo logo\\]|\\[Trustpilot[^\\]]{0,40}+\\]"
+                      + "|\\(\\s*+https?://[^()\\s]{0,40}?trustpilot\\.com/review/cazoo[^()]{0,2000}+\\)"
+                      + "|Follow us)"
+                      + CAZOO_LINKS
+                      + "(?:Follow us"
+                      + CAZOO_LINKS
+                      + ")?This email was sent by Motors\\.co\\.uk Limited"
+                      + TO_END),
+              phrase("This email was sent by Motors\\.co\\.uk Limited" + TO_END),
+              phrase("Motors\\.co\\.uk Limited is a limited company registered in" + TO_END),
+              phrase(
+                  "Original Recipients:[^\\n]{0,500}+\\s++CorrelationID: ?[0-9A-Fa-f-]{8,64}+\\s*+\\z")));
 
   /**
    * What Autotrader puts above the enquiry: an invisible preview filler, its menu, the heading and

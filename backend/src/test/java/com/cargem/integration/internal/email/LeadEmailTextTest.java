@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * What each lead source puts around an enquiry is removed and the enquiry is kept whole (INT-R-50).
- * The notices are the client's samples of 28 Dec; every person here is invented.
+ * The notices are the client's samples of 28 and 29 Dec; every person here is invented.
  */
 class LeadEmailTextTest {
 
@@ -87,6 +87,41 @@ class LeadEmailTextTest {
       VCARS.
 
         \u00a9 Automobile Association Developments Ltd 2025
+      """;
+
+  private static final String CAZOO_FOOTER =
+      """
+      View vehicle advert ( https://www.cazoo.co.uk/cars-for-sale/1/?utm_source=transactional&utm_campaign=dpv?utm_source=brevo )
+
+      ( https://www.trustpilot.com/review/cazoo.co.uk?utm_source=brevo ) ( https://www.trustpilot.com/review/cazoo.co.uk?utm_source=brevo )
+
+      Follow us
+
+      ( https://www.facebook.com/cazoo/?utm_source=brevo )
+
+      ( https://twitter.com/cazoo?utm_source=brevo )
+
+      ( https://www.instagram.com/cazoo/?utm_source=brevo )
+
+      ( https://uk.linkedin.com/company/cazoo?utm_source=brevo )
+
+      This email was sent by Motors.co.uk Limited, which trades as Cazoo. We use third party service providers to support delivery and operation of our services. For more information about how we use your data, please see our Privacy Notice ( https://dealer.cazoo.co.uk/privacy-notice/?utm_source=brevo )
+      Motors.co.uk Limited is a limited company registered in England and Wales with company number 05975777 and registered office at 27 Old Gloucester Street, London, United Kingdom, WC1N 3AX.
+
+      Original Recipients: sales@dealer.example
+
+      CorrelationID: 00000000000000000000000000000001
+      """;
+
+  private static final String CAZOO_LEAD =
+      """
+      New sales lead
+      BMW 5 Series
+      FX67CZO Listed at \u00a311,408
+      Call Morgan ( tel:07700900105 )
+      Email Morgan ( morgan.example@example.com )
+      Customer message
+      Follow us up please. This is my car: ( https://www.example.com/my-car )
       """;
 
   private static final String CLICKDEALER_LEAD =
@@ -196,6 +231,57 @@ class LeadEmailTextTest {
   }
 
   @Test
+  @DisplayName("Cazoo: the advert button, review and social links, notices and reference")
+  void cazoo() {
+    assertCleaned("CAZOO", CAZOO_LEAD, CAZOO_LEAD + CAZOO_FOOTER);
+    // Without the advert button the customer's own link, just above, still stays.
+    String noButton = CAZOO_FOOTER.substring(CAZOO_FOOTER.indexOf("( https://www.trustpilot"));
+    assertCleaned("CAZOO", CAZOO_LEAD, CAZOO_LEAD + noButton);
+    // The notices alone, and the reference alone.
+    assertCleaned(
+        "CAZOO", CAZOO_LEAD, CAZOO_LEAD + noButton.substring(noButton.indexOf("This email was")));
+    assertCleaned(
+        "CAZOO", CAZOO_LEAD, CAZOO_LEAD + noButton.substring(noButton.indexOf("Original Rec")));
+  }
+
+  @Test
+  @DisplayName("Cazoo as Outlook passes it on: picture names and links in angle brackets")
+  void cazooWithPictures() {
+    String bottom =
+        """
+        [cazoo logo]
+
+        [Trustpilot Stars] <https://links.example/a> [Trustpilot Logo]  <https://links.example/b>
+
+        Follow us
+        [https://images.example/1.png?e=x] <https://links.example/c>
+        [https://images.example/2.png?e=y] <https://links.example/d>
+        This email was sent by Motors.co.uk Limited, which trades as Cazoo. Privacy Notice<https://links.example/e>
+        Motors.co.uk Limited is a limited company registered in England and Wales
+        Original Recipients: sales@dealer.example
+        CorrelationID: 00000000000000000000000000000001
+        """;
+    String lead = "[cazoo logo]\n" + CAZOO_LEAD;
+    assertCleaned("CAZOO", lead, lead + bottom);
+  }
+
+  @Test
+  @DisplayName("Cazoo: the reference is still read for the lead, though staff no longer see it")
+  void cazooKeepsItsReference() {
+    MailMessage mail =
+        new MailMessage(
+            "<fx-clean-4@fixtures.example>",
+            "dealerleads@info.cazoo.co.uk",
+            "Enquiry - BMW 5 Series FX67CZO - Morgan",
+            null,
+            CAZOO_LEAD + CAZOO_FOOTER);
+    LeadEmailParsers.Parsed lead = (LeadEmailParsers.Parsed) LeadEmailParsers.parse(mail);
+    assertThat(lead.enquiry().businessRef()).isEqualTo("00000000000000000000000000000001");
+    assertThat(lead.enquiry().phone()).isEqualTo("07700900105");
+    assertThat(lead.enquiry().message()).isEqualTo(CAZOO_LEAD.trim());
+  }
+
+  @Test
   @DisplayName("The same footer on one line, or wrapped at every word, is removed too")
   void anyWrapping() {
     for (String gap : new String[] {" ", "\n", "\r\n   "}) {
@@ -207,6 +293,7 @@ class LeadEmailTextTest {
           rewrap(AUTOTRADER_TOP, gap) + gap + AUTOTRADER_LEAD + rewrap(AUTOTRADER_FOOTER, gap));
       assertCleaned("CARGURUS", CARGURUS_LEAD, CARGURUS_LEAD + rewrap(CARGURUS_FOOTER, gap));
       assertCleaned("AACARS", AACARS_LEAD, AACARS_LEAD + rewrap(AACARS_FOOTER, gap));
+      assertCleaned("CAZOO", CAZOO_LEAD, CAZOO_LEAD + rewrap(CAZOO_FOOTER, gap));
     }
   }
 
@@ -298,14 +385,22 @@ class LeadEmailTextTest {
       "Blog ",
       "[a] ",
       "[",
-      "[https://"
+      "[https://",
+      "( https://",
+      "( https://a ) ",
+      "( https://trustpilot.com/review/cazoo ) ",
+      "View vehicle advert ",
+      "Follow us ",
+      "[cazoo logo] ",
+      "Original Recipients: "
     };
     Assertions.assertTimeoutPreemptively(
         Duration.ofSeconds(20),
         () -> {
           for (String piece : pieces) {
             String body = piece.repeat(200_000 / piece.length()) + "x";
-            for (String source : new String[] {"CLICKDEALER", "AUTOTRADER", "CARGURUS", "AACARS"}) {
+            for (String source :
+                new String[] {"CLICKDEALER", "AUTOTRADER", "CARGURUS", "AACARS", "CAZOO"}) {
               LeadEmailText.withoutBoilerplate(source, body);
             }
           }

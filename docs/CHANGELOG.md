@@ -5,6 +5,12 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-29 — Cazoo emails keep only the enquiry (INT-R-50, user 14:13)
+
+- Cazoo's advert button, Trustpilot and social links, notices, "Original Recipients" and "CorrelationID" are removed from the lead's message and Email intake. The original is kept, and the reference is still read.
+- No migration, endpoint or permission. Emails already saved need the one-time clean-up (`LEAD_EMAIL_CLEANUP_ENABLED`).
+- Files: `M-INTEGRATION`, `SESSION_JOURNAL`, `docs/journal/2026-12-29-cazoo-email-text.md`.
+
 ## 2026-12-29 — A lead's history says who did each step (ADR-151, user 12:31)
 
 - Each step ends with "by name (role) · at site", or "by System" and what it came from; older steps too.
