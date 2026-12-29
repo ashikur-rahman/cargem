@@ -5,6 +5,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-29 — Pushed to `main`; six customer names corrected (user 09:42)
+
+- `CRM` and `main` go from `f2d532f` to `dc29843` on both remotes (`ADR-146`, `ADR-147`, `V22_45`). Data only on the PC: no code.
+- Files: `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-29-push-and-names.md`.
+
 ## 2026-12-28 — End of day: the handoff for 29 December (user 16:52)
 
 - **One list instead of several:** where each version runs, the eleven points that wait for the user, what is decided but not

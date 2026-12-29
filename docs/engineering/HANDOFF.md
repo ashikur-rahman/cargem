@@ -2,11 +2,21 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-28 17:00, end of day · `CRM` = `main` = `f2d532f` on both remotes · the PC's 8089 runs newer work that is **not pushed** · start with the end-of-day section just below · the script prints the exact commit.
+> **Last updated:** 2026-12-29 09:45 · `CRM` = `main` = `dc29843` on both remotes, the same version as the PC's 8089 · start with the two sections just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 2026-12-29 09:45: yesterday's work is on `main`, six customer names corrected
+
+- At the user's word (09:42) `CRM` and `main` went from `f2d532f` to `dc29843` on both remotes: colour schemes, dark mode, white
+  plates, the deposit correction (`V22_45`) and yesterday's handoff. In the section below, point 1 and "not pushed" are settled.
+- The six customers of point 10 are corrected on the PC's data, through the app, so each has a line in its change history (made
+  by the test administrator). One had no email on record; the address from the name was filled in. Backup:
+  `C:\cargem-backups\cargem-before-email-names-20261229.dump`. The server's own data was not looked at.
+- Still to confirm with the user: that the server shows the Theme switch.
+- Journal: `2026-12-29-push-and-names.md`.
 
 ### Position 2026-12-28 end of day: start here on Tuesday 29 December
 
