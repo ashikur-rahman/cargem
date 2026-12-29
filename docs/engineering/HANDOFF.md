@@ -2,11 +2,19 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-29 13:00 · `CRM` = `main` on both remotes, the same version as the PC's 8089 · start with the two sections just below · the script prints the exact commit.
+> **Last updated:** 2026-12-29 15:00 · the PC's 8089 is ahead of `main` by the Cazoo email clean-up · start with the two sections just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 2026-12-29 15:00: the Cazoo email clean-up, on the PC only
+
+- `INT-R-50` now covers Cazoo (journal `2026-12-29-cazoo-email-text.md`), on branch `lead-rules-29dec`. All suites pass: 159 + 252 + 118.
+  The one-time clean-up ran on the PC: 651 emails read again, 48 lead messages cleaned, each only shortened at its end.
+- **Not pushed:** the user chose "My PC only" (14:45). Once pushed, the server needs its own one-time clean-up, as on 28 Dec.
+- Way back on the PC: images `cargem-backend-before-cazoo-text` and `cargem-frontend-before-cazoo-text`, and the dump
+  `C:\cargem-backups\cargem-before-cazoo-text-20261229.dump`.
 
 ### 2026-12-29 12:55: history names and hot, warm, cold sorting, on the PC and on `main`
 
