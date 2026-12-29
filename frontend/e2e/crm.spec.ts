@@ -1,5 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import {
+  assignTo,
+  customer,
+  enquiries,
+  moveTo,
+  openHistory,
+  openTab,
+  salesperson,
+  saveNote,
+  scheduleButton,
+  stageMenu,
+  stagePill,
+} from "./support/lead-page";
 import { contacted, paid } from "./support/stage-pop-ups";
 import { totp } from "./support/totp";
 
@@ -54,12 +67,10 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   // The lead page: created, assigned to its creator, with its history.
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByText("New lead created.")).toBeVisible();
-  // The subtitle (lower-case "assigned"); the History says "Assigned to …, who took the enquiry" (ADR-116).
-  await expect(page.getByText(/assigned to E2E Sales/)).toBeVisible();
-  // Highlights under the name: the registration as a plate and the source as a tag.
-  const tags = page.getByLabel("Registrations and sources");
-  await expect(tags.getByText("TY14MAZ")).toBeVisible();
-  await expect(tags.getByText("WEBSITE")).toBeVisible();
+  await expect(salesperson(page, "E2E Sales")).toBeVisible();
+  // On the left: the registration as a plate and the source as a tag.
+  await expect(enquiries(page).getByText("TY14MAZ")).toBeVisible();
+  await expect(customer(page).getByText("Source: WEBSITE")).toBeVisible();
   await expectNoAxeViolations(page);
   const leadUrl = page.url().replace(/\?.*$/, "");
 
@@ -124,22 +135,20 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
 
   // Back on the lead page: the move is in the history; comment on it.
   await page.goto(leadUrl);
-  // The history opens from the icon on the Customer profile card (client 18 Dec).
-  const history = page.getByRole("dialog", { name: "History" });
-  await page.getByRole("button", { name: "Show history" }).click();
+  // The history opens from its button on the Timeline tab (client 18 Dec, ADR-158).
+  const history = await openHistory(page);
   await expect(history.getByText("Contacted by call: Wants a finance quote")).toBeVisible();
   await expect(
     history.getByRole("listitem").filter({ hasText: "Customer details" }).filter({ hasText: "Changed address" }),
   ).toBeVisible();
   await expectNoAxeViolations(page);
   await history.getByRole("button", { name: "Close" }).click();
-  await page.getByLabel("Comment").fill("Called, will visit on Saturday");
-  await page.getByRole("button", { name: "Add comment" }).click();
-  const talk = page.getByRole("region", { name: "Communication" });
-  await expect(talk.getByText("Called, will visit on Saturday")).toBeVisible();
+  await saveNote(page, "Called, will visit on Saturday");
+  const timeline = page.getByRole("tabpanel", { name: "Timeline" });
+  await expect(timeline.getByText("Called, will visit on Saturday")).toBeVisible();
 
   // Email needs the salesperson's own address: the dialog says so and links to My profile.
-  await page.getByRole("button", { name: "Send email" }).click();
+  await page.getByRole("button", { name: "Send an email" }).click();
   await expect(page.getByRole("dialog").getByText(/no email address on your account/)).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole("dialog").getByRole("link", { name: "Add it in My profile" }).click();
@@ -152,7 +161,7 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
 
   // Now the email goes from that address (locally it lands in Mailpit, never outside).
   await page.goto(leadUrl);
-  await page.getByRole("button", { name: "Send email" }).click();
+  await page.getByRole("button", { name: "Send an email" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(`<e2e.sales.${run}@example.test>`)).toBeVisible();
   await dialog.getByLabel("Subject").fill("Your enquiry");
@@ -166,29 +175,39 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expect(dialog.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "false");
   await expectNoAxeViolations(page);
   await dialog.getByRole("button", { name: "Send email" }).click();
-  await expect(talk.getByText("Your enquiry")).toBeVisible();
-  await expect(talk.locator("strong", { hasText: "Hello Avery" })).toBeVisible();
-  await expect(talk.getByText(/^(Sending|Sent|Not sent)/)).toBeVisible();
+  // The timeline has its first lines and what became of it; the whole email opens with its formatting.
+  const sent = timeline.getByRole("listitem").filter({ hasText: "Your enquiry" });
+  await expect(sent).toContainText("Hello Avery, thank you for your enquiry.");
+  await expect(sent.getByText(/^Email (being sent|sent|not sent)$/)).toBeVisible();
+  await sent.getByRole("button", { name: /^View email/ }).click();
+  const email = page.getByRole("dialog", { name: "Your enquiry" });
+  await expect(email.locator("strong", { hasText: "Hello Avery" })).toBeVisible();
+  await expect(email.getByText(/^(Sending|Sent|Not sent)/)).toBeVisible();
+  await expectNoAxeViolations(page);
+  // Reply answers under the same subject; left without sending, nothing of it stays for the next email.
+  await email.getByRole("button", { name: "Reply" }).click();
+  await expect(dialog.getByLabel("Subject")).toHaveValue("Re: Your enquiry");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Send an email" }).click();
+  await expect(dialog.getByLabel("Subject")).toHaveValue("");
+  await dialog.getByRole("button", { name: "Close" }).click();
 
   // Unassign it; the history says so.
-  await page.getByLabel("Salesperson").selectOption("");
-  await page.getByRole("button", { name: "Assign" }).click();
-  await expect(page.getByText(/· unassigned/)).toBeVisible();
-  await page.getByRole("button", { name: "Show history" }).click();
+  await assignTo(page, "Unassigned");
+  await openHistory(page);
   await expect(history.getByRole("listitem").filter({ hasText: "Unassigned" })).toBeVisible();
   await history.getByRole("button", { name: "Close" }).click();
 
   // Won stays on the board until a manager hides it; hidden leads are found with the check box.
   // Won asks for the deposit it needs (ADR-148).
-  await page.getByLabel("Stage", { exact: true }).selectOption("WON");
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await moveTo(page, "Won / Sold");
   await paid(page, "401");
-  await expect(page.locator(".header-actions").getByText("Won", { exact: true })).toBeVisible();
+  await expect(stagePill(page)).toHaveText("Won");
   await page.goto("/crm/leads/board");
   const wonColumn = page.getByRole("region", { name: "Won / Sold" });
   await expect(wonColumn.getByRole("link", { name })).toBeVisible();
   await wonColumn.getByRole("link", { name }).click();
-  await page.getByRole("button", { name: "Hide from board" }).click();
+  await (await stageMenu(page)).getByRole("button", { name: "Hide from board" }).click();
   await expect(page.getByText("Hidden from board")).toBeVisible();
   await expectNoAxeViolations(page);
   await page.goto("/crm/leads");
@@ -200,13 +219,10 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await expectNoAxeViolations(page);
 
   // Follow-ups (ADR-106), booked through Schedule (ADR-137): a follow-up call already due on the
-  // lead; the reminder appears; My day lists it. The button is in the Customer profile card and the
-  // Schedule card shows once something is booked (client 22 Dec).
+  // lead; the reminder appears; My day lists it. The button is at the top of the lead's page and what
+  // is booked is on its Appointments tab (ADR-158).
   await page.goto(leadUrl);
-  await page
-    .locator("section", { has: page.getByRole("heading", { name: "Customer profile" }) })
-    .getByRole("button", { name: "Schedule" })
-    .click();
+  await scheduleButton(page).click();
   const booking = page.getByRole("dialog");
   await booking.getByRole("radio", { name: "Follow-up call" }).check();
   await booking.getByLabel("What is the call about?").fill(`Call back ${run}`);
@@ -218,6 +234,8 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
   await booking.getByLabel("Time *").selectOption("09:00");
   await booking.getByRole("button", { name: "Schedule call" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /^Appointments/ })).toContainText("1 overdue");
+  await openTab(page, "Appointments");
   const followUps = page.getByRole("region", { name: "Schedule" });
   await expect(followUps.getByRole("list", { name: "Booked" }).getByText(`Call back ${run}`)).toBeVisible();
   await expect(followUps.getByText(/^Overdue/)).toBeVisible();

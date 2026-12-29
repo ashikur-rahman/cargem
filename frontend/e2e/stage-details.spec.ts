@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { moveTo, openHistory } from "./support/lead-page";
 import {
   chooseWhen,
   contacted,
@@ -130,8 +131,7 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
 
   // Back to Reserved / Deposit from the lead's page: the payment is shown, not asked for again.
   await page.goto(leadUrl);
-  await page.getByLabel("Stage", { exact: true }).selectOption("RESERVED_DEPOSIT");
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await moveTo(page, "Reserved / Deposit");
   await expect(stagePopUp(page)).toContainText("£250.50 is already recorded: bank transfer");
   await expect(stagePopUp(page).getByLabel("Deposit amount")).toHaveCount(0);
   await expectAccessible(page, "dialog");
@@ -160,8 +160,7 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   await page.goto(leadUrl);
 
   // Everything is in the lead's history.
-  await page.getByRole("button", { name: "Show history" }).click();
-  const history = page.getByRole("dialog", { name: "History" });
+  const history = await openHistory(page);
   await expect(
     history.getByText("Contacted by email and call: Wants to see it at the weekend"),
   ).toBeVisible();

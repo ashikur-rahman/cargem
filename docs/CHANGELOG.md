@@ -4,6 +4,18 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-29 — The lead page as a workspace, on its own branch (ADR-158, user 14:54)
+
+- **Layout** after the user's picture: a bar with stage, temperature, salesperson and next lead; customer, cars and notes on the
+  left; Timeline, WhatsApp, Documents, Appointments and Quotes & deals as tabs on the right; calling and writing at the foot.
+- **Nothing is gone:** the old place and the new one of every function are in `docs/demos/LEAD-PAGE-GUIDE.md`.
+- **New:** one timeline for messages, notes and history; previous and next lead; **Log a call** (`ACT-R-25`); **Reply** on an email.
+- **Honest:** no AI assistant and no quotes exist, and the page says so. WhatsApp and SMS are recorded, not sent.
+- **Fix:** an email closed without sending no longer stays in memory for the next one, here and in the Inbox.
+- **Tests:** `leadTimeline`, `leadTrail`, `logCall`, `LeadPage`; `e2e/lead-workspace.spec`. Front end only: no migration, endpoint,
+  permission or dependency. Not merged, not installed.
+- Files: `DECISIONS` (`ADR-158`), `SKILL.md` §0, `UI_UX_SPECIFICATION` (11.2, 8.1, 6), `M-CRM` (`CRM-R-105`), `M-CRM-ACTIVITIES`
+  (`ACT-R-25`), `HANDOFF`, `SESSION_JOURNAL`, `docs/demos/LEAD-PAGE-GUIDE.md`, `docs/journal/2026-12-29-lead-page-redesign.md`.
 
 ## 2026-12-29 — A lead's history says who did each step (ADR-151, user 12:31)
 

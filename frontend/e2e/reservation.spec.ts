@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { enquiries, openHistory, stagePill } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -74,7 +75,7 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   const sam = await enquire(page, "Sam", `Other${run}`, `sam.${run}@example.com`, vrm, "AUTOTRADER");
   const kim = await enquire(page, "Kim", `Third${run}`, `kim.${run}@example.com`, vrm, "AUTOTRADER");
   const robin = await enquire(page, "Robin", `Reserve${run}`, `robin.${run}@example.com`, vrm, "CARGURUS");
-  await expect(page.getByText(/^New Lead ·/)).toBeVisible();
+  await expect(stagePill(page)).toContainText("Stage: New Lead");
 
   // Robin reserves online: ClickDealer's email arrives (uploaded here by hand).
   await page.goto("/settings/integrations/email");
@@ -92,12 +93,12 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
 
   // Robin's lead: moved to Reserved / Deposit by the email, with the marker and a history line.
   await page.goto(robin);
-  await expect(page.getByText(/^Reserved \/ Deposit ·/)).toBeVisible();
+  await expect(stagePill(page)).toContainText("Stage: Reserved / Deposit");
   const marker = page.getByRole("img", { name: `Reserved: £99 on ${vrm}, 21 Dec 2026, 10:22` });
   await expect(marker).toBeVisible();
-  // Under the customer's name, the amount only, green (user 14:02).
+  // Under the car, the amount only, green (user 14:02).
   await expect(marker).toHaveText("£99");
-  await expect(page.locator(".lead-head-who").getByRole("img", { name: /^Reserved: £99/ })).toBeVisible();
+  await expect(enquiries(page).getByRole("img", { name: /^Reserved: £99/ })).toBeVisible();
   // Beside it, the other open leads on the car (user 15:29): Sam's and Kim's, never their names.
   // A button with the count that always shows; a click drops the list down, one lead per line (client 22 Dec).
   await page.getByRole("button", { name: /^Also open on .*, 2 other open leads/ }).click();
@@ -106,17 +107,16 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   await expect(alsoOpen.getByRole("link")).toHaveCount(2);
   await expect(alsoOpen).not.toContainText("Sam");
   await page.keyboard.press("Escape");
-  if (SHOTS) await page.locator("header.lead-head").screenshot({ path: `${SHOTS}/reservation-lead.png` });
-  await page.getByRole("button", { name: "Show history" }).click();
-  const history = page.getByRole("dialog", { name: "History" });
+  if (SHOTS) await enquiries(page).screenshot({ path: `${SHOTS}/reservation-lead.png` });
+  const history = await openHistory(page);
   await expect(history.getByRole("listitem").filter({ hasText: /New Lead\s*to\s*Reserved \/ Deposit/ })).toContainText(
     "by System, from a reservation email",
   );
   if (SHOTS) await history.screenshot({ path: `${SHOTS}/reservation-history.png` });
   await history.getByRole("button", { name: "Close" }).click();
 
-  // Sam's lead: told that the car is reserved on another lead, without Robin's name: a button beside
-  // History that opens the details (client 22 Dec).
+  // Sam's lead: told that the car is reserved on another lead, without Robin's name: a button under
+  // the car that opens the details (client 22 Dec).
   await page.goto(sam);
   await page.getByRole("button", { name: /Reserved elsewhere/ }).click();
   const notice = page.getByRole("dialog", { name: "Reserved on another lead" });
@@ -157,7 +157,7 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   });
   await expect(page.getByLabel("Upload results")).toContainText("Added to an open lead");
   await page.goto(sam);
-  await expect(page.getByText(/^Reserved \/ Deposit ·/)).toBeVisible();
+  await expect(stagePill(page)).toContainText("Stage: Reserved / Deposit");
   await page.getByRole("button", { name: /^Also open on / }).click();
   await expect(page.getByRole("region", { name: /^Also open on / })).toContainText("Reserved");
   await page.keyboard.press("Escape");

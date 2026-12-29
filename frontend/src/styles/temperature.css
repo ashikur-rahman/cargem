@@ -1,4 +1,4 @@
-/* Hot, warm and cold (ADR-149, user 29 Dec 09:49 and 11:59): three light bars, the word on the lead's page, and the panel. */
+/* Hot, warm and cold (ADR-149, user 29 Dec 09:49 and 11:59): three light bars on a card, a dot and the word on the lead's page (ADR-158), and the panel. */
 .temp {
   position: relative;
   z-index: 1;
@@ -10,18 +10,27 @@
   z-index: 30;
 }
 
-.temp-mark {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  padding: 0 9px 0 7px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  cursor: pointer;
-  border: 0;
-  border-radius: 999px;
+/* A light colour with a darker ring, so yellow shows on white too. */
+.temp-dot {
+  --dot-fill: var(--color-warm);
+  --dot-ring: var(--color-on-warm);
+
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--dot-fill);
+  border: 1px solid color-mix(in srgb, var(--dot-ring) 45%, var(--dot-fill));
+  border-radius: 50%;
+}
+
+.temp-dot.is-hot {
+  --dot-fill: var(--color-hot);
+  --dot-ring: var(--color-on-hot);
+}
+
+.temp-dot.is-cold {
+  --dot-fill: var(--color-cold);
+  --dot-ring: var(--color-on-cold);
 }
 
 .temp-bars {
@@ -58,19 +67,16 @@
   background: var(--bar);
 }
 
-.temp-mark.is-hot,
 .temp-choice.is-hot[aria-pressed="true"] {
   color: var(--color-on-hot);
   background: var(--color-hot);
 }
 
-.temp-mark.is-warm,
 .temp-choice.is-warm[aria-pressed="true"] {
   color: var(--color-on-warm);
   background: var(--color-warm);
 }
 
-.temp-mark.is-cold,
 .temp-choice.is-cold[aria-pressed="true"] {
   color: var(--color-on-cold);
   background: var(--color-cold);

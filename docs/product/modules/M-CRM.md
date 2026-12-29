@@ -397,11 +397,15 @@ description, and what each part means:
 buttons, not tabs; email follows `CRM-R-102/103`; SMS and WhatsApp are recorded only until `OD-INT-7`; the
 Activity panel (scheduled activities) and the Vehicle, Invoices panels are not built yet.
 
+**As built 2026-12-29 (`ADR-158`).** The lead screen is a workspace: customer, cars, other enquiries and notes on the left; tabs for
+Timeline, WhatsApp, Documents, Appointments and Quotes & deals on the right (`UI_UX_SPECIFICATION` section 11.2). The Timeline meets
+`CRM-R-105` and `CRM-R-108` in one list. The Vehicle and Invoices panels are still not built.
+
 | CRM-R-101 | The lead screen shows customer contact details, the vehicle of interest and the full communication history without leaving the page. |
 | CRM-R-102 | Email is sent **from the salesperson's own address** (`ADR-085`); the sender address comes from their profile, never from a free-text field. |
 | CRM-R-103 | A salesperson without a sender address configured **cannot send email**; the screen says why rather than failing at send. |
 | CRM-R-104 | A reply received outside the system is **logged by the salesperson** with direction `INBOUND`, the channel, the body and the timestamp. |
-| CRM-R-105 | Every outbound message and every logged reply appears in one chronological timeline, newest last, with actor and time. |
+| CRM-R-105 | Every outbound message and every logged reply appears in one chronological timeline, newest last, with actor and time. **2026-12-29 (`ADR-158`):** on a tablet and a phone, where the page itself scrolls, the lead's Timeline is newest first. |
 | CRM-R-106 | A note is attributed and timestamped; notes are never editable by anyone other than their author, and never deleted. |
 | CRM-R-107 | Marking a lead lost requires a reason and removes it from the board immediately, without deleting history. |
 | CRM-R-108 | The activity panel is the audit view for the lead: stage changes, messages, notes, assignments and outcomes all appear, in order. |

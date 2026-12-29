@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { enquiries, openTab } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -59,7 +60,7 @@ test("send the IDD by link, the customer acknowledges, finance starts", async ({
 }) => {
   await signIn(page);
   const lead = await newLead(page);
-  await page.goto(`/crm/leads/${lead}`);
+  await page.goto(`/crm/leads/${lead}?tab=documents`);
 
   const card = page.locator(".cd-card");
   await expect(
@@ -146,13 +147,21 @@ test("send the IDD by link, the customer acknowledges, finance starts", async ({
   await card.getByLabel("Finance term (months)").fill("48");
   await card.getByLabel("APR (%)").fill("0.9");
   await expect(card.getByText("Required fields completed")).toBeVisible();
-  // The lead's conversation carries the customer's acknowledgement (IDD-R-12).
+  await expectNoAxeViolations(page);
+  // The lead's timeline carries the customer's acknowledgement (IDD-R-12).
+  const timeline = await openTab(page, "Timeline");
   await expect(
-    page
+    timeline
       .getByText(/The customer acknowledged the Initial Document Disclosure/)
       .first(),
   ).toBeVisible();
   await expectNoAxeViolations(page);
+  // Finance shows beside the car, whichever tab is open, and leads back to the documents, where
+  // what was typed and not sent yet is still there.
+  await enquiries(page)
+    .getByRole("button", { name: "Finance: approved by the lender" })
+    .click();
+  await expect(card.getByLabel("APR (%)")).toHaveValue("0.9");
   if (SHOTS)
     await page.screenshot({
       path: `${SHOTS}/lead-idd-finance.png`,

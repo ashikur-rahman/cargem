@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { openHistory } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -75,9 +76,8 @@ test("dashboard, sidebar, 48-hour review and the customer's assignment history",
   await page.getByLabel("Source", { exact: true }).selectOption("AUTOTRADER");
   await page.getByRole("button", { name: "Save enquiry" }).click();
   await expect(page.getByRole("heading", { name: `Review${run}`, level: 1 })).toBeVisible();
-  // The lead history opens in a dialog from the Customer profile card (client 18 Dec).
-  await page.getByRole("button", { name: "Show history" }).click();
-  const leadHistory = page.getByRole("dialog", { name: "History" });
+  // The lead history opens in a dialog from the Timeline tab (client 18 Dec, ADR-158).
+  const leadHistory = await openHistory(page);
   await expect(leadHistory.getByText(/who took the enquiry/).first()).toBeVisible();
   await expect(leadHistory.getByText(/\(Sales Manager\) · at Rainham/).first()).toBeVisible();
   // ADR-151: every step names who did it.

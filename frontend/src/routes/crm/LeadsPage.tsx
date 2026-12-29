@@ -10,6 +10,7 @@ import ReceivedFilter from "@/features/crm/components/ReceivedFilter";
 import { QuietSourcesWarning } from "@/features/crm/components/QuietSources";
 import BoardSelectionBar from "@/features/crm/components/BoardSelectionBar";
 import { useBoardSelection } from "@/features/crm/boardSelection";
+import { trailState } from "@/features/crm/leadTrail";
 import { useLeadPreferences } from "@/features/crm/preferences";
 import {
   EmptyState,
@@ -113,6 +114,8 @@ export default function LeadsPage() {
   const selecting = selection.on && status !== "lost";
   // Rows drawn a step at a time as the list scrolls (client 24 Dec); every lead is already loaded.
   const rows = useStepLimit<HTMLDivElement>(leads.length, 50, params.toString());
+  // An opened lead goes to the next one of this list, and back to it with its filters (ADR-158).
+  const trail = trailState(leads, `${location.pathname}${location.search}`);
 
   if (toBoard) return <Navigate to="/crm/leads/board" replace />;
 
@@ -354,6 +357,7 @@ export default function LeadsPage() {
                     <Link
                       className="row-link"
                       to={`/crm/leads/${lead.publicId}`}
+                      state={trail}
                     >
                       {lead.customerName}
                     </Link>

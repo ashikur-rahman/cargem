@@ -50,16 +50,19 @@ export function RegPlate({
 export function SourceTag({
   code,
   primary = false,
+  label,
 }: {
   code: string;
   primary?: boolean;
+  /** What the code is, where the tag stands alone: "Source: AUTOTRADER". */
+  label?: string | undefined;
 }) {
   return (
     <span
       className={`source-tag source-tone-${toneOf(code)}${primary ? " source-tag-primary" : ""}`}
       title={primary ? "Primary source: credited with the sale" : undefined}
     >
-      {code}
+      {label ? `${label}: ${code}` : code}
     </span>
   );
 }

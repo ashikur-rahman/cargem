@@ -98,6 +98,7 @@ Answered by the user 2026-12-21 16:55 (`ADR-138`, closing `OD-ACT-4…6`):
 | ACT-R-22 | Reception books for walk-ins: when the customer is not found, the dialog adds them (a name and a mobile or email, duplicates refused) and books on them. Confirms `ACT-R-15`. |
 | ACT-R-23 | Only holders of `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin) see the booking form's **With** choice and may book for someone else. Everyone else, Logistics and Workshop included, books as themselves (`ADR-140`, 2026-12-24). Amends `ACT-R-19`. |
 | ACT-R-24 | Moving a lead into Viewing books a **Test Drive / Viewing** of 30 minutes, and into Handover a **Vehicle handover** of 60 minutes, for the lead's primary registration if it has one (`ADR-145`, user 2026-12-28). It is with the lead's salesperson, or with whoever moves the lead when it has none who can be booked. In the diary it is like any other booking. |
+| ACT-R-25 | **Log a call** on a lead saves a **Follow-up call** for now and marks it done (`EP-ACT-002`, then `EP-ACT-004`), with what was said (at most 244 characters) and whether nobody answered. It counts for the lead's temperature and last contact like any other call, and no reminder is set. When only the second command fails, trying again finishes the same call. Cargem places no calls: the number dials with the phone or program of the device (`ADR-158`, 2026-12-29). |
 
 ### 2.2 What is deliberately not built
 

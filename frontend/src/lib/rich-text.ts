@@ -169,6 +169,23 @@ export function renderMarkup(markup: string): ReactNode {
   );
 }
 
+function inlineText(inlines: Inline[]): string {
+  return inlines.map((n) => (n.t === "text" ? n.v : inlineText(n.c))).join("");
+}
+
+/** Stored email markup as plain words, one line per line, for a short extract. */
+export function markupToText(markup: string): string {
+  return blocks(markup)
+    .flatMap((b) =>
+      b.lines.map((line, i) => {
+        const words = inlineText(parseInline(line));
+        if (b.kind === "p") return words;
+        return b.kind === "ul" ? `- ${words}` : `${i + 1}. ${words}`;
+      }),
+    )
+    .join("\n");
+}
+
 /* ---------- editor DOM → markup ---------- */
 
 /** The parts of a DOM node the serialiser reads, so it can be tested without a browser. */

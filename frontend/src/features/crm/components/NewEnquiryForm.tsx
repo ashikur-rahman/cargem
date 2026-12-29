@@ -41,9 +41,14 @@ const KEYS: Key[] = [
  * a colleague's, the form says whose and stays open: the lead itself is not the caller's to open.
  */
 export default function NewEnquiryForm({
+  email = "",
+  phone = "",
   onSaved,
   onCancel,
 }: {
+  /** Of the customer it is for, when that is known; their record then fills in the rest (ADR-142). */
+  email?: string | undefined;
+  phone?: string | undefined;
   onSaved: (lead: LeadDetail) => void;
   onCancel?: () => void;
 }) {
@@ -51,7 +56,7 @@ export default function NewEnquiryForm({
   const [form, setForm] = useState<Record<Key, string>>(() => {
     const out = {} as Record<Key, string>;
     for (const k of KEYS) out[k] = "";
-    return out;
+    return { ...out, email, phone };
   });
   const known = useCustomerFill<Key>({
     form,

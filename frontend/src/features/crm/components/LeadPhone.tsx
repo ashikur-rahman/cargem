@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
 import MoveStageDialog from "@/features/crm/components/MoveStageDialog";
-import { whatsAppNumber } from "@/lib/phone";
+import { telLink, whatsAppNumber } from "@/lib/phone";
 import type { LeadDetail, LeadOptions } from "@/features/crm/types";
 
 /**
@@ -26,7 +26,7 @@ export function LeadPhoneActions({
   return (
     <div className="lead-quick" role="group" aria-label="Contact the customer">
       {phone && (
-        <a className="lead-quick-item" href={`tel:${phone.replace(/[^+\d]/g, "")}`}>
+        <a className="lead-quick-item" href={telLink(phone)}>
           <Icon name="phone" size={22} />
           Call
         </a>

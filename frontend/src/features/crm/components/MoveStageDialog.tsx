@@ -1,6 +1,6 @@
 import Dialog from "@/components/ui/Dialog";
-import Icon from "@/components/ui/Icon";
 import type { MovingLead } from "@/features/crm/components/StageDetailsDialog";
+import StageList from "@/features/crm/components/StageList";
 import { useStageMove } from "@/features/crm/useStageMove";
 
 /**
@@ -25,30 +25,14 @@ export default function MoveStageDialog({
       title={lead.customerName ? `Move ${lead.customerName}` : "Move stage"}
       onClose={onClose}
     >
-      <ul className="option-list">
-        {stages.map((s) => {
-          const here = s.code === lead.stageCode;
-          return (
-            <li key={s.code}>
-              <button
-                type="button"
-                className="option-row"
-                aria-current={here ? "step" : undefined}
-                disabled={here || !!move.moving}
-                onClick={() =>
-                  move.start(lead, s.code, {
-                    onMoved: onClose,
-                    onCancel: onClose,
-                  })
-                }
-              >
-                <span>{s.label}</span>
-                {here && <Icon name="check" size={20} />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <StageList
+        stages={stages}
+        current={lead.stageCode}
+        disabled={!!move.moving}
+        onChoose={(code) =>
+          move.start(lead, code, { onMoved: onClose, onCancel: onClose })
+        }
+      />
       {move.error && (
         <p className="form-error" role="alert">
           {move.error}

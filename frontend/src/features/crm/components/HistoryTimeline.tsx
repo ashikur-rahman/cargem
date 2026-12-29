@@ -1,38 +1,6 @@
-import Icon, { type IconName } from "@/components/ui/Icon";
+import Icon from "@/components/ui/Icon";
+import { HISTORY_LOOK, type HistoryEvent } from "@/features/crm/history";
 import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
-
-/**
- * One event in a lead's history. {@code kind} picks the icon and colour; a stage move carries the
- * stage it came from and went to, and a corrected deposit what it said and says, drawn as chips.
- */
-export type HistoryEvent = {
-  at: string;
-  kind:
-    "start" | "move" | "won" | "reopen" | "assign" | "customer" | "deposit";
-  what: string;
-  from?: string | undefined;
-  to?: string | undefined;
-  note?: string | null | undefined;
-  /** Who did it: "by Name (Role) · at Site", or the system (ADR-151). Every event says it. */
-  by: string;
-};
-
-const LOOK: Record<
-  HistoryEvent["kind"],
-  { icon: IconName; tone: string; label: string }
-> = {
-  start: { icon: "sprout", tone: "success", label: "Lead created" },
-  move: { icon: "arrow-right", tone: "accent", label: "Stage changed" },
-  won: { icon: "trophy", tone: "success", label: "Won" },
-  reopen: { icon: "history", tone: "warning", label: "Reopened" },
-  assign: { icon: "user-check", tone: "info", label: "Reassigned" },
-  customer: { icon: "pencil", tone: "muted", label: "Customer details" },
-  deposit: {
-    icon: "badge-pound-sterling",
-    tone: "warning",
-    label: "Deposit corrected",
-  },
-};
 
 /**
  * A lead's history as a timeline (user 28 Dec 12:36): grouped by day, newest first, each event
@@ -67,7 +35,7 @@ export default function HistoryTimeline({
           <h3 className="htl-day-heading">{dayLabel(d.day, thisYear)}</h3>
           <ol className="htl-list">
             {d.events.map((e, i) => {
-              const look = LOOK[e.kind];
+              const look = HISTORY_LOOK[e.kind];
               return (
                 <li
                   key={`${e.at}-${i}`}

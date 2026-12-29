@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
-import Icon, { type IconName } from "@/components/ui/Icon";
+import Icon from "@/components/ui/Icon";
 import { type ActivityItem, activitiesApi, bookingLink } from "@/features/crm/activities";
+import { bookingIcon } from "@/features/crm/bookingIcons";
 import { ApiError } from "@/lib/api-client";
 import { formatDayHeading, formatTime, londonDay } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
@@ -19,15 +20,6 @@ const RANGES = {
   past30: { label: "Last 30 days", back: 30, ahead: 0 },
 } as const;
 type RangeKey = keyof typeof RANGES;
-
-const TYPE_ICON: Record<string, IconName> = {
-  CALL: "phone",
-  MEETING: "users",
-  EMAIL: "mail",
-  TASK: "calendar-check",
-  TEST_DRIVE: "car",
-  HANDOVER: "key-round",
-};
 
 /**
  * Activities (EP-ACT-001, client 17 Dec, after the "Activities" reference): calls, meetings, emails
@@ -222,7 +214,7 @@ function ActivityRow({ a }: { a: ActivityItem }) {
   return (
     <li className={`activity-item activity-${a.status.toLowerCase()}`}>
       <span className="activity-icon" aria-hidden="true">
-        <Icon name={TYPE_ICON[a.typeCode] ?? "calendar-check"} size={16} />
+        <Icon name={bookingIcon(a.typeCode)} size={16} />
       </span>
       <div className="activity-body">
         <p className="activity-line">

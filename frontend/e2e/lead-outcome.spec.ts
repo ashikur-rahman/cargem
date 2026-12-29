@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { moveTo, stageMenu, stagePill } from "./support/lead-page";
 import { paid, stagePopUp } from "./support/stage-pop-ups";
 import { freshTotp } from "./support/totp";
 
@@ -80,18 +81,16 @@ test("leads leave the board together, Won asks first, and a mistake is reopened"
   await expect(page.getByRole("link", { name: `Hideone Outcome${stamp}` })).toHaveCount(0);
 
   await page.goto(`/crm/leads/${won}`);
-  await page.getByLabel("Stage", { exact: true }).selectOption("WON");
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await moveTo(page, "Won / Sold");
   await expect(stagePopUp(page)).toContainText("The lead closes.");
   await stagePopUp(page).getByRole("button", { name: "Cancel" }).click();
-  await expect(page.locator(".badge-success", { hasText: "Won" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(stagePill(page)).toContainText("Stage: New Lead");
+  await moveTo(page, "Won / Sold");
   await paid(page, "401");
-  await expect(page.locator(".badge-success", { hasText: "Won" })).toBeVisible();
+  await expect(stagePill(page)).toHaveText("Won");
   await shot(page, "won-reopen");
-  await page.getByRole("button", { name: "Reopen lead" }).click();
-  await expect(page.getByRole("heading", { name: "Actions" })).toBeVisible();
-  await expect(page.locator(".badge-success", { hasText: "Won" })).toHaveCount(0);
+  await (await stageMenu(page)).getByRole("button", { name: "Reopen lead" }).click();
+  await expect(stagePill(page)).toContainText("Stage: New Lead");
 });
 
 test("a known phone or email fills the form, another takes it out, and the diary finds a number as typed", async ({ page }) => {

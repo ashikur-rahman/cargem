@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { markLost, moveTo, openHistory, openTab } from "./support/lead-page";
 import { paid, stagePopUp } from "./support/stage-pop-ups";
 import { totp } from "./support/totp";
 
@@ -65,19 +66,19 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
   await expect(page.getByRole("heading", { name: `Sam Deposit${run}`, level: 1 })).toBeVisible();
   const leadUrl = page.url().replace(/\?.*$/, "");
 
-  await page.getByLabel("Stage", { exact: true }).selectOption("RESERVED_DEPOSIT");
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await moveTo(page, "Reserved / Deposit");
   await expect(stagePopUp(page)).toBeVisible();
   await paid(page, "990", "Bank transfer");
   await expect(marker(page, "£990 by bank transfer")).toBeVisible();
-  // Whoever typed it cannot change it.
+  // Whoever typed it sees it with the deal and cannot change it.
+  await expect(await openTab(page, "Quotes & deals")).toContainText("£990");
   await expect(correctButton(page)).toHaveCount(0);
 
   const manager = await (
     await browser.newContext({ viewport: { width: 1680, height: 950 } })
   ).newPage();
   await signIn(manager, "e2e.sales");
-  await manager.goto(leadUrl);
+  await manager.goto(`${leadUrl}?tab=deals`);
   await expect(marker(manager, "£990 by bank transfer")).toBeVisible();
   await shot(manager, "1-lead");
   await correctButton(manager).click();
@@ -98,7 +99,7 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
 
   // A colleague was quicker: nothing is overwritten, and the pop-up says what the deposit is now.
   const colleague = await manager.context().newPage();
-  await colleague.goto(leadUrl);
+  await colleague.goto(`${leadUrl}?tab=deals`);
   await correctButton(colleague).click();
   await popUp(colleague).getByLabel("Deposit amount").fill("199");
   await popUp(colleague).getByLabel("Reason for the correction").fill("Misread the receipt");
@@ -119,8 +120,8 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
   await page.reload();
   await expect(marker(page, "£99 by card machine")).toBeVisible();
   for (const who of [manager, page]) {
-    await who.getByRole("button", { name: "Show history" }).click();
-    const history = who.getByRole("dialog", { name: "History" });
+    await openTab(who, "Timeline");
+    const history = await openHistory(who);
     const steps = history.locator("li.htl-item");
     await expect(steps.filter({ hasText: "Deposit corrected" })).toHaveCount(2);
     await expect(steps.nth(0)).toContainText(/£199 by bank transfer\s*to\s*£99 by card machine/);
@@ -132,9 +133,9 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
   await expectAccessible(manager, "dialog[open]");
   await shot(manager, "3-history");
 
-  // On a phone the button is in reach and the pop-up is a sheet.
+  // On a phone the button is on the same tab and the pop-up is a sheet.
   await manager.setViewportSize({ width: 390, height: 844 });
-  await manager.goto(leadUrl);
+  await manager.goto(`${leadUrl}?tab=deals`);
   await expect(correctButton(manager)).toBeVisible();
   await shot(manager, "4-phone-lead");
   await correctButton(manager).click();
@@ -147,24 +148,20 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
 
   // The customer comes back after the lead was lost: the new lead shows the correction as well.
   await page.goto(leadUrl);
-  await page.getByRole("button", { name: "Mark lost" }).click();
-  const lost = page.getByRole("dialog", { name: /^Mark lost/ });
-  await lost.getByLabel("Reason").selectOption({ index: 1 });
-  await lost.getByRole("button", { name: "Mark lost" }).click();
-  await expect(page.getByText(/^Lost: /)).toBeVisible();
+  await markLost(page);
   await page.goto("/crm/leads/new");
   await page.getByLabel("First name").fill("Sam");
   await page.getByLabel("Last name").fill(`Deposit${run}`);
   await page.getByLabel("Phone", { exact: true }).fill(`07700 4${run}`);
   await page.getByLabel("Source", { exact: true }).selectOption({ index: 1 });
   await page.getByRole("button", { name: "Save enquiry" }).click();
-  const earlier = page
-    .getByRole("region", { name: "Previous enquiries" })
-    .locator("details.previous-enquiry");
-  await earlier.locator("summary").click();
+  await page
+    .getByRole("region", { name: "Other enquiries" })
+    .getByRole("button", { name: /Lost/ })
+    .click();
+  const earlier = page.getByRole("dialog", { name: /^Enquiry of / });
   await expect(earlier).toContainText("Deposit corrected: £990 by bank transfer to £199 by bank transfer");
   await expect(earlier).toContainText("Deposit corrected: £199 by bank transfer to £99 by card machine");
-  await earlier.scrollIntoViewIfNeeded();
   await shot(page, "6-next-lead");
 
   await manager.context().close();

@@ -21,6 +21,16 @@ export function formatDate(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** `08 Dec 2026` — the London date alone, where the time would only be noise. */
+export function formatDateOnly(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Europe/London",
+  }).format(new Date(iso));
+}
+
 /** `18 Dec, 10:00` — a short absolute time for cards; the year is left out. */
 export function formatShort(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", {
