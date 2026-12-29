@@ -1,8 +1,8 @@
 # Session 2026-12-29 — The lead page as a workspace
 
 > **Goal:** redesign the lead page after the user's picture (14:54), on its own branch, without losing anything it did.
-> **Status:** built and tested on `feature/redesign-lead-insider-page`, from `main` `9f3c9dd`. Not pushed, not merged, not installed:
-> all three wait for the user.
+> **Status:** built and tested on `feature/redesign-lead-insider-page`, from `main` `9f3c9dd`. On the PC since 16:49 at
+> `localhost:8091`, beside 8089 (user's yes, 16:46). Not pushed, not merged: both wait for the user.
 
 ## 1. Requested
 
@@ -56,6 +56,20 @@ Front end only. `git diff main -- backend` is empty; no dependency, endpoint, pe
   it is kept for 5 minutes and is not repeated when something on the lead is saved.
 - `leads` carries no site of its own in `EP-LBC-002`; one field there would spare that call. The server was not to be touched.
 
-## 6. Next step
+## 6. After the first look on the PC
 
-The user looks at it, on the PC beside the running version if they agree. Then: changes, or their yes to merge.
+A second front end shows the page at `localhost:8091` on the server and the live data of 8089. The first real lead showed a fault,
+and a lead filled to the brim (long names, eight cars, 60 messages, 19 other leads on the car) showed the rest:
+
+- **The count of other open leads hid its icon** from two digits on. It now stands beside the icon.
+- **The list of those leads** could open below what the left column shows. It is shorter now and scrolls into sight (`BellMenu`).
+- **A long name** of the customer was broken over four lines beside its buttons, and one of the salesperson pushed the page wider on a
+  narrow phone. The buttons go under the name now, and the pill cuts its text short.
+
+Checked again: `tsc`, `eslint`, `vitest` 190; all 33 browser specs. Three of them (`chat`, `documents`, `lead-dates`) failed in the
+first run because of how it was run, and passed after: several specs signed in within the same 30 seconds with one code, and more
+leads had piled up in one stage than the board loads at first.
+
+## 7. Next step
+
+The user tries it at `localhost:8091`. Then: changes, or their yes to merge.

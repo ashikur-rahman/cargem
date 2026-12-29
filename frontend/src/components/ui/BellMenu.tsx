@@ -1,6 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import Icon, { type IconName } from "@/components/ui/Icon";
 
+/** In a column that scrolls, as on a lead, the panel can open below what is in sight. */
+function reveal(panel: HTMLDivElement | null) {
+  panel?.scrollIntoView({ block: "nearest" });
+}
+
 /**
  * A bell with an unread count that opens a panel underneath (client 22 Dec): used for reminders
  * beside the user's name and for warnings beside My day. Escape or a click outside closes the
@@ -74,6 +79,7 @@ export default function BellMenu({
       {open && (
         <div
           id={id}
+          ref={reveal}
           className={`notify-panel is-${align}`}
           role="region"
           aria-label={title}

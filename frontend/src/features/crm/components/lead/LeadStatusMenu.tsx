@@ -59,7 +59,7 @@ export default function LeadStatusMenu({
     tone = "is-lost";
     pill = (
       <>
-        <span>Lost: {reason}</span>
+        <span className="pill-text">Lost: {reason}</span>
         <span className="pill-note">· in {l.stageLabel}</span>
       </>
     );

@@ -24,7 +24,7 @@ export default function LeadOwnerMenu({
       <span className="lw-initial" aria-hidden="true">
         {l.assignedUserName?.charAt(0) ?? "–"}
       </span>
-      <span className="lw-owner">
+      <span className="pill-text">
         <span className="visually-hidden">Salesperson: </span>
         {l.assignedUserName ?? "Unassigned"}
       </span>

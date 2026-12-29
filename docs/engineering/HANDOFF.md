@@ -2,19 +2,20 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-29 16:45 · `CRM` = `main` on both remotes · the new lead page is on its own branch, not merged (first section below) · the script prints the exact commit.
+> **Last updated:** 2026-12-29 17:10 · `CRM` = `main` on both remotes · the new lead page is on its own branch, not merged (first section below) · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 2026-12-29 16:45: the new lead page, on its own branch, waiting for the user
+### 2026-12-29 17:10: the new lead page, on its own branch, to try at `localhost:8091`
 
-- Branch `feature/redesign-lead-insider-page`, one commit on `9f3c9dd`, front end only (`ADR-158`): the lead page after the user's
+- Branch `feature/redesign-lead-insider-page`, two commits on `9f3c9dd`, front end only (`ADR-158`): the lead page after the user's
   picture. The user (14:54): *"Do not merge into any other branch or deploy without approval."* So not pushed, not merged, not on 8089.
 - Made in the cloud, which cannot push. The branch is handed over as a bundle; the PC fetches it.
-- To look at it: a second front end beside 8089 on the same server and data, as on 24 December for the redesign (port 8091). It needs
-  no migration, and the way back is to remove that container.
+- On the PC since 16:49 (user's yes, 16:46): a second front end, container `cargem-lead-page-frontend`, at `http://localhost:8091`, on
+  the server and the live data of 8089, which was not touched. To remove it:
+  `bash /c/cargem-backups/lead-page-redesign/second-front-end.sh remove`.
 - Every old function and its new place: `docs/demos/LEAD-PAGE-GUIDE.md`, section 1. The steps to try are in the same guide.
 - `vehicle-identity-29dec` also starts at `9f3c9dd`. Tried together: the code joins by itself; `DECISIONS`, `SESSION_JOURNAL` and
   `HANDOFF` clash because both add lines at the same place, and keeping both sides is right. Type check, lint, 231 screen tests and

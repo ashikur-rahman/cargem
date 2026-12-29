@@ -13,7 +13,9 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - **Honest:** no AI assistant and no quotes exist, and the page says so. WhatsApp and SMS are recorded, not sent.
 - **Fix:** an email closed without sending no longer stays in memory for the next one, here and in the Inbox.
 - **Tests:** `leadTimeline`, `leadTrail`, `logCall`, `LeadPage`; `e2e/lead-workspace.spec`. Front end only: no migration, endpoint,
-  permission or dependency. Not merged, not installed.
+  permission or dependency. Not merged; on the PC at `localhost:8091` beside 8089 (user 16:46).
+- **After the first look there:** the count of other open leads no longer hides its icon, their list opens in sight, and long names
+  keep to their place.
 - Files: `DECISIONS` (`ADR-158`), `SKILL.md` §0, `UI_UX_SPECIFICATION` (11.2, 8.1, 6), `M-CRM` (`CRM-R-105`), `M-CRM-ACTIVITIES`
   (`ACT-R-25`), `HANDOFF`, `SESSION_JOURNAL`, `docs/demos/LEAD-PAGE-GUIDE.md`, `docs/journal/2026-12-29-lead-page-redesign.md`.
 

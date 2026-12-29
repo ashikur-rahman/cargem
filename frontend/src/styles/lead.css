@@ -280,7 +280,12 @@ a.lw-crumb:hover {
   text-decoration: underline;
 }
 
-.lw-owner {
+.lw-pills {
+  min-width: 0;
+}
+
+/* A long name or reason is cut short, so that its pill stays inside the window. */
+.pill-text {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -380,9 +385,11 @@ a.lw-crumb:hover {
 
 /* ---------- Left panel ---------- */
 
+/* A long name keeps its own line and what stands beside it goes under it. */
 .lw-block-head {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   align-items: center;
   justify-content: space-between;
   min-height: 30px;
@@ -514,7 +521,8 @@ a.lw-crumb:hover {
   color: var(--color-text-muted);
 }
 
-/* "Also open": small beside the other facts, its list as wide as the car's row. */
+/* "Also open": small beside the other facts, with its count next to the icon, so that two digits do not
+   hide it; its list is as wide as the car's row. */
 .lw-car {
   position: relative;
 }
@@ -524,9 +532,16 @@ a.lw-crumb:hover {
 }
 
 .lw-car-facts .notify-bell {
-  width: 28px;
+  display: inline-flex;
+  gap: 5px;
+  width: auto;
   height: 28px;
+  padding: 0 6px 0 8px;
   background: var(--color-surface-muted);
+}
+
+.lw-car-facts .notify-count {
+  position: static;
 }
 
 .lw-car-facts .notify-panel {
@@ -1068,6 +1083,11 @@ time.ltl-meta {
 
   .lw-scroll:focus-visible {
     outline-offset: -3px;
+  }
+
+  /* Its list fits in the column together with the car it is about. */
+  .lw-car-facts .notify-panel {
+    max-height: min(340px, 50vh);
   }
 
   .lw-block {

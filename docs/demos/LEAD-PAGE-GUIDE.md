@@ -1,6 +1,6 @@
 # Guide: the new lead page (`ADR-158`)
 
-> **Status:** built and tested 2026-12-29 on branch `feature/redesign-lead-insider-page`; not merged, not installed. The automatic
+> **Status:** built and tested 2026-12-29 on branch `feature/redesign-lead-insider-page`; on the PC at `localhost:8091`, not merged. The automatic
 > run of these steps is `frontend/e2e/lead-workspace.spec.ts`, with the older specs of each function. What is on the page and where:
 > [UI_UX_SPECIFICATION](../architecture/UI_UX_SPECIFICATION.md) section 11.2.
 
@@ -44,7 +44,7 @@ everything, **New enquiry** with the customer's details filled in, and the site.
 
 ## 2. Before you start
 
-- The address the installer gives you, signed in as usual. A lead with a few messages shows the most.
+- On the PC, open `http://localhost:8091`, signed in as usual. It is the live data of 8089. A lead with a few messages shows the most.
 - A Sales Manager sees everything. A Sales Executive has no **Assign**, **Hide from board**, **Reopen lead** or **Correct deposit**, as
   before.
 

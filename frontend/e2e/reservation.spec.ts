@@ -101,7 +101,12 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   await expect(enquiries(page).getByRole("img", { name: /^Reserved: £99/ })).toBeVisible();
   // Beside it, the other open leads on the car (user 15:29): Sam's and Kim's, never their names.
   // A button with the count that always shows; a click drops the list down, one lead per line (client 22 Dec).
-  await page.getByRole("button", { name: /^Also open on .*, 2 other open leads/ }).click();
+  const others = page.getByRole("button", { name: /^Also open on .*, 2 other open leads/ });
+  // The count stands beside the icon, so that two digits do not hide it (seen on the PC, 29 Dec).
+  const icon = await others.locator("svg").boundingBox();
+  const count = await others.locator(".notify-count").boundingBox();
+  expect(count!.x).toBeGreaterThanOrEqual(icon!.x + icon!.width);
+  await others.click();
   const alsoOpen = page.getByRole("region", { name: /^Also open on / });
   await expect(alsoOpen.getByRole("listitem")).toHaveCount(2);
   await expect(alsoOpen.getByRole("link")).toHaveCount(2);
