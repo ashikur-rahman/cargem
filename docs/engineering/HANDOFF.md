@@ -2,16 +2,17 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-29 12:55 · the PC's 8089 is ahead of `main` by `ADR-151` and the new sorts · start with the two sections just below · the script prints the exact commit.
+> **Last updated:** 2026-12-29 13:00 · `CRM` = `main` on both remotes, the same version as the PC's 8089 · start with the two sections just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 2026-12-29 12:55: history names and hot, warm, cold sorting, on the PC only
+### 2026-12-29 12:55: history names and hot, warm, cold sorting, on the PC and on `main`
 
 - `ADR-151` (`V22_49`): every step of a lead's history says who, in which role and at which site. The board also sorts Hot first,
-  Warm first and Cold first (`ADR-149` point 5). On branch `lead-rules-29dec`. **Not pushed: waits for the user's yes.**
+  Warm first and Cold first (`ADR-149` point 5). On branch `lead-rules-29dec`. Pushed to `CRM` and
+  `main` on both remotes at the user's yes (12:57). The server's update is not confirmed.
 - Way back on the PC: images `cargem-backend-before-v22-49` and `cargem-frontend-before-v22-49` (rebuilt from `c9acac4`:
   the build replaced the running images before they were tagged; tag first), and the dump
   `C:\cargem-backups\cargem-before-v22-49-20261229.dump`.
