@@ -12,7 +12,8 @@
 
 - `ADR-151` (`V22_49`): every step of a lead's history says who, in which role and at which site. The board also sorts Hot first,
   Warm first and Cold first (`ADR-149` point 5). On branch `lead-rules-29dec`. **Not pushed: waits for the user's yes.**
-- Way back on the PC: images `cargem-backend-before-v22-49` and `cargem-frontend-before-v22-49`, and the dump
+- Way back on the PC: images `cargem-backend-before-v22-49` and `cargem-frontend-before-v22-49` (rebuilt from `c9acac4`:
+  the build replaced the running images before they were tagged; tag first), and the dump
   `C:\cargem-backups\cargem-before-v22-49-20261229.dump`.
 
 ### 2026-12-29 12:20: the eight answers are built, on the PC and on `main`
