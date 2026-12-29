@@ -13,6 +13,8 @@ export type HistoryEvent = {
   from?: string | undefined;
   to?: string | undefined;
   note?: string | null | undefined;
+  /** Who did it: "by Name (Role) · at Site", or the system (ADR-151). Every event says it. */
+  by: string;
 };
 
 const LOOK: Record<
@@ -96,6 +98,7 @@ export default function HistoryTimeline({
                       <p className="htl-what">{e.what}</p>
                     )}
                     {e.note && <p className="htl-note">{e.note}</p>}
+                    <p className="htl-note">{e.by}</p>
                   </div>
                 </li>
               );

@@ -124,7 +124,7 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
     const steps = history.locator("li.htl-item");
     await expect(steps.filter({ hasText: "Deposit corrected" })).toHaveCount(2);
     await expect(steps.nth(0)).toContainText(/£199 by bank transfer\s*to\s*£99 by card machine/);
-    await expect(steps.nth(0)).toContainText("One nought too many · by ");
+    await expect(steps.nth(0)).toContainText(/One nought too many\s*by E2E Sales/);
     await expect(steps.nth(1)).toContainText(/£990 by bank transfer\s*to\s*£199 by bank transfer/);
     await expect(steps.nth(2)).toContainText("Reserved / Deposit");
     await expect(steps.nth(2)).toContainText("£990 by bank transfer");

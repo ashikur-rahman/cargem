@@ -53,6 +53,14 @@ public class LeadStageHistory {
   @Column(name = "note", length = 1000)
   private String note;
 
+  /** ADR-151: the actor's roles at the time, comma separated; null when the system did it. */
+  @Column(name = "actor_role", length = 120)
+  private String actorRole;
+
+  /** ADR-151: the lead's site at the time. */
+  @Column(name = "site_id")
+  private Long siteId;
+
   protected LeadStageHistory() {
     // for JPA
   }
@@ -70,6 +78,13 @@ public class LeadStageHistory {
     this.enteredAt = enteredAt;
     this.actorUserId = actorUserId;
     this.reason = reason;
+  }
+
+  /** ADR-151: in which role the actor did this, and at which site. */
+  public LeadStageHistory in(String role, Long site) {
+    this.actorRole = role;
+    this.siteId = site;
+    return this;
   }
 
   /** ADR-145: the contact a move into Commu. Started records; an empty list records none. */
@@ -97,6 +112,14 @@ public class LeadStageHistory {
 
   public Instant getEnteredAt() {
     return enteredAt;
+  }
+
+  public String getActorRole() {
+    return actorRole;
+  }
+
+  public Long getSiteId() {
+    return siteId;
   }
 
   public Long getActorUserId() {

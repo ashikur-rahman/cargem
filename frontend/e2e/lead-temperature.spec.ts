@@ -51,6 +51,11 @@ test("a card shows hot, warm or cold, says why on hover, and is changed from the
   const mark = (level: string) => card.getByRole("button", { name: new RegExp(`^${level}.*: ${name}$`) });
   const panel = page.getByRole("group", { name: "Hot, warm or cold" });
 
+  // The state can be put on top, for the whole board and in one stage (user 29 Dec 12:34).
+  const sort = page.getByLabel("Sort", { exact: true });
+  for (const order of ["Hot first", "Cold first", "Warm first"]) await sort.selectOption({ label: order });
+  await expect(card).toBeVisible();
+
   // Hovering says the state and why; moving away closes it.
   await mark("Warm").hover();
   await expect(panel).toContainText("Warm lead");

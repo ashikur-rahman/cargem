@@ -41,7 +41,7 @@ import TemperatureMark from "@/features/crm/components/TemperatureMark";
 import { useCan, P } from "@/lib/permissions";
 import ForbiddenPage from "@/routes/errors/ForbiddenPage";
 import NotFoundPage from "@/routes/errors/NotFoundPage";
-import { describeHandOff, handOffContext } from "@/features/crm/reviews";
+import { describeHandOff, handOffContext, isSystemReason, stageStepBy } from "@/features/crm/reviews";
 import HistoryTimeline, { type HistoryEvent } from "@/features/crm/components/HistoryTimeline";
 import { correctionLines, typedDeposits } from "@/features/crm/deposits";
 
@@ -482,13 +482,14 @@ function historyOf(
       what: `Deposit corrected from ${c.from} to ${c.to}`,
       from: c.from,
       to: c.to,
-      note: [c.reason, c.by && `by ${c.by}`].filter(Boolean).join(" · "),
+      note: c.reason,
+      by: `by ${c.by ?? "a former user"}`,
     })),
     ...changes.map((c) => ({
       at: c.at,
       kind: "customer" as const,
       what: `${c.what.charAt(0).toUpperCase()}${c.what.slice(1)}`,
-      note: `by ${c.by}`,
+      by: `by ${c.by}`,
     })),
     ...l.stageHistory.map((h) => {
       const kind = kindOf(h.fromStageCode, h.toStageCode);
@@ -503,9 +504,10 @@ function historyOf(
         // "created" says nothing the Lead created label does not. What the stage asked for, and the
         // note written about the contact (ADR-145).
         note:
-          h.reason === "created"
+          h.reason === "created" || isSystemReason(h.reason)
             ? undefined
             : [h.reason, h.note].filter(Boolean).join(": "),
+        by: stageStepBy(h),
       };
     }),
     ...l.assignments.map((a) => ({
@@ -513,7 +515,7 @@ function historyOf(
       kind: "assign" as const,
       what: describeHandOff(a),
       // ADR-116: who, in which role, at which site, and why.
-      note: handOffContext(a) || undefined,
+      by: handOffContext(a),
     })),
   ];
   return events.sort((x, y) => y.at.localeCompare(x.at));

@@ -218,7 +218,12 @@ public final class CrmDtos {
       // move
       // into Commu. Started; absent on every other.
       List<String> contactChannels,
-      String note) {}
+      String note,
+      // ADR-151: who, in which role, at which site. No name with an actor id: a former user. No
+      // actor id: the system did it, and reason says from what.
+      String actorName,
+      String actorRole,
+      String siteName) {}
 
   public record AssignmentItem(
       Long fromUserId,

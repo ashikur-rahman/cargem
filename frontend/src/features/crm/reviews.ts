@@ -80,14 +80,47 @@ export function describeHandOff(a: HandOff): string {
   }
 }
 
-/** Who did it, in which role, at which site: the parts that were recorded. */
+/** "by Name (Role)"; a person whose account is gone says so, and nothing recorded says that. */
+function byPerson(a: {
+  actorUserId?: number | null | undefined;
+  actorName?: string | null | undefined;
+  actorRole?: string | null | undefined;
+}): string {
+  if (a.actorUserId == null && !a.actorName) return "by whom was not recorded";
+  return `by ${a.actorName ?? "a former user"}${a.actorRole ? ` (${roleWords(a.actorRole)})` : ""}`;
+}
+
+/** What the system did by itself, by the reason it wrote down; anything else a person did. */
+const SYSTEM_STEPS: Record<string, string> = {
+  email: "by System, from an enquiry email",
+  api: "by System, from the lead API",
+  "Reservation email": "by System, from a reservation email",
+};
+
+/** ADR-151 (user 29 Dec 12:31): who changed a lead's stage or added it, in which role, at which site. */
+export function stageStepBy(h: {
+  actorUserId?: number | null | undefined;
+  actorName?: string | null | undefined;
+  actorRole?: string | null | undefined;
+  siteName?: string | null | undefined;
+  reason?: string | null | undefined;
+}): string {
+  const by =
+    h.actorUserId == null && !h.actorName && h.reason
+      ? (SYSTEM_STEPS[h.reason] ?? byPerson(h))
+      : byPerson(h);
+  return h.siteName ? `${by} · at ${h.siteName}` : by;
+}
+
+/** Whether the reason only says that the system did it, which the "by" line says already. */
+export function isSystemReason(reason?: string | null): boolean {
+  return !!reason && reason in SYSTEM_STEPS;
+}
+
+/** Who did it, in which role, at which site, and why. */
 export function handOffContext(a: HandOff): string {
   const by =
-    a.assignmentType === "ROUND_ROBIN"
-      ? "by automatic assignment"
-      : a.actorName
-        ? `by ${a.actorName}${a.actorRole ? ` (${roleWords(a.actorRole)})` : ""}`
-        : "";
+    a.assignmentType === "ROUND_ROBIN" ? "by System, automatic assignment" : byPerson(a);
   return [by, a.siteName ? `at ${a.siteName}` : "", a.reason ? `“${a.reason}”` : ""]
     .filter(Boolean)
     .join(" · ");

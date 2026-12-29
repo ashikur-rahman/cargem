@@ -8,6 +8,7 @@ import type {
   PreviousEnquiry,
   StatusChange,
 } from "@/features/crm/types";
+import { isSystemReason, stageStepBy } from "@/features/crm/reviews";
 import { formatDate } from "@/lib/format";
 import { MessageTimeline } from "./LeadConversation";
 import { RegPlate, SourceTag } from "./LeadTags";
@@ -88,10 +89,14 @@ function Change({ change: c }: { change: StatusChange }) {
     <li>
       <span className="history-when">{formatDate(c.at)}</span>
       {c.fromStageLabel ? `${c.fromStageLabel} to ${c.toStageLabel ?? ""}` : `Created in ${c.toStageLabel ?? ""}`}
-      {c.actorName && <span className="text-subtle"> by {c.actorName}</span>}
+      {c.actorName ? (
+        <span className="text-subtle"> by {c.actorName}</span>
+      ) : (
+        isSystemReason(c.reason) && <span className="text-subtle"> {stageStepBy(c)}</span>
+      )}
       {/* A move the system made says why, such as "Reservation email" (ADR-136); one a person made
           says what the stage asked for (ADR-145). */}
-      {c.fromStageLabel && c.reason && (
+      {c.fromStageLabel && c.reason && !isSystemReason(c.reason) && (
         <span className="history-note">
           {[c.reason, c.note].filter(Boolean).join(": ")}
         </span>

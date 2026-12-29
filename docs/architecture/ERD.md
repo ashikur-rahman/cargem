@@ -1104,6 +1104,9 @@ Indexes `ix_lres_lead (dealership_id, lead_id)`, `ix_lres_vrm (dealership_id, vr
 A lead counts as reserved while it has a row here, is not lost and stands at Reserved / Deposit or later. **Not a stock
 reservation:** `vehicle_reservations` (§6.2) is a different thing and is not written.
 
+`lead_stage_history` gains `actor_role` (120) and `site_id` (FK → `sites` with `dealership_id`, `ON DELETE RESTRICT`), as on
+`lead_assignments` (`V22_49`, 2026-12-29, `ADR-151`); older rows take the role from `audit_logs`, NULL where it has none.
+
 **Lead rules (`V22_46` to `V22_48`, 2026-12-29, `ADR-149`, `ADR-150`), all additive.** `leads.temperature` holds a person's own mark
 and counts only with `temperature_set_at` (when), `temperature_set_by` (FK → `users`, `ON DELETE SET NULL`) and `temperature_reason`
 (500); what the system works out is never stored. `crm_activities.no_answer` marks a finished call nobody answered.

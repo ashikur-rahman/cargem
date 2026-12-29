@@ -111,7 +111,8 @@ public class EmailLeadCapture implements LeadCapturePort {
 
     if (created) {
       history.save(
-          new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, null, "email"));
+          new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, null, "email")
+              .in(null, lead.getSiteId()));
     }
     if (in.message() != null && !in.message().isBlank()) {
       String subject =
@@ -167,7 +168,8 @@ public class EmailLeadCapture implements LeadCapturePort {
     }
     if (created) {
       history.save(
-          new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, null, "api"));
+          new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, null, "api")
+              .in(null, lead.getSiteId()));
     }
     if (in.message() != null && !in.message().isBlank()) {
       String subject =

@@ -5,6 +5,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-29 — A lead's history says who did each step (ADR-151, user 12:31)
+
+- Each step ends with "by name (role) · at site", or "by System" and what it came from; older steps too.
+- **Sort** on the board and in each stage also offers Hot first, Warm first and Cold first (user 12:34, `ADR-149` point 5).
+- `V22_49`, additive. `EP-LBC-002` returns the name, role and site of each stage step. No new endpoint or permission.
+- Files: `DECISIONS`, `ERD`, `UI_UX_SPECIFICATION`, `HANDOFF`, `docs/journal/2026-12-29-lead-rules.md`.
+
 ## 2026-12-29 — Won's deposit, hot and cold leads, nudges, and the logo (ADR-148 to ADR-150, user 09:49, 10:08)
 
 - **Won** needs £401 or more besides the £99; the pop-up takes what is missing. **Cash** is entered by a Sales Manager only.

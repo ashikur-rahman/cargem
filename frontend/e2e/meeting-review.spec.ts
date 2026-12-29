@@ -80,6 +80,8 @@ test("dashboard, sidebar, 48-hour review and the customer's assignment history",
   const leadHistory = page.getByRole("dialog", { name: "History" });
   await expect(leadHistory.getByText(/who took the enquiry/).first()).toBeVisible();
   await expect(leadHistory.getByText(/\(Sales Manager\) · at Rainham/).first()).toBeVisible();
+  // ADR-151: every step names who did it.
+  for (const step of await leadHistory.locator("li.htl-item").all()) await expect(step).toContainText(/by \S/);
   await leadHistory.getByRole("button", { name: "Close" }).click();
   const leadId = /\/crm\/leads\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? "";
 

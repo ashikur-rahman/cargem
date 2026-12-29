@@ -110,7 +110,7 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   await page.getByRole("button", { name: "Show history" }).click();
   const history = page.getByRole("dialog", { name: "History" });
   await expect(history.getByRole("listitem").filter({ hasText: /New Lead\s*to\s*Reserved \/ Deposit/ })).toContainText(
-    "Reservation email",
+    "by System, from a reservation email",
   );
   if (SHOTS) await history.screenshot({ path: `${SHOTS}/reservation-history.png` });
   await history.getByRole("button", { name: "Close" }).click();

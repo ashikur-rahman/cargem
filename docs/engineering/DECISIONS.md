@@ -146,6 +146,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-148 | Won needs a recorded deposit of £401 or more besides the £99 reservation; cash counts, and only a Sales Manager or System Admin enters it | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-149 | A lead is hot, warm or cold by what is recorded on it, shown as light red, yellow and blue bars on its card; a person's own mark, made from that card, wins for 7 days | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
+| ADR-151 | Every step of a lead's history says who did it, in which role and at which site, or that the system did and from what | Accepted 2026-12-29 (user, 12:31) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1802,6 +1803,23 @@ can no longer hide leads; no seeded role is like that. Follow-ups already left w
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
 
+### ADR-151 — Every step of a lead's history says who did it
+
+**Status:** Accepted 2026-12-29 (user, 12:31: *"This was is good but did not mentioned by whom"*, and *"like this"* with a picture
+of "by name (role) · at site" under a reassignment). Extends `ADR-116` from hand-offs to stage changes.
+
+**Decision.**
+1. Each step of the History ends with **by name (role) · at site**, in the form hand-offs already had.
+2. What the application did by itself says **by System** and from what: an enquiry email, a reservation email, the lead API, or
+   automatic assignment.
+3. The role and site are those of that moment, kept with the step, so a later change of role does not alter it.
+4. Older steps: the person was always recorded. The role is copied from the audit trail's entry of the same moment, and left out
+   where there is none. The site is the lead's, which cannot be changed. Nothing is guessed: a step without a person says that it
+   was not recorded.
+
+**Consequences.** `V22_49`, additive; it fills only its two new columns. `EP-LBC-002` returns `actorName`, `actorRole` and
+`siteName` with each stage step. No new permission: whoever may open the lead already saw the names of its hand-offs.
+
 ### ADR-150 — Quiet leads, close viewings, old review emails and the review email
 
 **Status:** Accepted 2026-12-29 (user, 09:49, points 4, 5, 6 and 8). Closes `Q-038`, `C-4`, `C-5` and `C-6`. Amends `ADR-118`
@@ -1845,7 +1863,9 @@ hovering over that color user can see the state also can change the state"*). Bu
    and blue. The lead's own is longer and stronger, the other two short and faint, so place and length say it as well as colour.
    Hovering, tapping or the keyboard opens the state, why, and the three choices. The same bars in the Leads list; on the
    lead's page the word with its icon, in the same light colours.
-5. **Calls not answered** are recorded when a call is marked done: **Customer did not answer**.
+5. **Sorting (user, 29 Dec 12:34):** the board's Sort, and each stage's own, also offer **Hot first**, **Warm first** and **Cold
+   first**. The others stay below, nothing is hidden, and within one state the longest in the stage comes first.
+6. **Calls not answered** are recorded when a call is marked done: **Customer did not answer**.
 
 **Alternatives.** *A nightly job that stores the level:* it would be wrong until the next night and could disagree with the card.
 

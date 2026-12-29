@@ -1,4 +1,4 @@
-import type { LeadCard } from "@/features/crm/types";
+import type { LeadCard, Temperature } from "@/features/crm/types";
 
 /**
  * Board sort orders. Longest in stage is the default (client 24 Dec, 10:47): the leads that have
@@ -10,8 +10,18 @@ export const SORTS = {
   oldest: "Oldest first",
   followup: "Next follow-up",
   name: "Name A to Z",
+  hot: "Hot first",
+  warm: "Warm first",
+  cold: "Cold first",
 } as const;
 export type SortKey = keyof typeof SORTS;
+
+/** The chosen state on top and the others below it, nothing hidden (user 29 Dec 12:34). */
+const TEMPERATURE_ORDER: Partial<Record<SortKey, Temperature[]>> = {
+  hot: ["HOT", "WARM", "COLD"],
+  warm: ["WARM", "HOT", "COLD"],
+  cold: ["COLD", "WARM", "HOT"],
+};
 
 export function isSortKey(v: string | null): v is SortKey {
   return v != null && v in SORTS;
@@ -42,9 +52,16 @@ const hoursInStage = (card: LeadCard) =>
 function sortedBy(cards: LeadCard[], sort: SortKey): LeadCard[] {
   const by = [...cards];
   if (sort === "oldest") by.reverse();
-  if (sort === "stage")
+  const order = TEMPERATURE_ORDER[sort];
+  // Within one state, and for a card without one at the end, the longest in the stage comes first.
+  const rank = (card: LeadCard) => {
+    const at = order && card.temperature ? order.indexOf(card.temperature) : -1;
+    return at < 0 ? 3 : at;
+  };
+  if (sort === "stage" || order)
     by.sort(
       (a, b) =>
+        (order ? rank(a) - rank(b) : 0) ||
         hoursInStage(b) - hoursInStage(a) ||
         a.createdAt.localeCompare(b.createdAt),
     );

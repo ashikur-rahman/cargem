@@ -24,6 +24,14 @@ describe("the board's Longest in stage", () => {
     expect(ids(sortCards([newer, cards[0]!], "stage"))).toEqual(["3 hours", "newer"]);
   });
 
+  it("puts hot, warm or cold leads on top and keeps the rest below, longest in stage first", () => {
+    const as = (c: LeadCard, temperature: LeadCard["temperature"]) => ({ ...c, temperature }) as LeadCard;
+    const mixed = [as(cards[0]!, "HOT"), as(cards[1]!, "COLD"), as(cards[2]!, "WARM"), as(cards[3]!, "HOT")];
+    expect(ids(sortCards(mixed, "hot"))).toEqual(["30 hours", "3 hours", "3 days", "20 hours"]);
+    expect(ids(sortCards(mixed, "warm"))).toEqual(["3 days", "30 hours", "3 hours", "20 hours"]);
+    expect(ids(sortCards(mixed, "cold"))).toEqual(["20 hours", "3 days", "30 hours", "3 hours"]);
+  });
+
   it("keeps cards dropped by hand where they were put", () => {
     expect(ids(sortCards(cards, "stage", ["3 hours", "3 days"]))).toEqual(["3 hours", "3 days", "30 hours", "20 hours"]);
   });

@@ -106,7 +106,9 @@ public class LeadReservationService {
     PipelineStage to = target.get();
     lead.moveTo(to, now);
     leads.save(lead);
-    history.save(new LeadStageHistory(lead.getId(), from.getId(), to.getId(), now, null, REASON));
+    history.save(
+        new LeadStageHistory(lead.getId(), from.getId(), to.getId(), now, null, REASON)
+            .in(null, lead.getSiteId()));
     audit.record(
         AuditAction.STATUS_CHANGED,
         "LEAD",

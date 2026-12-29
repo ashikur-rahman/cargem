@@ -2714,6 +2714,9 @@ export interface components {
             reason?: string;
             contactChannels?: string[];
             note?: string;
+            actorName?: string;
+            actorRole?: string;
+            siteName?: string;
         };
         TemperatureInfo: {
             why?: string;

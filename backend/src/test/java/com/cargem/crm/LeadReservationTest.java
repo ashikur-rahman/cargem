@@ -75,6 +75,8 @@ class LeadReservationTest extends IntegrationTestBase {
     assertThat(move.get("toStageCode").asText()).isEqualTo("RESERVED_DEPOSIT");
     assertThat(move.get("reason").asText()).isEqualTo("Reservation email");
     assertThat(move.has("actorUserId")).as("a system move has no actor").isFalse();
+    assertThat(move.has("actorName")).isFalse();
+    assertThat(move.get("siteName").asText()).isNotBlank();
     assertThat(detail.get("reservedElsewhere")).isEmpty();
     assertThat(card(manager, lead).get("reservation").get("amount").asText()).isEqualTo("99.00");
     assertThat(statusChanges(lead)).isEqualTo(1);

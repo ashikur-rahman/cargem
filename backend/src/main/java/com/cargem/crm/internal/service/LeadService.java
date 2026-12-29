@@ -173,23 +173,12 @@ public class LeadService {
     PipelineStage stage = lead.getStage();
     Instant now = clock.instant();
 
-    List<CrmDtos.StageHistoryItem> stageHistory =
-        history.findByLeadIdOrderByEnteredAtDesc(lead.getId()).stream()
-            .map(
-                h ->
-                    new CrmDtos.StageHistoryItem(
-                        stageCode(h.getFromStageId()),
-                        stageCode(h.getToStageId()),
-                        h.getEnteredAt(),
-                        h.getActorUserId(),
-                        h.getReason(),
-                        h.getContactChannels().isEmpty() ? null : h.getContactChannels(),
-                        h.getNote()))
-            .toList();
+    var stageRows = history.findByLeadIdOrderByEnteredAtDesc(lead.getId());
 
     var assignmentRows = assignments.findByLeadIdOrderByAssignedAtDesc(lead.getId());
     List<Long> people = new java.util.ArrayList<>();
     people.add(lead.getAssignedUserId());
+    stageRows.forEach(h -> people.add(h.getActorUserId()));
     assignmentRows.forEach(
         a -> {
           people.add(a.getFromUserId());
@@ -200,8 +189,25 @@ public class LeadService {
         reservations.depositsOf(dealershipId(), List.of(lead.getId()));
     people.addAll(paid.people());
     Map<Long, String> names = namesOf(people);
+    Map<Long, String> siteNames = identity.siteNames(dealershipId());
     List<CrmDtos.AssignmentItem> assignmentItems =
-        assignmentItems(assignmentRows, names, identity.siteNames(dealershipId()));
+        assignmentItems(assignmentRows, names, siteNames);
+    List<CrmDtos.StageHistoryItem> stageHistory =
+        stageRows.stream()
+            .map(
+                h ->
+                    new CrmDtos.StageHistoryItem(
+                        stageCode(h.getFromStageId()),
+                        stageCode(h.getToStageId()),
+                        h.getEnteredAt(),
+                        h.getActorUserId(),
+                        h.getReason(),
+                        h.getContactChannels().isEmpty() ? null : h.getContactChannels(),
+                        h.getNote(),
+                        names.get(h.getActorUserId()),
+                        h.getActorRole(),
+                        h.getSiteId() == null ? null : siteNames.get(h.getSiteId())))
+            .toList();
 
     Customer customer = lead.getCustomer();
     Map<Long, String> sourceCodes = new java.util.HashMap<>();
@@ -630,7 +636,8 @@ public class LeadService {
               rolesText(actor),
               lead.getSiteId()));
       history.save(
-          new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, actor, "created"));
+          new LeadStageHistory(lead.getId(), null, lead.getStage().getId(), now, actor, "created")
+              .in(rolesText(actor), lead.getSiteId()));
       audit.record(AuditAction.LEAD_CREATED, "LEAD", lead.getId(), null, "lead created", null);
     } else {
       audit.record(
@@ -683,6 +690,7 @@ public class LeadService {
     history.save(
         new LeadStageHistory(
                 lead.getId(), from.getId(), target.getId(), now, actorId(), details.reason())
+            .in(rolesText(actorId()), lead.getSiteId())
             .withContact(details.channels(), details.note()));
     Map<String, Object> changes = new java.util.LinkedHashMap<>(details.audit());
     changes.put("from", from.getCode());
@@ -760,12 +768,13 @@ public class LeadService {
     leads.save(lead);
     history.save(
         new LeadStageHistory(
-            lead.getId(),
-            from.getId(),
-            to.getId(),
-            now,
-            actorId(),
-            won ? "Reopened after Won" : "Reopened after Lost"));
+                lead.getId(),
+                from.getId(),
+                to.getId(),
+                now,
+                actorId(),
+                won ? "Reopened after Won" : "Reopened after Lost")
+            .in(rolesText(actorId()), lead.getSiteId()));
     if (!won) {
       activities.reopenAfterLoss(lead.getDealershipId(), lead.getId(), lostAt, now);
     }

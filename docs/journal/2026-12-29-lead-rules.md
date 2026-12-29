@@ -40,6 +40,14 @@ By hand, on aged made-up leads: Quiet leads for a salesperson, Missed nudges for
 **12:00, user:** the round mark became three light bars at the top of the card (`ADR-149` point 4). Frontend only; `vitest` 161 and
 `lead-temperature`, `phone`, `theme` and `crm` in the browser pass.
 
+**12:31 and 12:34, user:** every history step says who did it (`ADR-151`, `V22_49`), and the board sorts by hot, warm or cold. The
+person had been recorded for all 418 steps made by people on the PC, and the audit trail had the role for every one of them; the
+screen did not show it. The steps without a person are the system's: enquiry emails, reservation emails and one from the lead API.
+Results: backend 156 + 252 + 118 pass, none failed or skipped; `tsc`, `eslint`, vitest 165 and `doc-lint` pass. In the browser, on a
+throwaway database, twelve tests pass; two of them and `lead-temperature` were changed for the new wording and options, and `crm`
+failed once on a board that had not yet shown the won lead, and passed when run again. `V22_49` was first tried on a private copy
+of the PC's data (989 rows, under a second), since deleted.
+
 ## 5. Not built, and to know
 
 - Snoozing a nudge, an interval per stage, a viewing report, moving between dealerships.

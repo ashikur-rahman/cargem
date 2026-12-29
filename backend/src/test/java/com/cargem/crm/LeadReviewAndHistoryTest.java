@@ -90,6 +90,28 @@ class LeadReviewAndHistoryTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("every stage step says who, in which role at the time, and at which site (ADR-151)")
+  void stageStepsSayWho() throws Exception {
+    String id = lead(exec, "07700 900609").get("publicId").asText();
+    controller.post(LEADS + "/" + id + "/stage", StageMoves.into("QUALIFIED"));
+    // A later change of role does not rewrite what was recorded.
+    jdbc.update(
+        "UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE code = 'SALES_MANAGER')"
+            + " WHERE user_id = ?",
+        userId(execEmail));
+
+    JsonNode steps =
+        mapper.readTree(manager.getRaw(LEADS + "/" + id).getBody()).get("stageHistory");
+    assertThat(steps).hasSize(2);
+    assertThat(steps.get(0).get("actorRole").asText()).isEqualTo("SALES_CONTROLLER");
+    assertThat(steps.get(1).get("actorRole").asText()).isEqualTo("SALES_EXECUTIVE");
+    for (JsonNode step : steps) {
+      assertThat(step.get("actorName").asText()).isNotBlank();
+      assertThat(step.get("siteName").asText()).isNotBlank();
+    }
+  }
+
+  @Test
   @DisplayName("a reassignment by the controller is on the customer's history, newest first")
   void customerAssignmentHistory() throws Exception {
     JsonNode lead = lead(exec, "07700 900602");
