@@ -18,10 +18,10 @@ const HEIGHT = 190;
 const LEAVE_MS = 200;
 
 /**
- * The small colour that says a lead is hot (red), warm (yellow) or cold (blue), with an icon so it
- * never relies on colour alone (ADR-149, user 29 Dec 09:49). Hovering, focusing or tapping it opens a
+ * Three light bars, hot (red), warm (yellow) and cold (blue), of which the lead's own is longer and
+ * stronger, so its place and length say it as well as its colour (ADR-149, user 29 Dec 11:59). Hovering, focusing or tapping it opens a
  * small panel with the state, why, and buttons to change it; moving the pointer away or Escape closes
- * it. `labelled` writes the word beside it, on the lead's page.
+ * it. `labelled` shows the icon and the word instead, on the lead's page.
  */
 export default function TemperatureMark({
   lead,
@@ -131,7 +131,7 @@ export default function TemperatureMark({
       <button
         ref={button}
         type="button"
-        className={`temp-mark is-${now.code.toLowerCase()}${labelled ? " is-labelled" : ""}`}
+        className={labelled ? `temp-mark is-${now.code.toLowerCase()}` : "temp-bars"}
         draggable={false}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -144,8 +144,19 @@ export default function TemperatureMark({
           }
         }}
       >
-        <Icon name={now.icon} size={labelled ? 14 : 12} />
-        {labelled && <span>{now.label}</span>}
+        {labelled ? (
+          <>
+            <Icon name={now.icon} size={14} />
+            <span>{now.label}</span>
+          </>
+        ) : (
+          TEMPERATURES.map((t) => (
+            <span
+              key={t.code}
+              className={`temp-bar is-${t.code.toLowerCase()}${t.code === now.code ? " is-now" : ""}`}
+            />
+          ))
+        )}
       </button>
       {at && (
         <span

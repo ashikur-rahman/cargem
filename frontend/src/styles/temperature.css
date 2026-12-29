@@ -1,4 +1,4 @@
-/* Hot, warm and cold (ADR-149, user 29 Dec 09:49): a small coloured mark and the panel it opens. */
+/* Hot, warm and cold (ADR-149, user 29 Dec 09:49 and 11:59): three light bars, the word on the lead's page, and the panel. */
 .temp {
   position: relative;
   z-index: 1;
@@ -15,20 +15,47 @@
   gap: 4px;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  font-size: var(--text-xs);
+  font-weight: 600;
   cursor: pointer;
   border: 0;
   border-radius: 999px;
 }
 
-.temp-mark.is-labelled {
-  width: auto;
-  height: 24px;
-  padding: 0 9px 0 7px;
-  font-size: var(--text-xs);
-  font-weight: 600;
+.temp-bars {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 16px;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+/* The two that are not the lead's state are short and faint. */
+.temp-bar {
+  --bar: var(--color-warm);
+
+  width: 16px;
+  height: 5px;
+  background: color-mix(in srgb, var(--bar) 35%, var(--color-surface));
+  border-radius: 3px;
+}
+
+.temp-bar.is-hot {
+  --bar: var(--color-hot);
+}
+
+.temp-bar.is-cold {
+  --bar: var(--color-cold);
+}
+
+.temp-bar.is-now {
+  width: 34px;
+  background: var(--bar);
 }
 
 .temp-mark.is-hot,
@@ -49,15 +76,11 @@
   background: var(--color-cold);
 }
 
-/* The name makes room for the mark at its left. */
+/* Along the top of the card, in the space that is already there. */
 .board-card > .temp {
   position: absolute;
-  top: 14px;
+  top: 0;
   left: 14px;
-}
-
-.board-card > .temp + .board-card-title {
-  padding-left: 27px;
 }
 
 .leads-table .temp {
@@ -135,18 +158,17 @@
 }
 
 @media (width <= 767px) {
-  .temp-mark:not(.is-labelled) {
-    width: 24px;
+  .temp-bars {
     height: 24px;
   }
 
-  .board-card > .temp {
-    top: 13px;
-    left: 16px;
+  /* Room for a finger above the name. */
+  .board-card:has(> .temp) {
+    padding-top: 22px;
   }
 
-  .board-card > .temp + .board-card-title {
-    padding-left: 32px;
+  .board-card > .temp {
+    left: 16px;
   }
 
   .temp-choice {

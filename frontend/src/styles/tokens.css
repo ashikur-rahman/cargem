@@ -35,12 +35,12 @@
   --plate-border: #9db1e6;
 
   /* Hot, warm and cold (ADR-149, user 2026-12-29): red, yellow and blue, the same in every theme. */
-  --color-hot: #c93a31;
-  --color-on-hot: #ffffff;
-  --color-warm: #f5c518;
+  --color-hot: #f2a099;
+  --color-on-hot: #4a0f0a;
+  --color-warm: #f7d983;
   --color-on-warm: #3d2c00;
-  --color-cold: #2f6fb5;
-  --color-on-cold: #ffffff;
+  --color-cold: #9cc4ec;
+  --color-on-cold: #0b2a4a;
 
   /* The two halves of each swatch in the theme control, the same in light and dark. */
   --swatch-lime-1: #e4f58a;

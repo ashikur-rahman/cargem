@@ -37,6 +37,9 @@ Automated, 29 December:
 
 By hand, on aged made-up leads: Quiet leads for a salesperson, Missed nudges for a manager, the logo in light, dark and collapsed.
 
+**12:00, user:** the round mark became three light bars at the top of the card (`ADR-149` point 4). Frontend only; `vitest` 161 and
+`lead-temperature`, `phone`, `theme` and `crm` in the browser pass.
+
 ## 5. Not built, and to know
 
 - Snoozing a nudge, an interval per stage, a viewing report, moving between dealerships.

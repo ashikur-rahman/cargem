@@ -8,7 +8,7 @@ This is the quick "what changed since last time" view; the full narrative is in 
 ## 2026-12-29 — Won's deposit, hot and cold leads, nudges, and the logo (ADR-148 to ADR-150, user 09:49, 10:08)
 
 - **Won** needs £401 or more besides the £99; the pop-up takes what is missing. **Cash** is entered by a Sales Manager only.
-- **Hot, warm, cold:** a red, yellow or blue mark on each card that says why and is changed from there.
+- **Hot, warm, cold:** light red, yellow and blue bars at the top of each card that say why and are changed from there (bars since 11:59, a round mark before).
 - **Quiet leads:** a nudge after 48 hours, the managers after two missed ones. **Viewings** of one car within 48 hours: a warning.
 - **Review emails** older than 7 days are cleared by the system. **The 48-hour review's email** is built and off.
 - **Logo** at the top of the side menu.
