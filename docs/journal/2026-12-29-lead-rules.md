@@ -2,7 +2,7 @@
 
 > **Goal:** build what the user answered at 09:49, and put their logo in the menu (10:08). On the PC first; no push until they
 > have tried it.
-> **Status:** see §4.
+> **Status:** built, tested, and installed on the PC (8089, `V22.48`). Not pushed.
 
 ## 1. Requested
 
@@ -41,7 +41,8 @@ By hand, on aged made-up leads: Quiet leads for a salesperson, Missed nudges for
 
 - Snoozing a nudge, an interval per stage, a viewing report, moving between dealerships.
 - The review email is off. It needs one server chosen to send it (`CRM_REVIEW_EMAIL_ENABLED=true`).
-- The first clearing after an install takes every lead email older than 7 days: 539 on the PC at 10:00. They can still be found.
+- The first clearing after an install takes every lead email older than 7 days: 271 on the PC at 10:35, none younger. They can
+  still be found. 275 older finance emails stay for a person, by the rule in `ADR-150`.
 - An email that a customer sends to a person's own mailbox is not seen, so silence there does not count towards Cold.
 
 ## 6. Next step
