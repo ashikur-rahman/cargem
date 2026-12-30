@@ -11,7 +11,11 @@ import { formatDate, formatMoney } from "@/lib/format";
 
 /** What the "£99 reserved" marker says on hover, focus and to a screen reader. */
 function reservedDetail(r: ReservationItem): string {
-  return `Reserved: ${formatMoney(r.amount)}${r.method ? ` by ${paidBy(r.method)}` : ""}${r.registration ? ` on ${r.registration}` : ""}, ${formatDate(r.reservedAt)}`;
+  const paid =
+    r.payments > 1
+      ? `Deposit: ${formatMoney(r.total)} in ${r.payments} payments, the latest ${formatMoney(r.amount)}`
+      : `Reserved: ${formatMoney(r.amount)}`;
+  return `${paid}${r.method ? ` by ${paidBy(r.method)}` : ""}${r.registration ? ` on ${r.registration}` : ""}, ${formatDate(r.reservedAt)}`;
 }
 
 /** What the "Reserved by" marker says: the car, amount, date and holder, never the other customer. */
@@ -22,7 +26,8 @@ function elsewhereDetail(r: ReservedElsewhere): string {
 /**
  * "£99" (ADR-136, client 21 Dec): the customer paid a reservation, as a reservation email reported or
  * as whoever took it typed in (ADR-145); the amount only, green, with a pound icon (user 14:02).
- * Hover, focus and screen readers get how it was paid, the registration and the date.
+ * Several payments show as their total, £99 and £401 as "£500" (ADR-159, user 30 Dec 09:34). Hover,
+ * focus and screen readers get how it was paid, the registration and the date.
  */
 export function ReservedMarker({ r }: { r: ReservationItem }) {
   const detail = reservedDetail(r);
@@ -34,7 +39,7 @@ export function ReservedMarker({ r }: { r: ReservationItem }) {
       aria-label={detail}
     >
       <Icon name="badge-pound-sterling" size={12} />
-      <span aria-hidden="true">{formatMoney(r.amount)}</span>
+      <span aria-hidden="true">{formatMoney(r.total)}</span>
     </span>
   );
 }

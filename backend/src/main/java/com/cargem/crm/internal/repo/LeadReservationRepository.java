@@ -26,11 +26,23 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class LeadReservationRepository {
 
-  /** A lead's own reservation; {@code method} is null when an email reported it. */
+  /**
+   * A lead's latest payment; {@code method} is null when an email reported it. {@code total} is
+   * everything paid on the lead, in {@code payments} payments (ADR-159).
+   */
   public record Row(
-      long leadId, String vrm, BigDecimal amount, Instant reservedAt, String method) {}
+      long leadId,
+      String vrm,
+      BigDecimal amount,
+      Instant reservedAt,
+      String method,
+      BigDecimal total,
+      int payments) {}
 
-  /** A reservation on another open, reserved lead for one of {@code forLeadId}'s registrations. */
+  /**
+   * A reservation on another open, reserved lead for one of {@code forLeadId}'s registrations;
+   * {@code amount} is all that lead has paid on this registration (ADR-159).
+   */
   public record Elsewhere(
       long forLeadId,
       String vrm,
@@ -228,7 +240,8 @@ public class LeadReservationRepository {
   public Optional<Row> latestOf(long dealershipId, long leadId) {
     return jdbc
         .query(
-            "SELECT lead_id, vrm, amount, reserved_at, method FROM lead_reservations"
+            "SELECT lead_id, vrm, amount, reserved_at, method, sum(amount) OVER () AS total,"
+                + " count(*) OVER () AS payments FROM lead_reservations"
                 + " WHERE dealership_id = ? AND lead_id = ?"
                 + " ORDER BY reserved_at DESC, id DESC LIMIT 1",
             (rs, i) -> row(rs),
@@ -244,7 +257,9 @@ public class LeadReservationRepository {
         rs.getString("vrm"),
         rs.getBigDecimal("amount"),
         rs.getTimestamp("reserved_at").toInstant(),
-        rs.getString("method"));
+        rs.getString("method"),
+        rs.getBigDecimal("total"),
+        rs.getInt("payments"));
   }
 
   /** The latest reservation of each of these leads that is reserved now (see the class note). */
@@ -258,7 +273,8 @@ public class LeadReservationRepository {
           var ps =
               con.prepareStatement(
                   "SELECT DISTINCT ON (r.lead_id) r.lead_id, r.vrm, r.amount, r.reserved_at,"
-                      + " r.method"
+                      + " r.method, sum(r.amount) OVER (PARTITION BY r.lead_id) AS total,"
+                      + " count(*) OVER (PARTITION BY r.lead_id) AS payments"
                       + " FROM lead_reservations r"
                       + " JOIN leads l ON l.id = r.lead_id AND l.dealership_id = r.dealership_id"
                       + " JOIN pipeline_stages s ON s.id = l.stage_id"
@@ -322,7 +338,8 @@ public class LeadReservationRepository {
         con -> {
           var ps =
               con.prepareStatement(
-                  "SELECT l.id AS for_lead, r.vrm, r.amount, r.reserved_at, m.id AS reserving_id,"
+                  "SELECT l.id AS for_lead, r.vrm, r.reserved_at, m.id AS reserving_id,"
+                      + " sum(r.amount) OVER (PARTITION BY l.id, m.id, r.vrm) AS amount,"
                       + " m.public_id AS reserving_public_id,"
                       + " m.assigned_user_id AS reserving_user_id"
                       + " FROM leads l"

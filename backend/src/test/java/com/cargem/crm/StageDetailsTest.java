@@ -156,6 +156,8 @@ class StageDetailsTest extends IntegrationTestBase {
     moved(exec, lead, StageMoves.into("QUALIFIED"));
     JsonNode more = moved(exec, lead, deposit("401", "STRIPE_LINK"));
     assertThat(more.get("reservation").get("amount").asText()).isEqualTo("401.00");
+    assertThat(more.get("reservation").get("total").asText()).isEqualTo("500.00");
+    assertThat(more.get("reservation").get("payments").asInt()).isEqualTo(2);
     assertThat(payments()).isEqualTo(2);
   }
 
@@ -234,6 +236,60 @@ class StageDetailsTest extends IntegrationTestBase {
     moved(manager, nobodys, booking("HANDOVER", later, null));
     assertThat(diary(later).get(0).get("responsibleUserId").asLong())
         .isEqualTo(userId(managerEmail));
+  }
+
+  @Test
+  @DisplayName(
+      "a handover may carry a further payment, kept with the booking or not at all; the lead, its"
+          + " card and other leads on the car then show the total, and it counts towards Won")
+  void aPaymentIsTakenWithTheHandover() throws Exception {
+    String lead = lead(exec, "07700 903011");
+    String other = lead(manager, "07700 903012");
+    moved(exec, lead, deposit("99", "CARD_MACHINE"));
+    Instant start = at(30);
+
+    // Cash is for a Sales Manager (ADR-148), and nothing is kept when either part is refused.
+    assertThat(status(exec, lead, handover(start, "401", "CASH"))).isEqualTo(403);
+    refused(exec, lead, handover(start, "401", "CHEQUE"));
+    assertThat(status(exec, lead, handover(start, "0", "BANK_TRANSFER"))).isBetween(400, 422);
+    refused(
+        exec,
+        lead,
+        Map.of("stageCode", "HANDOVER", "deposit", Map.of("amount", "401", "method", "CASH")));
+    assertThat(stageOf(lead)).isEqualTo("RESERVED_DEPOSIT");
+    assertThat(payments()).isEqualTo(1);
+    assertThat(bookings()).isZero();
+
+    JsonNode moved = moved(exec, lead, handover(start, "401", "BANK_TRANSFER"));
+    assertThat(moved.get("stageCode").asText()).isEqualTo("HANDOVER");
+    assertThat(moved.get("stageHistory").get(0).get("reason").asText())
+        .startsWith("Booked for ")
+        .endsWith("; £401 by bank transfer");
+    for (JsonNode marker : List.of(moved.get("reservation"), card(exec, lead).get("reservation"))) {
+      assertThat(marker.get("total").asText()).isEqualTo("500.00");
+      assertThat(marker.get("payments").asInt()).isEqualTo(2);
+      assertThat(marker.get("amount").asText()).isEqualTo("401.00");
+    }
+    assertThat(moved.get("onRecord").has("neededForWon")).isFalse();
+    JsonNode audited = mapper.readTree(lastStatusChange(lead));
+    assertThat(audited.get("deposit").get("amount").asText()).isEqualTo("401.00");
+    assertThat(audited.get("activityType").asText()).isEqualTo("HANDOVER");
+
+    JsonNode elsewhere = card(manager, other).get("reservedElsewhere");
+    assertThat(elsewhere).hasSize(1);
+    assertThat(elsewhere.get(0).get("amount").asText()).isEqualTo("500.00");
+
+    // Out and in again: the booking stands, and a payment can still be added.
+    moved(exec, lead, StageMoves.into("QUALIFIED"));
+    moved(
+        manager,
+        lead,
+        Map.of("stageCode", "HANDOVER", "deposit", Map.of("amount", "50.50", "method", "CASH")));
+    assertThat(bookings()).isEqualTo(1);
+    assertThat(card(exec, lead).get("reservation").get("total").asText()).isEqualTo("550.50");
+    // Without a payment, a handover is booked as before.
+    moved(manager, other, booking("HANDOVER", at(50), null));
+    assertThat(payments()).isEqualTo(3);
   }
 
   @Test
@@ -349,6 +405,12 @@ class StageDetailsTest extends IntegrationTestBase {
       when.put("endsAt", end.toString());
     }
     return Map.of("stageCode", stage, "booking", when);
+  }
+
+  private static Map<String, Object> handover(Instant start, String amount, String method) {
+    Map<String, Object> body = new HashMap<>(booking("HANDOVER", start, null));
+    body.put("deposit", Map.of("amount", amount, "method", method));
+    return body;
   }
 
   private static Instant at(int hoursAhead) {

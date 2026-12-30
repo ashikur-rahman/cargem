@@ -226,10 +226,13 @@ public class LeadReservationService {
   }
 
   private static CrmDtos.ReservationItem item(LeadReservationRepository.Row r) {
-    return new CrmDtos.ReservationItem(r.vrm(), money(r.amount()), r.reservedAt(), r.method());
+    return new CrmDtos.ReservationItem(
+        r.vrm(), money(r.amount()), r.reservedAt(), r.method(), money(r.total()), r.payments());
   }
 
-  /** The "£99 reserved" marker of each of these leads that is reserved now. */
+  /**
+   * The "£99" marker, with the total paid (ADR-159), of each of these leads that is reserved now.
+   */
   Map<Long, CrmDtos.ReservationItem> markers(long dealershipId, Collection<Long> leadIds) {
     Map<Long, CrmDtos.ReservationItem> out = new HashMap<>();
     reservations.reservedOf(dealershipId, leadIds).forEach((leadId, r) -> out.put(leadId, item(r)));

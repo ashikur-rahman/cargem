@@ -66,6 +66,14 @@ export function covers(amount: string, needed: string): boolean {
   return pence(amount) >= pence(needed);
 }
 
+/** Two amounts as the API writes them, added in whole pence ("99.00" and "401.00" are "500.00"). */
+export function addAmounts(a: string, b: string): string {
+  const pence = String(
+    Number(a.replace(".", "")) + Number(b.replace(".", "")),
+  ).padStart(3, "0");
+  return `${pence.slice(0, -2)}.${pence.slice(-2)}`;
+}
+
 /** What Viewing and Handover put in the diary, and for how long, as Schedule does. */
 export const STAGE_BOOKINGS = {
   viewing: { title: "Test Drive / Viewing", minutes: 30 },

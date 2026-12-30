@@ -5,6 +5,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 
 
 
+## 2026-12-30 — A deposit with the handover, and the total on the card (ADR-159, user 09:34)
+
+- Moving a lead to **Handover** can record a payment: the amount and how it was received. Optional; cash by a Sales Manager only.
+- The £99 marker shows everything paid on the lead: £99 and £401 read £500.
+- `EP-LBC-004` takes `deposit` with `HANDOVER`; `reservation` adds `total` and `payments`. No migration, endpoint or permission.
+- Files: `DECISIONS`, `M-LEAD-LIFECYCLE`, `API_SPECIFICATION`, `UI_UX_SPECIFICATION`, `END_TO_END_FLOW` 1.40, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-30-handover-deposit.md`.
+
 ## 2026-12-29 — End of day: handoff for 30 December (user 17:05)
 
 - Where every version runs, what waits for the user, what is decided but not built, and the next steps. No code.

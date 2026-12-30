@@ -146,6 +146,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-148 | Won needs a recorded deposit of £401 or more besides the £99 reservation; cash counts, and only a Sales Manager or System Admin enters it | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-149 | A lead is hot, warm or cold by what is recorded on it, shown as light red, yellow and blue bars on its card; a person's own mark, made from that card, wins for 7 days | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
+| ADR-159 | Moving a lead to Handover can take a further deposit, with how it was received; the £99 marker shows the total paid on the lead | Accepted 2026-12-30 (user, 09:34) | Continuous |
 | ADR-151 | Every step of a lead's history says who did it, in which role and at which site, or that the system did and from what | Accepted 2026-12-29 (user, 12:31) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
@@ -1802,6 +1803,29 @@ with a blank name made a customer called "Email:".
 can no longer hide leads; no seeded role is like that. Follow-ups already left with a previous salesperson or on a lost
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
+
+### ADR-159 — A handover takes a further deposit, and a lead shows the total it has paid
+
+**Status:** Accepted 2026-12-30 (user, 09:34: *"When a lead move from viewing to handover can you add another input box to put the
+deposit amount and a dropdown options of deposit received type. and as we show that £99 so after adding those deposit we will show
+the accumulated value of deposit in the card"*, with a picture). Amends `ADR-136` point 5, `ADR-145` and `ADR-146` point 6.
+Numbers 152 to 158 are used on branches that are not merged yet.
+
+**Context.** The £401 is often paid when the handover is arranged, but only Reserved / Deposit and Won asked for money. The card
+showed the latest payment, so £99 and then £401 read "£401".
+
+**Decision.**
+1. The Handover pop-up also has a **deposit amount** and a list of **how it was received**: card machine, bank transfer, Stripe link
+   or cash. Cash is for a Sales Manager or System Admin, as in `ADR-148`.
+2. **Both are optional** (our reading; the user did not say): a handover can be booked when nothing is paid. One without the other is
+   refused. The fields are there too when the handover is already in the diary.
+3. The payment and the booking are kept in one step with the move, or neither is. It is a payment like any other: it counts towards
+   Won and can be corrected.
+4. The £99 marker shows **everything paid on the lead**: £99 and £401 read "£500". Its tooltip says in how many payments and what
+   the latest was. A lead that has paid for two cars shows both together. Other leads on the car are told the total for that car.
+
+**Consequences.** No migration, endpoint or permission. `EP-LBC-004` takes `deposit` with `HANDOVER`; a `reservation` adds `total`
+and `payments`, and its `amount` stays the latest payment.
 
 ### ADR-151 — Every step of a lead's history says who did it
 

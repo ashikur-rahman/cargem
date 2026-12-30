@@ -79,7 +79,12 @@ describe("the pop-up of a stage", () => {
 
   it("does not ask again for a payment the lead has", () => {
     const html = draw("RESERVED_DEPOSIT", "Reserved / Deposit", {
-      deposit: { amount: "99.00", reservedAt: "2026-12-21T10:00:00Z" },
+      deposit: {
+        amount: "99.00",
+        reservedAt: "2026-12-21T10:00:00Z",
+        total: "99.00",
+        payments: 1,
+      },
     });
     expect(html).toContain("<strong>£99</strong> is already recorded");
     expect(html).toContain("reservation email, 21 Dec 2026, 10:00");
@@ -99,6 +104,34 @@ describe("the pop-up of a stage", () => {
       expect(count(html, /class="cal-day[^"]*" tabindex="0"/g)).toBe(1);
       expect(html).toContain("Select time");
     }
+  });
+
+  it("takes a payment with the handover, and only there; cash only from a Sales Manager", () => {
+    const deposit = {
+      amount: "99.00",
+      reservedAt: "2026-12-21T10:00:00Z",
+      total: "99.00",
+      payments: 1,
+    };
+    const html = draw("HANDOVER", "Handover", { deposit });
+    expect(html).toContain("Deposit amount (optional)");
+    expect(html).toContain("Deposit received by");
+    expect(html).toContain("£99 received so far");
+    for (const way of ["Card machine", "Bank transfer", "Stripe link"])
+      expect(html).toContain(`${way}</option>`);
+    expect(html).not.toContain("Cash</option>");
+    expect(html).toContain("Paid in cash? Ask a Sales Manager to enter it.");
+    expect(draw("HANDOVER", "Handover", {}, [P.crmConfigure])).toContain(
+      "Cash</option>",
+    );
+    // Also when the handover is in the diary already.
+    const handover = { dueAt: "2027-01-09T10:30:00Z" };
+    expect(draw("HANDOVER", "Handover", { handover })).toContain(
+      "Deposit amount (optional)",
+    );
+    expect(draw("BOOKING_VIEWING", "Viewing", { deposit })).not.toContain(
+      "Deposit amount",
+    );
   });
 
   it("shows a viewing already in the diary, and only for its own stage", () => {

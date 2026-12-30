@@ -21,11 +21,12 @@ export type CustomerMatch = "CREATED" | "MATCHED" | "NONE" | "AMBIGUOUS";
 
 /**
  * A paid reservation or deposit (amount as a money string, "99.00"): a lead email reported it
- * (ADR-136), or a person took it and said how it was paid (ADR-145).
+ * (ADR-136), or a person took it and said how it was paid (ADR-145). It is the latest one; `total`
+ * is everything paid on the lead, in `payments` payments (ADR-159).
  */
 export type ReservationItem = Present<
   Schemas["ReservationItem"],
-  "amount" | "reservedAt"
+  "amount" | "reservedAt" | "total" | "payments"
 >;
 
 /** ADR-146: one correction of a typed deposit: who, when, why, and both figures. */
