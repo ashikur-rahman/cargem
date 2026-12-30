@@ -74,9 +74,10 @@ export default function LeadEnquiries({
               <button
                 type="button"
                 className={`badge ${FINANCE_STATUS[finance.status].tone} lw-fact`}
+                title={`Finance application: ${FINANCE_STATUS[finance.status].label}`}
                 onClick={onFinance}
               >
-                Finance: {FINANCE_STATUS[finance.status].label.toLowerCase()}
+                Finance: {FINANCE_STATUS[finance.status].short}
               </button>
             )}
             {/* The other open leads on this car (user 21 Dec 15:29), on every open lead (22 Dec). */}

@@ -873,8 +873,16 @@ time.ltl-meta {
   margin: 0 0 8px;
 }
 
-.ltl-card-head > .badge {
-  margin-left: 8px;
+.ltl-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.ltl-failed {
+  margin: 0 0 8px;
 }
 
 .ltl-subject {

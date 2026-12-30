@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { LeadDetail, LeadOptions, MessageItem } from "@/features/crm/types";
+import type { LeadDocuments } from "@/features/documents/customerDocuments";
 import { ApiError } from "@/lib/api-client";
 import { P, type Session, SessionContext } from "@/lib/permissions";
 import LeadPage from "./LeadPage";
@@ -64,7 +65,17 @@ const MANAGER = [...EXECUTIVE, P.crmAssignLead, P.crmConfigure, P.customersEditD
 function draw(
   permissions: string[],
   change: Partial<LeadDetail> = {},
-  { tab = "", error }: { tab?: string; error?: ApiError } = {},
+  {
+    tab = "",
+    error,
+    documents,
+    more = [],
+  }: {
+    tab?: string;
+    error?: ApiError;
+    documents?: LeadDocuments | ApiError;
+    more?: MessageItem[];
+  } = {},
 ): string {
   const session: Session = {
     user: { email: "jo@example.com" } as Session["user"],
@@ -72,14 +83,17 @@ function draw(
     permissions: new Set(permissions),
   };
   const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
-  if (error)
-    client
-      .getQueryCache()
-      .build(client, { queryKey: ["crm", "lead", "l-1"] })
-      .setState({ status: "error", error, fetchStatus: "idle" });
-  else client.setQueryData(["crm", "lead", "l-1"], { ...lead, ...change });
+  const load = (queryKey: string[], data: object | ApiError) =>
+    data instanceof ApiError
+      ? client
+          .getQueryCache()
+          .build(client, { queryKey })
+          .setState({ status: "error", error: data, fetchStatus: "idle" })
+      : client.setQueryData(queryKey, data);
+  load(["crm", "lead", "l-1"], error ?? { ...lead, ...change });
   client.setQueryData(["crm", "options"], options);
-  client.setQueryData(["crm", "lead", "l-1", "messages"], messages);
+  client.setQueryData(["crm", "lead", "l-1", "messages"], [...messages, ...more]);
+  if (documents) load(["documents", "lead", "l-1"], documents);
   client.setQueryData(["crm", "activities", "l-1"], []);
   client.setQueryData(["crm", "customer", "c-1"], {
     publicId: "c-1",
@@ -164,6 +178,64 @@ describe("the lead page", () => {
     expect(text).toContain("Note Jo Lee 02 Dec 2026, 09:00 Wants a tow bar");
     expect(text).toContain("Automatic note 02 Dec 2026, 09:00 The customer opened the disclosure");
     expect(text.match(/The customer opened the disclosure/g)).toHaveLength(1);
+  });
+
+  it("shows the finance and what was sent for it on the timeline (user 30 Dec 09:43)", () => {
+    const sentAt = "2026-12-03T10:00:00Z";
+    const subject = "Your vehicle finance has been approved";
+    const text = words(
+      draw(EXECUTIVE, {}, {
+        documents: {
+          customerPublicId: "c-1",
+          customerName: "Sam Fixture",
+          hasEmail: true,
+          hasMobile: true,
+          doNotContact: false,
+          idd: { status: "ACKNOWLEDGED" },
+          documents: [],
+          messages: [
+            { channel: "EMAIL", templateCode: "FINANCE_APPROVED", subject, status: "FAILED", sentAt, sentByName: "Jo Lee" },
+          ],
+          finance: {
+            publicId: "f-1",
+            status: "APPROVED",
+            version: 1,
+            canStart: true,
+            next: [],
+            history: [
+              { fromStatus: "NOT_STARTED", toStatus: "APPROVED", note: "48 months", actorName: "Jo Lee", changedAt: "2026-12-03T09:00:00Z" },
+            ],
+          },
+          messageOptions: [{ code: "FINANCE_APPROVED", name: "Finance Approved", fields: [] }],
+          documentOptions: [],
+        },
+        more: [
+          {
+            id: 9,
+            channel: "EMAIL",
+            direction: "OUTBOUND",
+            subject,
+            body: "Good news",
+            actorName: "Jo Lee",
+            occurredAt: sentAt,
+            sendStatus: "FAILED",
+            failureReason: "the mailbox may not send",
+          },
+        ],
+      }),
+    );
+    expect(text).toContain("Finance approved by the lender by Jo Lee 03 Dec 2026, 09:00 48 months");
+    expect(text).toContain(
+      `Email not sent Finance Approved Jo Lee 03 Dec 2026, 10:00 Not sent: the mailbox may not send ${subject} Good news`,
+    );
+    expect(text).not.toContain("Could not load");
+  });
+
+  it("says so when the documents could not be read, rather than leave a gap on the timeline", () => {
+    const failed = new ApiError({ type: "about:blank", title: "No", status: 500, code: "NO" });
+    expect(words(draw(EXECUTIVE, {}, { documents: failed }))).toContain(
+      "Could not load the documents and finance. Try again",
+    );
   });
 
   it("lets a Sales Executive move the lead and fill in blanks, not assign it or change details", () => {

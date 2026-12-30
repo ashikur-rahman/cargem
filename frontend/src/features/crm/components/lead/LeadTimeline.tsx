@@ -21,7 +21,7 @@ export default function LeadTimeline({
   newestFirst,
   active,
   loading,
-  onRetry,
+  gaps,
   onHistory,
   onReply,
 }: {
@@ -35,8 +35,8 @@ export default function LeadTimeline({
   /** Whether the tab is open. */
   active: boolean;
   loading: boolean;
-  /** Present when the messages could not be read. */
-  onRetry?: (() => void) | undefined;
+  /** What could not be read. It is said, because a gap would look as if nothing had happened. */
+  gaps: { what: string; retry: () => void }[];
   onHistory: () => void;
   onReply?: ((message: MessageItem) => void) | undefined;
 }) {
@@ -94,7 +94,7 @@ export default function LeadTimeline({
         <button
           type="button"
           className="button-ghost ltl-history"
-          title="Stage moves, assignments and corrections, day by day"
+          title="Stage moves, assignments, finance and corrections, day by day"
           onClick={onHistory}
         >
           <Icon name="history" size={16} />
@@ -104,14 +104,14 @@ export default function LeadTimeline({
           <span className="ltl-count">{historyCount}</span>
         </button>
       </div>
-      {onRetry && (
-        <p className="form-error" role="alert">
-          Could not load the messages.{" "}
-          <button type="button" className="button-ghost" onClick={onRetry}>
+      {gaps.map((g) => (
+        <p key={g.what} className="form-error" role="alert">
+          Could not load {g.what}.{" "}
+          <button type="button" className="button-ghost" onClick={g.retry}>
             Try again
           </button>
         </p>
-      )}
+      ))}
       {loading ? (
         <p className="text-subtle ltl-empty">Loading the timeline…</p>
       ) : ordered.length === 0 ? (

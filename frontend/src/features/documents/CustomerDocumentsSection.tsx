@@ -12,6 +12,7 @@ import {
   FINANCE_STATUS,
   IDD_STATUS,
   customerDocumentsApi,
+  sentItems,
   type CustomerDocuments,
   type DocumentStatus,
 } from "./customerDocuments";
@@ -194,15 +195,7 @@ function Issued({
 }
 
 function History({ data }: { data: CustomerDocuments }) {
-  const rows = [
-    ...data.documents.flatMap((d) =>
-      d.deliveries.map((x) => ({ ...x, what: `${d.title} (${d.reference})` })),
-    ),
-    ...data.messages.map((x) => ({
-      ...x,
-      what: x.subject ?? x.templateCode,
-    })),
-  ].sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+  const rows = sentItems(data);
   if (rows.length === 0) {
     return <p className="text-subtle">Nothing has been sent yet.</p>;
   }

@@ -72,6 +72,7 @@ export default function TimelineList({
             <MessageCard
               key={e.key}
               message={e.message}
+              sentAs={e.sentAs}
               full={full}
               onView={() => setViewing(e.message)}
               onReply={onReply}
@@ -132,11 +133,14 @@ function EventLine({ at, line }: { at: string; line: TimelineLine }) {
 
 function MessageCard({
   message: m,
+  sentAs,
   full,
   onView,
   onReply,
 }: {
   message: MessageItem;
+  /** The document or template it was sent from. */
+  sentAs?: string | undefined;
   full: boolean;
   onView: () => void;
   onReply?: ((message: MessageItem) => void) | undefined;
@@ -153,9 +157,12 @@ function MessageCard({
       <div className="ltl-card">
         <div className="ltl-card-body">
           <p className="ltl-card-head">
-            <strong>{titleOf(m)}</strong>
-            {/* The title says what became of it; a failure also has its reason. */}
-            {m.sendStatus === "FAILED" && <SendStatusBadge message={m} />}
+            <span className="ltl-card-title">
+              <strong>{titleOf(m)}</strong>
+              {sentAs && (
+                <span className="badge badge-wrap badge-muted">{sentAs}</span>
+              )}
+            </span>
             <About
               by={
                 m.direction === "OUTBOUND" ? (m.actorName ?? "Staff") : undefined
@@ -163,6 +170,12 @@ function MessageCard({
               at={m.occurredAt}
             />
           </p>
+          {/* The title says that it was not sent; this says why. */}
+          {m.sendStatus === "FAILED" && (
+            <p className="ltl-failed">
+              <SendStatusBadge message={m} />
+            </p>
+          )}
           {m.subject && <p className="ltl-subject">{m.subject}</p>}
           {!isEmail ? (
             <LongText text={m.body} className="ltl-text" whole={full} />
@@ -214,12 +227,14 @@ function EmailDialog({
       }
     >
       <p className="ltl-card-head">
-        <span className="text-muted">
-          {m.direction === "INBOUND" ? "From the customer" : (m.actorName ?? "Staff")}
-          {" · "}
-          {formatDate(m.occurredAt)}
+        <span className="ltl-card-title">
+          <span className="text-muted">
+            {m.direction === "INBOUND" ? "From the customer" : (m.actorName ?? "Staff")}
+            {" · "}
+            {formatDate(m.occurredAt)}
+          </span>
+          {m.direction === "OUTBOUND" && <SendStatusBadge message={m} />}
         </span>
-        {m.direction === "OUTBOUND" && <SendStatusBadge message={m} />}
       </p>
       <div className="message-body message-rich">{renderMarkup(m.body)}</div>
     </Dialog>

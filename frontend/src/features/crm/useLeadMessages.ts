@@ -11,6 +11,9 @@ export function useLeadMessages(leadPublicId: string) {
   const query = useQuery({
     queryKey: key,
     queryFn: () => crmApi.messages(leadPublicId),
+    // Someone back from another window, where they opened a document as the customer or read their
+    // mail, finds what was recorded meanwhile.
+    refetchOnWindowFocus: "always",
   });
   function refresh() {
     const again = () => void queryClient.invalidateQueries({ queryKey: key });

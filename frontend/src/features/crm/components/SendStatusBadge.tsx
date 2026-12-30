@@ -19,7 +19,9 @@ export default function SendStatusBadge({
   message: Pick<MessageItem, "sendStatus" | "failureReason">;
 }) {
   return (
-    <span className={`badge ${STATUS_TONE[m.sendStatus] ?? "badge-muted"}`}>
+    <span
+      className={`badge badge-wrap ${STATUS_TONE[m.sendStatus] ?? "badge-muted"}`}
+    >
       {STATUS_LABEL[m.sendStatus]}
       {m.failureReason ? `: ${m.failureReason}` : ""}
     </span>

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import FieldInput from "./FieldInput";
@@ -11,6 +11,7 @@ import {
   type Issued,
   type LeadDocuments,
 } from "./customerDocuments";
+import { useDocumentsRefresh } from "./useDocumentsRefresh";
 
 function messageOf(error: unknown, fallback: string): string {
   return error instanceof ApiError
@@ -32,7 +33,7 @@ export default function IssueDocumentPanel({
   card: LeadDocuments;
   customerPhone: string | null | undefined;
 }) {
-  const queryClient = useQueryClient();
+  const refresh = useDocumentsRefresh(lead);
   const [code, setCode] = useState("");
   const [values, setValues] = useState<Record<string, string>>({});
   const [issued, setIssued] = useState<Issued | null>(null);
@@ -49,8 +50,7 @@ export default function IssueDocumentPanel({
         openWhatsApp(phone, result.whatsappText);
       }
     },
-    onSettled: () =>
-      void queryClient.invalidateQueries({ queryKey: ["documents"] }),
+    onSettled: refresh,
   });
 
   const missing = option

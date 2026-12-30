@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
@@ -21,7 +21,7 @@ import LeadTimeline from "@/features/crm/components/lead/LeadTimeline";
 import LeadTopBar from "@/features/crm/components/lead/LeadTopBar";
 import LeadWhatsApp from "@/features/crm/components/lead/LeadWhatsApp";
 import LogCallDialog from "@/features/crm/components/lead/LogCallDialog";
-import { historyOf } from "@/features/crm/history";
+import { financeStepsOf, historyOf } from "@/features/crm/history";
 import { timelineOf } from "@/features/crm/leadTimeline";
 import { neighboursIn, ownLeads, trailOf } from "@/features/crm/leadTrail";
 import type { MessageItem } from "@/features/crm/types";
@@ -56,6 +56,7 @@ export default function LeadPage() {
  * left side is a tab of its own, Details, and the page scrolls as a whole.
  */
 function LeadWorkspace({ publicId }: { publicId: string }) {
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const canMove = useCan(P.crmMoveLead);
@@ -101,6 +102,16 @@ function LeadWorkspace({ publicId }: { publicId: string }) {
   const documents = useQuery({
     queryKey: ["documents", "lead", publicId],
     queryFn: () => customerDocumentsApi.leadCard(publicId),
+    refetchOnWindowFocus: "always",
+  });
+  // For finance that was withdrawn. There is none before the customer acknowledged or signed the IDD.
+  const hadIdd = documents.data?.documents.some(
+    (d) => d.templateCode === "IDD" && d.completedAt,
+  );
+  const ofCustomer = useQuery({
+    queryKey: ["documents", "customer", customerId],
+    queryFn: () => customerDocumentsApi.customer(customerId!),
+    enabled: !!customerId && canSeeCustomer && !!hadIdd,
   });
   const board = useBoardOnce(!!lead.data);
 
@@ -143,14 +154,27 @@ function LeadWorkspace({ publicId }: { publicId: string }) {
     registrations: plates,
   };
 
-  const history = historyOf(l, stageLabel, changes.data ?? []);
+  const finance = financeStepsOf(
+    l,
+    documents.data?.finance,
+    ofCustomer.data?.financeApplications,
+  );
+  const history = historyOf(l, stageLabel, changes.data ?? [], finance);
   const entries = timelineOf({
     lead: l,
     history,
     messages: messages.data ?? [],
+    documents: documents.data,
     bookings: bookings.data ?? [],
     lostLabel,
   });
+  const gaps = [
+    { what: "the messages", query: messages },
+    { what: "the documents and finance", query: documents },
+    { what: "the calls and bookings", query: bookings },
+  ]
+    .filter((g) => g.query.isError)
+    .map((g) => ({ what: g.what, retry: () => void g.query.refetch() }));
   const whatsApp = (messages.data ?? []).filter((m) => m.channel === "WHATSAPP");
   const booked = (bookings.data ?? []).filter((b) => b.status === "OPEN");
   const overdue = booked.filter((b) => b.overdue).length;
@@ -180,6 +204,10 @@ function LeadWorkspace({ publicId }: { publicId: string }) {
   const home: TabId = stacked ? "details" : "timeline";
   const tab = tabs.find((t) => t.id === params.get("tab"))?.id ?? home;
   function open(id: TabId) {
+    // The customer reads, signs and uploads on a phone of their own, so a tab opens with what is there
+    // now; what was read moments ago is good enough.
+    for (const queryKey of [["crm", "lead", publicId, "messages"], ["documents"]])
+      void queryClient.refetchQueries({ queryKey, type: "active", stale: true });
     const next = new URLSearchParams(params);
     if (id === home) next.delete("tab");
     else next.set("tab", id);
@@ -311,9 +339,7 @@ function LeadWorkspace({ publicId }: { publicId: string }) {
               newestFirst={stacked}
               active={tab === "timeline"}
               loading={messages.isLoading}
-              onRetry={
-                messages.isError ? () => void messages.refetch() : undefined
-              }
+              gaps={gaps}
               onHistory={() => setShowHistory(true)}
               onReply={reply}
             />
