@@ -12,8 +12,11 @@
 
 - `ADR-159`: moving a lead to Handover can record a payment, and the £99 marker shows the total paid. On branch `lead-rules-29dec`,
   on the PC's 8089 to try. **Not pushed:** the user has not asked for it. No migration.
-- The new lead page's branch (8091) does not have the front end of this: it still shows the latest payment, and its Handover pop-up
-  has no deposit. Bring it over when that branch is merged.
+- **The new lead page on 8091 has it too** since 10:15 (user's yes, 10:04), with the finance steps and sent documents on its timeline
+  (user, 09:43). It runs `50d52cb` of branch `lead-page-with-deposit-30dec`: `1cfe169`, this change, that fix (`cbf7c12`) and a
+  test correction. Front end only, on 8089's server and live data; 8089 was not touched. The branch
+  `feature/redesign-lead-insider-page` holds that fix's documents (`960a4bd`). Further work on the lead page starts from the
+  combined branch. Not pushed, not merged.
 - Way back on the PC: images `cargem-backend-before-handover-deposit` and `cargem-frontend-before-handover-deposit`, and the dump
   `C:\cargem-backups\cargem-before-handover-deposit-20261230.dump`.
 
@@ -29,7 +32,7 @@ The user closed the day at 17:05. Run `node scripts/session-start.mjs`, read thi
 | `CRM` and `main`, both remotes | `9f3c9dd`, up to `V22_49` | GitHub's checks passed (13:03) |
 | The server | Not known | It installs `main` by itself. **Not confirmed** by the user: ask whether a lead's History there ends each step with "by" and a name |
 | The PC, port 8089 | `bd55d99` until 30 December (now also the section above), database `V22.49` | `main` plus the Cazoo email clean-up. **Not pushed:** the user chose "My PC only" (14:45). These notes are on top, on branch `lead-rules-29dec` |
-| The PC, port 8091 | `1cfe169`, branch `feature/redesign-lead-insider-page` | The new lead page (decision 158, defined there), to try beside 8089. **It uses 8089's live data.** Not merged, not pushed. Brought up to date with the corrections on 30 December, 09:15 |
+| The PC, port 8091 | `50d52cb`, branch `lead-page-with-deposit-30dec` (`1cfe169` until 30 December, 10:15) | The new lead page (decision 158, defined there), to try beside 8089. **It uses 8089's live data.** Not merged, not pushed. Brought up to date with the corrections on 30 December, 09:15 |
 | The PC, port 8092, **stopped** | `d5be983` | A copy of the data with the vehicle work and 13 made-up cars. `docker start` on the four `cargem-vehicles-…` containers, postgres first, brings it back |
 | Branch `vehicle-identity-29dec` | `5064de4` | Vehicle data, steps 1 to 3 (decisions 152 to 157, defined there). The user leaves it on its branch until the FileMaker step (16:48). Not pushed |
 
