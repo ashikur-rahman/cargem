@@ -200,6 +200,14 @@ screen) but finishing in CRM's one capture rule, so a provider record and its em
 - **Not built yet:** CarGurus ADF push (G3), Autotrader deal webhooks (G4), partner key issuance screen (G5), writing
   back to Autotrader (G6).
 
+### WhatsApp (Meta Cloud API, `ADR-160`), connection built 2026-12-30
+
+- **Built:** the webhook (`EP-WA-002/003`), the saved calls (`whatsapp_webhook_events`), the status screen
+  (`/settings/integrations/whatsapp`, `EP-WA-001`). Nothing is put on a lead yet and nothing is sent.
+- **Settings** (environment only): `WHATSAPP_ENABLED` (receiving, default `false`), `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
+  `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_DEALERSHIP_CODE` (`CARGEM`).
+- **Not built yet:** putting messages on customers and leads, sending, delivery ticks, media, templates, `whatsapp.use`.
+
 ## 5. The ingestion engine
 
 One service, every source.

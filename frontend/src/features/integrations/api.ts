@@ -7,6 +7,7 @@ import type {
   MailboxStatus,
   GatewayConnector,
   GatewayItemList,
+  WhatsAppStatus,
 } from "./types";
 
 /** The tabs of Email intake; the server decides which emails each one holds. */
@@ -62,4 +63,9 @@ export const gatewayApi = {
     api.get<GatewayItemList>(
       `/integrations/gateway/items?connector=${encodeURIComponent(connector)}&page=${page}`,
     ),
+};
+
+/** The WhatsApp connection (EP-WA, ADR-160). */
+export const whatsappApi = {
+  status: () => api.get<WhatsAppStatus>("/integrations/whatsapp/status"),
 };

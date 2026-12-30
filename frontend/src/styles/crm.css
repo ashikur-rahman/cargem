@@ -1789,6 +1789,12 @@ button.legend-item:hover {
   margin-left: 8px;
 }
 
+/* WhatsApp connection (ADR-160): the long address has a row of its own and wraps on a phone. */
+.whatsapp-callback {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- An earlier enquiry in its dialog (EP-LBC-028, ADR-135) ---------- */
 
 .previous-body > .lw-chips {

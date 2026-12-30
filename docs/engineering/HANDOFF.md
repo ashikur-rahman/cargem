@@ -8,6 +8,12 @@
 
 ## 0. Where to start, right now
 
+### Branch `feature-whatsapp`: WhatsApp phase 2 is built, not pushed
+
+- The user approved the plan and its 12 decisions (`ADR-160`, 30 December, 16:02). Built: the webhook, saving what Meta sends, the status
+  page. Next: their word to push, then `docs/engineering/WHATSAPP_SETUP.md`; phase 3 after their yes.
+- It uses `V22_70`. Never ask for the app secret or a token in chat.
+
 ### 2026-12-30 13:24: the new lead page is taken into use, and everything goes to `main`
 
 - The user, after trying it at `localhost:8091`: *"Great Now merge this branch and we will carry forward with this UI. so 8089 and 8091

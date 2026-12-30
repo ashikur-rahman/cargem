@@ -115,6 +115,7 @@ entry is the durable record.
 | 2026-12-30 | [timeline-finance](./../journal/2026-12-30-timeline-finance.md) | Finance steps, shared and cancelled documents on the lead's timeline, at once and not after a reload (`ADR-158` amended); front end only | see entry |
 | 2026-12-30 | [left-side](./../journal/2026-12-30-left-side.md) | A tidier left side of the lead page: the name opens the customer, plain sources, the car as one tile with one fact to a line; then one text and line height for all of it, and calling only under the tabs (`ADR-158` amended); front end only. The user takes the page into use (13:24) | see entry |
 | 2026-12-30 | [lead-page-to-main](./../journal/2026-12-30-lead-page-to-main.md) | The new lead page, the handover deposit and the Cazoo clean-up joined, on 8089 and to `main` (user, 13:24); no new behaviour | see entry |
+| 2026-12-30 | [whatsapp-webhook](./../journal/2026-12-30-whatsapp-webhook.md) | WhatsApp phase 2 (`ADR-160`): the signed webhook, every call saved, the status page. On `feature-whatsapp`, not pushed | see entry |
 
 ## Conventions
 

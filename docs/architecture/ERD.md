@@ -1080,6 +1080,13 @@ wrote on a marketplace). Gateway rows: connector `AUTOTRADER_DEALS`, type `API`,
 `{at, listed, added, alreadyHeld, failed}` and, while backing off, `failures` and `backoffUntil`; `external_ref` is
 `provider-key@version`; `raw_payload` holds `{provider, environment, key, version, payload}`.
 
+**WhatsApp webhook (`V22_70`, 2026-12-30, `ADR-160`).** `whatsapp_webhook_events`: `id`, `dealership_id` (FK, `ON DELETE
+RESTRICT`), `body` (`TEXT`, the call exactly as Meta signed it: customer data, never logged or returned), `body_hash` (SHA-256;
+`uq_whatsapp_webhook_events_hash (dealership_id, body_hash)`, so a repeated call is one row), `state` (`RECEIVED`,
+`UNKNOWN_NUMBER`, `PROCESSED`, `FAILED`), `attempts`, `last_error`, `received_at`, `processed_at`;
+`ix_whatsapp_webhook_events_state (dealership_id, state, received_at)`. `PROCESSED` and `FAILED` are used from the next phase.
+Connector `WHATSAPP`, provider `META`, type `WEBHOOK`: `last_successful_at` is when Meta last checked the address.
+
 `lead_vehicles`: `id`, `dealership_id`, `lead_id` (FK), `vehicle_id` (FK), `match_basis`
 (`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.
 Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).

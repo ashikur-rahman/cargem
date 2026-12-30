@@ -1460,6 +1460,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/whatsapp/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["whatsappStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/gateway/items": {
         parameters: {
             query?: never;
@@ -3793,6 +3809,26 @@ export interface components {
             module?: string;
             description?: string;
             dangerous?: boolean;
+        };
+        WhatsAppStatus: {
+            available?: boolean;
+            configured?: boolean;
+            receiving?: boolean;
+            missingSettings?: string[];
+            phoneNumberId?: string;
+            callbackPath?: string;
+            /** Format: date-time */
+            verifiedAt?: string;
+            /** Format: date-time */
+            lastReceivedAt?: string;
+            /** Format: int64 */
+            received?: number;
+            /** Format: int64 */
+            unknownNumber?: number;
+            /** Format: int64 */
+            refused?: number;
+            /** Format: date-time */
+            lastRefusedAt?: string;
         };
         GatewayItemList: {
             items?: components["schemas"]["GatewayItemView"][];
@@ -7138,6 +7174,26 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    whatsappStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppStatus"];
                 };
             };
         };

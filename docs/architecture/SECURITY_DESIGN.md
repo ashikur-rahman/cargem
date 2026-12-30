@@ -350,7 +350,7 @@ Implementation rule: assemble DTOs from an explicit `VehicleView` projection who
 | Control | Setting |
 |---|---|
 | CSRF | Enabled for all state-changing methods; `CookieCsrfTokenRepository.withHttpOnlyFalse()`; eager token resolution via `CsrfTokenRequestAttributeHandler` with `setCsrfRequestAttributeName(null)` so the SPA receives the cookie on first load; SPA bootstrap `GET /api/v1/auth/csrf`; SPA echoes `X-XSRF-TOKEN` |
-| CSRF exclusions | None. Login and logout are also CSRF-protected; the login page fetches the token first. Actuator endpoints are on a separate management port and not exposed publicly |
+| CSRF exclusions | One since 2026-12-30 (`ADR-160`): `/api/v1/webhooks/whatsapp`, called by Meta. Its own chain: `GET` and `POST` only, stateless, no cookie, sessions ignored. `POST` needs `X-Hub-Signature-256`, the HMAC-SHA256 of the raw body with the app secret, compared in constant time before parsing; else `403` and nothing saved. `GET` needs the verify token. 3 MB at most. Login and logout are also CSRF-protected; the login page fetches the token first. Actuator endpoints are on a separate management port and not exposed publicly |
 | CORS | **Not configured.** SPA and API are same-origin behind Caddy. Any CORS config would be a defect |
 | CSP | `default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` — `style-src 'unsafe-inline'` is required by Radix/Tailwind runtime style injection; it is the only relaxation and is documented |
 | HSTS | `max-age=31536000; includeSubDomains` behind TLS |
@@ -543,6 +543,7 @@ is a substitute for that sign-off.
 | Permission matrix: every endpoint × every role | Integration, parameterised | 100% of endpoints |
 | Field gating: cost/profit keys absent for each insufficient role | API contract | Must |
 | CSRF: state-changing request without token → 403 | API | Must |
+| WhatsApp webhook: unsigned, forged or changed body → 403, nothing saved; no other path or verb opened; no secret, message or number in the log | API | Must |
 | Session fixation and rotation | API | Must |
 | Rate limits on login and forgot-password | Integration | Must |
 | Disabled/role-changed user loses access within 30 s | Integration | Must |

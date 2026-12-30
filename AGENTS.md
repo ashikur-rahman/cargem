@@ -183,7 +183,7 @@ Hard rules, enforced by Spring Modulith `verify()` and ArchUnit in CI:
 - **Recovery is administrator-assisted and audited.** A temporary credential is returned **once**, never emailed,
   never logged and never audited; it is single-use, expires, and forces a change. A second-factor reset never
   grants access — it moves the user to the enrolment restriction.
-- Every endpoint carries an explicit capability check — `@PreAuthorize("@authz.has('module','ACTION')")` — or is explicitly public (login, forgot/reset password, accept invitation, CSRF bootstrap, token seam). The build fails on an unannotated mutating endpoint.
+- Every endpoint carries an explicit capability check — `@PreAuthorize("@authz.has('module','ACTION')")` — or is explicitly public (login, forgot/reset password, accept invitation, CSRF bootstrap, token seam, WhatsApp webhook). The build fails on an unannotated mutating endpoint.
 - **Capabilities** are defined in module metadata; **grants** live in the database and are editable at runtime by an administrator ([SECURITY_DESIGN](docs/architecture/SECURITY_DESIGN.md), ADR-042). Never hard-code an access decision from a role name; never accept a capability from the client for a decision.
 - A role change is a security change: metadata + migration + API + UI map + the generated authorization-matrix tests, in one pull request. The matrix must pass for all 28 privilege sets.
 - **Field gating** is mandatory. Without the cost capability, `purchasePrice`, `additionalCosts`, `landedCost`, `minSellingPrice` and cost arrays must be **absent** from the response — not null. Without the profit capability, margin fields are absent. Use the single `FieldAccessPolicy` for JSON and export columns.
@@ -248,7 +248,8 @@ Hard rules, enforced by Spring Modulith `verify()` and ArchUnit in CI:
 ### 6.7 Security
 
 - No secrets in the repository, in images, or in `system_settings` for credentials. Environment variables only.
-- CSRF stays enabled with no exclusions. CORS is not configured (same origin only).
+- CSRF stays enabled. The one exclusion is the WhatsApp webhook `/api/v1/webhooks/whatsapp`, which ignores sessions and is protected by
+  Meta's signature (`ADR-160`); another needs its own ADR. CORS is not configured (same origin only).
 - Never disable a security control to make a test pass. If a control blocks you, the design is wrong — raise it.
 - Never log request bodies on auth endpoints, credentials, tokens or personal data.
 - Parameterised queries only. React escapes by default; never use `dangerouslySetInnerHTML`.

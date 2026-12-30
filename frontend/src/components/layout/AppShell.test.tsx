@@ -75,6 +75,7 @@ describe("AppShell sidebar", () => {
       "Roles",
       "Email intake",
       "Lead API gateway",
+      "WhatsApp",
     ]);
     expect(html).not.toContain(">Lead emails<");
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);

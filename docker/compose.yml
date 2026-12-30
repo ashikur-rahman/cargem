@@ -75,6 +75,11 @@ services:
       AUTOTRADER_POLL_ENABLED: ${AUTOTRADER_POLL_ENABLED:-false}
       AUTOTRADER_POLL_INTERVAL: ${AUTOTRADER_POLL_INTERVAL:-PT5M}
       AUTOTRADER_LOOKBACK: ${AUTOTRADER_LOOKBACK:-P30D}
+      # ADR-160: WhatsApp Cloud API. The webhook answers "not now" until WHATSAPP_ENABLED=true.
+      WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
       # Outgoing mail of the local stack goes to the Mailpit container (http://localhost:8025).
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"

@@ -4,6 +4,15 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-30 — WhatsApp, phase 2: the connection to Meta (ADR-160, user 16:02)
+
+- **Added:** a public address Meta calls, believed only with Meta's signature; every call is saved before it is answered; **WhatsApp** under
+  Administration shows the connection. Off until its settings are on the server. Nothing is put on a lead or sent yet.
+- **Security rule changed:** CSRF has its first exclusion, that one address (`AGENTS` §6.7).
+- `V22_70` (additive), `EP-WA-001…003` (API total 284). No new permission or dependency.
+- Files: `AGENTS`, `DECISIONS` (`ADR-160`, `OD-INT-7`), `SECURITY_DESIGN`, `API_SPECIFICATION`, `ERD`, `UI_UX_SPECIFICATION`, `M-INTEGRATION`,
+  `WHATSAPP_SETUP` (new), `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-30-whatsapp-webhook.md`.
+
 ## 2026-12-30 — The new lead page is taken into use (ADR-158, user 13:24)
 
 - *"Great Now merge this branch and we will carry forward with this UI."* The page of the four entries on `ADR-158` below, together with

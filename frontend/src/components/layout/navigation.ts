@@ -86,6 +86,11 @@ export function useNavigation(): {
       icon: "plug",
       label: "Lead API gateway",
     },
+    canViewIntegrations && {
+      to: "/settings/integrations/whatsapp",
+      icon: "message-square-text",
+      label: "WhatsApp",
+    },
     canSeeTemplates && { to: "/settings/documents", icon: "file-text", label: "Document templates" },
     canMonitorChat && { to: "/admin/chat-monitor", icon: "shield", label: "Chat monitoring" },
   );

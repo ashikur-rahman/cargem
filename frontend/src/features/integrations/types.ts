@@ -76,3 +76,17 @@ export interface GatewayItemList {
   page: number;
   pageSize: number;
 }
+
+type WaStatus = Schemas["WhatsAppStatus"];
+
+/** EP-WA-001 (ADR-160): the WhatsApp connection; null fields are omitted by the server. */
+export type WhatsAppStatus = Omit<
+  WaStatus,
+  "available" | "configured" | "receiving" | "missingSettings" | "received" | "unknownNumber" | "refused"
+> &
+  Required<
+    Pick<
+      WaStatus,
+      "available" | "configured" | "receiving" | "missingSettings" | "received" | "unknownNumber" | "refused"
+    >
+  >;

@@ -31,6 +31,7 @@ import DiaryPage from "@/routes/crm/DiaryPage";
 import AssignmentPage from "@/routes/crm/AssignmentPage";
 import EmailIntakePage from "@/routes/integrations/EmailIntakePage";
 import LeadGatewayPage from "@/routes/integrations/LeadGatewayPage";
+import WhatsAppPage from "@/routes/integrations/WhatsAppPage";
 import DocumentTemplatesPage from "@/routes/settings/DocumentTemplatesPage";
 import DocumentTemplatePage from "@/routes/settings/DocumentTemplatePage";
 import ChatPage from "@/routes/chat/ChatPage";
@@ -241,6 +242,16 @@ export default function App() {
             element={
               <RequirePermission permission="integrations.view">
                 <LeadGatewayPage />
+              </RequirePermission>
+            }
+          />
+
+          {/* The WhatsApp connection (ADR-160). */}
+          <Route
+            path="/settings/integrations/whatsapp"
+            element={
+              <RequirePermission permission="integrations.view">
+                <WhatsAppPage />
               </RequirePermission>
             }
           />
