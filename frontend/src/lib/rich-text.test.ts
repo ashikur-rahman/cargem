@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { type MarkupNode, renderMarkup, toMarkup } from "./rich-text";
+import { type MarkupNode, markupToText, renderMarkup, toMarkup } from "./rich-text";
 
 const text = (v: string): MarkupNode => ({ nodeType: 3, nodeName: "#text", textContent: v, childNodes: [] });
 const el = (name: string, children: MarkupNode[], href?: string): MarkupNode => ({
@@ -50,5 +50,19 @@ describe("renderMarkup (stored markup to the screen)", () => {
   it("round-trips: markup written by the editor renders back to the same words", () => {
     const markup = toMarkup(el("DIV", [text("2 * 3 = "), el("B", [text("6")])]));
     expect(renderToStaticMarkup(renderMarkup(markup))).toBe("<p>2 * 3 = <strong>6</strong></p>");
+  });
+});
+
+describe("markupToText (stored markup as plain words)", () => {
+  it("keeps the words, the lines and the lists, and drops the formatting", () => {
+    expect(
+      markupToText(
+        "Hi **Rosa**,\n\nSee *the* [car](https://a.test/)\n- two keys\n- full history\n\n1. Come\n2. Drive",
+      ),
+    ).toBe("Hi Rosa,\nSee the car\n- two keys\n- full history\n1. Come\n2. Drive");
+  });
+
+  it("shows what was typed, not its escapes", () => {
+    expect(markupToText("2 \\* 3, john\\_smith \\[x\\]")).toBe("2 * 3, john_smith [x]");
   });
 });

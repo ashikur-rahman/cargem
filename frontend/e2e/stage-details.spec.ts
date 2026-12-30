@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { enquiries, moveTo, openHistory } from "./support/lead-page";
 import {
   chooseWhen,
   contacted,
@@ -140,10 +141,17 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   await expect(total).toHaveText("£651.50");
   await shot(page, "4b-total-on-the-card");
 
-  // Back to Reserved / Deposit from the lead's page: the payment is shown, not asked for again.
+  // The lead's page says the total beside the car (ADR-158), and both payments under Quotes & deals.
   await page.goto(leadUrl);
-  await page.getByLabel("Stage", { exact: true }).selectOption("RESERVED_DEPOSIT");
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  const deposit = enquiries(page).getByRole("button", { name: /^Deposit / });
+  await expect(deposit).toHaveText("Deposit£651.50");
+  await deposit.click();
+  const deposits = page.getByRole("region", { name: "Deposits" });
+  await expect(deposits).toContainText("£250.50");
+  await expect(deposits).toContainText("£401");
+
+  // Back to Reserved / Deposit from there: the payment is shown, not asked for again.
+  await moveTo(page, "Reserved / Deposit");
   await expect(stagePopUp(page)).toContainText("£651.50 is already recorded in 2 payments, the latest £401: card machine");
   await expect(stagePopUp(page).getByLabel("Deposit amount")).toHaveCount(0);
   await expectAccessible(page, "dialog");
@@ -172,8 +180,7 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   await page.goto(leadUrl);
 
   // Everything is in the lead's history.
-  await page.getByRole("button", { name: "Show history" }).click();
-  const history = page.getByRole("dialog", { name: "History" });
+  const history = await openHistory(page);
   await expect(
     history.getByText("Contacted by email and call: Wants to see it at the weekend"),
   ).toBeVisible();

@@ -4,3 +4,8 @@ export function whatsAppNumber(phone: string): string {
   if (digits.startsWith("00")) return digits.slice(2);
   return digits.startsWith("0") ? `44${digits.slice(1)}` : digits;
 }
+
+/** A link that dials a number with whatever the device calls with. */
+export function telLink(phone: string): string {
+  return `tel:${phone.replace(/[^+\d]/g, "")}`;
+}

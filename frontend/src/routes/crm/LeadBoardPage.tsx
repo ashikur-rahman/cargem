@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type DragEvent, type ReactNode, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
 import LeadCounts from "@/features/crm/components/LeadCounts";
 import ReceivedFilter from "@/features/crm/components/ReceivedFilter";
@@ -11,6 +11,7 @@ import StageTargetsDialog from "@/features/crm/components/StageTargetsDialog";
 import PhoneFilters from "@/components/ui/PhoneFilters";
 import BoardSelectionBar from "@/features/crm/components/BoardSelectionBar";
 import { useBoardSelection } from "@/features/crm/boardSelection";
+import { trailState } from "@/features/crm/leadTrail";
 import { useNarrow } from "@/lib/useNarrow";
 import type { BoardColumn, LeadCard } from "@/features/crm/types";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
@@ -75,6 +76,7 @@ export default function LeadBoardPage() {
   const selection = useBoardSelection();
   // Search, filters and sort live in the URL (AGENTS.md §7), and only narrow what the board shows.
   const [params, setParams] = useSearchParams();
+  const { pathname, search } = useLocation();
   const q = params.get("q") ?? "";
   const source = params.get("source") ?? "";
   const owner = params.get("owner") ?? "";
@@ -170,6 +172,13 @@ export default function LeadBoardPage() {
     // sortOf reads params, which every sort choice changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [columns, q, source, owner, sort, firstDay, lastDay, params, placed],
+  );
+
+  // An opened lead goes to the next card of its stage, and back to the board as it was (ADR-158).
+  const trails = useMemo(
+    () =>
+      new Map(shown.map((c) => [c.code, trailState(c.leads, `${pathname}${search}`)])),
+    [shown, pathname, search],
   );
 
   // A phone shows one stage at a time, chosen above the cards (ADR-141).
@@ -490,6 +499,7 @@ export default function LeadBoardPage() {
                     <BoardCard
                       key={lead.publicId}
                       lead={lead}
+                      trail={trails.get(column.code)}
                       dropMark={
                         dragging && dropAt?.code === column.code
                           ? dropAt.index === i
@@ -596,6 +606,7 @@ function ColumnCards({
 
 function BoardCard({
   lead,
+  trail,
   marker,
   columns,
   canMove,
@@ -618,6 +629,8 @@ function BoardCard({
   dropMark?: "before" | "after" | null;
   onDragOverCard?: (e: DragEvent<HTMLLIElement>) => void;
   lead: LeadCard;
+  /** Its stage's cards in order, for the next and previous lead on the lead's page. */
+  trail: ReturnType<typeof trailState> | undefined;
   marker: BoardMarker | undefined;
   columns: BoardColumn[];
   canMove: boolean;
@@ -669,6 +682,7 @@ function BoardCard({
         <Link
           className="board-card-title"
           to={`/crm/leads/${lead.publicId}`}
+          state={trail}
           draggable={false}
         >
           {lead.customerName}

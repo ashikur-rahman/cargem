@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { assignTo } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -44,9 +45,7 @@ test("a hand-off reaches the salesperson within seconds and stands out on their 
   await manager.getByLabel("Source", { exact: true }).selectOption("WEBSITE");
   await manager.getByRole("button", { name: "Save enquiry" }).click();
   await expect(manager.getByRole("heading", { name, level: 1 })).toBeVisible();
-  await manager.getByLabel("Salesperson").selectOption({ label: "E2E Executive" });
-  await manager.getByRole("button", { name: "Assign" }).click();
-  await expect(manager.getByText(/assigned to E2E Executive/).first()).toBeVisible();
+  await assignTo(manager, "E2E Executive");
 
   // The salesperson, on their dashboard, is told without reloading.
   const notice = exec.getByRole("alert").filter({ hasText: "assigned to you" });

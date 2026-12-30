@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { customer, enquiries } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -40,11 +41,12 @@ test("another car from another source joins the open lead; the registration can 
   expect(page.url().split("?")[0]).toBe(first);
   await expect(page.getByText("This customer already has this open lead")).toBeVisible();
 
-  const tags = page.getByLabel("Registrations and sources", { exact: true });
-  await expect(tags.locator(".reg-plate-primary")).toHaveText("BW69JGX");
-  await expect(tags).toContainText("LY19GZN");
-  await expect(tags.locator(".source-tag-primary")).toHaveText("CARWOW");
-  await expect(tags).toContainText("AUTOTRADER");
+  const cars = enquiries(page);
+  const primarySource = customer(page).getByTitle(/^Primary source/);
+  await expect(cars.locator(".reg-plate-primary")).toHaveText("BW69JGX");
+  await expect(cars.getByRole("list", { name: "Other cars" })).toContainText("LY19GZN");
+  await expect(primarySource).toHaveText("Source: CARWOW");
+  await expect(customer(page)).toContainText("AUTOTRADER");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/lead-flow-attached.png` });
 
   // 2a: the other registration can be made primary; there is no source to choose.
@@ -59,7 +61,10 @@ test("another car from another source joins the open lead; the registration can 
   await dialog.getByRole("button", { name: "Save primary" }).click();
   await expect(dialog).toHaveCount(0);
 
-  await expect(tags.locator(".reg-plate-primary")).toHaveText("LY19GZN");
-  await expect(tags.locator(".source-tag-primary")).toHaveText("CARWOW");
-  await expect(page.getByText("Registration as received").locator("..")).toContainText("BW69JGX");
+  await expect(cars.locator(".reg-plate-primary")).toHaveText("LY19GZN");
+  await expect(primarySource).toHaveText("Source: CARWOW");
+  await page.getByText("Lead details").click();
+  const received = page.getByText("Registration as received");
+  await expect(received).toBeVisible();
+  await expect(received.locator("..")).toContainText("BW69JGX");
 });

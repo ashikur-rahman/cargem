@@ -3,8 +3,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { totp } from "./support/totp";
 
 /**
- * Editing a vehicle handover (ADR-139, client 24 Dec): the Edit button on a handover in the lead's
- * Schedule card and in the Diary opens a form that needs a reason; the edit is kept and listed.
+ * Editing a vehicle handover (ADR-139, client 24 Dec): the Edit button on a handover under the lead's
+ * Appointments and in the Diary opens a form that needs a reason; the edit is kept and listed.
  */
 const SHOTS = process.env.E2E_SHOTS;
 
@@ -61,7 +61,7 @@ test("a handover is edited with a reason, and the edit is kept", async ({ page }
   );
   expect(booked.id).toBeGreaterThan(0);
 
-  await page.goto(`/crm/leads/${booked.lead}`);
+  await page.goto(`/crm/leads/${booked.lead}?tab=appointments`);
   const schedule = page.getByRole("region", { name: "Schedule" });
   await schedule.getByRole("button", { name: "Edit" }).click();
   const dialog = page.getByRole("dialog", { name: "Edit vehicle handover" });

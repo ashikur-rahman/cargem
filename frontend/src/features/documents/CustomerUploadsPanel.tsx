@@ -18,6 +18,7 @@ import {
   type RequestIssued,
   type RequestType,
 } from "./customerDocuments";
+import { useDocumentsRefresh } from "./useDocumentsRefresh";
 
 function messageOf(error: unknown, fallback: string): string {
   return error instanceof ApiError
@@ -47,7 +48,7 @@ function RequestForm({
   hasMobile: boolean;
   phone: string | null;
 }) {
-  const queryClient = useQueryClient();
+  const refresh = useDocumentsRefresh(lead);
   const [chosen, setChosen] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [issued, setIssued] = useState<RequestIssued | null>(null);
@@ -67,8 +68,7 @@ function RequestForm({
         openWhatsApp(phone, result.whatsappText);
       }
     },
-    onSettled: () =>
-      void queryClient.invalidateQueries({ queryKey: ["documents"] }),
+    onSettled: refresh,
   });
   const none = chosen.length === 0;
   return (

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { customerLink, markLost, salesperson, stageMenu } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -41,12 +42,17 @@ test("a sales executive adds a customer to a lead, fills in only the blanks and 
   await page.getByRole("button", { name: "Save enquiry" }).click();
   await expect(page.getByRole("heading", { name: `Conor${run}`, level: 1 })).toBeVisible();
 
-  // A sales executive has Mark lost under the names and the Actions card without Assign.
-  const actions = page.getByRole("region", { name: "Actions" });
-  await expect(page.getByRole("button", { name: "Mark lost" })).toBeVisible();
-  await expect(actions.getByRole("heading", { name: "Move stage" })).toBeVisible();
-  await expect(actions.getByRole("heading", { name: "Assign" })).toHaveCount(0);
+  // A sales executive moves the lead and marks it lost from the stage's menu; the salesperson is a
+  // name, not a menu, and hiding from the board is not offered.
+  const menu = await stageMenu(page);
+  await expect(menu.getByRole("button", { name: "Commu. Started" })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Mark lost" })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Hide from board" })).toHaveCount(0);
   await shot(page, "1-lead-page-actions");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(salesperson(page, "E2E Executive")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Salesperson/ })).toHaveCount(0);
 
   // Add customer details: a mobile gives the lead its customer.
   await page.getByRole("button", { name: "Add customer details" }).click();
@@ -57,7 +63,8 @@ test("a sales executive adds a customer to a lead, fills in only the blanks and 
   await shot(page, "2-add-customer-dialog");
   await add.getByRole("button", { name: "Add customer" }).click();
   await expect(add).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Open customer" })).toBeVisible();
+  await expect(customerLink(page)).toBeVisible();
+  await page.getByText("Lead details").click();
   await expect(page.getByText("Added after the enquiry arrived")).toBeVisible();
 
   // Add missing details: the recorded first name and mobile are locked; the blanks can be filled.
@@ -74,11 +81,6 @@ test("a sales executive adds a customer to a lead, fills in only the blanks and 
   await expect(fill).toHaveCount(0);
   await expect(page.getByText(`conor.${run}@example.com`)).toBeVisible();
 
-  // Mark lost from the lead page.
-  await page.getByRole("button", { name: "Mark lost" }).click();
-  const lost = page.getByRole("dialog", { name: /^Mark lost/ });
-  await lost.getByLabel("Reason").selectOption({ index: 1 });
-  await lost.getByRole("button", { name: "Mark lost" }).click();
-  await expect(page.getByText(/^Lost: /)).toBeVisible();
+  await markLost(page);
   await shot(page, "4-marked-lost");
 });

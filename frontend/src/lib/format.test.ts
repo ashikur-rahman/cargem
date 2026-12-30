@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, relativeDays } from "./format";
+import { formatDateOnly, formatMoney, relativeDays } from "./format";
+
+describe("formatDateOnly", () => {
+  it("is the London date, also just after midnight there", () => {
+    expect(formatDateOnly("2026-12-08T10:00:00Z")).toBe("08 Dec 2026");
+    expect(formatDateOnly("2026-06-30T23:30:00Z")).toBe("01 Jul 2026");
+  });
+});
 
 describe("formatMoney", () => {
   it("drops the pence of whole pounds, as on the reservation marker (ADR-136)", () => {

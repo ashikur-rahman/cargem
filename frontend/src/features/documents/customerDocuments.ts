@@ -387,15 +387,16 @@ export const DOCUMENT_STATUS: Record<DocumentStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
+/** `short` is for beside the car, where there is little room. */
 export const FINANCE_STATUS: Record<
   FinanceStatus,
-  { label: string; tone: string }
+  { label: string; short: string; tone: string }
 > = {
-  NOT_STARTED: { label: "Not started", tone: "badge-muted" },
-  IN_PROGRESS: { label: "In progress", tone: "badge-warning" },
-  APPROVED: { label: "Approved by the lender", tone: "badge-success" },
-  DECLINED: { label: "Declined by the lender", tone: "badge-danger" },
-  WITHDRAWN: { label: "Withdrawn", tone: "badge-muted" },
+  NOT_STARTED: { label: "Not started", short: "Not started", tone: "badge-muted" },
+  IN_PROGRESS: { label: "In progress", short: "In progress", tone: "badge-warning" },
+  APPROVED: { label: "Approved by the lender", short: "Approved", tone: "badge-success" },
+  DECLINED: { label: "Declined by the lender", short: "Declined", tone: "badge-danger" },
+  WITHDRAWN: { label: "Withdrawn", short: "Withdrawn", tone: "badge-muted" },
 };
 
 /** What the button that moves an application to a status says. */
@@ -412,6 +413,43 @@ export const CHANNEL_LABEL: Record<Delivery["channel"], string> = {
   LINK_COPIED: "Link copied",
   WHATSAPP_CLICK: "WhatsApp (opened on your device)",
 };
+
+/** Something sent to the customer, under the name staff know it by. */
+export type SentItem = Delivery & { what: string };
+
+/** A request for documents is sent by itself, so its template is not among the messages staff choose. */
+const DOCUMENT_REQUEST = "DOCUMENT_REQUEST";
+
+export function documentName(d: Pick<IssuedDocument, "title" | "reference">) {
+  return `${d.title} (${d.reference})`;
+}
+
+/**
+ * Everything sent to the customer, newest first: a document with its reference, and a message by the name
+ * of its template, or by its subject where that template is not on offer.
+ */
+export function sentItems({
+  documents,
+  messages,
+  messageOptions,
+}: Pick<LeadDocuments, "documents" | "messages"> & {
+  messageOptions?: MessageOption[] | undefined;
+}): SentItem[] {
+  return [
+    ...documents.flatMap((d) =>
+      d.deliveries.map((x) => ({ ...x, what: documentName(d) })),
+    ),
+    ...messages.map((x) => ({
+      ...x,
+      what:
+        messageOptions?.find((o) => o.code === x.templateCode)?.name ??
+        x.subject ??
+        (x.templateCode === DOCUMENT_REQUEST
+          ? "Request for documents"
+          : x.templateCode),
+    })),
+  ].sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+}
 
 /** A UK number as WhatsApp's click-to-chat wants it: digits only, country code, no leading 0. */
 export function whatsappNumber(

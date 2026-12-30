@@ -12,22 +12,12 @@ import { formatTime } from "@/lib/format";
 import CopyButton from "@/components/ui/CopyButton";
 
 /**
- * The Schedule card on a lead or a customer profile (ADR-106, ADR-137, EP-ACT-001…005): what is
- * booked — meetings, test drives, follow-up calls, handovers, tasks — with Schedule to book more
- * in the dialog. Each booking is marked done or cancelled with a reason; nothing is deleted
- * (ACT-R-7).
+ * The Schedule card on a customer's profile and under Appointments on a lead (ADR-106, ADR-137,
+ * EP-ACT-001…005): what is booked, such as meetings, test drives, follow-up calls, handovers and
+ * tasks, with Schedule to book more in the dialog. Each booking is marked done or cancelled with a
+ * reason; nothing is deleted (ACT-R-7).
  */
-/**
- * The bookings of a lead or a customer. On the lead page (`onLeadPage`) the Schedule button lives in
- * the customer profile card and the card shows only when something is or was booked (client 22 Dec).
- */
-export default function FollowUps({
-  target,
-  onLeadPage = false,
-}: {
-  target: ScheduleTarget;
-  onLeadPage?: boolean;
-}) {
+export default function FollowUps({ target }: { target: ScheduleTarget }) {
   const queryClient = useQueryClient();
   const onLead = Boolean(target.leadPublicId);
   const list = useQuery({
@@ -64,13 +54,11 @@ export default function FollowUps({
   const open = items.filter((a) => a.status === "OPEN");
   const closed = items.filter((a) => a.status !== "OPEN");
 
-  if (onLeadPage && list.data && items.length === 0) return null;
-
   return (
     <section className="card" aria-labelledby="followups-title">
       <div className="card-heading">
         <h2 id="followups-title">Schedule</h2>
-        {!onLeadPage && <ScheduleButton target={target} />}
+        <ScheduleButton target={target} />
       </div>
       {list.isLoading && <p className="text-muted">Loading…</p>}
       {list.isError && (

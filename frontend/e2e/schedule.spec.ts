@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { openTab, scheduleButton } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -65,11 +66,11 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await page.getByRole("button", { name: "Save enquiry" }).click();
   await expect(page.getByRole("heading", { name: `John ${last}`, level: 1 })).toBeVisible();
 
-  // The Schedule button sits in the customer profile card; the Schedule card shows only once
-  // something is booked (client 22 Dec).
-  const profile = page.locator("section", { has: page.getByRole("heading", { name: "Customer profile" }) });
-  await expect(page.getByRole("heading", { name: "Schedule", level: 2 })).toHaveCount(0);
-  await profile.getByRole("button", { name: "Schedule" }).click();
+  // The Schedule button is at the top of the page, whichever tab is open; nothing is booked yet.
+  const appointments = await openTab(page, "Appointments");
+  await expect(appointments).toContainText("Nothing booked.");
+  await openTab(page, "Timeline");
+  await scheduleButton(page).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Schedule" })).toBeVisible();
   await expect(dialog.getByRole("radio", { name: "Meeting" })).toBeChecked();
@@ -87,12 +88,14 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await expectNoAxeViolations(page, "dialog");
   await dialog.getByRole("button", { name: "Book test drive / viewing" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  const card = page.locator("section", { has: page.getByRole("heading", { name: "Schedule", level: 2 }) });
-  await expect(card.getByText("Test Drive / Viewing").first()).toBeVisible();
-  await expect(card.getByText(vrm)).toBeVisible();
+  // The tab counts it, and lists it.
+  await expect(page.getByRole("tab", { name: "Appointments 1" })).toBeVisible();
+  await openTab(page, "Appointments");
+  await expect(appointments.getByText("Test Drive / Viewing").first()).toBeVisible();
+  await expect(appointments.getByText(vrm)).toBeVisible();
 
   // The Task tab asks for a title and a single time.
-  await profile.getByRole("button", { name: "Schedule" }).click();
+  await scheduleButton(page).click();
   await page.getByRole("dialog").getByRole("radio", { name: "Task" }).check();
   await expect(page.getByRole("dialog").getByLabel("Task title *")).toBeVisible();
   await expect(page.getByRole("dialog").getByLabel("Time *")).toBeVisible();

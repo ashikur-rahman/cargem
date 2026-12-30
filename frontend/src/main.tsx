@@ -13,6 +13,7 @@ import "./styles/board.css";
 import "./styles/schedule.css";
 import "./styles/stage-details.css";
 import "./styles/dashboard.css";
+import "./styles/lead.css";
 import "./styles/chat.css";
 import "./styles/theme.css";
 import "./styles/phone.css";

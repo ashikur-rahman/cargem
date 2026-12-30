@@ -110,6 +110,7 @@ entry is the durable record.
 | 2026-12-28 | [lead-email-text](./../journal/2026-12-28-lead-email-text.md) | Lead emails keep only the enquiry: the fixed text of Click Dealer, Autotrader, CarGurus and AA Cars is removed (`INT-R-50`) | see entry |
 | 2026-12-28 | [review-emails-tab](./../journal/2026-12-28-review-emails-tab.md) | Email intake: emails waiting for review have their own tab (`INT-R-51`) | see entry |
 | 2026-12-28 | [colour-themes](./../journal/2026-12-28-colour-themes.md) | Four colour schemes and dark mode chosen in the top bar; registrations as white plates with a blue band (`ADR-147`) | see entry |
+| 2026-12-29 | [lead-page-redesign](./../journal/2026-12-29-lead-page-redesign.md) | The lead page as a workspace after the user's picture: top bar, customer on the left, tabs on the right, one timeline, next lead, Log a call (`ADR-158`); front end only, on its own branch, not merged | see entry |
 | 2026-12-29 | [lead-rules](./../journal/2026-12-29-lead-rules.md) | Won's deposit, cash by the Sales Manager, hot, warm and cold, quiet leads, the 48-hour viewing warning, old review emails cleared, the review email (off), the logo, names in the history, sorting by hot, warm or cold (`ADR-148…151`) | see entry |
 
 ## Conventions

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import TableScroll from "@/components/ui/TableScroll";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
@@ -20,6 +20,7 @@ import {
   IDD_STATUS,
   customerDocumentsApi,
   openWhatsApp,
+  sentItems,
   whatsappNumber,
   type Channel,
   type Delivery,
@@ -28,6 +29,7 @@ import {
   type Issued,
   type LeadDocuments,
 } from "./customerDocuments";
+import { useDocumentsRefresh } from "./useDocumentsRefresh";
 import "@/styles/documents.css";
 
 function messageOf(error: unknown, fallback: string): string {
@@ -39,7 +41,7 @@ function messageOf(error: unknown, fallback: string): string {
 function DeliveryStatus({ d }: { d: Delivery }) {
   if (d.status === "FAILED") {
     return (
-      <span className="badge badge-danger" title={d.failure}>
+      <span className="badge badge-wrap badge-danger" title={d.failure}>
         Not sent{d.failure ? `: ${d.failure}` : ""}
       </span>
     );
@@ -61,7 +63,7 @@ function IddPanel({
   card: LeadDocuments;
   customerPhone: string | null | undefined;
 }) {
-  const queryClient = useQueryClient();
+  const refresh = useDocumentsRefresh(lead);
   const canGenerate = useCan(P.documentsGenerate);
   const [issued, setIssued] = useState<Issued | null>(null);
   const [copied, setCopied] = useState(false);
@@ -89,10 +91,7 @@ function IddPanel({
         );
       }
     },
-    onSettled: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ["documents", "lead", lead],
-      }),
+    onSettled: refresh,
   });
   const cancel = useMutation({
     mutationFn: () =>
@@ -102,10 +101,7 @@ function IddPanel({
       setReason("");
       setIssued(null);
     },
-    onSettled: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ["documents", "lead", lead],
-      }),
+    onSettled: refresh,
   });
 
   const acknowledged = idd.status === "ACKNOWLEDGED" || idd.status === "SIGNED";
@@ -298,7 +294,7 @@ function FinancePanel({
   finance: Finance;
   onDecided: (status: FinanceStatus) => void;
 }) {
-  const queryClient = useQueryClient();
+  const refresh = useDocumentsRefresh(lead);
   const canMove = useCan(P.crmMoveLead);
   const [note, setNote] = useState("");
   const move = useMutation({
@@ -308,10 +304,7 @@ function FinancePanel({
       setNote("");
       if (to === "APPROVED" || to === "DECLINED") onDecided(to);
     },
-    onSettled: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ["documents", "lead", lead],
-      }),
+    onSettled: refresh,
   });
   const status = FINANCE_STATUS[finance.status];
   const gated = finance.status === "NOT_STARTED" && !finance.canStart;
@@ -393,17 +386,14 @@ function MessagePanel({
   card: LeadDocuments;
   preset: string;
 }) {
-  const queryClient = useQueryClient();
+  const refresh = useDocumentsRefresh(lead);
   const [code, setCode] = useState(preset);
   const [values, setValues] = useState<Record<string, string>>({});
   const option = card.messageOptions.find((o) => o.code === code);
   const send = useMutation({
     mutationFn: () => customerDocumentsApi.sendMessage(lead, code, values),
     onSuccess: () => setValues({}),
-    onSettled: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ["documents", "lead", lead],
-      }),
+    onSettled: refresh,
   });
   const missing = option
     ? option.fields.filter((f) => f.required && !(values[f.key] ?? "").trim())
@@ -498,18 +488,7 @@ function MessagePanel({
 }
 
 function SentList({ card }: { card: LeadDocuments }) {
-  const rows = [
-    ...card.documents.flatMap((d) =>
-      d.deliveries.map((x) => ({ ...x, what: `${d.title} (${d.reference})` })),
-    ),
-    ...card.messages.map((x) => ({
-      ...x,
-      what:
-        card.messageOptions.find((o) => o.code === x.templateCode)?.name ??
-        x.subject ??
-        x.templateCode,
-    })),
-  ].sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+  const rows = sentItems(card);
   if (rows.length === 0) return null;
   return (
     <div className="cd-block">
@@ -553,7 +532,7 @@ function DocumentList({
   card: LeadDocuments;
   customerPhone: string | null | undefined;
 }) {
-  const queryClient = useQueryClient();
+  const refresh = useDocumentsRefresh(lead);
   const canGenerate = useCan(P.documentsGenerate);
   const [open, setOpen] = useState<string | null>(null);
   const [again, setAgain] = useState<Issued | null>(null);
@@ -569,8 +548,7 @@ function DocumentList({
         openWhatsApp(whatsappNumber(customerPhone), result.whatsappText);
       }
     },
-    onSettled: () =>
-      void queryClient.invalidateQueries({ queryKey: ["documents"] }),
+    onSettled: refresh,
   });
   if (card.documents.length === 0) return null;
   return (

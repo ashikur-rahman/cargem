@@ -114,6 +114,14 @@
   white-space: nowrap;
 }
 
+/* A badge with a sentence in it, such as why an email was not sent, runs over more lines. */
+.badge-wrap {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  text-align: left;
+  white-space: normal;
+}
+
 .badge-success {
   color: var(--color-success);
   background: var(--color-success-soft);

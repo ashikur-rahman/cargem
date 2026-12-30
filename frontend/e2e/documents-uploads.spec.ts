@@ -67,7 +67,7 @@ test("issue a reservation confirmation, ask for a licence, the customer uploads,
   await page.setViewportSize({ width: 1400, height: 1000 });
   await signIn(page);
   const lead = await newLead(page);
-  await page.goto(`/crm/leads/${lead}`);
+  await page.goto(`/crm/leads/${lead}?tab=documents`);
   const card = page.locator(".cd-card");
   await expect(
     card.getByRole("heading", { name: "Issue a document" }),

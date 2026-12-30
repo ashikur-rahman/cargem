@@ -148,6 +148,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-159 | Moving a lead to Handover can take a further deposit, with how it was received; the £99 marker shows the total paid on the lead | Accepted 2026-12-30 (user, 09:34) | Continuous |
 | ADR-151 | Every step of a lead's history says who did it, in which role and at which site, or that the system did and from what | Accepted 2026-12-29 (user, 12:31) | Continuous |
+| ADR-158 | The lead page is a workspace: a bar with stage, temperature, salesperson and next lead; the customer, cars and notes on the left; Timeline, WhatsApp, Documents, Appointments and Quotes & deals as tabs on the right; nothing it did before is gone | Accepted for building on a branch 2026-12-29 (user, 14:54); merging and installing wait for the user | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1826,6 +1827,44 @@ showed the latest payment, so £99 and then £401 read "£401".
 
 **Consequences.** No migration, endpoint or permission. `EP-LBC-004` takes `deposit` with `HANDOVER`; a `reservation` adds `total`
 and `payments`, and its `amount` stays the latest payment.
+
+### ADR-158 — The lead page is a workspace
+
+**Status:** Accepted for building on the branch `feature/redesign-lead-insider-page`, 2026-12-29 (user, 14:54, with a picture of the
+layout: *"redesign the existing Lead Insider / Lead Details page using the attached screenshot as the primary UI/UX reference"*,
+*"Preserve 100% of existing lead features, fields, actions, integrations, API connections, permissions, and business logic"*, *"Do
+not modify database schemas, backend logic, or API contracts"*). Merging and installing wait for the user: *"Do not merge into any
+other branch or deploy without approval."* The numbers 152 to 157 belong to the branch `vehicle-identity-29dec`.
+
+**Context.** The page had grown one card at a time since 15 December: a header, a profile card, an overview bar, an Actions card and
+six more in two columns. One well-used lead was 2,380px long on a desk and 6,840px on a phone. What happened last was spread over
+two places, the messages and the History dialog.
+
+**Decision.**
+1. **Layout** as in the picture; every part and its place is in `UI_UX_SPECIFICATION` section 11.2. Existing dialogs, cards, rules and
+   permission checks are used as they are, moved rather than rewritten.
+2. **One timeline.** Messages, notes, stage moves, assignments, changes to the customer, corrected deposits, registrations, further
+   enquiries, bookings done, arrivals and the loss are one list (`CRM-R-108`). *Messages* leaves only the conversation, and the
+   History dialog stays. Only what the server recorded is on it; a booking that is still to come is under Appointments.
+3. **Log a call** saves a follow-up call that is already done, with the two commands a booked call has (`ACT-R-25`).
+4. **Next lead** follows the list or board column the lead was opened from. The order travels with the browser's own navigation:
+   lead ids only, nothing stored.
+5. **Nothing looks as if it works when it does not.** The picture shows an AI assistant, and quotes; Cargem has neither. The button is
+   marked *off* and explains itself, and the tab says there are no quotes. WhatsApp and SMS say that they are recorded, not sent
+   (`OD-INT-7`). The picture's tags, voice notes, editing of notes, and make, year and mileage of a car are left out: nothing in
+   Cargem holds them. The car's data comes with `vehicle-identity-29dec`.
+6. **Look.** Section 0 of the design source, with two things from the picture: the open tab is underlined in ink, and on a desk the
+   customer's name in the bar is 17px.
+7. **Phone and tablet** (`ADR-141`). The left side is a tab, Details. The large contact buttons and the **Mark lost** and **Move
+   stage** bar stay. Where the page itself scrolls the timeline is newest first.
+
+**Alternatives.** *A new look for the same cards:* keeps the length and the two places for what happened. *Leaving out what the
+picture does not show* (sending an SMS, hiding from the board, correcting a deposit): refused by the request.
+
+**Consequences.** Front end only: no migration, endpoint, permission or dependency. The page reads the board once (`EP-LBC-001`, at
+most every 5 minutes) for the next lead and the site, which the lead itself does not carry. On this page *comments* are now called
+*notes*; the Inbox still says comments. The places named for this page in `ADR-115`, `ADR-134` to `ADR-137`, `ADR-145`, `ADR-146`
+and `ADR-149` are superseded, not their rules.
 
 ### ADR-151 — Every step of a lead's history says who did it
 

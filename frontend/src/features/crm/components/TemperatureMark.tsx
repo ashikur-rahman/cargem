@@ -21,7 +21,7 @@ const LEAVE_MS = 200;
  * Three light bars, hot (red), warm (yellow) and cold (blue), of which the lead's own is longer and
  * stronger, so its place and length say it as well as its colour (ADR-149, user 29 Dec 11:59). Hovering, focusing or tapping it opens a
  * small panel with the state, why, and buttons to change it; moving the pointer away or Escape closes
- * it. `labelled` shows the icon and the word instead, on the lead's page.
+ * it. `labelled` shows the word with a coloured dot instead, as a pill at the top of the lead's page.
  */
 export default function TemperatureMark({
   lead,
@@ -131,7 +131,7 @@ export default function TemperatureMark({
       <button
         ref={button}
         type="button"
-        className={labelled ? `temp-mark is-${now.code.toLowerCase()}` : "temp-bars"}
+        className={labelled ? "pill" : "temp-bars"}
         draggable={false}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -146,8 +146,9 @@ export default function TemperatureMark({
       >
         {labelled ? (
           <>
-            <Icon name={now.icon} size={14} />
+            <span className={`temp-dot is-${now.code.toLowerCase()}`} />
             <span>{now.label}</span>
+            <Icon name="chevron-down" size={14} className="pill-chevron" />
           </>
         ) : (
           TEMPERATURES.map((t) => (

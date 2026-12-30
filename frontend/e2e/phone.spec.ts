@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { openTab, stageMenu } from "./support/lead-page";
 import { chooseWhen, dayFromNow, saveStage } from "./support/stage-pop-ups";
 import { freshTotp } from "./support/totp";
 
@@ -24,6 +25,15 @@ async function signIn(page: Page) {
 }
 
 async function expectFitsAndAccessible(page: Page) {
+  // A sheet fades in: its colours count once it stands still. A skeleton pulses without an end.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished),
+    ).then(() => undefined),
+  );
   const [content, screen] = await page.evaluate(() => [
     document.documentElement.scrollWidth,
     document.documentElement.clientWidth,
@@ -39,6 +49,7 @@ async function expectFitsAndAccessible(page: Page) {
 test("a salesperson works a lead on a phone: add it, find it, move it and mark it lost", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await signIn(page);
   const stamp = String(Date.now() % 1_000_000).padStart(6, "0");
   const name = `Pocket Phone${stamp}`;
@@ -63,6 +74,19 @@ test("a salesperson works a lead on a phone: add it, find it, move it and mark i
   );
   await expect(tabs).toBeHidden();
   await expectFitsAndAccessible(page);
+
+  // The customer, the timeline and the rest are tabs in one row (ADR-158); the stage opens as a sheet.
+  for (const tab of ["Timeline", "WhatsApp", "Documents", "Appointments", "Quotes & deals"] as const) {
+    await openTab(page, tab);
+    await expectFitsAndAccessible(page);
+  }
+  await openTab(page, "Details");
+  await expect(page.getByRole("region", { name: "Customer profile" })).toBeVisible();
+  const sheet = await stageMenu(page);
+  await expect(sheet.getByRole("button", { name: "Handover" })).toBeVisible();
+  await expectFitsAndAccessible(page);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
 
   await page.getByRole("button", { name: "Move stage" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Booking / Viewing" }).click();

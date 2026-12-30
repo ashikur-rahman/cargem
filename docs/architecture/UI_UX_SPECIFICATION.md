@@ -352,7 +352,8 @@ All live in `components/` and are used, not re-implemented, per page.
 | `ChartCard` | Title, subtitle, legend, empty state, accessible data table fallback |
 | `MoneyText` | Right-aligned, tabular numerals, GBP, two decimals, `—` when absent |
 | `DetailList` | Label/value pairs, responsive two-column |
-| `Tabs` | URL-synced, keyboard arrow navigation |
+| `Tabs` | URL-synced, keyboard arrow navigation, a count or an alert beside a name; a tab stays as it was left (`components/ui/Tabs.tsx`, 2026-12-29) |
+| `PillMenu` | A pill that says a value and opens a small panel to change it; a sheet on a phone (2026-12-29, `ADR-158`) |
 | `Timeline` | Status history with actor and timestamp |
 | `FileUploader` | Dropzone, progress, per-file errors, count limit, accepted types |
 | `ImageGallery` | Reorderable grid, primary selector, caption edit, lightbox |
@@ -403,7 +404,7 @@ Mobile is read-and-respond: staff can search, view a vehicle, upload a photo, re
 |---|---|
 | Menu | Tabs at the foot, filtered by permission. **More** (`/more`) lists every other permitted page, My profile and Log out |
 | Lead board | Stage pills with counts, one stage's cards at a time, closed until opened. **Move stage** opens a list of stages in place of dragging and the arrows, and asks the same question before a reserved lead goes back. Filters sit behind a **Filters** button |
-| Lead page | Call, WhatsApp, Email and Schedule under the name (Call, WhatsApp and Email are absent for a do-not-contact customer); **Mark lost** and **Move stage** in a bar at the foot, in place of the tabs. Assign and Hide from board stay in the Actions card |
+| Lead page | Call, WhatsApp, Email and Schedule under the name (Call, WhatsApp and Email are absent for a do-not-contact customer); **Mark lost** and **Move stage** in a bar at the foot, in place of the tabs. Since 2026-12-29 (`ADR-158`, section 11.2) the page has its own tabs, with **Details** first; Assign and Hide from board are in the pills under the name, whose menus open as sheets |
 | Inbox, Chat | **Customers** and **Team chat** under the Messages tab; the list or the conversation, with a way back |
 | Diary | Opens on the day with the week as a strip; **Week** lists all seven days |
 | Dialogs | Sheets from the bottom |
@@ -495,6 +496,9 @@ Mobile is read-and-respond: staff can search, view a vehicle, upload a photo, re
 A hidden element must never be the only protection: the corresponding API call is independently authorised.
 
 ### 11.1 Screens added 2026-12-06
+
+> The lead page is described as it is now in section 11.2. Rows below that place something on one of its cards say what that
+> function does; section 11.2 says where it is.
 
 | Route | Screen | Primary capability |
 |---|---|---|
@@ -605,6 +609,40 @@ records keep the item, and refuses with a named list when records would be orpha
 **Both boards are operable without a mouse.** Every stage transition has a keyboard-reachable control
 (`FR-PIPE-008`); drag-and-drop is an accelerator, never the only route. Colour is never the sole carrier of a
 stage or a temperature (`FR-PIPE-007`, `CRM-R-98`).
+
+### 11.2 The lead page (2026-12-29, `ADR-158`)
+
+`/crm/leads/:publicId` (`crm.view_lead`), after the user's picture of 29 December (14:54): a bar on top, the customer on the left,
+tabs on the right, and the ways to write to the customer under them. It replaces the order and the cards that the rows and notes
+above describe for this page: the **Customer profile**, **Actions**, **Communication** and **Schedule** cards, the overview bar and
+the two columns of cards. What each function does, who may use it and what the server checks are as those rows say.
+
+| Part | What is there | Shown with |
+|---|---|---|
+| Bar, left | Back to the list as it was filtered; the name; three pills. **Stage**: the stage, the days in it and *due soon* or *overdue*, or *Won*, or *Lost: reason*. Its menu moves the lead to another stage (with that stage's pop-up, `ADR-145`), **Mark lost**, **Hide from board** or **Show on board**, **Reopen lead**. **Temperature** (`ADR-149`) on an open lead. **Salesperson**: its menu assigns the lead | Menu: `crm.move_lead`; hide, show and assign `crm.assign_lead`; reopen `crm.configure`. With none of them a pill has no menu |
+| Bar, right | Previous lead, **Next lead** *n of N*, dial, **Call**, **Schedule**, **Ask AI** (marked *off*; it explains that no assistant is connected) | Call and Schedule `crm.manage_activity`; dial and Call not on a do-not-contact lead |
+| Left, customer | Name, **Open customer**, **Edit** (or **Add missing details**, or **Add customer details**); phone, email and address, each with a copy button; *Do not contact*; the sources, the primary one first; the site. **Lead details** opens to: created, name and registration as received, how the customer was matched, other phones and emails, the note of a lost lead, and the sources with channel and time | The address and other contacts `customers.view`; **Edit** `customers.edit_details`; what is missing `customers.manage` |
+| Left, enquiries | **New enquiry**, with this customer's details filled in. The primary car: linked to stock or not, the reservation, the finance status once there is an application (opens Documents), who else has a lead on the car, **Reserved elsewhere**, and a pencil for **Registrations**. The other cars. The customer's other enquiries, newest first; each opens in a dialog | Registrations `crm.move_lead`; finance as on Documents |
+| Left, notes | The team's notes, newest first (they were *comments*), and a box to write one at the foot | Writing `crm.manage_activity` |
+| **Timeline** | In one order: the enquiry and further enquiries, stage moves, assignments, changes to the customer, registrations added, deposits corrected, calls and bookings done, arrivals, the loss, and every message and note. **Everything** or **Messages**. An email shows its first lines with **View email** and **Reply**. **History** opens the day-by-day dialog (`ADR-143`, `ADR-151`) | Messages as before; **Reply** `crm.manage_activity`, not on a do-not-contact lead |
+| **WhatsApp** | The recorded messages as a chat, a line saying that WhatsApp is not connected, and a link that opens the chat in WhatsApp itself | Writing `crm.manage_activity` |
+| **Documents** | The **Customer documents and finance** card, unchanged | As the card |
+| **Appointments** | The **Schedule** card, unchanged; the tab counts what is booked and says *n overdue* | `crm.manage_activity` |
+| **Quotes & deals** | The stage or how the lead ended, what is still needed before Won, the finance status; the deposits with **Correct deposit** and every correction. Quotes: says that Cargem does not make them yet | **Correct deposit** `crm.configure` |
+| Foot | **Log a call**, **Send a WhatsApp message**, **Send an email**, **Send an SMS**. On a do-not-contact lead the reason is there instead | `crm.manage_activity` |
+
+1. **Address.** The open tab and the *Messages* filter are in the URL (`tab`, `show`); the next lead opens on the same tab.
+2. **Order.** On a desk the timeline is oldest first and opens at the newest, like a chat (`CRM-R-105`). Where the page itself
+   scrolls (a tablet, a phone) the newest comes first.
+3. **Next lead.** The list or board column the lead was opened from, in the order it was shown. Opened from elsewhere: its
+   salesperson's open leads in the same stage, longest in the stage first; a lead alone in its stage gets all their open leads.
+4. **Sizes.** From 1100px wide and 600px high the page fills the window and its two sides scroll by themselves. Below that it is
+   one column: the left side is a first tab, **Details**, and the foot's buttons stand above Timeline and WhatsApp. Below 768px
+   section 8.1 applies.
+5. **Honest controls.** Nothing looks as if it works when it does not: the assistant is marked *off*, WhatsApp and SMS are
+   *recorded, not sent*, and there are no made-up quotes, tags or car details.
+6. **States.** Loading, 403, 404 and error with **Try again** for the page; the messages, the documents, the bookings and the
+   earlier enquiries each have their own, so one that fails leaves the rest usable.
 
 ## 12. Page-to-endpoint map
 

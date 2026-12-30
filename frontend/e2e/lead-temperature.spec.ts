@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { moveTo, stagePill } from "./support/lead-page";
 import { chooseWhen, dayFromNow, paid, saveStage, stagePopUp } from "./support/stage-pop-ups";
 import { totp } from "./support/totp";
 
@@ -94,20 +95,18 @@ test("a card shows hot, warm or cold, says why on hover, and is changed from the
   await expect(page.getByRole("button", { name: /^Warm/ })).toBeVisible();
 
   // A viewing in the next 7 days makes it hot, and a second one within 48 hours is a warning.
-  // Move is off again once the page shows the stage the lead is in now.
-  const settled = () => expect(page.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
-  const move = async (stage: string) => {
-    await page.getByLabel("Stage", { exact: true }).selectOption(stage);
-    await page.getByRole("button", { name: "Move", exact: true }).click();
+  const settled = async (stage: string) => {
+    await expect(stagePill(page)).toContainText(`Stage: ${stage}`);
+    await expect(page.getByText("Moving…")).toHaveCount(0);
   };
-  await move("BOOKING_VIEWING");
+  await moveTo(page, "Booking / Viewing");
   await chooseWhen(page, dayFromNow(3), "10:30");
   await saveStage(page);
   await expect(page.getByRole("button", { name: /^Hot/ })).toBeVisible();
-  await settled();
-  await move("NEW_LEAD");
-  await settled();
-  await move("BOOKING_VIEWING");
+  await settled("Booking / Viewing");
+  await moveTo(page, "New Lead");
+  await settled("New Lead");
+  await moveTo(page, "Booking / Viewing");
   await stagePopUp(page).getByRole("checkbox", { name: "Book another time" }).check();
   await chooseWhen(page, dayFromNow(4), "15:00");
   await expect(stagePopUp(page)).toContainText(`${vrm} has another viewing within 48 hours`);
@@ -116,10 +115,10 @@ test("a card shows hot, warm or cold, says why on hover, and is changed from the
   await stagePopUp(page).getByRole("button", { name: "Cancel" }).click();
 
   // Won: the £99 is not enough, and the rest can be recorded with the move.
-  await move("RESERVED_DEPOSIT");
+  await moveTo(page, "Reserved / Deposit");
   await paid(page, "99");
-  await settled();
-  await move("WON");
+  await settled("Reserved / Deposit");
+  await moveTo(page, "Won / Sold");
   await expect(stagePopUp(page)).toContainText("£401 is still to be recorded");
   await expect(stagePopUp(page)).toContainText("Ask a Sales Manager to enter it");
   await stagePopUp(page).getByLabel("Deposit amount").fill("400.99");
@@ -129,6 +128,6 @@ test("a card shows hot, warm or cold, says why on hover, and is changed from the
   await expectAccessible(page, "dialog[open]");
   await shot(page, "won-needs-deposit");
   await paid(page, "401");
-  await expect(page.locator(".header-actions").getByText("Won", { exact: true })).toBeVisible();
-  await expect(page.locator(".temp-mark")).toHaveCount(0);
+  await expect(stagePill(page)).toHaveText("Won");
+  await expect(page.getByRole("button", { name: /^(Hot|Warm|Cold)/ })).toHaveCount(0);
 });
