@@ -2688,6 +2688,9 @@ export interface components {
             /** Format: date-time */
             reservedAt?: string;
             method?: string;
+            total?: string;
+            /** Format: int32 */
+            payments?: number;
         };
         ReservedElsewhere: {
             registration?: string;

@@ -64,6 +64,7 @@ one enquiry as two.
 | LEAD-R-41 | **`ADR-145`.** A payment already on the lead, or a viewing or handover already booked from today on, is shown and not asked for again; the person may add another. A reservation email moves its lead without asking (`LEAD-R-35`). |
 | LEAD-R-42 | **`ADR-146`, user 2026-12-28.** A deposit typed in by hand is corrected by a Sales Manager or System Admin (`EP-LBC-033`): the amount, how it was paid, or both, always with a reason, on an open, won or lost lead. Every screen then shows the corrected figure. What was typed first stays in the lead's history, and each correction is a step of its own there: who, when, why, and both figures. A payment a reservation email reported is not corrected. |
 | LEAD-R-43 | **`ADR-148`, user 2026-12-29.** A lead is Won only when the payments recorded on it come to £401 or more besides the £99 reservation. Cash counts and is entered only by a Sales Manager or System Admin. |
+| LEAD-R-44 | **`ADR-159`, user 2026-12-30.** Moving a lead into **Handover** may also record a payment: the amount and how it was received, both or neither, kept with the booking. The deposit marker of a lead shows the total of its payments. |
 
 ## 4. Distribution: manager → controller → team → salesperson
 

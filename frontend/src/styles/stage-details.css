@@ -165,6 +165,16 @@
   cursor: pointer;
 }
 
+.stage-when-side .money-input {
+  max-width: none;
+}
+
+.stage-when-side > p,
+.stage-deposit-total {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
 /* ---------- When: a month and a time ---------- */
 
 .stage-when {

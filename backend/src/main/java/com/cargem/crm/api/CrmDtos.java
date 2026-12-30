@@ -84,7 +84,11 @@ public final class CrmDtos {
       Instant reservedAt,
       // ADR-145: CARD_MACHINE, BANK_TRANSFER, STRIPE_LINK or CASH; absent when an email reported
       // it.
-      String method) {}
+      String method,
+      // ADR-159: everything paid on the lead so far, and in how many payments; the fields above are
+      // the latest one's.
+      String total,
+      int payments) {}
 
   /**
    * ADR-136: another open, reserved lead holds a reservation for one of this lead's registrations.
@@ -541,8 +545,8 @@ public final class CrmDtos {
       @jakarta.validation.constraints.Size(max = 1000) String note) {}
 
   /**
-   * Into Reserved / Deposit: any amount above £0, and CARD_MACHINE, BANK_TRANSFER, STRIPE_LINK or
-   * CASH.
+   * Into Reserved / Deposit, and into Handover or Won when money is taken then: any amount above
+   * £0, and CARD_MACHINE, BANK_TRANSFER, STRIPE_LINK or CASH.
    */
   public record DepositPaid(
       @jakarta.validation.constraints.NotNull

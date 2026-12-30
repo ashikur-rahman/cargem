@@ -19,6 +19,24 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - Files: `DECISIONS` (`ADR-158`), `SKILL.md` §0, `UI_UX_SPECIFICATION` (11.2, 8.1, 6), `M-CRM` (`CRM-R-105`), `M-CRM-ACTIVITIES`
   (`ACT-R-25`), `HANDOFF`, `SESSION_JOURNAL`, `docs/demos/LEAD-PAGE-GUIDE.md`, `docs/journal/2026-12-29-lead-page-redesign.md`.
 
+## 2026-12-30 — A deposit with the handover, and the total on the card (ADR-159, user 09:34)
+
+- Moving a lead to **Handover** can record a payment: the amount and how it was received. Optional; cash by a Sales Manager only.
+- The £99 marker shows everything paid on the lead: £99 and £401 read £500.
+- `EP-LBC-004` takes `deposit` with `HANDOVER`; `reservation` adds `total` and `payments`. No migration, endpoint or permission.
+- Files: `DECISIONS`, `M-LEAD-LIFECYCLE`, `API_SPECIFICATION`, `UI_UX_SPECIFICATION`, `END_TO_END_FLOW` 1.40, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-30-handover-deposit.md`.
+
+## 2026-12-29 — End of day: handoff for 30 December (user 17:05)
+
+- Where every version runs, what waits for the user, what is decided but not built, and the next steps. No code.
+- Files: `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-29-wrap-up.md`.
+
+## 2026-12-29 — Cazoo emails keep only the enquiry (INT-R-50, user 14:13)
+
+- Cazoo's advert button, Trustpilot and social links, notices, "Original Recipients" and "CorrelationID" are removed from the lead's message and Email intake. The original is kept, and the reference is still read.
+- No migration, endpoint or permission. Emails already saved need the one-time clean-up (`LEAD_EMAIL_CLEANUP_ENABLED`).
+- Files: `M-INTEGRATION`, `SESSION_JOURNAL`, `docs/journal/2026-12-29-cazoo-email-text.md`.
+
 ## 2026-12-29 — A lead's history says who did each step (ADR-151, user 12:31)
 
 - Each step ends with "by name (role) · at site", or "by System" and what it came from; older steps too.

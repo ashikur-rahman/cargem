@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { covers, depositAmount, paidBy, stageAsks } from "./stageDetails";
+import { addAmounts, covers, depositAmount, paidBy, stageAsks } from "./stageDetails";
 
 describe("what a stage asks for", () => {
   it("goes by the stage, and the first stage asks for nothing", () => {
@@ -15,6 +15,14 @@ describe("what a stage asks for", () => {
     expect(covers("401.00", "401.00")).toBe(true);
     expect(covers("400.99", "401.00")).toBe(false);
     expect(covers("1250.50", "401.00")).toBe(true);
+  });
+});
+
+describe("the total of a lead's payments", () => {
+  it("adds to the penny", () => {
+    expect(addAmounts("99.00", "401.00")).toBe("500.00");
+    expect(addAmounts("0.01", "0.02")).toBe("0.03");
+    expect(addAmounts("1250.55", "0.45")).toBe("1251.00");
   });
 });
 

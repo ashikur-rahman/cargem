@@ -125,14 +125,26 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   await expect(stagePopUp(page).locator(`[data-day="${handoverDay}"]`)).toHaveClass(/is-selected/);
   await stagePopUp(page).getByLabel("Time", { exact: true }).selectOption("15:00");
   await expect(stagePopUp(page).getByRole("status").first()).toContainText("15:00 to 16:00");
+  // With what the customer pays then (ADR-159): both parts or neither, and the new total.
+  await expect(stagePopUp(page)).toContainText("£250.50 received so far.");
+  await stagePopUp(page).getByLabel("Deposit amount").fill("401");
+  await expect(stagePopUp(page)).toContainText("£250.50 received so far, £651.50 with this.");
+  await stagePopUp(page).getByRole("button", { name: /^Move to / }).click();
+  await expect(stagePopUp(page).getByRole("alert")).toContainText("Choose how the deposit was paid");
+  await expect(stagePopUp(page).getByRole("option", { name: "Cash" })).toHaveCount(0);
+  await stagePopUp(page).getByLabel("Deposit received by").selectOption("Card machine");
+  await expectAccessible(page, "dialog");
   await shot(page, "4-handover");
   await saveStage(page);
   await expect(cardIn("HANDOVER")).toBeVisible();
+  const total = cardIn("HANDOVER").getByRole("img", { name: /^Deposit: £651.50 in 2 payments/ });
+  await expect(total).toHaveText("£651.50");
+  await shot(page, "4b-total-on-the-card");
 
   // Back to Reserved / Deposit from the lead's page: the payment is shown, not asked for again.
   await page.goto(leadUrl);
   await moveTo(page, "Reserved / Deposit");
-  await expect(stagePopUp(page)).toContainText("£250.50 is already recorded: bank transfer");
+  await expect(stagePopUp(page)).toContainText("£651.50 is already recorded in 2 payments, the latest £401: card machine");
   await expect(stagePopUp(page).getByLabel("Deposit amount")).toHaveCount(0);
   await expectAccessible(page, "dialog");
   await shot(page, "5-already-recorded");
@@ -144,7 +156,7 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   page.once("dialog", (d) => ((asked = d.message()), void d.accept()));
   await cardIn("RESERVED_DEPOSIT").dragTo(column("QUALIFIED"));
   await expect(stagePopUp(page).getByRole("checkbox", { name: "Email" })).toBeVisible();
-  expect(asked).toContain("£250.50 reservation. Move it back anyway?");
+  expect(asked).toContain("£651.50 reservation. Move it back anyway?");
   await stagePopUp(page).getByRole("button", { name: "Cancel" }).click();
   await expect(cardIn("RESERVED_DEPOSIT")).toBeVisible();
 
@@ -166,8 +178,8 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   ).toBeVisible();
   await expect(history.getByText("£250.50 by bank transfer")).toBeVisible();
   await expect(history.getByText(/^Booked for .*10:30$/)).toBeVisible();
-  await expect(history.getByText(/^Booked for .*15:00$/)).toBeVisible();
-  await expect(history.getByText("£250.50 already recorded")).toBeVisible();
+  await expect(history.getByText(/^Booked for .*15:00; £401 by card machine$/)).toBeVisible();
+  await expect(history.getByText("£651.50 already recorded")).toBeVisible();
   await shot(page, "6-history");
 
   // Reception sees both, with their times and the car.

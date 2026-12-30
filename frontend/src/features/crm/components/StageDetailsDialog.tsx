@@ -7,6 +7,7 @@ import Icon from "@/components/ui/Icon";
 import { crmApi } from "@/features/crm/api";
 import { addMinutes, SLOTS, today, toIso } from "@/features/crm/bookingTime";
 import DepositFields from "@/features/crm/components/DepositFields";
+import HandoverDeposit from "@/features/crm/components/HandoverDeposit";
 import StageForm from "@/features/crm/components/StageForm";
 import VehicleClashNotice from "@/features/crm/components/VehicleClashNotice";
 import {
@@ -40,7 +41,7 @@ export type MovingLead = {
   customerName?: string | undefined;
   vehicleRegistration?: string | undefined;
   assignedUserName?: string | undefined;
-  reservation?: { amount?: string } | undefined;
+  reservation?: { total?: string } | undefined;
 };
 
 const FORM = "stage-details";
@@ -119,6 +120,7 @@ export default function StageDetailsDialog({
           kind={ask}
           lead={lead}
           booked={onRecord?.[ask]}
+          received={onRecord?.deposit?.total}
           onSave={save}
         />
       ) : null}
@@ -205,8 +207,11 @@ function DepositForm({
           checked={another}
           onChange={setAnother}
         >
-          <strong>{formatMoney(paid.amount)}</strong> is already recorded:{" "}
-          {paidBy(paid.method)}, {formatDate(paid.reservedAt)}.
+          <strong>{formatMoney(paid.total)}</strong> is already recorded
+          {paid.payments > 1
+            ? ` in ${paid.payments} payments, the latest ${formatMoney(paid.amount)}`
+            : ""}
+          : {paidBy(paid.method)}, {formatDate(paid.reservedAt)}.
         </OnRecord>
       )}
       {asking && (
@@ -279,20 +284,27 @@ function WonForm({
   );
 }
 
-/** Into Viewing or Handover: the day and the time, which go in the diary for reception to see. */
+/**
+ * Into Viewing or Handover: the day and the time, which go in the diary for reception to see. A
+ * handover also takes a further payment, when there is one (ADR-159).
+ */
 function BookingForm({
   kind,
   lead,
   booked,
+  received,
   onSave,
 }: FormProps & {
   kind: "viewing" | "handover";
   lead: MovingLead;
   booked: BookedItem | undefined;
+  received: string | undefined;
 }) {
   const [another, setAnother] = useState(false);
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
+  const [typed, setTyped] = useState("");
+  const [method, setMethod] = useState<DepositMethod | null>(null);
   const [tried, setTried] = useState(false);
   const asking = !booked || another;
   const { title, minutes } = STAGE_BOOKINGS[kind];
@@ -302,21 +314,38 @@ function BookingForm({
   const vrm = (lead.vehicleRegistration ?? "")
     .replace(/\s+/g, "")
     .toUpperCase();
-  const problem = !asking
+  const amount = depositAmount(typed);
+  const paying = typed.trim() !== "" || method !== null;
+  const unbooked = !asking
     ? null
     : !day
       ? `Choose the day of the ${kind}.`
       : !time
         ? `Choose the time of the ${kind}.`
         : null;
+  const problem = unbooked ?? (paying ? depositProblem(typed, method) : null);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     setTried(true);
-    if (!asking) onSave({});
-    else if (startIso && endIso)
-      onSave({ booking: { dueAt: startIso, endsAt: endIso } });
+    if (problem) return;
+    onSave({
+      ...(asking && startIso && endIso
+        ? { booking: { dueAt: startIso, endsAt: endIso } }
+        : {}),
+      ...(amount && method ? { deposit: { amount, method } } : {}),
+    });
   }
+
+  const deposit = kind === "handover" && (
+    <HandoverDeposit
+      received={received}
+      typed={typed}
+      onTyped={setTyped}
+      method={method}
+      onMethod={setMethod}
+    />
+  );
 
   return (
     <StageForm id={FORM} problem={tried ? problem : null} onSubmit={onSubmit}>
@@ -386,9 +415,11 @@ function BookingForm({
               endIso={endIso}
               typeCode={kind === "viewing" ? "TEST_DRIVE" : "HANDOVER"}
             />
+            {deposit}
           </div>
         </div>
       )}
+      {!asking && deposit}
     </StageForm>
   );
 }

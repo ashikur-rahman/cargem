@@ -30,7 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * What a lead brings into a stage when a person moves it there (ADR-145, user 28 Dec 13:49 and
  * 13:54): into Commu. Started how the customer was contacted, into Reserved / Deposit what was paid
- * and how, into Viewing and Handover when it is booked.
+ * and how, into Viewing and Handover when it is booked. A handover may carry a further payment too
+ * (ADR-159, user 30 Dec 09:34).
  *
  * <p>Each stage asks by its code, never by its place, so it still asks after the stages are put in
  * another order (ADR-144), and only the stage a lead lands in asks. The details are kept in the
@@ -116,7 +117,9 @@ public class StageDetailsService {
     String stage = target.getCode();
     refuseIfNotAsked(request.contact() != null, CONTACT_STAGE.equals(stage), target);
     refuseIfNotAsked(
-        request.deposit() != null, DEPOSIT_STAGE.equals(stage) || WON_STAGE.equals(stage), target);
+        request.deposit() != null,
+        DEPOSIT_STAGE.equals(stage) || HANDOVER_STAGE.equals(stage) || WON_STAGE.equals(stage),
+        target);
     refuseIfNotAsked(
         request.booking() != null,
         VIEWING_STAGE.equals(stage) || HANDOVER_STAGE.equals(stage),
@@ -125,7 +128,7 @@ public class StageDetailsService {
       case CONTACT_STAGE -> contact(request.contact());
       case DEPOSIT_STAGE -> deposit(lead, request.deposit(), actor, now);
       case VIEWING_STAGE -> booking(lead, VIEWING_TYPE, "viewing", request.booking());
-      case HANDOVER_STAGE -> booking(lead, HANDOVER_TYPE, "handover", request.booking());
+      case HANDOVER_STAGE -> handover(lead, request, actor, now);
       case WON_STAGE -> won(lead, request.deposit(), actor, now);
       default -> Kept.NOTHING;
     };
@@ -175,7 +178,7 @@ public class StageDetailsService {
     if (paid == null) {
       return reservations
           .latestOf(lead)
-          .map(r -> Kept.of(pounds(new BigDecimal(r.amount())) + " already recorded", Map.of()))
+          .map(r -> Kept.of(pounds(new BigDecimal(r.total())) + " already recorded", Map.of()))
           .orElseThrow(() -> refuse("Enter the deposit amount and how it was paid"));
     }
     String method = methodOf(paid.method());
@@ -303,6 +306,21 @@ public class StageDetailsService {
     return Kept.of(
         "Booked for " + WHEN.format(made.dueAt()),
         Map.of("activityId", made.id(), "activityType", type));
+  }
+
+  /**
+   * ADR-159 (user 30 Dec 09:34): the handover is booked as before, and what the customer pays at
+   * that point, if anything, is recorded with it by the same rules as any deposit.
+   */
+  private Kept handover(Lead lead, CrmDtos.MoveStageRequest request, long actor, Instant now) {
+    Kept booked = booking(lead, HANDOVER_TYPE, "handover", request.booking());
+    if (request.deposit() == null) {
+      return booked;
+    }
+    Kept paid = deposit(lead, request.deposit(), actor, now);
+    Map<String, Object> audit = new LinkedHashMap<>(booked.audit());
+    audit.putAll(paid.audit());
+    return Kept.of(booked.reason() + "; " + paid.reason(), audit);
   }
 
   /** The lead's booking of this type from today on, in London, that was not cancelled. */

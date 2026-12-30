@@ -10,7 +10,7 @@ const RESERVED_STAGE = "RESERVED_DEPOSIT";
  * the move; this guards against a slip of the mouse.
  */
 export function confirmMoveBack(
-  lead: { reservation?: { amount?: string } | undefined },
+  lead: { reservation?: { total?: string } | undefined },
   to: string,
   stageOrder: string[],
 ): boolean {
@@ -18,8 +18,8 @@ export function confirmMoveBack(
   const reserved = stageOrder.indexOf(RESERVED_STAGE);
   const target = stageOrder.indexOf(to);
   if (reserved < 0 || target < 0 || target >= reserved) return true;
-  const amount = lead.reservation.amount
-    ? `${formatMoney(lead.reservation.amount)} `
+  const amount = lead.reservation.total
+    ? `${formatMoney(lead.reservation.total)} `
     : "";
   return window.confirm(
     `This lead has a ${amount}reservation. Move it back anyway?`,

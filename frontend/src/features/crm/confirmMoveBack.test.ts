@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { confirmMoveBack } from "./confirmMoveBack";
 
 const order = ["NEW_LEAD", "QUALIFIED", "BOOKING_VIEWING", "RESERVED_DEPOSIT", "HANDOVER", "WON"];
-const reserved = { reservation: { amount: "99.00" } };
+const reserved = { reservation: { total: "99.00" } };
 
 function answer(yes: boolean) {
   const confirm = vi.fn(() => yes);

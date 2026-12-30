@@ -2,11 +2,82 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-29 17:10 · `CRM` = `main` on both remotes · the new lead page is on its own branch, not merged (first section below) · the script prints the exact commit.
+> **Last updated:** 2026-12-30 10:00 · `CRM` = `main` = `9f3c9dd` on both remotes; the PC's 8089 is ahead of it by the Cazoo email clean-up and the handover deposit · start with the two sections just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 2026-12-30 10:00: a deposit with the handover, on the PC only
+
+- `ADR-159`: moving a lead to Handover can record a payment, and the £99 marker shows the total paid. On branch `lead-rules-29dec`,
+  on the PC's 8089 to try. **Not pushed:** the user has not asked for it. No migration.
+- The new lead page's branch (8091) does not have the front end of this: it still shows the latest payment, and its Handover pop-up
+  has no deposit. Bring it over when that branch is merged.
+- Way back on the PC: images `cargem-backend-before-handover-deposit` and `cargem-frontend-before-handover-deposit`, and the dump
+  `C:\cargem-backups\cargem-before-handover-deposit-20261230.dump`.
+
+### Position 2026-12-29 end of day: start here on Wednesday 30 December
+
+The user closed the day at 17:05. Run `node scripts/session-start.mjs`, read this section, then
+`docs/journal/2026-12-29-wrap-up.md`.
+
+**Where everything is**
+
+| Place | Version | State |
+|---|---|---|
+| `CRM` and `main`, both remotes | `9f3c9dd`, up to `V22_49` | GitHub's checks passed (13:03) |
+| The server | Not known | It installs `main` by itself. **Not confirmed** by the user: ask whether a lead's History there ends each step with "by" and a name |
+| The PC, port 8089 | `bd55d99` until 30 December (now also the section above), database `V22.49` | `main` plus the Cazoo email clean-up. **Not pushed:** the user chose "My PC only" (14:45). These notes are on top, on branch `lead-rules-29dec` |
+| The PC, port 8091 | `1cfe169`, branch `feature/redesign-lead-insider-page` | The new lead page (decision 158, defined there), to try beside 8089. **It uses 8089's live data.** Not merged, not pushed. Brought up to date with the corrections on 30 December, 09:15 |
+| The PC, port 8092, **stopped** | `d5be983` | A copy of the data with the vehicle work and 13 made-up cars. `docker start` on the four `cargem-vehicles-…` containers, postgres first, brings it back |
+| Branch `vehicle-identity-29dec` | `5064de4` | Vehicle data, steps 1 to 3 (decisions 152 to 157, defined there). The user leaves it on its branch until the FileMaker step (16:48). Not pushed |
+
+- All three branches start at `9f3c9dd` and exist on the PC only. Their own sessions report that they join without a clash in the
+  code; some documents need both sides kept by hand.
+- **The next free migration on `main` is `V22_50`.** The vehicle branch uses `V22_50` to `V22_60`, but they are not reserved: they get
+  new numbers when it is merged.
+- The PC has little memory: about 1 GB was free with all copies running. Look before a build, and do not run the test suites
+  beside one.
+- To take the extra copies away, from any checkout: `C:\cargem-backups\lead-page-redesign\second-front-end.sh remove` and
+  `C:\cargem-backups\vehicle-identity\second-copy.sh remove` (this one deletes the copied data).
+
+**Waiting for the user** (ask these together)
+
+1. What do they think of the new lead page, and does it replace the one on 8089?
+2. Push the Cazoo clean-up to `main`? The server then needs its own one-time clean-up, as on 28 December. Remove the last lines of
+   eBay emails ("Original Recipients", "CorrelationID") too?
+3. FileMaker (step 4 of the vehicle plan): their word to start, a view-only account with Data API access, its password in the
+   PC's `.env` and never in a document; and VehicleDataGlobal's written storage terms and MOT price.
+4. Whether the server shows today's work, and whether Microsoft 365 sending is on there: the 48-hour review email reaches
+   people only then.
+5. Offered, not answered: the footers of Carwow emails and the extra lines of CarGurus; removing a deposit altogether; a restart
+   setting in `compose.yml`; Docker Desktop starting at sign-in on the PC.
+
+**Decided, not built. None of it starts before the user says so.**
+
+- Autotrader live leads: Autotrader gives test deals and production access only with a working webhook, and allows polling only
+  for the first load at go-live. Cargem has no receiver yet, and it needs a public https address. The user said not to
+  develop it yet.
+- Moving between dealerships: only the two named platform administrators, every move logged (`C-3`). It waits with V23.
+- What is left of `MD-20` (a viewing report), `MD-21`, `MD-22` and `MD-23`.
+
+**Known fault, on `main` and 8089:** an email closed without sending stays in memory while the form looks empty, on the lead page
+and in the Inbox, so the next email to the same customer could carry the old text. The new lead page's branch fixes both places.
+
+**Stays as it is:** the 38 open leads of the test administrator (the user is testing, 12:17).
+
+**Still open from yesterday's section below:** "Documents that are behind" (now also `ADR-148` to `ADR-151`), "Known faults and
+limits" (the copy button in Previous enquiries is fixed since `c9acac4`), and all of "Before the public domain opens". Its questions
+1 to 9 are answered.
+
+### 2026-12-29 15:00: the Cazoo email clean-up, on the PC only
+
+- `INT-R-50` now covers Cazoo (journal `2026-12-29-cazoo-email-text.md`), on branch `lead-rules-29dec`. All suites pass: 159 + 252 + 118.
+  The one-time clean-up ran on the PC: 651 emails read again, 48 lead messages cleaned, each only shortened at its end.
+- **Not pushed:** the user chose "My PC only" (14:45). Once pushed, the server needs its own one-time clean-up, as on 28 Dec.
+- Way back on the PC: images `cargem-backend-before-cazoo-text` and `cargem-frontend-before-cazoo-text`, and the dump
+  `C:\cargem-backups\cargem-before-cazoo-text-20261229.dump`.
 
 ### 2026-12-29 17:10, end of day: the new lead page, on its own branch, to try at `localhost:8091`
 
