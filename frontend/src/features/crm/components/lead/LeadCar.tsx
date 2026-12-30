@@ -49,7 +49,6 @@ export default function LeadCar({
   // After the primary registration changed, a deposit and those leads are still about the car reserved.
   const other = (vrm?: string) =>
     vrm && plain(vrm) !== plain(registration ?? "") ? vrm : undefined;
-  const paidOn = other(l.reservation?.registration);
   // Seen without opening a tab once there is an application (client 18 Dec).
   const financed =
     finance && finance.status !== "NOT_STARTED"
@@ -87,7 +86,7 @@ export default function LeadCar({
 
       {l.reservation && (
         <Fact
-          label={paidOn ? `Deposit on ${paidOn}` : "Deposit"}
+          label={`Deposit${paidOn(l, registration)}`}
           value={<ReservedMarker r={l.reservation} />}
           onClick={onDeals}
         />
@@ -233,6 +232,17 @@ function OpenLead({ lead: o }: { lead: OpenOnRegistration }) {
 }
 
 const plain = (vrm: string) => vrm.replace(/\s/g, "");
+
+/**
+ * The car a deposit is for, when that is not the one in the tile. The amount is everything paid on the
+ * lead (ADR-159), so payments for several cars name none of them; Quotes & deals lists each.
+ */
+function paidOn(l: LeadDetail, registration = ""): string {
+  const paid = l.deposits?.length ? l.deposits : [l.reservation];
+  const cars = [...new Set(paid.map((p) => plain(p?.registration ?? "")))].filter(Boolean);
+  if (cars.length > 1) return ` on ${cars.length} cars`;
+  return cars[0] && cars[0] !== plain(registration) ? ` on ${cars[0]}` : "";
+}
 
 /** One line per other lead and reservation: the same one could be listed twice (client 22 Dec). */
 function onePerReservation(all: ReservedElsewhere[]): ReservedElsewhere[] {

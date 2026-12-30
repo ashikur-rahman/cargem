@@ -250,6 +250,13 @@ describe("the lead page", () => {
       "Deposit on AB12CDE £1,635",
       "Other leads on AB12CDE 1 open",
     ]);
+    // The amount is everything paid, so two payments for two cars are not said to be for one of them.
+    const paid = (id: number, registration: string) =>
+      ({ id, registration, amount: "99.00", reservedAt, version: 0, corrections: [] });
+    const twice = (...cars: string[]) => ({ reservation, deposits: cars.map((c, i) => paid(i + 1, c)) });
+    expect(lines(twice("AB12CDE", "XY21ZZZ"))).toEqual(["Deposit on 2 cars £1,635"]);
+    expect(lines(twice("XY21ZZZ", "XY21ZZZ"))).toEqual(["Deposit on XY21ZZZ £1,635"]);
+    expect(lines(twice("AB12CDE", "AB12CDE"))).toEqual(["Deposit £1,635"]);
     // On a closed lead nobody else has to be warned.
     const closed = { wonAt: reservedAt, stageCode: "WON", reservation, openElsewhere: [open] };
     expect(lines(closed)).toEqual(["Deposit £1,635"]);
