@@ -25,6 +25,15 @@ async function signIn(page: Page) {
 }
 
 async function expectFitsAndAccessible(page: Page) {
+  // A sheet fades in: its colours count once it stands still. A skeleton pulses without an end.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished),
+    ).then(() => undefined),
+  );
   const [content, screen] = await page.evaluate(() => [
     document.documentElement.scrollWidth,
     document.documentElement.clientWidth,
