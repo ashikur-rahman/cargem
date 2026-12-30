@@ -165,7 +165,6 @@ describe("the lead page", () => {
       "Stage: Commu. Started 3 days , overdue",
       "Hot",
       "Salesperson: Jo Lee",
-      "Call",
       "Schedule",
       "Ask AI off",
       "+447700900123",
@@ -191,6 +190,8 @@ describe("the lead page", () => {
       expect(text).toContain(part);
     expect(html).toContain('aria-label="Registrations"');
     expect(html).toContain('aria-label="Edit customer details"');
+    // Calling is under the tabs, not also at the top (user 30 Dec 12:58).
+    expect(html).not.toMatch(/tel:|>Call</);
     expect(html.match(/role="tab"/g)).toHaveLength(5);
     for (const tab of ["Timeline", "WhatsApp", "Documents", "Appointments", "Quotes & deals"])
       expect(text).toContain(tab);
@@ -318,7 +319,7 @@ describe("the lead page", () => {
     const text = words(html);
     expect(text).toContain("Do not contact");
     expect(text).toContain("calling and sending are switched off");
-    for (const gone of ["Reply", "Log a call", "Send a", "Dial"]) expect(text).not.toContain(gone);
+    for (const gone of ["Reply", "Log a call", "Send a"]) expect(text).not.toContain(gone);
     expect(html).not.toMatch(/tel:|wa\.me/);
     expect(words(draw(MANAGER, { doNotContact: true }, { tab: "whatsapp" }))).not.toMatch(
       /Open the chat|Write a message/,

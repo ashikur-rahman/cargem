@@ -10,13 +10,13 @@ import type { ScheduleTarget } from "@/features/crm/components/ScheduleDialog";
 import TemperatureMark from "@/features/crm/components/TemperatureMark";
 import type { LeadDetail, LeadOptions } from "@/features/crm/types";
 import { useCan, P } from "@/lib/permissions";
-import { telLink } from "@/lib/phone";
 import { useNarrow } from "@/lib/useNarrow";
 
 /**
  * The top of the lead page in one line (ADR-158, the user's reference of 29 Dec): the way back and the
  * customer's name; the lead's stage, temperature and salesperson as pills that open to change them;
- * then the next lead and the quick actions. A phone has the big contact buttons instead (ADR-141).
+ * then the next lead and the quick actions. Calling is not among them (user 30 Dec 12:58): Log a call
+ * under the tabs dials the number too. A phone has the big contact buttons instead (ADR-141).
  */
 export default function LeadTopBar({
   lead: l,
@@ -24,7 +24,6 @@ export default function LeadTopBar({
   back,
   next,
   target,
-  onCall,
   onEmail,
 }: {
   lead: LeadDetail;
@@ -34,13 +33,11 @@ export default function LeadTopBar({
   /** Previous and next lead, when there is a list. */
   next?: ReactNode;
   target: ScheduleTarget;
-  onCall: () => void;
   onEmail: () => void;
 }) {
   const canFollowUp = useCan(P.crmManageActivity);
   const narrow = useNarrow();
   const isOpen = !l.wonAt && !l.lostAt;
-  const phone = l.doNotContact ? undefined : l.customerPhone;
   // Leads goes to a person's own default view unless the link says that the list was chosen (ADR-105).
   const chosen = back === "/crm/leads" ? undefined : { chosen: true };
 
@@ -68,21 +65,6 @@ export default function LeadTopBar({
         {next}
         {!narrow && (
           <div className="lw-quick" role="group" aria-label="Quick actions">
-            {phone && (
-              <a
-                className="icon-button lw-dial"
-                href={telLink(phone)}
-                aria-label={`Dial ${phone}`}
-                title={`Dial ${phone} with this device`}
-              >
-                <Icon name="phone" size={17} />
-              </a>
-            )}
-            {phone && canFollowUp && (
-              <button type="button" className="button-secondary" onClick={onCall}>
-                Call
-              </button>
-            )}
             {/* Also on a won or lost lead: a handover comes after the sale. */}
             {canFollowUp && <ScheduleButton target={target} />}
             <AskAi />

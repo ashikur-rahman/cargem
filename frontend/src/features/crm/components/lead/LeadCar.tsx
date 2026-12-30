@@ -79,7 +79,7 @@ export default function LeadCar({
             title="Add a registration or choose the primary one"
             onClick={() => setChoosing(true)}
           >
-            <Icon name="pencil" size={17} />
+            <Icon name="pencil" size={16} />
           </button>
         )}
       </div>
@@ -196,8 +196,8 @@ function Fact({
       aria-controls={controls}
       onClick={onClick}
     >
-      <span>{label}</span>
-      <strong className={tone}>{value}</strong>
+      <span className="lw-fact-label">{label}</span>
+      <span className={tone}>{value}</span>
       <Icon
         name={
           expanded === undefined

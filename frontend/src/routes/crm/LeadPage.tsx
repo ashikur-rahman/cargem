@@ -283,7 +283,6 @@ function LeadWorkspace({ publicId }: { publicId: string }) {
           )
         }
         target={scheduleTarget}
-        onCall={() => setCalling(true)}
         onEmail={() => write("EMAIL")}
       />
       {outcome === "ATTACHED" && (

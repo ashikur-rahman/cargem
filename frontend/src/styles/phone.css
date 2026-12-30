@@ -904,6 +904,8 @@
 
   .lw-main > .tabs-panel:not(.lw-details),
   .lw-block {
+    --lw-line: 28px;
+
     padding: 16px;
   }
 
@@ -929,6 +931,10 @@
 
   .lw-car-head > .icon-button {
     margin-right: -14px;
+  }
+
+  .lw-contact .contact-line > span {
+    padding: 4px 0;
   }
 
   .lw-contact .contact-copy {

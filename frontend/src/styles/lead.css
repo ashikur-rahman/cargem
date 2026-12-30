@@ -348,11 +348,6 @@ a.lw-crumb:hover {
   color: var(--color-text-subtle);
 }
 
-.lw-dial {
-  color: var(--color-accent-text);
-  border: 1px solid var(--color-border-strong);
-}
-
 .lw-ai {
   display: inline-flex;
   gap: 6px;
@@ -385,6 +380,27 @@ a.lw-crumb:hover {
 
 /* ---------- Left panel ---------- */
 
+/* One text for the whole panel and one height for its lines (user 30 Dec 12:58): grey for what a line is
+   about, black or a status colour for what it says. Only the headings are larger. 24px is as close as two
+   copy buttons can stand and still be pressed one by one (WCAG 2.5.8). */
+.lw-block {
+  --lw-line: 24px;
+
+  font-size: var(--text-sm);
+}
+
+/* A finger needs more room than a mouse; a phone has its own sizes (phone.css). */
+@media (pointer: coarse) {
+  .lw-block {
+    --lw-line: 32px;
+  }
+}
+
+/* What opens over the page is not part of the panel. */
+.lw-block dialog {
+  font-size: var(--text-base);
+}
+
 /* A long name keeps its own line and what stands beside it goes under it. */
 .lw-block-head {
   display: flex;
@@ -396,9 +412,19 @@ a.lw-crumb:hover {
   margin-bottom: 8px;
 }
 
+/* Text follows its heading like any next line. */
+.lw-block-head:has(+ .lw-contact, + .text-subtle) {
+  margin-bottom: 0;
+}
+
+.lw-block > .text-subtle {
+  margin: 3px 0 0;
+}
+
 .lw-name {
   margin: 0;
   min-width: 0;
+  font-size: var(--text-base);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -423,21 +449,31 @@ a.lw-crumb:hover {
   margin: -3px 2px -3px 0;
 }
 
+/* As quiet as the copy buttons and arrows under it. */
+:is(.lw-block-head, .lw-car-head) > .icon-button {
+  color: var(--color-text-muted);
+}
+
+:is(.lw-block-head, .lw-car-head) > .icon-button:hover {
+  color: var(--color-text);
+}
+
 .lw-block-head > h2 {
   font-size: var(--text-base);
 }
 
 .lw-others > h3,
 .lw-more > h3 {
-  font-size: var(--text-base);
+  font-size: inherit;
   font-weight: 400;
   letter-spacing: 0;
+}
+
+.lw-others > h3 {
   color: var(--color-text-muted);
 }
 
 .lw-contact {
-  display: grid;
-  gap: 2px;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -447,11 +483,14 @@ a.lw-crumb:hover {
 .lw-contact .contact-line {
   display: flex;
   align-items: flex-start;
-  min-height: 25px;
+  min-height: var(--lw-line);
+  font-size: inherit;
 }
 
+/* The first line level with the copy button, also where an address needs two. */
 .lw-contact .contact-line > span {
   padding: 2px 0;
+  line-height: 20px;
 }
 
 .lw-contact .contact-value {
@@ -470,19 +509,20 @@ a.lw-crumb:hover {
   flex-wrap: wrap;
   gap: 6px 8px;
   align-items: center;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
 }
 
 .lw-more {
-  margin-top: 14px;
+  margin-top: 8px;
 }
 
 .lw-more > summary {
   display: flex;
   gap: 8px;
   align-items: center;
+  min-height: var(--lw-line);
   padding-right: 12px;
-  color: var(--color-text);
+  color: var(--color-text-muted);
   list-style: none;
   cursor: pointer;
 }
@@ -491,15 +531,14 @@ a.lw-crumb:hover {
   display: none;
 }
 
-.lw-more > summary > .text-muted {
+.lw-more > summary > span {
   flex: 1;
-  font-size: var(--text-sm);
+  color: var(--color-text);
   text-align: right;
 }
 
 .lw-more > summary > .icon {
   flex: none;
-  color: var(--color-text-muted);
 }
 
 .lw-more[open] > summary > .icon {
@@ -549,6 +588,10 @@ a.lw-crumb:hover {
   border-radius: var(--radius-tile);
 }
 
+.lw-car:has(> .lw-fact) {
+  padding-bottom: 8px;
+}
+
 .lw-car-head {
   display: flex;
   gap: 12px;
@@ -576,42 +619,40 @@ a.lw-crumb:hover {
 
 .lw-car-text > p {
   margin: 2px 0 0;
-  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
-/* What it is on the left, what it says on the right in one size, then where it goes. */
+/* What it is on the left, what it says on the right, then where it goes. */
 .lw-fact {
   display: flex;
   gap: 8px;
   align-items: center;
   width: 100%;
-  min-height: 34px;
-  padding: 4px 8px;
+  min-height: var(--lw-line);
+  padding: 2px 8px;
   font: inherit;
   color: var(--color-text);
   text-align: left;
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-chip);
 }
 
 .lw-fact:hover {
   background: var(--color-segment);
 }
 
+/* A badge's colour, without its box. */
 .lw-fact > span {
+  flex: none;
+  background: none;
+}
+
+.lw-fact > .lw-fact-label {
   flex: 1;
   min-width: 0;
   color: var(--color-text-muted);
-}
-
-/* A badge's colour, without its box. */
-.lw-fact > strong {
-  flex: none;
-  font-weight: 600;
-  background: none;
 }
 
 .lw-fact > .icon {
@@ -619,16 +660,15 @@ a.lw-crumb:hover {
   color: var(--color-text-muted);
 }
 
-/* The amount alone, as large as the other values and without its pill. */
-.lw-fact > strong > .reserved-marker {
+/* The amount alone, in the same text as the other values and without its pill. */
+.lw-fact > span > .reserved-marker {
   padding: 0;
-  font-size: inherit;
-  line-height: inherit;
+  font: inherit;
   cursor: inherit;
   background: none;
 }
 
-.lw-fact > strong > .reserved-marker > .icon {
+.lw-fact > span > .reserved-marker > .icon {
   display: none;
 }
 
@@ -642,12 +682,12 @@ a.lw-crumb:hover {
   display: flex;
   gap: 8px;
   align-items: center;
-  min-height: 30px;
+  min-height: var(--lw-line);
   padding: 2px 8px;
 }
 
 .lw-others {
-  margin-top: 18px;
+  margin-top: 12px;
 }
 
 .lw-others > h3 {
@@ -665,8 +705,12 @@ a.lw-crumb:hover {
   gap: 6px 16px;
   align-items: center;
   justify-content: space-between;
-  min-height: 28px;
-  margin-top: 10px;
+  min-height: var(--lw-line);
+  margin-top: 8px;
+}
+
+.lw-line + .lw-line {
+  margin-top: 4px;
 }
 
 .lw-line > h3 {
@@ -745,7 +789,6 @@ a.lw-row:hover {
 }
 
 .lw-row-facts {
-  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -793,6 +836,7 @@ a.lw-row:hover {
   max-height: 160px;
   padding: 2px 4px;
   font: inherit;
+  font-size: var(--text-base);
   color: var(--color-text);
   resize: none;
   background: transparent;
@@ -1247,7 +1291,7 @@ time.ltl-meta {
 
 /* A narrower desk or a small tablet: the bar has fewer words, which stay in place for a screen reader, so
    it fits one line where it can and never makes the page wider. What it leaves out is a press away: the
-   way back is the arrow, the days are in the stage's panel and the number to dial in the Call pop-up. */
+   way back is the arrow and the days are in the stage's panel. */
 @media (min-width: 1100px) and (max-width: 1599px), (min-width: 768px) and (max-width: 899px) {
   .lw-next-word,
   .lw-ask,
@@ -1274,10 +1318,6 @@ time.ltl-meta {
 }
 
 @media (min-width: 1100px) and (max-width: 1399px) {
-  .lw-dial {
-    display: none;
-  }
-
   .lw-main > .tabs {
     gap: 22px;
   }

@@ -90,7 +90,7 @@ export default function LeadCustomer({
             title={editLabel}
             onClick={() => setEditing(true)}
           >
-            <Icon name="pencil" size={17} />
+            <Icon name="pencil" size={16} />
           </button>
         )}
         {canAddCustomer && (
@@ -126,7 +126,7 @@ export default function LeadCustomer({
       <details className="lw-more">
         <summary>
           Lead details
-          <span className="text-muted">Created {formatShort(l.createdAt)}</span>
+          <span>Created {formatShort(l.createdAt)}</span>
           <Icon name="chevron-down" size={16} />
         </summary>
         <dl className="detail-list">

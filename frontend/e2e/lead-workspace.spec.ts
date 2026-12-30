@@ -33,8 +33,9 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/dashboard/);
 }
 
-/** A lead made through the API with the signed-in session; each has a phone number of its own. */
-async function lead(page: Page, firstName: string, lastName: string, n: number): Promise<string> {
+/** A lead made through the API with the signed-in session; each has a phone number of its own, and a
+ *  car of its own unless it is about the car of another one. */
+async function lead(page: Page, firstName: string, lastName: string, n: number, car = n): Promise<string> {
   const cookies = await page.context().cookies();
   const xsrf = cookies.find((c) => c.name === "XSRF-TOKEN")?.value ?? "";
   const made = await page.request.post("/api/v1/crm/leads", {
@@ -45,7 +46,7 @@ async function lead(page: Page, firstName: string, lastName: string, n: number):
       phone: `07700 ${n}${stamp.slice(1)}`,
       email: `${firstName}.${lastName}@example.com`.toLowerCase(),
       sourceCode: "WEBSITE",
-      vehicleRegistration: `W${n}${stamp.slice(3)}LWS`,
+      vehicleRegistration: `W${car}${stamp.slice(3)}LWS`,
     },
   });
   expect(made.status(), await made.text()).toBeLessThan(300);
@@ -122,6 +123,7 @@ test("tabs keep what is typed; a call and a WhatsApp message are recorded on the
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1645, height: 917 });
   const id = await lead(page, "Tia", `Work${stamp}`, 4);
+  await lead(page, "Ria", `Work${stamp}`, 8, 4);
   await page.goto(`/crm/leads/${id}`);
   await expect(stagePill(page)).toContainText("Stage: New Lead");
   await expect(salesperson(page, "E2E Sales")).toBeVisible();
@@ -151,7 +153,12 @@ test("tabs keep what is typed; a call and a WhatsApp message are recorded on the
   await saveNote(page, "Prefers to be called after five");
   await expect(page.getByLabel("Note", { exact: true })).toHaveValue("");
 
-  // A call: the number dials from this device, and what came of it is asked for.
+  // A call: the number dials from this device, and what came of it is asked for. That is under the
+  // tabs only (user 30 Dec 12:58).
+  await expect(page.getByRole("group", { name: "Quick actions" }).getByRole("button")).toHaveText([
+    "Schedule",
+    /^Ask AI/,
+  ]);
   await page.getByRole("button", { name: "Log a call" }).click();
   const call = page.getByRole("dialog", { name: `Call Tia Work${stamp}` });
   await expect(call.getByRole("link", { name: /^\+44770/ })).toHaveAttribute("href", /^tel:\+44770\d+$/);
@@ -224,6 +231,23 @@ test("tabs keep what is typed; a call and a WhatsApp message are recorded on the
     );
   expect(looks.length).toBeGreaterThan(1);
   expect(new Set(looks).size).toBe(1);
+  // How to reach them and what is known about the car are the same text, a line as close to the next
+  // (user 30 Dec 12:58).
+  const lines = (selector: string) =>
+    page.locator(selector).evaluateAll((all) =>
+      all.map((line) => {
+        const text = [...line.querySelectorAll("span:not(.visually-hidden)")].map((span) => {
+          const { fontFamily, fontSize, fontWeight } = getComputedStyle(span);
+          return `${fontSize} ${fontWeight} ${fontFamily}`;
+        });
+        return `${line.getBoundingClientRect().height} ${[...new Set(text)].join()}`;
+      }),
+    );
+  await expect(enquiries(page).getByRole("button", { name: "Other leads on this car 1 open" })).toBeVisible();
+  const reach = await lines(".lw-contact .contact-line");
+  expect(reach).toHaveLength(3);
+  expect(new Set([...reach, ...(await lines(".lw-fact"))]).size).toBe(1);
+
   await customer(page).getByRole("button", { name: "Edit customer details" }).click();
   const edit = page.getByRole("dialog", { name: "Edit customer details" });
   await expect(edit.getByLabel("First name")).toHaveValue("Tia");
