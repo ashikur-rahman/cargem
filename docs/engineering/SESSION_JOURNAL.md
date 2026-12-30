@@ -114,6 +114,7 @@ entry is the durable record.
 | 2026-12-29 | [lead-rules](./../journal/2026-12-29-lead-rules.md) | Won's deposit, cash by the Sales Manager, hot, warm and cold, quiet leads, the 48-hour viewing warning, old review emails cleared, the review email (off), the logo, names in the history, sorting by hot, warm or cold (`ADR-148…151`) | see entry |
 | 2026-12-30 | [timeline-finance](./../journal/2026-12-30-timeline-finance.md) | Finance steps, shared and cancelled documents on the lead's timeline, at once and not after a reload (`ADR-158` amended); front end only | see entry |
 | 2026-12-30 | [left-side](./../journal/2026-12-30-left-side.md) | A tidier left side of the lead page: the name opens the customer, plain sources, the car as one tile with one fact to a line; then one text and line height for all of it, and calling only under the tabs (`ADR-158` amended); front end only. The user takes the page into use (13:24) | see entry |
+| 2026-12-30 | [lead-page-to-main](./../journal/2026-12-30-lead-page-to-main.md) | The new lead page, the handover deposit and the Cazoo clean-up joined, on 8089 and to `main` (user, 13:24); no new behaviour | see entry |
 
 ## Conventions
 

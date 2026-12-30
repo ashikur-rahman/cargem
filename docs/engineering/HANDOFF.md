@@ -2,42 +2,45 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-30 10:00 · `CRM` = `main` = `9f3c9dd` on both remotes; the PC's 8089 is ahead of it by the Cazoo email clean-up and the handover deposit · start with the two sections just below · the script prints the exact commit.
+> **Last updated:** 2026-12-30 13:45 · the new lead page, the handover deposit and the Cazoo clean-up go to `CRM` and `main` on both remotes · start with the section just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### 2026-12-30 10:00: a deposit with the handover, on the PC only
+### 2026-12-30 13:24: the new lead page is taken into use, and everything goes to `main`
 
-- `ADR-159`: moving a lead to Handover can record a payment, and the £99 marker shows the total paid. On branch `lead-rules-29dec`,
-  on the PC's 8089 to try. **Not pushed:** the user has not asked for it. No migration.
-- **The new lead page on 8091 has it too** since 10:15 (user's yes, 10:04), with the finance steps and sent documents on its timeline
-  (user, 09:43). It ran `50d52cb` of branch `lead-page-with-deposit-30dec`: `1cfe169`, this change, that fix (`cbf7c12`) and a
-  test correction. Front end only, on 8089's server and live data; 8089 was not touched. The branch
-  `feature/redesign-lead-insider-page` holds that fix's documents (`960a4bd`). Further work on the lead page starts from the
-  combined branch. Not pushed, not merged.
-- Way back on the PC: images `cargem-backend-before-handover-deposit` and `cargem-frontend-before-handover-deposit`, and the dump
-  `C:\cargem-backups\cargem-before-handover-deposit-20261230.dump`.
+- The user, after trying it at `localhost:8091`: *"Great Now merge this branch and we will carry forward with this UI. so 8089 and 8091
+  looks same. and push all the changes to main so my server get the updates"*. So `main` gets three things, no migration:
+  the new lead page (`ADR-158`), a deposit with the move to Handover and the total paid on the card (`ADR-159`), and the Cazoo email
+  clean-up (`INT-R-50`). `vehicle-identity-29dec` stays on its branch (user, 29 December, 16:48).
+- **One branch again:** `lead-rules-29dec` holds all of it. `lead-page-with-deposit-30dec` and `feature/redesign-lead-insider-page` have
+  done their work; start nothing new from them.
+- **The server needs its one-time clean-up** of Cazoo emails already saved on leads: `LEAD_EMAIL_CLEANUP_ENABLED=true` in its `.env` for
+  one start, read the log line "Lead email clean-up", then `false` again. Not confirmed by the user yet.
+- **Port 8091** is a second front end, container `cargem-lead-page-frontend`, on the server and live data of 8089. It shows the same page
+  and can go: `bash /c/cargem-backups/lead-page-redesign/second-front-end.sh remove`.
+- Every old function of the lead page and its new place: `docs/demos/LEAD-PAGE-GUIDE.md`, section 1. Journals of the day:
+  `2026-12-30-handover-deposit.md`, `2026-12-30-timeline-finance.md`, `2026-12-30-left-side.md`.
+- 8089 has it since 13:32; only its front end changed. Way back: the image `cargem-frontend-before-lead-page`, and the dump
+  `C:\cargem-backups\cargem-before-lead-page-20261230.dump`.
+- **When `vehicle-identity-29dec` is merged:** `DECISIONS`, `SESSION_JOURNAL` and `HANDOFF` clash because both add lines at the same
+  place; keeping both sides is right.
 
-### Position 2026-12-29 end of day: start here on Wednesday 30 December
-
-The user closed the day at 17:05. Run `node scripts/session-start.mjs`, read this section, then
-`docs/journal/2026-12-29-wrap-up.md`.
+### Position 2026-12-29 end of day, brought up to date on 30 December, 13:45
 
 **Where everything is**
 
 | Place | Version | State |
 |---|---|---|
-| `CRM` and `main`, both remotes | `9f3c9dd`, up to `V22_49` | GitHub's checks passed (13:03) |
+| `CRM` and `main`, both remotes | The section above, up to `V22_49` | See GitHub's checks |
 | The server | Not known | It installs `main` by itself. **Not confirmed** by the user: ask whether a lead's History there ends each step with "by" and a name |
-| The PC, port 8089 | `bd55d99` until 30 December (now also the section above), database `V22.49` | `main` plus the Cazoo email clean-up. **Not pushed:** the user chose "My PC only" (14:45). These notes are on top, on branch `lead-rules-29dec` |
-| The PC, port 8091 | `5e2b237`, branch `lead-page-with-deposit-30dec`, since 30 December, 13:17: no Call at the top, one text size on the left, a tidier customer and enquiries panel, and "Deposit on 2 cars" when payments are for two (`50d52cb` before that) | The new lead page (decision 158, defined there), to try beside 8089. **It uses 8089's live data.** Not merged, not pushed. Brought up to date with the corrections on 30 December, 09:15 |
+| The PC, port 8089 | The section above, database `V22.49` | The same as `main` |
+| The PC, port 8091 | `5e2b237` | The same page as 8089, on its live data. Can be removed |
 | The PC, port 8092, **stopped** | `d5be983` | A copy of the data with the vehicle work and 13 made-up cars. `docker start` on the four `cargem-vehicles-…` containers, postgres first, brings it back |
 | Branch `vehicle-identity-29dec` | `5064de4` | Vehicle data, steps 1 to 3 (decisions 152 to 157, defined there). The user leaves it on its branch until the FileMaker step (16:48). Not pushed |
 
-- All three branches start at `9f3c9dd` and exist on the PC only. Their own sessions report that they join without a clash in the
-  code; some documents need both sides kept by hand.
+- `vehicle-identity-29dec` starts at `9f3c9dd` and exists on the PC only.
 - **The next free migration on `main` is `V22_50`.** The vehicle branch uses `V22_50` to `V22_60`, but they are not reserved: they get
   new numbers when it is merged.
 - The PC has little memory: about 1 GB was free with all copies running. Look before a build, and do not run the test suites
@@ -47,8 +50,8 @@ The user closed the day at 17:05. Run `node scripts/session-start.mjs`, read thi
 
 **Waiting for the user** (ask these together)
 
-1. What do they think of the new lead page, and does it replace the one on 8089?
-2. Push the Cazoo clean-up to `main`? The server then needs its own one-time clean-up, as on 28 December. Remove the last lines of
+1. (Answered on 30 December: the new lead page replaces the old one.)
+2. Has the server's one-time Cazoo clean-up run? Remove the last lines of
    eBay emails ("Original Recipients", "CorrelationID") too?
 3. FileMaker (step 4 of the vehicle plan): their word to start, a view-only account with Data API access, its password in the
    PC's `.env` and never in a document; and VehicleDataGlobal's written storage terms and MOT price.
@@ -65,9 +68,6 @@ The user closed the day at 17:05. Run `node scripts/session-start.mjs`, read thi
 - Moving between dealerships: only the two named platform administrators, every move logged (`C-3`). It waits with V23.
 - What is left of `MD-20` (a viewing report), `MD-21`, `MD-22` and `MD-23`.
 
-**Known fault, on `main` and 8089:** an email closed without sending stays in memory while the form looks empty, on the lead page
-and in the Inbox, so the next email to the same customer could carry the old text. The new lead page's branch fixes both places.
-
 **Stays as it is:** the 38 open leads of the test administrator (the user is testing, 12:17).
 
 **Still open from yesterday's section below:** "Documents that are behind" (now also `ADR-148` to `ADR-151`), "Known faults and
@@ -78,26 +78,9 @@ limits" (the copy button in Previous enquiries is fixed since `c9acac4`), and al
 
 - `INT-R-50` now covers Cazoo (journal `2026-12-29-cazoo-email-text.md`), on branch `lead-rules-29dec`. All suites pass: 159 + 252 + 118.
   The one-time clean-up ran on the PC: 651 emails read again, 48 lead messages cleaned, each only shortened at its end.
-- **Not pushed:** the user chose "My PC only" (14:45). Once pushed, the server needs its own one-time clean-up, as on 28 Dec.
+- On 29 December the user chose "My PC only" (14:45); it goes to `main` on 30 December (13:24). The server needs its own one-time clean-up.
 - Way back on the PC: images `cargem-backend-before-cazoo-text` and `cargem-frontend-before-cazoo-text`, and the dump
   `C:\cargem-backups\cargem-before-cazoo-text-20261229.dump`.
-
-### 2026-12-29 17:10, end of day: the new lead page, on its own branch, to try at `localhost:8091`
-
-- Branch `feature/redesign-lead-insider-page`, from `9f3c9dd`, front end only (`ADR-158`): the lead page after the user's
-  picture. The user (14:54): *"Do not merge into any other branch or deploy without approval."* So not pushed, not merged, not on 8089.
-- Made in the cloud, which cannot push. The branch is handed over as a bundle; the PC fetches it.
-- On the PC since 16:49 (user's yes, 16:46): a second front end, container `cargem-lead-page-frontend`, at `http://localhost:8091`, on
-  the server and the live data of 8089, which was not touched. To remove it:
-  `bash /c/cargem-backups/lead-page-redesign/second-front-end.sh remove`.
-- **First on 30 December:** that copy still shows the first version, `b1c5aab`. The branch has the corrections of 17:00 (`ee09a5d`: the
-  count that hid its icon, long names). Bring them there with `second-front-end.sh update`; the bundle, the script and its README are
-  in the project files, folder `lead-page-redesign`. Then the user tries the page and says what to change.
-- Every old function and its new place: `docs/demos/LEAD-PAGE-GUIDE.md`, section 1. The steps to try are in the same guide.
-- `vehicle-identity-29dec` also starts at `9f3c9dd`. Tried together: the code joins by itself; `DECISIONS`, `SESSION_JOURNAL` and
-  `HANDOFF` clash because both add lines at the same place, and keeping both sides is right. Type check, lint, 231 screen tests and
-  `doc-lint` pass on the two together; the server and browser tests were not run on them together.
-- Journal: `2026-12-29-lead-page-redesign.md`.
 
 ### 2026-12-29 12:55: history names and hot, warm, cold sorting, on the PC and on `main`
 
