@@ -32,7 +32,7 @@ The user closed the day at 17:05. Run `node scripts/session-start.mjs`, read thi
 | `CRM` and `main`, both remotes | `9f3c9dd`, up to `V22_49` | GitHub's checks passed (13:03) |
 | The server | Not known | It installs `main` by itself. **Not confirmed** by the user: ask whether a lead's History there ends each step with "by" and a name |
 | The PC, port 8089 | `bd55d99` until 30 December (now also the section above), database `V22.49` | `main` plus the Cazoo email clean-up. **Not pushed:** the user chose "My PC only" (14:45). These notes are on top, on branch `lead-rules-29dec` |
-| The PC, port 8091 | `c8c69b8`, branch `lead-page-with-deposit-30dec`, since 30 December, 12:48: a tidier customer and enquiries panel (`50d52cb` before that) | The new lead page (decision 158, defined there), to try beside 8089. **It uses 8089's live data.** Not merged, not pushed. Brought up to date with the corrections on 30 December, 09:15 |
+| The PC, port 8091 | `64821f3`, branch `lead-page-with-deposit-30dec`, since 30 December, 12:53: a tidier customer and enquiries panel, and "Deposit on 2 cars" when payments are for two (`50d52cb` before that) | The new lead page (decision 158, defined there), to try beside 8089. **It uses 8089's live data.** Not merged, not pushed. Brought up to date with the corrections on 30 December, 09:15 |
 | The PC, port 8092, **stopped** | `d5be983` | A copy of the data with the vehicle work and 13 made-up cars. `docker start` on the four `cargem-vehicles-…` containers, postgres first, brings it back |
 | Branch `vehicle-identity-29dec` | `5064de4` | Vehicle data, steps 1 to 3 (decisions 152 to 157, defined there). The user leaves it on its branch until the FileMaker step (16:48). Not pushed |
 
