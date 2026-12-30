@@ -176,9 +176,8 @@ test("send the IDD by link, the customer acknowledges, finance is approved, and 
   await expectNoAxeViolations(page);
   // Finance shows beside the car, whichever tab is open, and leads back to the documents, where
   // what was typed and not sent yet is still there.
-  const chip = enquiries(page).getByRole("button", { name: /^Finance: / });
-  await expect(chip).toHaveText("Finance: approved");
-  await chip.click();
+  const financeLine = enquiries(page).getByRole("button", { name: "Finance Approved" });
+  await financeLine.click();
   await expect(card.getByLabel("APR (%)")).toHaveValue("0.9");
   if (SHOTS)
     await page.screenshot({
@@ -199,7 +198,7 @@ test("send the IDD by link, the customer acknowledges, finance is approved, and 
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/lead-timeline-finance.png` });
 
   // A withdrawn application leaves the Documents tab, not the lead's story.
-  await chip.click();
+  await financeLine.click();
   await financeNote.fill("Paying cash instead");
   await card.getByRole("button", { name: "Withdraw" }).click();
   await expect(card.getByText("Not started", { exact: true })).toBeVisible();

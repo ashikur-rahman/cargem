@@ -52,6 +52,33 @@ const messages: MessageItem[] = [
   { id: 3, channel: "NOTE", direction: "INBOUND", body: "The customer opened the disclosure", ...at },
 ];
 
+const sentAt = "2026-12-03T10:00:00Z";
+const subject = "Your vehicle finance has been approved";
+const financed: LeadDocuments = {
+  customerPublicId: "c-1",
+  customerName: "Sam Fixture",
+  hasEmail: true,
+  hasMobile: true,
+  doNotContact: false,
+  idd: { status: "ACKNOWLEDGED" },
+  documents: [],
+  messages: [
+    { channel: "EMAIL", templateCode: "FINANCE_APPROVED", subject, status: "FAILED", sentAt, sentByName: "Jo Lee" },
+  ],
+  finance: {
+    publicId: "f-1",
+    status: "APPROVED",
+    version: 1,
+    canStart: true,
+    next: [],
+    history: [
+      { fromStatus: "NOT_STARTED", toStatus: "APPROVED", note: "48 months", actorName: "Jo Lee", changedAt: "2026-12-03T09:00:00Z" },
+    ],
+  },
+  messageOptions: [{ code: "FINANCE_APPROVED", name: "Finance Approved", fields: [] }],
+  documentOptions: [],
+};
+
 const EXECUTIVE = [
   P.crmViewLead,
   P.crmMoveLead,
@@ -141,8 +168,6 @@ describe("the lead page", () => {
       "Call",
       "Schedule",
       "Ask AI off",
-      "Open customer",
-      "Edit customer details",
       "+447700900123",
       "sam@example.com",
       "1 High Street, RM13 8AA",
@@ -165,11 +190,69 @@ describe("the lead page", () => {
     ])
       expect(text).toContain(part);
     expect(html).toContain('aria-label="Registrations"');
+    expect(html).toContain('aria-label="Edit customer details"');
     expect(html.match(/role="tab"/g)).toHaveLength(5);
     for (const tab of ["Timeline", "WhatsApp", "Documents", "Appointments", "Quotes & deals"])
       expect(text).toContain(tab);
     // The customer's cars once each: the lead's own is not repeated among the others.
     expect(html.match(/>AB12CDE</g)).toHaveLength(2);
+  });
+
+  it("opens the customer from their name, and shows each source as plain as the location (user 30 Dec 12:15)", () => {
+    const html = draw(MANAGER, {
+      sourceTouches: [
+        ...lead.sourceTouches,
+        { sourceCode: "OTHER", channel: "STAFF", touchedAt: "2026-12-02T09:00:00Z" },
+      ],
+    });
+    expect(html).toMatch(/<a [^>]*href="\/crm\/customers\/c-1"[^>]*>Sam Fixture<\/a>/);
+    expect(html).not.toContain("Open customer");
+    expect(html).toContain(
+      '<span class="chip" title="Primary source: credited with the sale">Source: WEBSITE</span><span class="chip">OTHER</span>',
+    );
+    expect(html).not.toContain("source-tag");
+  });
+
+  it("says one thing to a line about the car, in one order, and only what there is (user 30 Dec 12:15)", () => {
+    const lines = (change: Partial<LeadDetail>, documents?: LeadDocuments) =>
+      [...draw(EXECUTIVE, change, documents ? { documents } : {}).matchAll(/class="lw-fact".*?<\/button>/g)].map(
+        ([line]) => words(`<${line}`).trim(),
+      );
+    const reservedAt = "2026-12-03T10:00:00Z";
+    // The deposit is everything paid on the lead, not the latest payment (ADR-159).
+    const reservation = {
+      registration: "AB12CDE",
+      amount: "1536.00",
+      total: "1635.00",
+      payments: 2,
+      method: "BANK_TRANSFER",
+      reservedAt,
+    };
+    const open = { registration: "AB12CDE", heldBy: "Alex", reserved: false };
+    expect(lines({})).toEqual([]);
+    expect(
+      lines(
+        {
+          reservation,
+          openElsewhere: [open, open, open],
+          reservedElsewhere: [{ registration: "AB12CDE", amount: "99.00", reservedAt }],
+        },
+        financed,
+      ),
+    ).toEqual([
+      "Deposit £1,635",
+      "Finance Approved",
+      "Reserved elsewhere 1 lead",
+      "Other leads on this car 3 open",
+    ]);
+    // With another registration made the primary one, the deposit still says which car it is for.
+    expect(lines({ vehicleRegistration: "XY21ZZZ", reservation, openElsewhere: [open] })).toEqual([
+      "Deposit on AB12CDE £1,635",
+      "Other leads on AB12CDE 1 open",
+    ]);
+    // On a closed lead nobody else has to be warned.
+    const closed = { wonAt: reservedAt, stageCode: "WON", reservation, openElsewhere: [open] };
+    expect(lines(closed)).toEqual(["Deposit £1,635"]);
   });
 
   it("lists the team's notes on the left, and also what the system noted on the timeline", () => {
@@ -181,34 +264,9 @@ describe("the lead page", () => {
   });
 
   it("shows the finance and what was sent for it on the timeline (user 30 Dec 09:43)", () => {
-    const sentAt = "2026-12-03T10:00:00Z";
-    const subject = "Your vehicle finance has been approved";
     const text = words(
       draw(EXECUTIVE, {}, {
-        documents: {
-          customerPublicId: "c-1",
-          customerName: "Sam Fixture",
-          hasEmail: true,
-          hasMobile: true,
-          doNotContact: false,
-          idd: { status: "ACKNOWLEDGED" },
-          documents: [],
-          messages: [
-            { channel: "EMAIL", templateCode: "FINANCE_APPROVED", subject, status: "FAILED", sentAt, sentByName: "Jo Lee" },
-          ],
-          finance: {
-            publicId: "f-1",
-            status: "APPROVED",
-            version: 1,
-            canStart: true,
-            next: [],
-            history: [
-              { fromStatus: "NOT_STARTED", toStatus: "APPROVED", note: "48 months", actorName: "Jo Lee", changedAt: "2026-12-03T09:00:00Z" },
-            ],
-          },
-          messageOptions: [{ code: "FINANCE_APPROVED", name: "Finance Approved", fields: [] }],
-          documentOptions: [],
-        },
+        documents: financed,
         more: [
           {
             id: 9,
@@ -239,9 +297,9 @@ describe("the lead page", () => {
   });
 
   it("lets a Sales Executive move the lead and fill in blanks, not assign it or change details", () => {
-    const text = words(draw(EXECUTIVE));
-    expect(text).toContain("Add missing details");
-    expect(text).not.toContain("Edit customer details");
+    const page = draw(EXECUTIVE);
+    expect(page).toContain('aria-label="Add missing details"');
+    expect(page).not.toContain("Edit customer details");
     // The stage, the temperature and the salesperson open a menu for a manager; here the first two.
     const menus = (html: string) => html.match(/pill-chevron/g);
     expect(menus(draw(MANAGER))).toHaveLength(3);
@@ -266,9 +324,9 @@ describe("the lead page", () => {
   it("shows someone who may only read the lead no action at all", () => {
     const html = draw([P.crmViewLead]);
     const text = words(html);
-    for (const gone of ["Save note", "Log a call", "Reply", "Schedule", "Edit", "Appointments"])
+    for (const gone of ["Save note", "Log a call", "Reply", "Schedule", "Appointments"])
       expect(text).not.toContain(gone);
-    expect(html).not.toContain('aria-label="Registrations"');
+    expect(html).not.toMatch(/aria-label="(Registrations|Edit|Add)/);
     expect(text).toContain("Stage: Commu. Started");
     expect(text).toContain("Salesperson: Jo Lee");
     // An address typed by hand opens the first tab, not one they do not have.

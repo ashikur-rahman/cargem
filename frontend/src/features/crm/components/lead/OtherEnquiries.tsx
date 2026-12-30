@@ -6,7 +6,7 @@ import Dialog from "@/components/ui/Dialog";
 import Icon from "@/components/ui/Icon";
 import { crmApi } from "@/features/crm/api";
 import { withCorrections } from "@/features/crm/deposits";
-import { RegPlate, SourceTag } from "@/features/crm/components/LeadTags";
+import { RegPlate, SourceChip } from "@/features/crm/components/LeadTags";
 import TimelineList from "@/features/crm/components/lead/TimelineList";
 import type {
   LeadDetail,
@@ -38,10 +38,23 @@ export default function OtherEnquiries({ lead }: { lead: LeadDetail }) {
   );
   const earlier = previous.data ?? [];
   const shown = all ? earlier : earlier.slice(0, FIRST);
+  // Said beside the heading, so nothing moves when most customers turn out to have no other enquiry.
+  const inLine =
+    earlier.length + later.length > 0
+      ? undefined
+      : previous.isLoading
+        ? "Loading…"
+        : previous.isSuccess
+          ? "None"
+          : undefined;
 
   return (
-    <section className="lw-others" aria-labelledby="previous-title">
+    <section
+      className={inLine ? "lw-others lw-line" : "lw-others"}
+      aria-labelledby="previous-title"
+    >
       <h3 id="previous-title">Other enquiries</h3>
+      {inLine && <p className="text-subtle">{inLine}</p>}
       {later.length > 0 && (
         <ul className="lw-rows" aria-label="Newer enquiries">
           {later.map((e) => {
@@ -57,7 +70,7 @@ export default function OtherEnquiries({ lead }: { lead: LeadDetail }) {
                 {e.openable ? (
                   <Link className="lw-row" to={`/crm/leads/${e.publicId}`}>
                     {row}
-                    <Icon name="chevron-right" size={18} />
+                    <Icon name="chevron-right" size={16} />
                   </Link>
                 ) : (
                   <span className="lw-row">{row}</span>
@@ -67,20 +80,18 @@ export default function OtherEnquiries({ lead }: { lead: LeadDetail }) {
           })}
         </ul>
       )}
-      {!lead.customerPublicId ? (
+      {!lead.customerPublicId && (
         <p className="text-subtle">
           Without a customer, earlier enquiries cannot be found.
         </p>
-      ) : previous.isLoading ? (
-        <p className="text-subtle">Loading earlier enquiries…</p>
-      ) : previous.isError ? (
+      )}
+      {previous.isError && (
         <ErrorState
           message="Could not load the earlier enquiries."
           onRetry={() => void previous.refetch()}
         />
-      ) : earlier.length === 0 ? (
-        <p className="text-subtle">No earlier enquiries from this customer.</p>
-      ) : (
+      )}
+      {shown.length > 0 && (
         <ol className="lw-rows" aria-label="Earlier enquiries, newest first">
           {shown.map((p) => (
             <li key={p.publicId}>
@@ -99,7 +110,7 @@ export default function OtherEnquiries({ lead }: { lead: LeadDetail }) {
                     formatDateOnly(p.createdAt),
                   ]}
                 />
-                <Icon name="chevron-right" size={18} />
+                <Icon name="chevron-right" size={16} />
               </button>
             </li>
           ))}
@@ -219,7 +230,7 @@ function Enquiry({ enquiry: p }: { enquiry: PreviousEnquiry }) {
           <dt>Sources</dt>
           <dd className="lead-tags">
             {sources.map((s) => (
-              <SourceTag key={s} code={s} primary={s === p.sourceCode && sources.length > 1} />
+              <SourceChip key={s} code={s} primary={s === p.sourceCode && sources.length > 1} />
             ))}
           </dd>
         </div>

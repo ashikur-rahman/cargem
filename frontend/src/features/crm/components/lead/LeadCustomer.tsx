@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import Icon from "@/components/ui/Icon";
 import TableScroll from "@/components/ui/TableScroll";
 import AddLeadCustomerDialog from "@/features/crm/components/AddLeadCustomerDialog";
 import EditCustomerDialog from "@/features/crm/components/EditCustomerDialog";
-import { SourceTag } from "@/features/crm/components/LeadTags";
+import { SourceChip } from "@/features/crm/components/LeadTags";
 import ContactLine from "@/features/crm/components/lead/ContactLine";
 import type {
   CustomerDetail,
@@ -41,6 +42,7 @@ export default function LeadCustomer({
   // customers.manage alone (a Sales Executive) may fill in what is blank, not change it (ADR-115).
   const canManage = useCan(P.customersManage);
   const canEdit = canCorrect || canManage;
+  const editLabel = canCorrect ? "Edit customer details" : "Add missing details";
   const canAddCustomer = canManage && isOpen && !l.customerPublicId;
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -67,38 +69,39 @@ export default function LeadCustomer({
         Customer profile
       </h2>
       <div className="lw-block-head">
-        <p className="lw-name">{l.customerName}</p>
-        <div className="lw-head-actions">
-          {l.customerPublicId && (
-            <Link to={`/crm/customers/${l.customerPublicId}`}>
-              Open customer
+        {/* The name opens the customer's own page, in place of a link beside it (user 30 Dec 12:15). */}
+        <p className="lw-name">
+          {l.customerPublicId ? (
+            <Link
+              to={`/crm/customers/${l.customerPublicId}`}
+              title="Open this customer's page"
+            >
+              {l.customerName}
             </Link>
+          ) : (
+            l.customerName
           )}
-          {canEdit && customer && (
-            <button
-              type="button"
-              className="button-secondary lw-small"
-              onClick={() => setEditing(true)}
-            >
-              {canCorrect ? (
-                <>
-                  Edit<span className="visually-hidden"> customer details</span>
-                </>
-              ) : (
-                "Add missing details"
-              )}
-            </button>
-          )}
-          {canAddCustomer && (
-            <button
-              type="button"
-              className="button-secondary lw-small"
-              onClick={() => setAdding(true)}
-            >
-              Add customer details
-            </button>
-          )}
-        </div>
+        </p>
+        {canEdit && customer && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={editLabel}
+            title={editLabel}
+            onClick={() => setEditing(true)}
+          >
+            <Icon name="pencil" size={17} />
+          </button>
+        )}
+        {canAddCustomer && (
+          <button
+            type="button"
+            className="button-secondary lw-small"
+            onClick={() => setAdding(true)}
+          >
+            Add customer details
+          </button>
+        )}
       </div>
       <ul className="lw-contact">
         <ContactLine label="Phone" value={l.customerPhone} />
@@ -110,7 +113,7 @@ export default function LeadCustomer({
           <span className="badge badge-danger">Do not contact</span>
         )}
         {sources.map((s, i) => (
-          <SourceTag
+          <SourceChip
             key={s}
             code={s}
             primary={i === 0 && sources.length > 1}
@@ -124,6 +127,7 @@ export default function LeadCustomer({
         <summary>
           Lead details
           <span className="text-muted">Created {formatShort(l.createdAt)}</span>
+          <Icon name="chevron-down" size={16} />
         </summary>
         <dl className="detail-list">
           <div>
@@ -184,7 +188,7 @@ export default function LeadCustomer({
               {l.sourceTouches.map((t, i) => (
                 <tr key={`${t.touchedAt}-${i}`}>
                   <td>
-                    <SourceTag code={t.sourceCode} />
+                    <SourceChip code={t.sourceCode} />
                   </td>
                   <td>{t.channel}</td>
                   <td>{formatDate(t.touchedAt)}</td>

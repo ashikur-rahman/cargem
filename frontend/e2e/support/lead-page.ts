@@ -56,6 +56,10 @@ export async function openHistory(page: Page): Promise<Locator> {
 export const customer = (page: Page): Locator =>
   page.getByRole("region", { name: "Customer profile" });
 
+/** The customer's name, which opens their own page. */
+export const customerLink = (page: Page): Locator =>
+  customer(page).locator("a[href^='/crm/customers/']");
+
 /** The lead's cars with their reservations, and the customer's other enquiries. */
 export const enquiries = (page: Page): Locator =>
   page.getByRole("region", { name: "Enquiries", exact: true });

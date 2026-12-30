@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   assignTo,
   customer,
+  customerLink,
   enquiries,
   moveTo,
   openHistory,
@@ -104,7 +105,7 @@ test("capture an enquiry, work it on the board and lead page, email it, win it a
 
   // The customer made from the enquiry, with the enquiry on it.
   await page.goto(leadUrl);
-  await page.getByRole("link", { name: "Open customer" }).click();
+  await customerLink(page).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByText("1 open enquiry")).toBeVisible();
   await expect(page.getByRole("cell", { name: "Commu. Started" })).toBeVisible();

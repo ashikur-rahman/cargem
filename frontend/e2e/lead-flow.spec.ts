@@ -35,7 +35,7 @@ test("after a lost lead the next enquiry is a new lead that shows the earlier on
 
   await enquire("CARGURUS", "FX22CGW");
   const first = page.url().split("?")[0];
-  await expect(page.getByText("No earlier enquiries from this customer.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Other enquiries" }).getByText("None")).toBeVisible();
   await saveNote(page, `Wants a finance quote ${run}`);
   await markLost(page);
 

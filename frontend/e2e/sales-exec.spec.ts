@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { markLost, salesperson, stageMenu } from "./support/lead-page";
+import { customerLink, markLost, salesperson, stageMenu } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -63,7 +63,7 @@ test("a sales executive adds a customer to a lead, fills in only the blanks and 
   await shot(page, "2-add-customer-dialog");
   await add.getByRole("button", { name: "Add customer" }).click();
   await expect(add).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Open customer" })).toBeVisible();
+  await expect(customerLink(page)).toBeVisible();
   await page.getByText("Lead details").click();
   await expect(page.getByText("Added after the enquiry arrived")).toBeVisible();
 

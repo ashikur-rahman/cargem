@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { enquiries, openHistory, stagePill } from "./support/lead-page";
+import { enquiries, openHistory, openTab, stagePill } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -94,25 +94,28 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   // Robin's lead: moved to Reserved / Deposit by the email, with the marker and a history line.
   await page.goto(robin);
   await expect(stagePill(page)).toContainText("Stage: Reserved / Deposit");
-  const marker = page.getByRole("img", { name: `Reserved: £99 on ${vrm}, 21 Dec 2026, 10:22` });
-  await expect(marker).toBeVisible();
-  // Under the car, the amount only, green (user 14:02).
-  await expect(marker).toHaveText("£99");
-  await expect(enquiries(page).getByRole("img", { name: /^Reserved: £99/ })).toBeVisible();
-  // Beside it, the other open leads on the car (user 15:29): Sam's and Kim's, never their names.
-  // A button with the count that always shows; a click drops the list down, one lead per line (client 22 Dec).
-  const others = page.getByRole("button", { name: /^Also open on .*, 2 other open leads/ });
-  // The count stands beside the icon, so that two digits do not hide it (seen on the PC, 29 Dec).
-  const icon = await others.locator("svg").boundingBox();
-  const count = await others.locator(".notify-count").boundingBox();
-  expect(count!.x).toBeGreaterThanOrEqual(icon!.x + icon!.width);
+  // Under the car a line of its own, the amount only, green (user 14:02, 30 Dec 12:15).
+  const deposit = enquiries(page).getByRole("button", {
+    name: `Deposit Reserved: £99 on ${vrm}, 21 Dec 2026, 10:22`,
+  });
+  await expect(deposit).toHaveText("Deposit£99");
+  // Under it, the other open leads on the car (user 15:29): Sam's and Kim's, never their names.
+  // Their number always shows; a click drops the list down, one lead per line (client 22 Dec).
+  const others = page.getByRole("button", { name: "Other leads on this car 2 open" });
   await others.click();
-  const alsoOpen = page.getByRole("region", { name: /^Also open on / });
+  const alsoOpen = page.getByRole("list", { name: `Also open on ${vrm}` });
   await expect(alsoOpen.getByRole("listitem")).toHaveCount(2);
   await expect(alsoOpen.getByRole("link")).toHaveCount(2);
   await expect(alsoOpen).not.toContainText("Sam");
-  await page.keyboard.press("Escape");
+  await expectNoAxeViolations(page, ".lw-car");
   if (SHOTS) await enquiries(page).screenshot({ path: `${SHOTS}/reservation-lead.png` });
+  await others.click();
+  await expect(alsoOpen).toHaveCount(0);
+  // The deposit leads to where it can be read in full.
+  await deposit.click();
+  await expect(page.getByRole("tab", { name: "Quotes & deals" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Deposits" })).toContainText("£99");
+  await openTab(page, "Timeline");
   const history = await openHistory(page);
   await expect(history.getByRole("listitem").filter({ hasText: /New Lead\s*to\s*Reserved \/ Deposit/ })).toContainText(
     "by System, from a reservation email",
@@ -123,7 +126,7 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   // Sam's lead: told that the car is reserved on another lead, without Robin's name: a button under
   // the car that opens the details (client 22 Dec).
   await page.goto(sam);
-  await page.getByRole("button", { name: /Reserved elsewhere/ }).click();
+  await enquiries(page).getByRole("button", { name: "Reserved elsewhere 1 lead" }).click();
   const notice = page.getByRole("dialog", { name: "Reserved on another lead" });
   await expect(notice).toContainText(`${vrm} has a £99 reservation from 21 Dec 2026, 10:22`);
   await expect(notice).not.toContainText("Robin");
@@ -163,9 +166,8 @@ test("a reservation email moves the lead to Reserved and tells the other lead on
   await expect(page.getByLabel("Upload results")).toContainText("Added to an open lead");
   await page.goto(sam);
   await expect(stagePill(page)).toContainText("Stage: Reserved / Deposit");
-  await page.getByRole("button", { name: /^Also open on / }).click();
-  await expect(page.getByRole("region", { name: /^Also open on / })).toContainText("Reserved");
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Other leads on this car/ }).click();
+  await expect(page.getByRole("list", { name: `Also open on ${vrm}` })).toContainText("Reserved");
 
   // Kim's card shows both reservations.
   await page.goto("/crm/leads/board");

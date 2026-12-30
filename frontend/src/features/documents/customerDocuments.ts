@@ -392,11 +392,11 @@ export const FINANCE_STATUS: Record<
   FinanceStatus,
   { label: string; short: string; tone: string }
 > = {
-  NOT_STARTED: { label: "Not started", short: "not started", tone: "badge-muted" },
-  IN_PROGRESS: { label: "In progress", short: "in progress", tone: "badge-warning" },
-  APPROVED: { label: "Approved by the lender", short: "approved", tone: "badge-success" },
-  DECLINED: { label: "Declined by the lender", short: "declined", tone: "badge-danger" },
-  WITHDRAWN: { label: "Withdrawn", short: "withdrawn", tone: "badge-muted" },
+  NOT_STARTED: { label: "Not started", short: "Not started", tone: "badge-muted" },
+  IN_PROGRESS: { label: "In progress", short: "In progress", tone: "badge-warning" },
+  APPROVED: { label: "Approved by the lender", short: "Approved", tone: "badge-success" },
+  DECLINED: { label: "Declined by the lender", short: "Declined", tone: "badge-danger" },
+  WITHDRAWN: { label: "Withdrawn", short: "Withdrawn", tone: "badge-muted" },
 };
 
 /** What the button that moves an application to a status says. */

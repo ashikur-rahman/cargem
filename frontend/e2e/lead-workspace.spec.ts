@@ -212,6 +212,24 @@ test("tabs keep what is typed; a call and a WhatsApp message are recorded on the
   );
   await expect(rows.filter({ hasText: "Enquired again from AUTOTRADER" })).toHaveCount(1);
 
+  // Where the enquiries came from looks the same as where the lead is handled, and the customer is
+  // changed with a pencil (user 30 Dec 12:15).
+  const looks = await customer(page)
+    .locator(".lw-chips > *")
+    .evaluateAll((chips) =>
+      chips.map((chip) => {
+        const { font, color, backgroundColor } = getComputedStyle(chip);
+        return `${font} ${color} ${backgroundColor} ${chip.getBoundingClientRect().height}`;
+      }),
+    );
+  expect(looks.length).toBeGreaterThan(1);
+  expect(new Set(looks).size).toBe(1);
+  await customer(page).getByRole("button", { name: "Edit customer details" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit customer details" });
+  await expect(edit.getByLabel("First name")).toHaveValue("Tia");
+  await edit.getByRole("button", { name: "Cancel" }).click();
+  await expect(edit).toHaveCount(0);
+
   // There is no assistant behind the AI button, and it says so before and after it is pressed.
   const ai = page.getByRole("button", { name: "Ask AI off" });
   await ai.click();

@@ -250,6 +250,7 @@ function LeadWorkspace({ publicId }: { publicId: string }) {
         plates={plates}
         isOpen={isOpen}
         finance={documents.data?.finance}
+        onDeals={() => open("deals")}
         onFinance={() => open("documents")}
       />
       <LeadNotes lead={l}>{stacked && noteBox}</LeadNotes>

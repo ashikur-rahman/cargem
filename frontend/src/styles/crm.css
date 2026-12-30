@@ -1808,27 +1808,6 @@ button.legend-item:hover {
   margin: 0;
 }
 
-/* "Also open" drop-down: one compact line per lead (client 22 Dec). */
-.also-open-list .notify-item {
-  align-items: center;
-  padding: 4px 8px;
-}
-
-.also-open-list .notify-item + .notify-item {
-  margin-top: 0;
-}
-
-.also-open-list .notify-icon {
-  width: 24px;
-  height: 24px;
-}
-
-.also-open-list .notify-body {
-  flex-direction: row;
-  gap: 8px;
-  align-items: baseline;
-}
-
 /* ---------- History timeline (user 28 Dec 12:36) ---------- */
 
 .htl {

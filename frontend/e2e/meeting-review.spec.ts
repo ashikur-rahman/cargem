@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { openHistory } from "./support/lead-page";
+import { customerLink, openHistory } from "./support/lead-page";
 import { totp } from "./support/totp";
 
 /**
@@ -102,7 +102,7 @@ test("dashboard, sidebar, 48-hour review and the customer's assignment history",
 
   // The customer page: where the profile began, and every hand-off.
   await page.goto(`/crm/leads/${leadId}`);
-  await page.getByRole("link", { name: "Open customer" }).click();
+  await customerLink(page).click();
   await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Profile" }).getByText("Rainham").first()).toBeVisible();
   const history = page.getByRole("region", { name: "Assignment history" });

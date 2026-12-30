@@ -669,10 +669,6 @@ a.button-primary {
   gap: 6px 12px;
 }
 
-.source-tag-primary {
-  box-shadow: 0 0 0 1px currentColor;
-}
-
 /* ADR-134: radio lists of registrations and sources. */
 .choice-list {
   display: flex;

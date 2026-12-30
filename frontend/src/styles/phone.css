@@ -912,6 +912,33 @@
     padding: 7px 14px;
   }
 
+  .lw-fact,
+  .lw-open-leads > li,
+  .lw-more > summary {
+    min-height: 44px;
+  }
+
+  .lw-more {
+    margin-top: 4px;
+  }
+
+  /* The buttons are larger here; their middles keep to the line of the arrows. */
+  .lw-block-head > .icon-button {
+    margin-right: -2px;
+  }
+
+  .lw-car-head > .icon-button {
+    margin-right: -14px;
+  }
+
+  .lw-contact .contact-copy {
+    margin: -2px 4px -2px 0;
+  }
+
+  .lw-line .reg-plate-wrap {
+    margin-right: 4px;
+  }
+
   .lw-actions > .button-secondary {
     flex: 1 1 40%;
     justify-content: center;

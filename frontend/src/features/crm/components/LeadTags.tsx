@@ -47,19 +47,26 @@ export function RegPlate({
   );
 }
 
-export function SourceTag({
+export function SourceTag({ code }: { code: string }) {
+  return (
+    <span className={`source-tag source-tone-${toneOf(code)}`}>{code}</span>
+  );
+}
+
+/** On a lead a source is plain, the same as the location beside it (user 30 Dec 12:15). */
+export function SourceChip({
   code,
   primary = false,
   label,
 }: {
   code: string;
   primary?: boolean;
-  /** What the code is, where the tag stands alone: "Source: AUTOTRADER". */
+  /** What the code is, where the chip stands alone: "Source: AUTOTRADER". */
   label?: string | undefined;
 }) {
   return (
     <span
-      className={`source-tag source-tone-${toneOf(code)}${primary ? " source-tag-primary" : ""}`}
+      className="chip"
       title={primary ? "Primary source: credited with the sale" : undefined}
     >
       {label ? `${label}: ${code}` : code}

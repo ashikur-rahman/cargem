@@ -42,7 +42,7 @@ test("another car from another source joins the open lead; the registration can 
   await expect(page.getByText("This customer already has this open lead")).toBeVisible();
 
   const cars = enquiries(page);
-  const primarySource = customer(page).locator(".source-tag-primary");
+  const primarySource = customer(page).getByTitle(/^Primary source/);
   await expect(cars.locator(".reg-plate-primary")).toHaveText("BW69JGX");
   await expect(cars.getByRole("list", { name: "Other cars" })).toContainText("LY19GZN");
   await expect(primarySource).toHaveText("Source: CARWOW");
