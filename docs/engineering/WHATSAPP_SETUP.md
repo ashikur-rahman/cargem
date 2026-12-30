@@ -7,6 +7,20 @@
 
 Never put the app secret, the verify token or an access token in Git, a document, an email or a chat.
 
+## 0. The telephone number
+
+**`+447481604200` is in use in the WhatsApp Business app and its chats must be kept (user, 30 December, 16:53).** Do not press *Register your
+WhatsApp phone number* for it, and do not delete its WhatsApp account.
+
+| Way | What happens to the present chats | What it needs |
+|---|---|---|
+| **A separate new number (recommended)** | Nothing changes. The present number stays on its phone; customers get the new number from Cargem | A number that is not in WhatsApp and can take one text message or call |
+| The same number in the app and in Cargem (Meta: *WhatsApp Business app onboarding*, "coexistence") | They stay in the app. If we agree to it, Meta sends up to 180 days of them to Cargem, without groups | Meta offers it only through an app that is a **Tech Provider** or Solution Partner. Ours is not. Also: app 2.24.17 or newer, a sign-up screen of Meta's in Cargem, linked devices unlinked once, disappearing and view-once messages and live location off, broadcast lists read-only |
+| Moving the number to Cargem | **Lost.** The WhatsApp account on the phone has to be deleted first | Refused by the user |
+
+Source: Meta's page *Onboarding WhatsApp Business app users*, read on 30 December. It does not say whether the United Kingdom is
+included, or how long becoming a Tech Provider takes. Check both before choosing the second way.
+
 ## 1. The server's settings
 
 In the VM: `sudo nano /opt/cargem/app/.env`, add these lines at the end, save, then `sudo cargemctl apply`.
@@ -41,6 +55,8 @@ WHATSAPP_PHONE_NUMBER_ID=
 | Run `curl -i -X POST -d '{}' <callback address>` | `403`, and *Refused* goes up by one |
 
 Until the app is published, Meta sends only its own dashboard tests, no real messages.
+
+**State on 30 December:** the address was checked by Meta at 16:44 and *messages* is subscribed. The *Test* is not confirmed yet.
 
 ## 4. When it does not work
 

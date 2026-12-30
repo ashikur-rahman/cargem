@@ -1837,8 +1837,11 @@ session and no CSRF token, and `AGENTS` §6.7 allowed no exclusion.
 6. The app secret and the verify token live in the server's `.env` only. The status screen names what is missing, never a value.
    Neither they nor a message or phone number are logged.
 
-**Consequences.** Migrations start at `V22_70`; the vehicle branch holds `V22_50` to `V22_60` and must be renumbered above `V22_70` if
-WhatsApp goes live first. No new dependency and no new permission: the status screen uses `integrations.view`. The conversation itself
+**Amended 2026-12-30 (user, 16:53).** The number the user gave is in use in the WhatsApp Business app: *"do not delete any chat
+history"*. It is not registered with the Cloud API in any way that ends its chats. Which number Cargem gets is open (`OD-WA-1`).
+
+**Consequences.** Migrations start at `V22_70`; the vehicle branch holds `V22_50` to `V22_60` and must be renumbered above `V22_70`,
+because WhatsApp went live first. No new dependency and no new permission: the status screen uses `integrations.view`. The conversation itself
 (numbers, chats, sending, media, templates, the capability `whatsapp.use`) comes with the next phases, each after the user's yes.
 
 ### ADR-159 — A handover takes a further deposit, and a lead shows the total it has paid
@@ -3379,6 +3382,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-VAT-2 | Confirm VAT rate and reclaim treatment per scheme | Finance | 20.00%, flagged `pending_approval` | MS-R2 |
 | OD-MIG-1 | FileMaker extraction method and cutover window | Director / Tech Lead | **CLOSED 2026-12-11 — not needed now** | MS-R0 |
 | OD-AI-1 | AI provider, data residency and PII handling / DPIA | Director / DPO | Provider chosen by env; no PII to third party without DPIA | MS-R4/R5 |
+| OD-WA-1 | **Added 2026-12-30.** Which number does Cargem use for WhatsApp? The present one is in the WhatsApp Business app and keeps its chats. A separate new number, or the same number in both, which Meta offers only through a Tech Provider's app (`WHATSAPP_SETUP`, section 0) | User | A new number recommended; building goes on with Meta's test number | Before the first real customer message |
 | OD-INT-7 | **WhatsApp answered 2026-12-30 (`ADR-160`): Meta's Cloud API, directly. SMS is still open.** **Added 2026-12-15** (first written as `OD-INT-2`, which already meant the mailbox provider). SMS and WhatsApp provider for lead messages (e.g. Twilio, MessageBird, WhatsApp Business via a provider); a paid service and an account, so it needs the Director (AGENTS §11.2) | Director | Send SMS / Send WhatsApp **record** the message on the lead (`LOGGED`) and say plainly it was not sent | Before staff rely on it |
 | OD-INT-1 | Which integrations are active, their accounts and rate limits | Director | Provider-independent adapters; credentials via env | MS-R6 |
 | OD-HR-1 | Payroll compliance scope (PAYE/NI, pension, RTI, statutory pay) | Director / accountant | Deferred post-cutover | Post-cutover |

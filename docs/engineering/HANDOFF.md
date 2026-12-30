@@ -2,17 +2,49 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-30 13:45 · the new lead page, the handover deposit and the Cazoo clean-up go to `CRM` and `main` on both remotes · start with the section just below · the script prints the exact commit.
+> **Last updated:** 2026-12-30, end of day · WhatsApp phase 2 is live on the server, the number for it is not chosen · start with the section just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### Branch `feature-whatsapp`: WhatsApp phase 2 is built, not pushed
+### Position 2026-12-30, end of day. The user goes on tomorrow, 31 December
 
-- The user approved the plan and its 12 decisions (`ADR-160`, 30 December, 16:02). Built: the webhook, saving what Meta sends, the status
-  page. Next: their word to push, then `docs/engineering/WHATSAPP_SETUP.md`; phase 3 after their yes.
-- It uses `V22_70`. Never ask for the app secret or a token in chat.
+**This section replaces "Position 2026-12-29" further down for the versions; the open questions there still stand unless named here.**
+
+| Place | Version | State |
+|---|---|---|
+| `CRM` and `main`, both remotes | `5c9b65b`, up to `V22_70` | GitHub's checks passed. Pushed at the user's yes (16:24) |
+| The server, `https://crm.dmsonline.co.uk` | `5c9b65b` | Live: Meta checked the WhatsApp address there at 16:44. The address may change later (user) |
+| The PC, port 8089 | `909b998` | One step behind: without the WhatsApp page. Nothing to do unless the user wants it there |
+| Branch `feature-whatsapp` | `5c9b65b` and this handoff | The handoff is on the PC only, **not pushed** |
+| Branch `vehicle-identity-29dec` | `5064de4` | Unchanged, PC only. **Its `V22_50` to `V22_60` must be renumbered to `V22_71` and up when it is merged:** the server is at `V22_70` |
+
+**The next free migration is `V22_71`.** The next free decision number is 161 (152 to 157 belong to the vehicle branch).
+
+**WhatsApp** (`ADR-160`, [WHATSAPP_SETUP](./WHATSAPP_SETUP.md), journal `2026-12-30-whatsapp-webhook.md`)
+
+- Phase 2 is live: Meta's address check passed and *messages* is subscribed. Nothing appears on a lead and nothing is sent yet.
+- **`+447481604200` is in use in the WhatsApp Business app. The user, 16:53: *"do not delete any chat history"*.** Never press *Register* for it
+  in Meta, never ask for its account to be deleted.
+- **First step tomorrow:** the user chooses the number for Cargem (`OD-WA-1`). Recommended: a separate new number, so the present one
+  stays on its phone as it is.
+- **Then:** the last check of phase 2, which the user has not confirmed: *Test* beside *messages* in Meta, and Cargem's WhatsApp page shows
+  one more received. It proves the app secret.
+- **Then, after the user's yes:** phase 3, messages on customers and leads. It can be built with Meta's test number, before the real
+  number is settled.
+- Later, from the user: a payment method in Meta, publishing the app, the wording of three templates.
+- Never ask for the app secret or a token in chat.
+
+**Waiting for the user, other subjects**
+
+- **FileMaker:** its API answers, but opening the file fails (802 and 20602). It waits for the user's check of port 5003 on the FileMaker
+  machine. The vehicle work waits for it.
+- **Staff emails** from the PC are refused until Microsoft 365 has the `Mail.Send` permission
+  ([M365_MAILBOX_SETUP](./M365_MAILBOX_SETUP.md), 6b).
+- **The server's one-time clean-up** of saved Cazoo emails: not known whether it was run (next section).
+- **Private repositories:** steps were offered. The server needs its own GitHub access first, or its updates stop.
+- Before real customers write by WhatsApp: the Spring Boot update (3.5 has had no free security updates since 30 June 2026).
 
 ### 2026-12-30 13:24: the new lead page is taken into use, and everything goes to `main`
 
@@ -47,7 +79,7 @@
 | Branch `vehicle-identity-29dec` | `5064de4` | Vehicle data, steps 1 to 3 (decisions 152 to 157, defined there). The user leaves it on its branch until the FileMaker step (16:48). Not pushed |
 
 - `vehicle-identity-29dec` starts at `9f3c9dd` and exists on the PC only.
-- **The next free migration on `main` is `V22_50`.** The vehicle branch uses `V22_50` to `V22_60`, but they are not reserved: they get
+- **The next free migration on `main` was `V22_50` then; see the first section.** The vehicle branch uses `V22_50` to `V22_60`, but they are not reserved: they get
   new numbers when it is merged.
 - The PC has little memory: about 1 GB was free with all copies running. Look before a build, and do not run the test suites
   beside one.

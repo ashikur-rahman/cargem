@@ -1,7 +1,8 @@
 # Session 2026-12-30 — WhatsApp, phase 2: the connection to Meta
 
 > **Goal:** Meta can reach Cargem, only Meta is believed, and nothing it sends is lost.
-> **Status:** tested on the branch `feature-whatsapp` (from `909b998`). Not pushed, not deployed, not yet connected to Meta.
+> **Status:** tested on the branch `feature-whatsapp` (from `909b998`). Pushed to `CRM` and `main` at the user's yes
+> (16:24), live on the server, its address checked by Meta (16:44).
 
 ## 1. Requested
 
@@ -32,10 +33,15 @@ status page), `integration_connectors`, and Meta's documentation on verification
 
 ## 5. To know
 
-- Not tried with Meta itself: that needs the code on the server, so the user's word to push.
+- **On the server.** `5c9b65b` on both branches of both repositories; GitHub's three checks passed at 16:31. Meta's address check and the
+  subscription to *messages* are proven by the user's picture of 16:44. That a signed call from Meta is accepted is not: the *Test* in Meta
+  is not confirmed.
+- **The number** `+447481604200` is in use in the WhatsApp Business app and keeps its chats (user, 16:53). Meta's documentation was read the same
+  evening: using it in both places is open only to an app that is a Tech Provider. Choices in
+  [WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), section 0; `OD-WA-1`.
 - Saved calls are not handled yet, so nothing appears on a lead.
-- `vehicle-identity-29dec` holds `V22_50` to `V22_60`: renumber above `V22_70` if WhatsApp goes live first.
+- `vehicle-identity-29dec` holds `V22_50` to `V22_60`: renumber from `V22_71` when it is merged.
 
 ## 6. Next step
 
-The user's word to push, then [WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md). Phase 3 (messages on customers and leads) after their yes.
+The user chooses the number, then the *Test*, then their yes to phase 3. Everything else of the day: `2026-12-30-end-of-day.md`.

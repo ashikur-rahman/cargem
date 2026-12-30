@@ -4,6 +4,13 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-30 — End of day: WhatsApp phase 2 is live, its number is open
+
+- `5c9b65b` is on `main` and `CRM` and on the server; Meta checked the address at 16:44. The number the user gave stays in the WhatsApp
+  Business app with all its chats (user, 16:53): `OD-WA-1`, with the choices in `WHATSAPP_SETUP`, section 0.
+- Files: `HANDOFF`, `DECISIONS` (`ADR-160` amended, `OD-WA-1`), `WHATSAPP_SETUP`, `SESSION_JOURNAL`, `docs/journal/2026-12-30-end-of-day.md`,
+  `docs/journal/2026-12-30-whatsapp-webhook.md`.
+
 ## 2026-12-30 — WhatsApp, phase 2: the connection to Meta (ADR-160, user 16:02)
 
 - **Added:** a public address Meta calls, believed only with Meta's signature; every call is saved before it is answered; **WhatsApp** under
