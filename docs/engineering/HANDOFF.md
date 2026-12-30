@@ -20,13 +20,10 @@ The user closed the day at 17:05. Run `node scripts/session-start.mjs`, read thi
 | `CRM` and `main`, both remotes | `9f3c9dd`, up to `V22_49` | GitHub's checks passed (13:03) |
 | The server | Not known | It installs `main` by itself. **Not confirmed** by the user: ask whether a lead's History there ends each step with "by" and a name |
 | The PC, port 8089 | `bd55d99`, database `V22.49` | `main` plus the Cazoo email clean-up. **Not pushed:** the user chose "My PC only" (14:45). These notes are on top, on branch `lead-rules-29dec` |
-| The PC, port 8091 | `b1c5aab`, branch `feature/redesign-lead-insider-page` | The new lead page (decision 158, defined there), to try beside 8089. **It uses 8089's live data.** Not merged, not pushed. **The branch has moved on to `1cfe169`** (corrections `ee09a5d` and notes); 8091 and the PC's local branch still have `b1c5aab` |
+| The PC, port 8091 | `1cfe169`, branch `feature/redesign-lead-insider-page` | The new lead page (decision 158, defined there), to try beside 8089. **It uses 8089's live data.** Not merged, not pushed. Brought up to date with the corrections on 30 December, 09:15 |
 | The PC, port 8092, **stopped** | `d5be983` | A copy of the data with the vehicle work and 13 made-up cars. `docker start` on the four `cargem-vehicles-…` containers, postgres first, brings it back |
 | Branch `vehicle-identity-29dec` | `5064de4` | Vehicle data, steps 1 to 3 (decisions 152 to 157, defined there). The user leaves it on its branch until the FileMaker step (16:48). Not pushed |
 
-- **First step on 30 December: bring 8091 up to date with `1cfe169`.** The new bundle, script and README are in the project files,
-  folder `lead-page-redesign`; the README's section "Update the copy on 8091" has the steps, and the script a new `update` command.
-  The files in `C:\cargem-backups\lead-page-redesign` are still the older ones: replace them first, and read them before running.
 - All three branches start at `9f3c9dd` and exist on the PC only. Their own sessions report that they join without a clash in the
   code; some documents need both sides kept by hand.
 - **The next free migration on `main` is `V22_50`.** The vehicle branch uses `V22_50` to `V22_60`, but they are not reserved: they get
