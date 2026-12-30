@@ -2,7 +2,7 @@
 
 > **Goal:** redesign the lead page after the user's picture (14:54), on its own branch, without losing anything it did.
 > **Status:** built and tested on `feature/redesign-lead-insider-page`, from `main` `9f3c9dd`. On the PC since 16:49 at
-> `localhost:8091`, beside 8089 (user's yes, 16:46). Not pushed, not merged: both wait for the user.
+> `localhost:8091`, beside 8089 (user's yes, 16:46). Accepted for `main` and 8089 on 2026-12-30 (user, 13:24).
 
 ## 1. Requested
 

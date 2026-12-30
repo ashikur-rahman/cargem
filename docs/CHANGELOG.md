@@ -4,6 +4,59 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-30 — The new lead page is taken into use (ADR-158, user 13:24)
+
+- *"Great Now merge this branch and we will carry forward with this UI."* The page of the four entries on `ADR-158` below, together with
+  the deposit at a handover (`ADR-159`) and the Cazoo clean-up (`INT-R-50`). Front end only for the page itself.
+- **With the deposit:** the line under the car gives everything paid on the lead, and says *Deposit on 2 cars* when it was paid for
+  several. A payment taken with the handover stands on the timeline with that move.
+- Files: `DECISIONS` (`ADR-158` accepted), `UI_UX_SPECIFICATION` (11.2), `HANDOFF`, `SESSION_JOURNAL`, `docs/demos/LEAD-PAGE-GUIDE.md`,
+  `docs/journal/2026-12-30-left-side.md`.
+
+## 2026-12-30 — One text on the left of the lead page, calling in one place (ADR-158 amended, user 12:58)
+
+- **Top of the page:** no phone icon and no **Call** on a desk or a tablet. **Log a call**, under the tabs, opens the same pop-up and dials
+  the number. A phone keeps its large **Call**.
+- **Left side:** every line is the same text, 13px regular, 24px from the next. Contact lines were 27px apart, the lines about the car
+  34px with bold values. Grey says what a line is about, black or a status colour what it says. Pencils are grey like the copy buttons.
+- **Tests:** `LeadPage`; `e2e/lead-workspace` compares the text and height of both kinds of line. Front end only: no migration, endpoint,
+  permission or dependency.
+- Files: `DECISIONS` (`ADR-158`), `UI_UX_SPECIFICATION` (11.2), `HANDOFF`, `SESSION_JOURNAL`, `docs/demos/LEAD-PAGE-GUIDE.md`,
+  `docs/journal/2026-12-30-left-side.md`.
+
+## 2026-12-30 — A tidier left side of the lead page (ADR-158 amended, user 12:15)
+
+- **Customer:** the **Open customer** link is gone, and the name opens the customer's page. **Edit** is a pencil. Every source looks the
+  same as the location beside it.
+- **Enquiries:** the car is one tile with one fact to a line, always in the same order: **Deposit** (opens **Quotes & deals**),
+  **Finance** (opens **Documents**), **Reserved elsewhere**, **Other leads on this car** (their list opens below). They were markers in
+  different shapes, one of them a red count without words.
+- **Other cars** and **Other enquiries** stand beside their label. Pencils, copy buttons and arrows are in one column.
+- **Tests:** `LeadPage`; `e2e/lead-workspace`, `reservation`, `sales-exec`, `documents-idd`, `phone` and four more. Front end only: no
+  migration, endpoint, permission or dependency.
+- Files: `DECISIONS` (`ADR-158`), `UI_UX_SPECIFICATION` (11.2), `HANDOFF`, `SESSION_JOURNAL`, `docs/demos/LEAD-PAGE-GUIDE.md`,
+  `docs/journal/2026-12-30-left-side.md`.
+
+## 2026-12-30 — Finance and shared documents on the lead's timeline (ADR-158 amended, user 09:43)
+
+- **On the timeline:** each finance step with who did it and the note (also in **History**, and after the application is withdrawn);
+  a document's link that was copied or opened in WhatsApp; a cancelled document. An email names the document or template it was
+  sent from.
+- **At once:** a step on the **Documents** tab shows on the timeline, in the temperature and in the history without a reload. Coming
+  back to the window, or opening a tab, reads again what the customer may have done meanwhile.
+- **Why an email was not sent** is shown in full on a phone, on the lead and in the Inbox. It was cut off at the edge.
+- A request for documents sent as a link is called that in *Sent to the customer*, not by its code.
+- **Tests:** `leadTimeline`, `LeadPage`, `e2e/documents-idd.spec`. Front end only: no migration, endpoint, permission or dependency.
+- Files: `DECISIONS` (`ADR-158`), `UI_UX_SPECIFICATION` (11.2), `M-CRM` (`CRM-R-108`), `M-CUSTOMER-DOCUMENTS` (`FIN-R-2`), `HANDOFF`,
+  `SESSION_JOURNAL`, `docs/demos/LEAD-PAGE-GUIDE.md`, `docs/journal/2026-12-30-timeline-finance.md`.
+
+## 2026-12-30 — A deposit with the handover, and the total on the card (ADR-159, user 09:34)
+
+- Moving a lead to **Handover** can record a payment: the amount and how it was received. Optional; cash by a Sales Manager only.
+- The £99 marker shows everything paid on the lead: £99 and £401 read £500.
+- `EP-LBC-004` takes `deposit` with `HANDOVER`; `reservation` adds `total` and `payments`. No migration, endpoint or permission.
+- Files: `DECISIONS`, `M-LEAD-LIFECYCLE`, `API_SPECIFICATION`, `UI_UX_SPECIFICATION`, `END_TO_END_FLOW` 1.40, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-30-handover-deposit.md`.
+
 ## 2026-12-29 — The lead page as a workspace, on its own branch (ADR-158, user 14:54)
 
 - **Layout** after the user's picture: a bar with stage, temperature, salesperson and next lead; customer, cars and notes on the
@@ -13,36 +66,11 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - **Honest:** no AI assistant and no quotes exist, and the page says so. WhatsApp and SMS are recorded, not sent.
 - **Fix:** an email closed without sending no longer stays in memory for the next one, here and in the Inbox.
 - **Tests:** `leadTimeline`, `leadTrail`, `logCall`, `LeadPage`; `e2e/lead-workspace.spec`. Front end only: no migration, endpoint,
-  permission or dependency. Not merged; on the PC at `localhost:8091` beside 8089 (user 16:46).
+  permission or dependency. On the PC at `localhost:8091` beside 8089 (user 16:46) until it was taken into use on 30 December.
 - **After the first look there:** the count of other open leads no longer hides its icon, their list opens in sight, and long names
   keep to their place.
 - Files: `DECISIONS` (`ADR-158`), `SKILL.md` §0, `UI_UX_SPECIFICATION` (11.2, 8.1, 6), `M-CRM` (`CRM-R-105`), `M-CRM-ACTIVITIES`
   (`ACT-R-25`), `HANDOFF`, `SESSION_JOURNAL`, `docs/demos/LEAD-PAGE-GUIDE.md`, `docs/journal/2026-12-29-lead-page-redesign.md`.
-
-## 2026-12-30 — A deposit with the handover, and the total on the card (ADR-159, user 09:34)
-
-- Moving a lead to **Handover** can record a payment: the amount and how it was received. Optional; cash by a Sales Manager only.
-- The £99 marker shows everything paid on the lead: £99 and £401 read £500.
-- `EP-LBC-004` takes `deposit` with `HANDOVER`; `reservation` adds `total` and `payments`. No migration, endpoint or permission.
-- Files: `DECISIONS`, `M-LEAD-LIFECYCLE`, `API_SPECIFICATION`, `UI_UX_SPECIFICATION`, `END_TO_END_FLOW` 1.40, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-30-handover-deposit.md`.
-
-## 2026-12-29 — End of day: handoff for 30 December (user 17:05)
-
-- Where every version runs, what waits for the user, what is decided but not built, and the next steps. No code.
-- Files: `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-29-wrap-up.md`.
-
-## 2026-12-29 — Cazoo emails keep only the enquiry (INT-R-50, user 14:13)
-
-- Cazoo's advert button, Trustpilot and social links, notices, "Original Recipients" and "CorrelationID" are removed from the lead's message and Email intake. The original is kept, and the reference is still read.
-- No migration, endpoint or permission. Emails already saved need the one-time clean-up (`LEAD_EMAIL_CLEANUP_ENABLED`).
-- Files: `M-INTEGRATION`, `SESSION_JOURNAL`, `docs/journal/2026-12-29-cazoo-email-text.md`.
-
-## 2026-12-30 — A deposit with the handover, and the total on the card (ADR-159, user 09:34)
-
-- Moving a lead to **Handover** can record a payment: the amount and how it was received. Optional; cash by a Sales Manager only.
-- The £99 marker shows everything paid on the lead: £99 and £401 read £500.
-- `EP-LBC-004` takes `deposit` with `HANDOVER`; `reservation` adds `total` and `payments`. No migration, endpoint or permission.
-- Files: `DECISIONS`, `M-LEAD-LIFECYCLE`, `API_SPECIFICATION`, `UI_UX_SPECIFICATION`, `END_TO_END_FLOW` 1.40, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-30-handover-deposit.md`.
 
 ## 2026-12-29 — End of day: handoff for 30 December (user 17:05)
 

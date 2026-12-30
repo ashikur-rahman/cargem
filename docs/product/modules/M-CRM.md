@@ -408,7 +408,7 @@ Timeline, WhatsApp, Documents, Appointments and Quotes & deals on the right (`UI
 | CRM-R-105 | Every outbound message and every logged reply appears in one chronological timeline, newest last, with actor and time. **2026-12-29 (`ADR-158`):** on a tablet and a phone, where the page itself scrolls, the lead's Timeline is newest first. |
 | CRM-R-106 | A note is attributed and timestamped; notes are never editable by anyone other than their author, and never deleted. |
 | CRM-R-107 | Marking a lead lost requires a reason and removes it from the board immediately, without deleting history. |
-| CRM-R-108 | The activity panel is the audit view for the lead: stage changes, messages, notes, assignments and outcomes all appear, in order. |
+| CRM-R-108 | The activity panel is the audit view for the lead: stage changes, messages, notes, assignments and outcomes all appear, in order. **2026-12-30 (`ADR-158`):** also the finance steps, and documents shared by a link or cancelled. |
 | CRM-R-109 | The screen states the stage's maximum days and days remaining, so the salesperson sees the same clock the manager is alerted on. |
 | CRM-R-110 | A lead flagged **do not contact** hides the send actions and states the reason. |
 | CRM-R-111 | **Mark as Lost** is a dialog, not a status change: the reason is a dropdown from the configured list and is **required**, the comment is optional, and the dialog links to the lost-reasons settings page for anyone holding `crm.configure`. A reason may never be free text alone. |

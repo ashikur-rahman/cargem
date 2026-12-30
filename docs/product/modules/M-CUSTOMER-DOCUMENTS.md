@@ -225,7 +225,7 @@ lender integration, not affordability, not commission.
 | ID | Rule |
 |---|---|
 | FIN-R-1 | Moving out of `NOT_STARTED` requires an **acknowledged, still-valid IDD** for the lead's customer (`IDD-R-11`, `OD-CDOC-1`). The API refuses with `IDD_NOT_ACKNOWLEDGED`. |
-| FIN-R-2 | Every status change records actor, time, from, to and an optional note, and writes an audit event. |
+| FIN-R-2 | Every status change records actor, time, from, to and an optional note, and writes an audit event. **2026-12-30 (`ADR-158`):** each one is also on the lead's timeline and in its History, a withdrawn application's too. |
 | FIN-R-3 | `APPROVED`/`DECLINED` may be followed by `IN_PROGRESS` again (a re-proposal to another lender); `WITHDRAWN` is final for that application, and a new application may be started. |
 | FIN-R-4 | One open application per lead. History is kept and shown on the customer profile. |
 | FIN-R-5 | The tracker lives in the CRM module on the lead (the transaction proxy until deals exist, §8). When the finance module is built it **adopts** these rows; it does not start a second record. |

@@ -148,7 +148,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-159 | Moving a lead to Handover can take a further deposit, with how it was received; the £99 marker shows the total paid on the lead | Accepted 2026-12-30 (user, 09:34) | Continuous |
 | ADR-151 | Every step of a lead's history says who did it, in which role and at which site, or that the system did and from what | Accepted 2026-12-29 (user, 12:31) | Continuous |
-| ADR-158 | The lead page is a workspace: a bar with stage, temperature, salesperson and next lead; the customer, cars and notes on the left; Timeline, WhatsApp, Documents, Appointments and Quotes & deals as tabs on the right; nothing it did before is gone | Accepted for building on a branch 2026-12-29 (user, 14:54); merging and installing wait for the user | Continuous |
+| ADR-158 | The lead page is a workspace: a bar with stage, temperature, salesperson and next lead; the customer, cars and notes on the left; Timeline, WhatsApp, Documents, Appointments and Quotes & deals as tabs on the right; nothing it did before is gone | Accepted 2026-12-30 (user, 13:24), after trying it on the PC; asked for 2026-12-29 (user, 14:54) | Continuous |
 | ADR-140 | Only reception and managers book a Schedule appointment for someone else: the booking form's **With** choice needs the new capability `diary.book_for_others` (Receptionist, Sales Manager, Sales Controller, System Admin); Logistics, Workshop and everyone else book as themselves | Accepted 2026-12-24 (user, 11:32 and 11:36) | MS-2 |
 | ADR-139 | A vehicle handover in the Schedule is edited with a required reason; every edit is kept (who, when, why, the date, end, vehicle, title and notes before and after) and listed in the edit dialog; other bookings may give a reason and are then kept the same way | Accepted 2026-12-24 (user, 09:34) | MS-2 |
 | ADR-130 | A signed or acknowledged customer document is kept as a PDF with the customer, made by our own small PDF writer (no library) when the customer completes it; staff download it (`EP-DOC-032`), audited | Accepted 2026-12-18 (client, 13:47) | M-CUSTOMER-DOCUMENTS |
@@ -1810,7 +1810,7 @@ make two customers; that is not part of this decision.
 **Status:** Accepted 2026-12-30 (user, 09:34: *"When a lead move from viewing to handover can you add another input box to put the
 deposit amount and a dropdown options of deposit received type. and as we show that £99 so after adding those deposit we will show
 the accumulated value of deposit in the card"*, with a picture). Amends `ADR-136` point 5, `ADR-145` and `ADR-146` point 6.
-Numbers 152 to 158 are used on branches that are not merged yet.
+Numbers 152 to 157 are used on a branch that is not merged yet.
 
 **Context.** The £401 is often paid when the handover is arranged, but only Reserved / Deposit and Won asked for money. The card
 showed the latest payment, so £99 and then £401 read "£401".
@@ -1830,11 +1830,12 @@ and `payments`, and its `amount` stays the latest payment.
 
 ### ADR-158 — The lead page is a workspace
 
-**Status:** Accepted for building on the branch `feature/redesign-lead-insider-page`, 2026-12-29 (user, 14:54, with a picture of the
-layout: *"redesign the existing Lead Insider / Lead Details page using the attached screenshot as the primary UI/UX reference"*,
-*"Preserve 100% of existing lead features, fields, actions, integrations, API connections, permissions, and business logic"*, *"Do
-not modify database schemas, backend logic, or API contracts"*). Merging and installing wait for the user: *"Do not merge into any
-other branch or deploy without approval."* The numbers 152 to 157 belong to the branch `vehicle-identity-29dec`.
+**Status:** Accepted 2026-12-30 (user, 13:24, after trying it on the PC: *"Great Now merge this branch and we will carry forward with
+this UI"*). Asked for on 2026-12-29 (user, 14:54, with a picture of the layout: *"redesign the existing Lead Insider / Lead Details page
+using the attached screenshot as the primary UI/UX reference"*, *"Preserve 100% of existing lead features, fields, actions,
+integrations, API connections, permissions, and business logic"*, *"Do not modify database schemas, backend logic, or API
+contracts"*). Until the user's yes it stayed on the branch `feature/redesign-lead-insider-page`. The numbers 152 to 157 belong to the
+branch `vehicle-identity-29dec`.
 
 **Context.** The page had grown one card at a time since 15 December: a header, a profile card, an overview bar, an Actions card and
 six more in two columns. One well-used lead was 2,380px long on a desk and 6,840px on a phone. What happened last was spread over
@@ -1843,9 +1844,10 @@ two places, the messages and the History dialog.
 **Decision.**
 1. **Layout** as in the picture; every part and its place is in `UI_UX_SPECIFICATION` section 11.2. Existing dialogs, cards, rules and
    permission checks are used as they are, moved rather than rewritten.
-2. **One timeline.** Messages, notes, stage moves, assignments, changes to the customer, corrected deposits, registrations, further
-   enquiries, bookings done, arrivals and the loss are one list (`CRM-R-108`). *Messages* leaves only the conversation, and the
-   History dialog stays. Only what the server recorded is on it; a booking that is still to come is under Appointments.
+2. **One timeline.** Messages, notes, stage moves, assignments, changes to the customer, corrected deposits, finance steps, documents
+   shared by a link or cancelled, registrations, further enquiries, bookings done, arrivals and the loss are one list (`CRM-R-108`).
+   *Messages* leaves only the conversation, and the History dialog stays. Only what the server recorded is on it; a booking that is
+   still to come is under Appointments.
 3. **Log a call** saves a follow-up call that is already done, with the two commands a booked call has (`ACT-R-25`).
 4. **Next lead** follows the list or board column the lead was opened from. The order travels with the browser's own navigation:
    lead ids only, nothing stored.
@@ -1865,6 +1867,46 @@ picture does not show* (sending an SMS, hiding from the board, correcting a depo
 most every 5 minutes) for the next lead and the site, which the lead itself does not carry. On this page *comments* are now called
 *notes*; the Inbox still says comments. The places named for this page in `ADR-115`, `ADR-134` to `ADR-137`, `ADR-145`, `ADR-146`
 and `ADR-149` are superseded, not their rules.
+
+**Amended 2026-12-30** (user, 09:43, trying the page: *"Timeline are not showing the Financial approval and finance document sent in
+the timeline. It shows till Idd email sent and acknowledgement notification"*).
+- **On the timeline:** each step of the finance application (also in the History dialog), a document's link that was copied or opened
+  in WhatsApp, and a document that was cancelled. An email names the document or template it was sent from.
+- **At once.** An email sent from the Documents tab was recorded, but the timeline showed it only after a reload. Now the page reads
+  the lead and its documents again after each step there. It also does so when someone comes back to the window, and when they open a
+  tab and what is shown is older than 30 seconds, because the customer acknowledges, signs and uploads on a device of their own.
+- **Whose lead.** The server gives documents, links and withdrawn applications per customer and does not say which lead each is of.
+  Each counts for the lead that was the customer's newest at the time.
+- **Withdrawn finance** is no longer in the lead's card (`EP-DOC-027`). Its steps come from the customer's documents (`EP-DOC-014`,
+  `customers.view`), read only when the customer has completed an IDD.
+- **Not on it,** because the server does not record it on the lead: who cancelled a document, and a file accepted or rejected.
+
+**Amended 2026-12-30** (user, 12:15, with the left side marked on a picture: *"This area need to be tidy up, remove Open customer link
+from here, make the edit button as pencil icon marked source and location should same font hight and simple same background as
+location Enquiries needs to be organized as professional UI/UX designer"*).
+- **Customer.** The link **Open customer** is gone; the name opens the customer's page, so nothing is lost. **Edit** is a pencil with the
+  same words as its tooltip and accessible name. On this page every source is a plain chip, the same as the location; the Customers list
+  keeps a colour for each source.
+- **The car is one tile, one fact to a line,** always in the same order: deposit, finance, reserved elsewhere, other leads on this car. A
+  line without anything to say is left out. Its label is on the left, its value on the right, and it opens what is behind it: Quotes &
+  deals, Documents, the notice of `ADR-136`, or the list of other leads below it.
+- **Instead of** the row of markers in different shapes and colours, and the pop-up with a red count: other leads on a car are not an
+  alert, so the count is a word on its line. `BellMenu` serves bells only again.
+- Pencils, copy buttons and arrows stand in one column at the right edge.
+
+**Amended 2026-12-30** (user, 12:58, with the call buttons, the contact lines and the car's lines marked on a picture: *"1. Hide the
+Call and call icon button, 2. Decrease the line gap and make the font type and size similar for both red marked box area. or make make
+it professionally so it looks cleaner"*).
+- **Calling is in one place.** The phone icon and **Call** are gone from the top of the page on a desk and a tablet. **Log a call**, under
+  the tabs, opens the same pop-up, and the number in it dials. Every role that sees leads may log calls, so nobody loses the dial link.
+  On a phone the large **Call** under the name stays, because there it places the call (`ADR-141`).
+- **One text on the left.** The two boxes had one size, but two weights and two line heights (27 and 34px). Now every line of the left
+  side is 13px regular and 24px from the next, the distance in the user's first picture. Grey says what a line is about; black or a
+  status colour what it says. Only the headings are bold. Sizes for touch are in `UI_UX_SPECIFICATION` section 11.2, point 8.
+
+**With `ADR-159`** (2026-12-30). The deposit line gives everything paid on the lead. It names a car only when all of it was paid for one
+other than the car in the tile, and says *Deposit on 2 cars* when it was paid for several. **Quotes & deals** lists each payment with
+its car. A payment taken with the handover stands on the timeline with that move.
 
 ### ADR-151 — Every step of a lead's history says who did it
 
