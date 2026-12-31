@@ -98,6 +98,10 @@ const ORDER: Kind[] = [
   "NOTE",
 ];
 
+/** The choice in the Vehicle list for a car that is not on the lead. */
+const ANOTHER_CAR = "another";
+const plain = (plate: string) => plate.replace(/\s+/g, "").toUpperCase();
+
 const REMINDERS = [0, 5, 10, 15, 30, 60, 120, 1440];
 
 function reminderText(minutes: number) {
@@ -152,6 +156,7 @@ export default function ScheduleDialog({
   const [end, setEnd] = useState("");
   const [description, setDescription] = useState("");
   const [vehicle, setVehicle] = useState(target?.vehicleRegistration ?? "");
+  const [anotherCar, setAnotherCar] = useState(false);
   const [responsible, setResponsible] = useState("");
   const [reminder, setReminder] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -167,6 +172,7 @@ export default function ScheduleDialog({
     setEnd("");
     setDescription("");
     setVehicle(target?.vehicleRegistration ?? "");
+    setAnotherCar(false);
     setResponsible("");
     setReminder("");
     setError(null);
@@ -179,7 +185,11 @@ export default function ScheduleDialog({
   const onPremises = (
     options.data?.onPremisesTypes ?? ["MEETING", "TEST_DRIVE", "HANDOVER"]
   ).includes(kind);
-  const vrm = vehicle.replace(/\s+/g, "").toUpperCase();
+  const vrm = plain(vehicle);
+  const plates = who?.registrations ?? [];
+  // A text box's suggestions are filtered by what is in it, so with the primary car filled in the other
+  // cars never showed. Two cars or more are a list to choose from.
+  const chooseCar = plates.length > 1;
 
   const startIso = date && start ? toIso(date, start) : undefined;
   const endIso = config.hasEnd && date && end ? toIso(date, end) : undefined;
@@ -320,6 +330,7 @@ export default function ScheduleDialog({
             onChange={(c) => {
               setPicked(c);
               setVehicle(c?.vehicleRegistration ?? "");
+              setAnotherCar(false);
             }}
           />
         )}
@@ -432,20 +443,42 @@ export default function ScheduleDialog({
               <label htmlFor="sch-vehicle">
                 Vehicle {config.vehicle === "required" ? "*" : "(optional)"}
               </label>
-              <input
-                id="sch-vehicle"
-                value={vehicle}
-                maxLength={12}
-                list="sch-vehicles"
-                placeholder="Registration"
-                autoComplete="off"
-                onChange={(e) => setVehicle(e.target.value)}
-              />
-              {(who?.registrations?.length ?? 0) > 0 && (
-                <datalist id="sch-vehicles">
-                  {who!.registrations!.map((r) => (
-                    <option key={r} value={r} />
+              {chooseCar && (
+                <select
+                  id="sch-vehicle"
+                  value={anotherCar ? ANOTHER_CAR : vrm}
+                  onChange={(e) => {
+                    const another = e.target.value === ANOTHER_CAR;
+                    setAnotherCar(another);
+                    setVehicle(another ? "" : e.target.value);
+                  }}
+                >
+                  <option value="">
+                    {config.vehicle === "required" ? "Choose the car" : "No car"}
+                  </option>
+                  {plates.map((r) => (
+                    <option key={r} value={plain(r)}>
+                      {r}
+                    </option>
                   ))}
+                  <option value={ANOTHER_CAR}>Another registration…</option>
+                </select>
+              )}
+              {(!chooseCar || anotherCar) && (
+                <input
+                  id={chooseCar ? "sch-vehicle-other" : "sch-vehicle"}
+                  aria-label={chooseCar ? "Another registration" : undefined}
+                  value={vehicle}
+                  maxLength={12}
+                  list={chooseCar ? undefined : "sch-vehicles"}
+                  placeholder="Registration"
+                  autoComplete="off"
+                  onChange={(e) => setVehicle(e.target.value)}
+                />
+              )}
+              {plates.length === 1 && (
+                <datalist id="sch-vehicles">
+                  <option value={plates[0]} />
                 </datalist>
               )}
               {onPremises && (

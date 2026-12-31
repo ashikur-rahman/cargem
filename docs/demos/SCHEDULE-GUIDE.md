@@ -24,6 +24,8 @@ until they press **Seen**.
 3. Expected: the dialog opens on **Meeting** with Event title, Date, Time start, Time end, Description, Lead and Vehicle.
 4. Choose **Test Drive / Viewing**. Expected: no title; the vehicle is filled in with the registration and is required; a hint
    to bring the driving licence.
+   With two or more cars on the lead, Vehicle is a list of all of them, the primary one chosen; **Another registration…**
+   opens a box to type a car that is not on the lead.
 5. Tomorrow, start 10:00. Expected: the end becomes 10:30. Press **Book test drive / viewing**.
 6. Expected: the Schedule card lists the test drive with the times and the registration.
 7. Open **Schedule** again and choose **Task**: a required Task title and a single Time; **Note** is saved as a task in the diary (`ADR-138`).

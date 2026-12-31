@@ -18,6 +18,11 @@
   width: 100%;
 }
 
+/* The box for a car that is not on the lead, under the list of those that are. */
+.schedule-form .field select + input {
+  margin-top: 8px;
+}
+
 /* The type tabs: a row of cards, the chosen one outlined (after the client's screenshots). */
 .schedule-kinds {
   display: flex;

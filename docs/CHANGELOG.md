@@ -4,6 +4,13 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-31 — Schedule: every car on the lead can be chosen (user 15:44)
+
+- **Fixed:** with the primary registration filled in, the Vehicle box offered only that car, because a browser filters a text box's suggestions by
+  what is already in it. With two or more cars Vehicle is now a list of all of them, with **Another registration…** to type one that is not on the lead.
+- Front end only: no migration, endpoint, permission or decision number.
+- Files: `SCHEDULE-GUIDE`.
+
 ## 2026-12-31 — WhatsApp: what staff write on the phone is in Cargem too (ADR-165, user 13:43)
 
 - **Found:** Cargem's number is in WhatsApp Business on a phone and in Cargem at once. That is why Meta refused to register it again and why its
