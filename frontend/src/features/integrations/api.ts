@@ -70,6 +70,6 @@ export const gatewayApi = {
 export const whatsappApi = {
   status: () => api.get<WhatsAppStatus>("/integrations/whatsapp/status"),
   number: () => api.get<WhatsAppNumber>("/integrations/whatsapp/number"),
-  connect: (pin: string) =>
-    api.post<WhatsAppNumber>("/integrations/whatsapp/number/connect", { pin }),
+  connect: (pin: string, again: boolean) =>
+    api.post<WhatsAppNumber>("/integrations/whatsapp/number/connect", { pin, again }),
 };

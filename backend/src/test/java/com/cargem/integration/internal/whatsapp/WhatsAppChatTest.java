@@ -81,6 +81,7 @@ class WhatsAppChatTest extends IntegrationTestBase {
   private static volatile boolean breakOff;
   private static volatile boolean registered;
   private static volatile boolean subscribed;
+  private static volatile String nameChange;
   private static final HttpServer META = meta();
 
   @Autowired private SecondDealership dealerships;
@@ -127,7 +128,15 @@ class WhatsAppChatTest extends IntegrationTestBase {
                   "{\"success\":true,\"data\":[%s]}"
                       .formatted(subscribed ? other + "," + other.replace("1", "77") : other);
             } else if (path.endsWith("/" + NUMBER)) {
-              out = NUMBER_AT_META.formatted(registered ? "CONNECTED" : "PENDING");
+              if ("POST".equals(exchange.getRequestMethod())) {
+                ASKED.add(json.readTree(in));
+                out = "{\"success\":true}";
+              } else if (exchange.getRequestURI().getQuery().contains("new_display_name")) {
+                status = nameChange == null ? 400 : 200;
+                out = nameChange == null ? "{\"error\":{\"code\":100}}" : nameChange;
+              } else {
+                out = NUMBER_AT_META.formatted(registered ? "CONNECTED" : "PENDING");
+              }
             } else if ("GET".equals(exchange.getRequestMethod())) {
               String id = path.substring(path.lastIndexOf('/') + 1);
               String host = "elsewhere".equals(id) ? "files.example.test" : "localhost";
@@ -208,6 +217,7 @@ class WhatsAppChatTest extends IntegrationTestBase {
     breakOff = false;
     registered = false;
     subscribed = false;
+    nameChange = null;
     run = RUN.incrementAndGet();
     exec = as("wc.exec" + run + "@example.test", "SALES_EXECUTIVE");
     other = as("wc.other" + run + "@example.test", "SALES_EXECUTIVE");
@@ -947,6 +957,21 @@ class WhatsAppChatTest extends IntegrationTestBase {
     json(admin.post(number + "/connect", Map.of()));
     assertThat(ASKED).as("a connected number is left alone").hasSize(2);
 
+    // Meta approves a new name: customers see it once the number is connected again.
+    assertThat(after.has("newName")).as("this account may not ask for it").isFalse();
+    nameChange = "{\"new_display_name\":\"Cargem Cars\",\"new_name_status\":\"APPROVED\"}";
+    JsonNode named = json(admin.getRaw(number));
+    assertThat(named.get("newName").asText()).isEqualTo("Cargem Cars");
+    assertThat(named.get("newNameStatus").asText()).isEqualTo("APPROVED");
+    assertThat(admin.post(number + "/connect", Map.of("again", true)).getBody())
+        .contains("six digits");
+    json(admin.post(number + "/connect", Map.of("pin", "482913", "again", true)));
+    assertThat(ASKED.subList(2, ASKED.size()))
+        .extracting(JsonNode::toString)
+        .as("the number's PIN is replaced first: nobody may know the old one")
+        .containsExactly(
+            "{\"pin\":\"482913\"}", "{\"messaging_product\":\"whatsapp\",\"pin\":\"482913\"}");
+
     assertThat(manager.getRaw(number).getStatusCode().value()).isEqualTo(403);
     assertThat(manager.post(number + "/connect", Map.of("pin", "739215")).getStatusCode().value())
         .isEqualTo(403);
@@ -954,8 +979,8 @@ class WhatsAppChatTest extends IntegrationTestBase {
             jdbc.queryForObject(
                 "SELECT count(*) FROM audit_logs WHERE action = 'WHATSAPP_NUMBER_CONNECTED'",
                 Integer.class))
-        .isEqualTo(1);
-    assertThat(output.getAll()).doesNotContain("739215");
+        .isEqualTo(2);
+    assertThat(output.getAll()).doesNotContain("739215", "482913");
   }
 
   @Test

@@ -54,6 +54,8 @@ public final class WhatsAppDtos {
    * @param problem why Meta could not be asked, in words; then nothing else is filled
    * @param phone the telephone number
    * @param name the name customers see
+   * @param newName a name asked for at Meta that is not in use yet
+   * @param newNameStatus how it stands: PENDING_REVIEW, APPROVED or DECLINED, among others
    * @param connected Cargem may send and receive with it
    * @param delivering Meta passes on to Cargem what customers write
    * @param quality what customers think of our messages: GREEN, YELLOW or RED
@@ -64,13 +66,18 @@ public final class WhatsAppDtos {
       String problem,
       String phone,
       String name,
+      String newName,
+      String newNameStatus,
       boolean connected,
       boolean delivering,
       String quality,
       List<String> remarks) {}
 
-  /** The six digits Meta asks for whenever the number is connected; never kept by Cargem. */
-  public record WhatsAppConnect(String pin) {
+  /**
+   * @param pin the six digits Meta asks for whenever the number is connected; never kept by Cargem
+   * @param again connect it although it is connected: Meta wants that before it shows a new name
+   */
+  public record WhatsAppConnect(String pin, boolean again) {
     @Override
     public String toString() {
       return "WhatsAppConnect";

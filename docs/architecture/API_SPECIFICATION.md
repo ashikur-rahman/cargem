@@ -816,8 +816,8 @@ never a key, a secret, a token or a customer's contact details.
 
 | ID | Method and path | Purpose | Permission |
 |---|---|---|---|
-| EP-WA-013 | `GET /api/v1/integrations/whatsapp/number` | Asks Meta: `phone`, `name`, `connected`, `delivering` (Meta passes the account's messages to our app), `quality`, `remarks` (Meta's words). Only `problem` when a setting is missing or Meta refuses | `integrations.view` |
-| EP-WA-014 | `POST /api/v1/integrations/whatsapp/number/connect` | Registers the number (`pin`, six digits, never kept) and subscribes our app to the account, whichever is missing; returns the `EP-WA-013` body. `422` with the reason in words. Audited | `integrations.manage` |
+| EP-WA-013 | `GET /api/v1/integrations/whatsapp/number` | Asks Meta: `phone`, `name`, `newName` and `newNameStatus` (a name asked for at Meta that is not in use yet; absent when the account may not ask), `connected`, `delivering` (Meta passes the account's messages to our app), `quality`, `remarks` (Meta's words). Only `problem` when a setting is missing or Meta refuses | `integrations.view` |
+| EP-WA-014 | `POST /api/v1/integrations/whatsapp/number/connect` | Registers the number (`pin`, six digits, never kept) and subscribes our app to the account, whichever is missing. `again: true` registers a connected number once more, with `pin` as its new PIN: Meta wants that before customers see a newly approved name. Returns the `EP-WA-013` body. `422` with the reason in words. Audited | `integrations.manage` |
 
 ### 2.7e Email lead intake (`EP-MAIL`) — added 2026-12-15 (milestone M1 phase 4)
 

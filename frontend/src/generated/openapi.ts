@@ -3091,11 +3091,14 @@ export interface components {
         };
         WhatsAppConnect: {
             pin?: string;
+            again?: boolean;
         };
         WhatsAppNumber: {
             problem?: string;
             phone?: string;
             name?: string;
+            newName?: string;
+            newNameStatus?: string;
             connected?: boolean;
             delivering?: boolean;
             quality?: string;

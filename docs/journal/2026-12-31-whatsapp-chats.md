@@ -59,7 +59,7 @@ internal chat's bubbles and attachments, the bell, and Meta's pages on messages,
 The first real messages both ways with the user's phone, a look whether the payment method is really saved at Meta, and the three templates
 ([WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), section 7).
 
-## 7. Setting up the server, with the user (11:49 to 12:20)
+## 7. Setting up the server, with the user (11:49 to 13:11)
 
 - The Meta app was published at 12:06. Publishing deletes no chats.
 - The server had the new version, but its page still showed the old settings: the changed `.env` had not been applied.
@@ -68,3 +68,7 @@ The first real messages both ways with the user's phone, a look whether the paym
   eight must stay, and how to look at them without showing the secrets.
 - At 12:20 *Send a template* on a lead showed Meta's own test message, so the token and both IDs are right. The user asked for "welcome to
   Cargem": it is in `enquiry_reply` now.
+- At 13:11 the WhatsApp page said *Connected*, *Ready*, 19 calls received and none refused. Meta's one remark: the display name is not approved.
+  The number is called *Sales*. Meta wants a number registered again before customers see a new name, and Cargem's button did that only for a number
+  that was not connected. **Added** (`EP-WA-013`, `EP-WA-014`): how a new name stands at Meta, and **connect the number again**. The PIN typed there
+  replaces the number's old one, because Meta's own page registered the number and nobody was told a PIN. Not tried against Meta itself.

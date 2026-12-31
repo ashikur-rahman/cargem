@@ -16,6 +16,7 @@
 | The server, `https://crm.dmsonline.co.uk` | `45739b3` | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
 | The PC, port 8089 | the faster Leads page on the server of `909b998`, database `V22.49` | Without WhatsApp |
 | Branch `review-fixes-31dec` | from `45739b3`, up to `V22_73` | The six fixes of the code review and the phone search on the board (next section). **Not pushed: the user tries it on 8089 first** |
+| Branch `whatsapp-live-31dec` | on top of `review-fixes-31dec`, no migration | WhatsApp: **connect the number again**, needed after Meta approves a new name, and these documents. **Not pushed** |
 
 ### 2026-12-31: six fixes after the code review (`ADR-162`, `ADR-163`, `ADR-164`, `V22_73`)
 
@@ -43,7 +44,8 @@
   never register, migrate or delete it.**
 - **Next free:** see the section above. The vehicle branch must be renumbered from there when it is merged.
 - **What the user still does** ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md)): the first real messages both ways with their own phone (section 4), a look
-  whether the payment method is really saved at Meta, the three templates (section 7).
+  whether the payment method is really saved at Meta, the three templates (section 7), the name customers see: *Sales* now, **Cargem** recommended
+  (section 6; after Meta's yes the number must be connected again within 14 days, which needs `whatsapp-live-31dec` on the server).
 - **Later:** files sent by staff, more than one number, the Spring Boot update before many customers write.
 
 ### Position 2026-12-30, end of day. The user goes on tomorrow, 31 December

@@ -38,10 +38,10 @@ public class WhatsAppController {
     return number.look();
   }
 
-  /** EP-WA-014: does what is still missing at Meta for the number to work with Cargem. */
+  /** EP-WA-014: does what is still missing at Meta, or connects the number again for a new name. */
   @PostMapping("/number/connect")
   @PreAuthorize("hasAuthority('" + Permissions.INTEGRATIONS_MANAGE + "')")
   public WhatsAppDtos.WhatsAppNumber connect(@RequestBody WhatsAppDtos.WhatsAppConnect request) {
-    return number.connect(request.pin());
+    return number.connect(request.pin(), request.again());
   }
 }

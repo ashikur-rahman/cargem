@@ -151,6 +151,18 @@ Meta's pages, read on 31 December:
 [registering it](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/registration),
 [what is charged, and the payment method](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/non-template-messages).
 
+**The name customers see.** Meta shows a name above the chat only once it has approved it
+([Display names](https://developers.facebook.com/documentation/business-messaging/whatsapp/display-names)); until then the number stands there. The
+number was registered as *Sales*, a general word, which Meta will probably refuse; **Cargem** was recommended to the user (31 December, 13:15).
+
+1. [WhatsApp Manager](https://business.facebook.com/wa/manage/phone-numbers/), *Account tools*, *Phone numbers*, the number, *Profile*, *Display name*,
+   **Edit**. At most ten times in 30 days. The name must belong to the business and be seen on its website.
+2. After Meta's yes, within **14 days**: Administration, WhatsApp, *The number at Meta*, **connect the number again**, with a PIN of six digits. Before
+   Meta's yes this changes nothing, and Meta allows ten tries in three days.
+
+Until a name is approved, Cargem may write first to 250 different customers in 24 hours; answers do not count
+([Messaging limits](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)).
+
 ## 7. Templates
 
 Needed to write first, or when the customer's last message is more than 24 hours old. Made in Meta's

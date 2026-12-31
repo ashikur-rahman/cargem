@@ -90,6 +90,15 @@ describe("the number at Meta", () => {
     expect(facts({ remarks: ["The name is not approved."] })).toContain("The name is not approved.");
   });
 
+  it("says how a new name stands, until customers see it", () => {
+    expect(facts()).not.toContain("New name");
+    const change = { newName: "Cargem Cars", newNameStatus: "PENDING_REVIEW" };
+    expect(facts(change)).toContain("Cargem Cars: Meta is checking it");
+    expect(facts({ ...change, newNameStatus: "APPROVED" })).toContain("connect the number again");
+    expect(facts({ ...change, newNameStatus: "SOMETHING_NEW" })).toContain(">Cargem Cars<");
+    expect(facts({ ...change, newName: "Cargem" })).not.toContain("New name");
+  });
+
   it("shows only what went wrong when Meta could not be asked", () => {
     const wrong = facts({ problem: "Meta refuses the access token.", phone: undefined });
     expect(wrong).toContain("Meta refuses the access token.");

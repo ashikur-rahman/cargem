@@ -6,6 +6,12 @@ import { P, useCan } from "@/lib/permissions";
 
 const QUALITY: Record<string, string> = { GREEN: "Good", YELLOW: "Fair", RED: "Poor" };
 
+const NEW_NAME: Record<string, string> = {
+  PENDING_REVIEW: "Meta is checking it",
+  APPROVED: "approved, connect the number again to use it",
+  DECLINED: "Meta has refused it",
+};
+
 /** What Meta says about the number, in words, and what is still missing there. */
 export function NumberFacts({ number: n }: { number: WhatsAppNumber }) {
   if (n.problem) {
@@ -26,6 +32,12 @@ export function NumberFacts({ number: n }: { number: WhatsAppNumber }) {
           <dt>Name customers see</dt>
           <dd>{n.name ?? "None yet"}</dd>
         </div>
+        {n.newName && n.newName !== n.name && (
+          <div>
+            <dt>New name</dt>
+            <dd>{[n.newName, NEW_NAME[n.newNameStatus ?? ""]].filter(Boolean).join(": ")}</dd>
+          </div>
+        )}
         <div>
           <dt>Connected to Cargem</dt>
           <dd>{n.connected ? "Yes" : "Not yet"}</dd>
@@ -58,16 +70,19 @@ export default function WhatsAppNumberCard() {
   const queryClient = useQueryClient();
   const canManage = useCan(P.integrationsManage);
   const [pin, setPin] = useState("");
+  const [again, setAgain] = useState(false);
   const key = ["integrations", "whatsapp", "number"];
   const number = useQuery({ queryKey: key, queryFn: () => whatsappApi.number() });
   const connect = useMutation({
-    mutationFn: () => whatsappApi.connect(pin),
+    mutationFn: () => whatsappApi.connect(pin, again),
     onSuccess: (now) => {
       queryClient.setQueryData(key, now);
       setPin("");
+      setAgain(false);
     },
   });
   const n = number.data;
+  const ready = !!n?.connected && n.delivering;
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!connect.isPending) connect.mutate();
@@ -77,8 +92,8 @@ export default function WhatsAppNumberCard() {
       <div className="mailbox-card-header">
         <h2 id="whatsapp-number-title">The number at Meta</h2>
         {n && !n.problem && (
-          <span className={`badge ${n.connected && n.delivering ? "badge-success" : "badge-warning"}`}>
-            {n.connected && n.delivering ? "Ready" : "Not connected"}
+          <span className={`badge ${ready ? "badge-success" : "badge-warning"}`}>
+            {ready ? "Ready" : "Not connected"}
           </span>
         )}
         <button
@@ -96,13 +111,23 @@ export default function WhatsAppNumberCard() {
         </p>
       )}
       {n && <NumberFacts number={n} />}
-      {n && !n.problem && !(n.connected && n.delivering) && canManage && (
+      {ready && !again && canManage && (
+        <p className="whatsapp-connect">
+          Has Meta approved a new name for the number? Customers see it once you{" "}
+          <button type="button" className="link-button" onClick={() => setAgain(true)}>
+            connect the number again
+          </button>
+          , within 14 days of Meta's yes.
+        </p>
+      )}
+      {n && !n.problem && (!ready || again) && canManage && (
         <form className="whatsapp-connect" onSubmit={submit}>
-          {!n.connected && (
+          {(!n.connected || again) && (
             <>
               <p>
-                Connecting gives {n.phone ?? "this number"} to Cargem. It must not be in WhatsApp on a
-                phone any more.
+                {n.connected
+                  ? "Do this after Meta's yes; before it, nothing changes. The PIN you type here replaces the number's old one."
+                  : `Connecting gives ${n.phone ?? "this number"} to Cargem. It must not be in WhatsApp on a phone any more.`}
               </p>
               <div className="field">
                 <label htmlFor="wa-pin">PIN of six digits</label>
@@ -124,9 +149,21 @@ export default function WhatsAppNumberCard() {
               </div>
             </>
           )}
-          <button type="submit" className="button-primary" disabled={connect.isPending}>
-            {connect.isPending ? "Connecting…" : "Connect to Cargem"}
-          </button>
+          <div className="button-row">
+            <button type="submit" className="button-primary" disabled={connect.isPending}>
+              {connect.isPending ? "Connecting…" : again ? "Connect again" : "Connect to Cargem"}
+            </button>
+            {again && (
+              <button
+                type="button"
+                className="button-secondary"
+                disabled={connect.isPending}
+                onClick={() => setAgain(false)}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
         </form>
       )}
       {connect.isError && (

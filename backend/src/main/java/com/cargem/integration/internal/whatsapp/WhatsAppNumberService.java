@@ -76,10 +76,13 @@ public class WhatsAppNumberService {
         return problem(refused("asking about the account", apps));
       }
       JsonNode health = number.body().path("health_status").path("entities");
+      JsonNode change = nameChange();
       return new WhatsAppNumber(
           null,
           text(number.body(), "display_phone_number"),
           text(number.body(), "verified_name"),
+          text(change, "new_display_name"),
+          text(change, "new_name_status"),
           "CONNECTED".equals(number.body().path("status").asText()),
           delivers(apps.body().path("data"), health),
           text(number.body(), "quality_rating"),
@@ -89,15 +92,32 @@ public class WhatsAppNumberService {
     }
   }
 
-  /** EP-WA-014: does what is still missing, and says how the number stands then. */
-  public WhatsAppNumber connect(String pin) {
+  /** A name asked for at Meta. Not every account may read it, so it is asked for by itself. */
+  private JsonNode nameChange() throws IOException {
+    WhatsAppCloudApi.Answer change =
+        api.call(
+            "GET",
+            "/" + settings.phoneNumberId() + "?fields=new_display_name,new_name_status",
+            null);
+    return change.ok() ? change.body() : json.createObjectNode();
+  }
+
+  /**
+   * EP-WA-014: does what is still missing, and says how the number stands then. {@code again}
+   * connects a number that is connected: only then do customers see a name Meta has approved.
+   */
+  public WhatsAppNumber connect(String pin, boolean again) {
     WhatsAppNumber now = look();
     if (now.problem() != null) {
       throw invalid(now.problem());
     }
-    if (!now.connected()) {
+    boolean register = again || !now.connected();
+    if (register) {
       if (pin == null || !pin.matches("\\d{6}")) {
         throw invalid("Choose a PIN of six digits.");
+      }
+      if (now.connected()) {
+        replacePin(pin);
       }
       ask(
           "/" + settings.phoneNumberId() + "/register",
@@ -107,7 +127,7 @@ public class WhatsAppNumberService {
     if (!now.delivering()) {
       ask("/" + settings.accountId() + "/subscribed_apps", null, "subscribing to the account");
     }
-    if (!now.connected() || !now.delivering()) {
+    if (register || !now.delivering()) {
       audit.record(
           AuditAction.WHATSAPP_NUMBER_CONNECTED,
           "INTEGRATION_CONNECTOR",
@@ -117,6 +137,25 @@ public class WhatsAppNumberService {
           null);
     }
     return look();
+  }
+
+  /**
+   * A number connected on Meta's own page has a PIN nobody was told, and Meta wants the one it has.
+   * If Meta does not take the new one, connecting says why.
+   */
+  private void replacePin(String pin) {
+    try {
+      WhatsAppCloudApi.Answer answer =
+          api.call("POST", "/" + settings.phoneNumberId(), json.createObjectNode().put("pin", pin));
+      if (!answer.ok()) {
+        log.warn(
+            "WhatsApp: replacing the PIN got HTTP {}, Meta's error {}",
+            answer.status(),
+            answer.error());
+      }
+    } catch (IOException ex) {
+      throw invalid("Meta did not answer. Try again in a minute.");
+    }
   }
 
   private void ask(String path, JsonNode body, String what) {
@@ -193,7 +232,7 @@ public class WhatsAppNumberService {
   }
 
   private static WhatsAppNumber problem(String text) {
-    return new WhatsAppNumber(text, null, null, false, false, null, List.of());
+    return new WhatsAppNumber(text, null, null, null, null, false, false, null, List.of());
   }
 
   private static DomainException invalid(String text) {
