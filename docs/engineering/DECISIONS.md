@@ -147,6 +147,10 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-149 | A lead is hot, warm or cold by what is recorded on it, shown as light red, yellow and blue bars on its card; a person's own mark, made from that card, wins for 7 days | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-170 | A WhatsApp message from a number no customer has waits in **WhatsApp Intake**, where a Sales Manager, Sales Controller or System Admin makes it a lead, blocks the person, or sends it to junk; only a chat in Junk or Blocked can be deleted, by hand and for good | Accepted 2026-12-31 (user, 15:33 and 15:36) | Continuous |
+| ADR-169 | A refused attempt to change an account, a role or its permissions stays in the audit log, marked `DENIED` | Accepted 2026-12-31 (user, 14:48) | Continuous |
+| ADR-168 | An email from the mailbox that cannot be fetched or stored waits and is tried again at every check while the others go on; after three tries that count it is put aside for a person | Accepted 2026-12-31 (user, 14:48) | Continuous |
+| ADR-167 | Every email is read in one pass and within limits, so that none holds up the others | Accepted 2026-12-31 (user, 14:48) | Continuous |
+| ADR-166 | Spring Boot 3.5.16 and newer versions of the libraries under it; Spring Boot 4 is the next step | Accepted 2026-12-31 (user, 14:48) | Continuous |
 | ADR-165 | What staff write in WhatsApp Business on the phone that shares Cargem's number stands in the chat as "From the phone" and opens no lead; Cargem watches that Meta has not cut the number off | Accepted 2026-12-31 (user, 09:15 and 13:43) | Continuous |
 | ADR-164 | Sign-in limits count wrong attempts, by account and, higher, by the visitor's own address; behind the tunnel that address is the one Cloudflare gives; an update restarts the web server so that its settings are read | Accepted 2026-12-31 (user, 10:26) | Continuous |
 | ADR-163 | An open lead that a manager hid is back on the board as soon as anything arrives from its customer, with a task in its salesperson's bell | Accepted 2026-12-31 (user, 10:26) | Continuous |
@@ -220,7 +224,7 @@ visibility versus lead ownership, assignment modes, and the open 48-hour review.
 
 ### ADR-004 — Spring Boot 3.5 / Java 21 / Gradle Kotlin DSL
 
-**Decision.** Spring Boot 3.5 on Java 21 LTS with Gradle Kotlin DSL and Spring Modulith.
+**Decision.** Spring Boot 3.5 on Java 21 LTS with Gradle Kotlin DSL and Spring Modulith. (3.5.16 since 2026-12-31, `ADR-166`.)
 
 **Alternatives.** Maven (acceptable, but Kotlin DSL gives type-checked multi-module config); Node/NestJS backend (would unify the language but lose Spring Security's mature, well-understood authorization and session tooling).
 
@@ -1851,6 +1855,97 @@ sales team to decide. A first plan with four classes was turned down for these t
   had the number before.
 - **Opening a chat in intake** does not give the person blue ticks.
 
+### ADR-169 — A refused attempt stays in the audit log
+
+**Status:** Accepted 2026-12-31 (user, 14:48: *"7 to 9 and the library update"*, the findings of the morning's code review). Amends
+`SECURITY_DESIGN` §7.3.
+
+**Context.** An audit row is written together with the change it describes, so that neither exists without the other. A refusal undoes
+everything that was begun, and the row about the refused attempt went with it.
+
+**Decision.**
+
+1. **A refused attempt is saved by itself, at once,** and stays when the rest is undone. Its `outcome` is `DENIED`.
+2. This covers what the rules for accounts refuse: giving somebody a role, or a role a permission, that goes beyond one's own powers; acting on
+   the account of somebody who has more of them; changing roles or a status without `users.manage`.
+3. The attempt is refused also when its row cannot be saved. The server's log then says so.
+
+**Alternatives.** *Keep everything the request had begun, as a refused sign-in does:* right for a sign-in, which counts its failures; here it
+could keep half a change.
+
+**Consequences.** The row needs a second database connection for a moment. A request that the permission check at its address refuses before
+anything is begun is answered with `403` as before and is not in the audit log. No migration, endpoint or permission.
+
+### ADR-168 — An email that cannot be fetched or stored waits, and the others go on
+
+**Status:** Accepted 2026-12-31 (user, 14:48, as `ADR-169`). Amends `ADR-102` point 4 and answers `OD-INT-4` for the mailbox. The numbers are
+ours; the user did not give any.
+
+**Context.** The reader passed an email when the database had refused it twice, and the enquiry was gone. When Microsoft could not hand one
+over, the reader stopped there at every check, and nothing after it arrived.
+
+**Decision.**
+
+1. **Such an email waits** on a list that is saved together with the reader's place in the mailbox. Every check takes the new emails first and
+   then the ones that wait.
+2. **Three failures in a row end the check:** the fault is then not in the emails. What it did not reach is read at the next one.
+3. **A try counts only when the same check stored another email.** While the database takes nothing, nothing is given up, however long that
+   lasts.
+4. **After three tries that count the email is put aside:** `FAILED`, reason `COULD_NOT_PROCESS`, with its original unless that is what the
+   database refuses. Staff find it on Email intake and can add it as a lead. It is still in the mailbox too.
+5. **What ends a check at once:** Microsoft refuses the app (`401`, `403`) or asks Cargem to slow down (`429`). Any other answer about an
+   email is about that email. An answer that breaks off halfway ends after two minutes; there was no limit before.
+6. **The mailbox card** says how many emails wait, and how many the last check put aside.
+
+**Alternatives.** *Stop at the first failure and never pass it:* loses nothing, but one email holds up all later ones. *Try again at once a few
+times:* most faults last longer than that.
+
+**Consequences.** The list and the count are in the connector's `config`: no migration, endpoint or permission. The version before does not
+know the list but leaves it there: after going back to it, what waits is taken in when this version returns.
+
+### ADR-167 — Every email is read in one pass and within limits
+
+**Status:** Accepted 2026-12-31 (user, 14:48, as `ADR-169`). Extends `INT-R-37`. The limits are ours.
+
+**Context.** Every lead email waits for the one before it, and anybody can write to the mailbox. Some rules for reading a text went over the
+same letters again and again, so a long text could take far longer than its length suggests.
+
+**Decision.**
+
+1. **Each step goes through the text once.** Twice the length takes twice the time, whoever wrote it. `EmailReadingTimeTest` holds the rules
+   of every sender to that.
+2. **Limits far above any real email:** 256 KB of headers, 500,000 lines, 5,000 lines that begin a part. An email beyond them is `FAILED`,
+   `UNREADABLE`, and its original is kept. Parts more than ten deep are not read, a sender of more than 10,000 letters counts as none, and
+   a subject is cut there.
+3. **An email is read once** when it arrives, not twice.
+
+**Alternatives.** *Look at the sender first and read only known ones:* a forwarded copy is recognised by what it quotes, so its text has to be
+read. *A time limit for each email:* a slow moment of the server would then cost an enquiry, and the slow rule would stay.
+
+**Consequences.** Real emails read as before: compared with the version before on every sample and on 100,000 samples damaged at random, where
+20 differ, each with a broken link. No migration, endpoint, setting or permission.
+
+### ADR-166 — Spring Boot 3.5.16, and newer versions of the libraries under it
+
+**Status:** Accepted 2026-12-31 (user, 14:48: *"7 to 9 and the library update"*). Amends `ADR-004`.
+
+**Context.** Cargem was still on Spring Boot 3.5.0 of May 2025. What came after it in that line are corrections, many of them for security, and
+the server is public now. 3.5.16 of June 2026 is the last one that is free.
+
+**Decision.**
+
+1. **Spring Boot 3.5.16** and what belongs to that line: Spring Modulith 1.4.14, springdoc 2.8.17.
+2. **Newer than what 3.5.16 brings,** because they have had security corrections since: Tomcat 10.1.63, Jackson 2.21.10, the PostgreSQL driver
+   42.7.15, Log4j 2.25.6, Commons Lang 3.22.0. Bouncy Castle, which Cargem names itself, goes to 1.87. Each stays in its main version, and no
+   library is added. A line in `build.gradle.kts` goes when Spring Boot brings that version by itself.
+3. **Spring Boot 4 is the next step,** as a change of its own: later corrections of Spring itself come only there.
+
+**Alternatives.** *Go to Spring Boot 4 at once:* new main versions of Spring Security, Hibernate and Jackson, all to be tried first. *Pay for
+longer support of 3.5:* a yearly cost, and the same work later.
+
+**Consequences.** No migration, endpoint, setting or permission. Open sessions and passwords carry over from the version before, and back
+(tried). The API description now names the format of three email fields.
+
 ### ADR-165 — Messages staff write in WhatsApp Business on the phone
 
 **Status:** Accepted 2026-12-31 (user, 09:15: *"we will finish setup WhatsApp today"*, and 13:43: *"But I saw some message missed"*). Amends
@@ -3377,8 +3472,8 @@ third-party integration; it completes readiness items 2, 8 and 9 of `M-INTEGRATI
 4. **Every `M365_POLL_INTERVAL` (default 10 minutes)**, first check a minute after start-up. A cursor (received
    time of the last message handled) lives in the connector's `config`; the very first check reads back
    `M365_BACKFILL` (default one day), not the whole mailbox. At most `M365_MAX_PER_CHECK` (200) messages per check;
-   the rest follow at the next one. Each message is its own transaction; if one cannot be stored the check stops and
-   the cursor stays before it, so it is tried again (`INT-R-32`). A message over 15 MB is recorded `FAILED`
+   the rest follow at the next one. Each message is its own transaction; one that cannot be stored waits and is tried
+   again (`INT-R-32`; amended by `ADR-168`). A message over 15 MB is recorded `FAILED`
    `TOO_LARGE` and left in the mailbox (`INT-R-33`).
 5. **Acts for one dealership** (`M365_DEALERSHIP_CODE`, default `CARGEM`) through a connector principal with no user
    and no authority (`DealershipScoped`, `ADR-096`); lead capture accepts that principal's dealership. Another

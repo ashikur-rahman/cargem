@@ -71,9 +71,12 @@ References: Microsoft Learn, "Role Based Access Control for Applications in Exch
    it is skipped without downloading. Otherwise it downloads the original and hands it to email ingestion: known
    lead source → a lead (new or added to an open one); anything else → **Needs review**. Over 15 MB → **Failed,
    too large** (left in the mailbox).
-4. The cursor moves past each message handled. If something fails, the check stops; the next check starts again from
-   the first message not handled, so nothing is lost.
-5. The connector records when it last ran, last succeeded, what it found and the last error. **Settings → Email
+4. The cursor moves past each message handled. One that cannot be fetched or stored waits on a list beside the cursor and
+   is tried again at every check, after the new ones. After three tries (a try counts only when the same check stored
+   another message) it is put aside as **Failed**, for a person to add as a lead. Three failures in a row, or a refusal of
+   the app by Microsoft, end the check; the next one goes on from there. Nothing is lost and no email holds up another
+   (`ADR-168`).
+5. The connector records when it last ran, last succeeded, what it found, how many messages wait and the last error. **Settings → Email
    intake** shows this, with **Check now** for users with `integrations.manage`.
 
 Code: `backend/src/main/java/com/cargem/integration/internal/mailbox/` (`GraphMailbox`, `MailboxReader`,

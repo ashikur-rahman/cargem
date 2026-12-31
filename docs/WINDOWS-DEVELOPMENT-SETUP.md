@@ -33,9 +33,9 @@ If the repository is cloned elsewhere, run the scripts from that clone; they res
 |---|---|---|
 | Java | **21** | `backend/build.gradle.kts` toolchain; `Dockerfile.backend` uses `eclipse-temurin:21` |
 | Gradle | **8.10.2** (wrapper) | `backend/gradle/wrapper/gradle-wrapper.properties` |
-| Spring Boot | **3.5.0** | `backend/build.gradle.kts` |
-| Spring Modulith | 1.4.0 | `backend/build.gradle.kts` |
-| springdoc-openapi | 2.8.0 | `backend/build.gradle.kts` |
+| Spring Boot | **3.5.16** (newer versions of five libraries under it: `ADR-166`) | `backend/build.gradle.kts` |
+| Spring Modulith | 1.4.14 | `backend/build.gradle.kts` |
+| springdoc-openapi | 2.8.17 | `backend/build.gradle.kts` |
 | ArchUnit | 1.3.0 | `backend/build.gradle.kts` |
 | PostgreSQL | **16** (`postgres:16-alpine`) | `docker/compose.yml`; Testcontainers `jdbc:tc:postgresql:16` |
 | PostgreSQL host port | **55433** | `docker/compose.yml`, `.env.example` |

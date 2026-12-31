@@ -6,8 +6,9 @@ import java.util.Map;
  * The audit writer contract.
  *
  * <p>State-changing callers record their event inside the same transaction as the change, so a
- * rolled-back change leaves no audit record and a committed change always has one. The
- * implementation redacts sensitive fields before persisting.
+ * rolled-back change leaves no audit record and a committed change always has one. A refused
+ * attempt is the exception: {@link #recordDenied} keeps it although the refusal undoes everything
+ * else. The implementation redacts sensitive fields before persisting.
  */
 public interface AuditPort {
 
@@ -61,10 +62,16 @@ public interface AuditPort {
    */
   java.util.List<Entry> recentFor(AuditAction action, String entityType, long entityId);
 
-  /** Convenience for a denied attempt, which must always be recorded. */
-  default void recordDenied(AuditAction action, String entityType, Long entityId, String reason) {
-    record(action, entityType, entityId, null, reason, Map.of());
-  }
+  /**
+   * Record a refused attempt, with outcome {@link Outcome#DENIED}. The row is saved at once, in a
+   * transaction of its own: the caller refuses by throwing, which undoes its own (ADR-169).
+   */
+  void recordDenied(
+      AuditAction action,
+      String entityType,
+      Long entityId,
+      String reason,
+      Map<String, Object> changes);
 
   /** Outcome of the event, persisted so that denied attempts are queryable. */
   enum Outcome {

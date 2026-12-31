@@ -3058,6 +3058,7 @@ export interface components {
         };
         CreateUserRequest: {
             username: string;
+            /** Format: email */
             email?: string;
             firstName: string;
             lastName: string;
@@ -3219,6 +3220,8 @@ export interface components {
             alreadyHeld?: number;
             /** Format: int32 */
             tooLarge?: number;
+            /** Format: int32 */
+            putAside?: number;
         };
         MailboxStatus: {
             connected?: boolean;
@@ -3977,6 +3980,7 @@ export interface components {
             newPassword: string;
         };
         ChangeEmailRequest: {
+            /** Format: email */
             email?: string;
             currentPassword: string;
         };
@@ -4025,6 +4029,7 @@ export interface components {
             username?: string;
             firstName?: string;
             lastName?: string;
+            /** Format: email */
             email?: string;
             jobTitle?: string;
             phone?: string;

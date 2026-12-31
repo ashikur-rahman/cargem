@@ -26,6 +26,10 @@ import java.util.regex.Pattern;
  * on the next line…) makes it a lead; a message with none of them still goes to review. An unknown
  * sender always goes to review. Extraction is best-effort: what is confidently found is returned,
  * the rest is left null (INT-R-23).
+ *
+ * <p>Anyone can write a text that ends up here, by quoting a known sender, so no text may take long
+ * (ADR-167). A pattern here never starts again inside a run it has been through: runs are taken
+ * whole ({@code *+}, {@code ++}), and what a tag or link holds is found with {@code indexOf}.
  */
 public final class LeadEmailParsers {
 
@@ -399,7 +403,8 @@ public final class LeadEmailParsers {
   // sent you a message"; on a follow-up "has sent you a message in relation to their online lead".
   private static final Pattern AUTOTRADER_SENTENCE =
       Pattern.compile(
-          "(?m)^\\s*(\\S+)(?: (\\S+))?\\s+has\\s+(?:submitted\\s+an?\\s+(?:\\w+\\s+)?online\\s+lead"
+          "(?md)^[^\\S\\n]*+(\\S++)(?: (\\S++))?\\s+has\\s+"
+              + "(?:submitted\\s+an?\\s+(?:\\w+\\s+)?online\\s+lead"
               + "(?:\\s+and\\s+sent\\s+you\\s+a\\s+message)?"
               + "|sent\\s+you\\s+a\\s+message\\s+in\\s+relation\\s+to\\s+their\\s+online\\s+lead)"
               + "\\s+for\\s+your\\s+(.+?),\\s+registration\\s+([A-Z0-9]{2,8})\\.");
@@ -468,7 +473,7 @@ public final class LeadEmailParsers {
     return c.enquiry(null, null, null, phone, null, null);
   }
 
-  private static final Pattern TEL = Pattern.compile("[<(]\\s*tel:([^>)]+?)\\s*[>)]");
+  private static final Pattern TEL = Pattern.compile("[<(]\\s*+tel:([^>)]{1,100}+)[>)]");
   private static final Pattern MAILTO = Pattern.compile("<mailto:([^>?]+)");
 
   /** Phone and email appear only inside tel:/mailto: links; the first name is in the subject. */
@@ -556,13 +561,8 @@ public final class LeadEmailParsers {
         }
       }
       // The live plain-text part marks the title "== … ==" and the price "*£…*" (seen 15 Dec).
-      String t =
-          line.replaceAll("<(?:https?|tel|mailto):[^>]*>", "")
-              .replace('\u00a0', ' ')
-              .trim()
-              .replaceAll("^==\\s*(.*?)\\s*==$", "$1")
-              .replaceAll("^\\*\\s*(.*?)\\s*\\*$", "$1")
-              .trim();
+      String t = withoutLinks(line, '<', '>', ANY_LINK, "").replace('\u00a0', ' ').trim();
+      t = unmarked(unmarked(t, "=="), "*");
       if (!t.isEmpty()) {
         lines.add(t);
       }
@@ -636,6 +636,13 @@ public final class LeadEmailParsers {
     return c.enquiry(first, last, email, phone, reg, m.toString().trim(), postcode);
   }
 
+  /** The text between two marks ("== title =="); any other text as it is. */
+  private static String unmarked(String t, String mark) {
+    return t.length() >= 2 * mark.length() && t.startsWith(mark) && t.endsWith(mark)
+        ? t.substring(mark.length(), t.length() - mark.length()).trim()
+        : t;
+  }
+
   private static void field(StringBuilder m, String label, String value) {
     if (value != null && !value.isBlank()) {
       m.append(label).append(": ").append(value).append('\n');
@@ -702,7 +709,7 @@ public final class LeadEmailParsers {
           "Location|Customer|Approximate Valuation|Variant description|Gearbox|Body colour");
 
   private static final Pattern NEXT_LABEL =
-      Pattern.compile("(?i)\\s+(?:" + ANY_LABEL + ")\\s*[:=]");
+      Pattern.compile("(?i)(?<!\\s)\\s++(?:" + ANY_LABEL + ")\\s*+[:=]");
 
   /** Business numbers (03, 08, 09) are a dealer's or a portal's, never a customer's. */
   private static final Pattern BUSINESS_PHONE = Pattern.compile("^(?:\\+?44|0)[389]");
@@ -711,7 +718,8 @@ public final class LeadEmailParsers {
       Pattern.compile("^[\\p{L}][\\p{L}'’.\\-]*(?: [\\p{L}][\\p{L}'’.\\-]*){0,3}$");
 
   private static final Pattern ANY_EMAIL =
-      Pattern.compile("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}");
+      Pattern.compile(
+          "(?:\\G|(?<![A-Za-z0-9._%+\\-]))[A-Za-z0-9._%+\\-]++@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}");
 
   /** Addresses of the portals and of the dealer itself, never the customer's. */
   private static final Pattern OWN_DOMAIN =
@@ -747,7 +755,7 @@ public final class LeadEmailParsers {
     if (phone == null) {
       Matcher m = TEL.matcher(c.text());
       while (phone == null && m.find()) {
-        phone = customerPhone(m.group(1).replace("%20", " "));
+        phone = customerPhone(m.group(1).replace("%20", " ").trim());
       }
     }
     // The sender's own address is never the customer's (an unknown sender's signature, say).
@@ -769,27 +777,34 @@ public final class LeadEmailParsers {
    * The text on one line: "===" rules, link targets, line breaks and no-break spaces become spaces.
    */
   private static String flatten(String text) {
-    return (text == null ? "" : text)
-        .replace("===", " ")
-        .replaceAll("<https?://[^>]*>", " ")
+    return withoutLinks((text == null ? "" : text).replace("===", " "), '<', '>', WEB_LINK, " ")
         .replace("\n", " ")
         .replace('\u00a0', ' ');
   }
+
+  /** What is read after a label: no value is longer, and the label after it is seen as well. */
+  private static final int MAX_VALUE = 200;
+
+  private static final int VALUE_AND_NEXT_LABEL = 2 * MAX_VALUE;
+
+  /** Far more than a real email has of one label. */
+  private static final int MAX_LABELS = 300;
 
   /** The first value after one of {@code labels} that {@code accept} keeps (null to skip it). */
   private static String find(String flat, String labels, Function<String, String> accept) {
     Matcher m =
         Pattern.compile("(?i)(?<![\\p{L}.])(?:" + labels + ")(?![\\p{L}])\\s*[:=]?\\s*")
             .matcher(flat);
-    while (m.find()) {
-      String rest = flat.substring(m.end());
+    for (int i = 0; i < MAX_LABELS && m.find(); i++) {
+      String rest =
+          flat.substring(m.end(), Math.min(flat.length(), m.end() + VALUE_AND_NEXT_LABEL));
       Matcher stop = NEXT_LABEL.matcher(rest);
       int end = stop.find() ? stop.start() : rest.length();
       int gap = rest.indexOf("   ");
       if (gap >= 0 && gap < end) {
         end = gap;
       }
-      String value = accept.apply(rest.substring(0, Math.min(end, 200)).trim());
+      String value = accept.apply(rest.substring(0, Math.min(end, MAX_VALUE)).trim());
       if (value != null) {
         return value;
       }
@@ -850,7 +865,8 @@ public final class LeadEmailParsers {
 
   private static final Pattern QUOTED_ADDRESS =
       Pattern.compile("<(?:mailto:)?([^<>@\\s]+@[^<>\\s]+)>");
-  private static final Pattern BARE_ADDRESS = Pattern.compile("([^\\s<>\"'()]+@[^\\s<>\"'()]+)");
+  private static final Pattern BARE_ADDRESS =
+      Pattern.compile("(?<![^\\s<>\"'()])([^\\s<>\"'()]+@[^\\s<>\"'()]+)");
 
   /**
    * The original message inside a forwarded copy: the innermost "From: … Subject: …" header block
@@ -893,11 +909,11 @@ public final class LeadEmailParsers {
   static String label(String text, String label, String separator) {
     Pattern p =
         Pattern.compile(
-            "(?mi)^[ \\t]*"
+            "(?mid)^[ \\t]*+"
                 + Pattern.quote(label)
-                + "[ \\t]*"
+                + "[ \\t]*+"
                 + Pattern.quote(separator)
-                + "[ \\t]*(.*?)[ \\t]*$");
+                + "(.*)$");
     Matcher m = p.matcher(text);
     return m.find() ? clean(m.group(1)) : null;
   }
@@ -907,8 +923,30 @@ public final class LeadEmailParsers {
     if (value == null) {
       return null;
     }
-    String v = value.replaceAll("<(?:mailto|https?|tel):[^>]*>", "").trim();
+    String v = withoutLinks(value, '<', '>', ANY_LINK, "").trim();
     return v.isEmpty() ? null : v;
+  }
+
+  private static final List<String> WEB_LINK = List.of("http://", "https://");
+  private static final List<String> ANY_LINK = List.of("http:", "https:", "mailto:", "tel:");
+
+  /** The text with {@code instead} for each link in brackets that begins like one of these. */
+  private static String withoutLinks(
+      String text, char open, char close, List<String> beginnings, String instead) {
+    StringBuilder out = new StringBuilder(text.length());
+    int kept = 0;
+    for (int at = text.indexOf(open); at >= 0; at = text.indexOf(open, Math.max(at + 1, kept))) {
+      int link = at + 1;
+      if (beginnings.stream().anyMatch(b -> text.startsWith(b, link))) {
+        int end = text.indexOf(close, link);
+        if (end < 0) {
+          break;
+        }
+        out.append(text, kept, at).append(instead);
+        kept = end + 1;
+      }
+    }
+    return kept == 0 ? text : out.append(text, kept, text.length()).toString();
   }
 
   private static String[] splitName(String name) {
@@ -950,7 +988,7 @@ public final class LeadEmailParsers {
       return null;
     }
     v = v.toLowerCase(Locale.ROOT);
-    return EMAIL.matcher(v).matches() && v.length() <= 160 ? v : null;
+    return v.length() <= 160 && EMAIL.matcher(v).matches() ? v : null;
   }
 
   private static String cleanPhone(String value) {
@@ -1011,10 +1049,8 @@ public final class LeadEmailParsers {
   public static String messageText(String text) {
     List<String> kept = new ArrayList<>();
     for (String line : text.split("\n")) {
-      String t =
-          line.replaceAll("<https?://[^>]*>", "")
-              .replaceAll("\\[https?://[^]]*]", "")
-              .stripTrailing();
+      String t = withoutLinks(line, '<', '>', WEB_LINK, "");
+      t = withoutLinks(t, '[', ']', WEB_LINK, "").stripTrailing();
       if (!t.isBlank() || (!kept.isEmpty() && !kept.get(kept.size() - 1).isBlank())) {
         kept.add(t);
       }

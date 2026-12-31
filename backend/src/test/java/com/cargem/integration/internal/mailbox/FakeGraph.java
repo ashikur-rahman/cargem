@@ -31,6 +31,13 @@ final class FakeGraph implements AutoCloseable {
   final List<String> requests = Collections.synchronizedList(new ArrayList<>());
   final Map<String, Message> messages = Collections.synchronizedMap(new LinkedHashMap<>());
   final List<String> failures = Collections.synchronizedList(new ArrayList<>());
+
+  /** Message ids whose content is refused, with the status of the refusal. */
+  final Map<String, Integer> refused = Collections.synchronizedMap(new LinkedHashMap<>());
+
+  /** The message whose download stops halfway, with the connection left open. */
+  volatile String stalled;
+
   volatile int listStatus = 200;
   volatile int pageSize = 2;
   volatile String tokenError;
@@ -148,7 +155,17 @@ final class FakeGraph implements AutoCloseable {
         send(ex, 404, "{}");
         return;
       }
+      if (refused.containsKey(m.id())) {
+        send(
+            ex, refused.get(m.id()), "{\"error\":{\"code\":\"ErrorMimeContentConversionFailed\"}}");
+        return;
+      }
       ex.sendResponseHeaders(200, m.mime().length);
+      if (m.id().equals(stalled)) {
+        ex.getResponseBody().write(m.mime(), 0, m.mime().length / 2);
+        ex.getResponseBody().flush();
+        return;
+      }
       try (OutputStream out = ex.getResponseBody()) {
         out.write(m.mime());
       }

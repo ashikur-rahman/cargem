@@ -402,10 +402,9 @@ public class UserAdminService {
   private void requirePermission(String permission) {
     CargemPrincipal actor = currentActor();
     if (!actor.permissions().contains(permission)) {
-      audit.record(
+      audit.recordDenied(
           AuditAction.ACCESS_DENIED,
           "PERMISSION",
-          null,
           null,
           "missing " + permission,
           Map.of("required", permission));
@@ -427,11 +426,10 @@ public class UserAdminService {
       List<String> rolePermissions = roles.findPermissionCodesForRole(role.getId());
       boolean exceeds = rolePermissions.stream().anyMatch(p -> !actorPermissions.contains(p));
       if (exceeds) {
-        audit.record(
+        audit.recordDenied(
             AuditAction.ACCESS_DENIED,
             "ROLE",
             role.getId(),
-            null,
             "attempted grant exceeding own permissions",
             Map.of("role", role.getCode()));
         throw new DomainException(ErrorCode.PRIVILEGE_ESCALATION);

@@ -279,10 +279,9 @@ public class RoleAdminService {
     Set<String> held = actor.permissions();
     boolean exceeds = target.stream().anyMatch(p -> !held.contains(p.getCode()));
     if (exceeds) {
-      audit.record(
+      audit.recordDenied(
           AuditAction.ACCESS_DENIED,
           "PERMISSION",
-          null,
           null,
           "attempted permission grant exceeding own permissions",
           Map.of("requested", target.stream().map(Permission::getCode).sorted().toList()));

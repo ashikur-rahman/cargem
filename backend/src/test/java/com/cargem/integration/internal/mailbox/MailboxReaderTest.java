@@ -73,11 +73,13 @@ class MailboxReaderTest extends IntegrationTestBase {
             + " RESTART IDENTITY CASCADE");
     FAKE.messages.clear();
     FAKE.requests.clear();
+    FAKE.refused.clear();
     FAKE.listStatus = 200;
   }
 
   @AfterEach
   void noFakeErrors() {
+    acceptAll();
     assertThat(FAKE.failures).isEmpty();
     dealerships.removeAllButCargem();
   }
@@ -184,6 +186,135 @@ class MailboxReaderTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("an email the database refuses for a moment is a lead at the next check")
+  void shortOutageLosesNothing() throws Exception {
+    Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    FAKE.add("g-1", fixture("cargurus-web.eml"), now.minusSeconds(300));
+    FAKE.add("g-2", fixture("ebay-lead.eml"), now.minusSeconds(100));
+    refuse("NEW.external_ref LIKE '%cargurus%'");
+
+    var during = reader.check();
+
+    assertThat(during.added()).isEqualTo(1); // the later one did not wait for it
+    assertThat(during.waiting()).isEqualTo(1);
+    assertThat(during.error()).startsWith("1 email could not be stored yet");
+    assertThat(lastError()).isEqualTo(during.error());
+    assertThat(states()).containsExactly("IMPORTED");
+
+    acceptAll();
+    var after = reader.check();
+
+    assertThat(after.added()).isEqualTo(1);
+    assertThat(after.waiting()).isZero();
+    assertThat(after.error()).isNull();
+    assertThat(lastError()).isNull();
+    assertThat(states()).containsExactly("IMPORTED", "IMPORTED");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM leads", Integer.class)).isEqualTo(2);
+    assertThat(reader.check().added()).isZero();
+    assertThat(FAKE.downloads()).isEqualTo(3); // the refused one twice, the other once
+  }
+
+  @Test
+  @DisplayName("while the database takes no email, nothing is given up; all are leads afterwards")
+  void longOutageLosesNothing() throws Exception {
+    Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    for (int i = 0; i < 5; i++) {
+      FAKE.add("g-" + i, enquiry(i), now.minusSeconds(500 - i));
+    }
+    refuse("true");
+
+    assertThat(reader.check().waiting()).isEqualTo(3); // three in a row: the check stops
+    for (int i = 0; i < 4; i++) {
+      assertThat(reader.check().putAside()).isZero();
+    }
+    assertThat(states()).isEmpty();
+
+    acceptAll();
+    var after = reader.check();
+
+    assertThat(after.added()).isEqualTo(5);
+    assertThat(after.waiting()).isZero();
+    assertThat(states()).hasSize(5).containsOnly("IMPORTED");
+  }
+
+  @Test
+  @DisplayName("an email that can never be stored is put aside in its third check, not lost")
+  void putAsideAfterThreeTries() throws Exception {
+    Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    FAKE.add("g-bad", fixture("cargurus-web.eml"), now.minusSeconds(900));
+    refuse("NEW.external_ref LIKE '%cargurus%' AND NEW.state <> 'FAILED'");
+
+    for (int i = 0; i < 2; i++) {
+      FAKE.add("g-" + i, enquiry(i), now.minusSeconds(500 - i));
+      var check = reader.check();
+      assertThat(check.added()).isEqualTo(1);
+      assertThat(check.waiting()).isEqualTo(1);
+    }
+    var third = reader.check();
+    assertThat(third.putAside()).isEqualTo(1);
+    assertThat(third.waiting()).isZero();
+    assertThat(third.error()).isNull();
+    HttpSession admin = as("m365.aside" + RUN.incrementAndGet() + "@example.test", "SYSTEM_ADMIN");
+    JsonNode status = mapper.readTree(admin.getRaw(STATUS).getBody());
+    assertThat(status.get("lastCheck").get("putAside").asInt()).isEqualTo(1);
+    assertThat(status.hasNonNull("lastError")).isFalse();
+
+    // It stays where staff see it, with its original, and is not downloaded again.
+    long id =
+        jdbc.queryForObject(
+            "SELECT id FROM integration_ingestion WHERE state = 'FAILED'"
+                + " AND failure_detail = 'COULD_NOT_PROCESS'",
+            Long.class);
+    long downloads = FAKE.downloads();
+    reader.check();
+    assertThat(FAKE.downloads()).isEqualTo(downloads);
+    acceptAll();
+    JsonNode retried =
+        mapper.readTree(
+            admin.post("/api/v1/integrations/email/items/" + id + "/retry", Map.of()).getBody());
+    assertThat(retried.get("state").asText()).isEqualTo("IMPORTED");
+  }
+
+  @Test
+  @DisplayName("an email whose original the database refuses is put aside without it")
+  void putAsideWithoutTheOriginal() throws Exception {
+    Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    FAKE.add("g-bad", fixture("cargurus-web.eml"), now.minusSeconds(900));
+    refuse("NEW.external_ref LIKE '%cargurus%' AND NEW.raw_payload->>'mimeBase64' <> ''");
+
+    for (int i = 0; i < 3; i++) {
+      FAKE.add("g-" + i, enquiry(i), now.minusSeconds(500 - i));
+      assertThat(reader.check().added()).isEqualTo(1);
+    }
+
+    assertThat(states()).containsExactlyInAnyOrder("IMPORTED", "IMPORTED", "IMPORTED", "FAILED");
+  }
+
+  @Test
+  @DisplayName("an email Microsoft cannot give does not hold up the others")
+  void unavailableMessageHoldsUpNothing() throws Exception {
+    Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    FAKE.add("g-bad", fixture("cargurus-web.eml"), now.minusSeconds(900));
+    FAKE.refused.put("g-bad", 500);
+
+    for (int i = 0; i < 3; i++) {
+      FAKE.add("g-" + i, enquiry(i), now.minusSeconds(500 - i));
+      assertThat(reader.check().added()).isEqualTo(1);
+    }
+
+    assertThat(states()).containsExactlyInAnyOrder("IMPORTED", "IMPORTED", "IMPORTED", "FAILED");
+
+    // A refusal that is not about one message stops the check, and nothing is counted against it.
+    FAKE.add("g-4", enquiry(4), now.minusSeconds(100));
+    FAKE.refused.put("g-4", 429);
+    var slowDown = reader.check();
+    assertThat(slowDown.error()).contains("429");
+    assertThat(slowDown.waiting()).isZero();
+    FAKE.refused.clear();
+    assertThat(reader.check().added()).isEqualTo(1);
+  }
+
+  @Test
   @DisplayName("status and Check now: admins of this dealership only; audited; never the secret")
   void endpoints() throws Exception {
     int run = RUN.incrementAndGet();
@@ -219,6 +350,34 @@ class MailboxReaderTest extends IntegrationTestBase {
     assertThat(theirs.get("connected").asBoolean()).isFalse();
     assertThat(theirs.path("mailbox").isMissingNode() || theirs.path("mailbox").isNull()).isTrue();
     assertThat(otherAdmin.post(CHECK, Map.of()).getStatusCode().value()).isEqualTo(404);
+  }
+
+  /** The database refuses these rows of integration_ingestion, as when its disk is full. */
+  private void refuse(String when) {
+    jdbc.execute(
+        "CREATE FUNCTION test_refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF "
+            + when
+            + " THEN RAISE EXCEPTION 'refused by the test' USING ERRCODE = '53100'; END IF;"
+            + " RETURN NEW; END $$");
+    jdbc.execute(
+        "CREATE TRIGGER test_refuse BEFORE INSERT OR UPDATE ON integration_ingestion"
+            + " FOR EACH ROW EXECUTE FUNCTION test_refuse()");
+  }
+
+  private void acceptAll() {
+    jdbc.execute("DROP FUNCTION IF EXISTS test_refuse() CASCADE");
+  }
+
+  private String lastError() {
+    return jdbc.queryForObject(
+        "SELECT last_error FROM integration_connectors WHERE code = 'M365_SALES'", String.class);
+  }
+
+  /** An eBay enquiry of its own: another message, another customer. */
+  private static String enquiry(int number) throws Exception {
+    return fixture("ebay-lead.eml")
+        .replaceFirst("(?m)^Message-ID: <", "Message-ID: <n" + number + "-")
+        .replaceAll("casey\\.example@", "n" + number + ".casey@");
   }
 
   private java.util.List<String> states() {

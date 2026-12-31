@@ -122,7 +122,7 @@ function MailboxPanel() {
               <dt>Last check found</dt>
               <dd>
                 {s.lastCheck
-                  ? `${s.lastCheck.added} new, ${s.lastCheck.alreadyHeld} already here${s.lastCheck.tooLarge ? `, ${s.lastCheck.tooLarge} too large` : ""}`
+                  ? `${s.lastCheck.added} new, ${s.lastCheck.alreadyHeld} already here${s.lastCheck.tooLarge ? `, ${s.lastCheck.tooLarge} too large` : ""}${s.lastCheck.putAside ? `, ${s.lastCheck.putAside} put aside` : ""}`
                   : "—"}
               </dd>
             </div>

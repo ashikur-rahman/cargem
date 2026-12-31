@@ -83,11 +83,10 @@ class ActorDealership {
     targetPermissions.addAll(roles.findActivePlatformPermissionCodes(targetUserId));
     for (String permission : targetPermissions) {
       if (!actorPermissions.contains(permission)) {
-        audit.record(
+        audit.recordDenied(
             AuditAction.ACCESS_DENIED,
             "USER",
             targetUserId,
-            null,
             "attempted action on an account holding a permission the actor does not hold",
             Map.of("permission", permission));
         throw new DomainException(ErrorCode.PRIVILEGE_ESCALATION);

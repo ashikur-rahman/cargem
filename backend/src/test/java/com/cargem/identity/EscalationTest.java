@@ -42,6 +42,7 @@ class EscalationTest extends IntegrationTestBase {
     assertThat(response.getStatusCode().value()).isEqualTo(403);
     assertThat(session.problem(response).code()).isEqualTo("FORBIDDEN");
     assertThat(users.findRolesForUserAsCodes(self.getId())).containsExactly("INVENTORY_MANAGER");
+    assertThat(refusals("self@example.test", "PERMISSION", null)).isEqualTo(1);
   }
 
   @Test
@@ -100,6 +101,7 @@ class EscalationTest extends IntegrationTestBase {
     assertThat(response.getStatusCode().value()).isEqualTo(403);
     assertThat(session.problem(response).code()).isEqualTo("PRIVILEGE_ESCALATION");
     assertThat(users.findRolesForUserAsCodes(targetId)).doesNotContain("SYSTEM_ADMIN");
+    assertThat(refusals("limited@example.test", "ROLE", ids.roleId("SYSTEM_ADMIN"))).isEqualTo(1);
   }
 
   @Test
@@ -243,6 +245,8 @@ class EscalationTest extends IntegrationTestBase {
 
     // Nothing was done to the target: no credential issued, no role stripped.
     assertThat(users.findRolesForUserAsCodes(targetId)).containsExactly("SYSTEM_ADMIN");
+    // The refusal undid each attempt, but not the record of who made it (TST-AUD-004, ADR-169).
+    assertThat(refusals("rank-director@example.test", "USER", targetId)).isEqualTo(3);
   }
 
   @Test
@@ -288,5 +292,17 @@ class EscalationTest extends IntegrationTestBase {
         admin.post(
             "/api/v1/auth/users/" + peerAdminId + "/temporary-password", "{\"reason\":\"x\"}");
     assertThat(forPeer.getStatusCode().value()).as(forPeer.getBody()).isEqualTo(200);
+  }
+
+  /** The refused attempts of one person that the audit log holds, about one record. */
+  private int refusals(String actor, String entityType, Number entityId) {
+    return jdbc.queryForObject(
+        "SELECT count(*) FROM audit_logs WHERE action = 'ACCESS_DENIED' AND outcome = 'DENIED'"
+            + " AND actor_email_snapshot = ? AND entity_type = ?"
+            + " AND entity_id IS NOT DISTINCT FROM ?::bigint",
+        Integer.class,
+        actor,
+        entityType,
+        entityId);
   }
 }

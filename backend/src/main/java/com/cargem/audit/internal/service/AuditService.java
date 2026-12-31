@@ -19,8 +19,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -28,8 +31,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * Writes audit rows.
  *
  * <p>Runs in the caller's transaction for state changes, so an audit record exists exactly when the
- * business change it describes exists. Free-text and personal data are never stored: only an
- * allow-list of field names and business values survives redaction.
+ * business change it describes exists; a refused attempt has a transaction of its own (ADR-169).
+ * Free-text and personal data are never stored: only an allow-list of field names and business
+ * values survives redaction.
  */
 @Service
 public class AuditService implements AuditPort {
@@ -58,11 +62,18 @@ public class AuditService implements AuditPort {
   private final AuditLogRepository repository;
   private final Clock clock;
   private final IdentityPort identity;
+  private final TransactionTemplate ownTransaction;
 
-  public AuditService(AuditLogRepository repository, Clock clock, IdentityPort identity) {
+  public AuditService(
+      AuditLogRepository repository,
+      Clock clock,
+      IdentityPort identity,
+      PlatformTransactionManager transactions) {
     this.repository = repository;
     this.clock = clock;
     this.identity = identity;
+    this.ownTransaction = new TransactionTemplate(transactions);
+    this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
   }
 
   @Override
@@ -91,36 +102,64 @@ public class AuditService implements AuditPort {
       String reason,
       Map<String, Object> changes) {
     try {
-      CargemPrincipal actor = currentPrincipal();
-      HttpServletRequest request = currentRequest();
-      // The snapshot records which roles the actor held at the time, not their permissions: a
-      // role list is short and stable, and it is what an investigator needs. Permission codes
-      // would overflow the column and are recoverable from the role at any date.
-      String roleSnapshot =
-          actor == null ? null : truncate(String.join(",", rolesOf(actor.userId())), 255);
-      repository.save(
-          new AuditLog(
-              clock.instant(),
-              actor == null ? null : actor.userId(),
-              actor == null ? null : truncate(actor.email(), 255),
-              roleSnapshot,
-              action,
-              entityType,
-              entityId,
-              vehicleId,
-              redact(changes),
-              truncate(reason, 500),
-              "SUCCESS",
-              request == null ? null : clientIp(request),
-              request == null ? null : truncate(request.getHeader("User-Agent"), 400),
-              requestId(request),
-              dealershipFor(entityType, entityId)));
+      save(action, entityType, entityId, vehicleId, reason, changes, Outcome.SUCCESS);
     } catch (RuntimeException ex) {
       // An audit failure must never break the business operation silently, but it must be loud in
       // logs. In practice this only happens if the database is unavailable.
       log.error(
           "Failed to write audit event action={} entity={}#{}", action, entityType, entityId, ex);
     }
+  }
+
+  @Override
+  public void recordDenied(
+      AuditAction action,
+      String entityType,
+      Long entityId,
+      String reason,
+      Map<String, Object> changes) {
+    try {
+      ownTransaction.executeWithoutResult(
+          tx -> save(action, entityType, entityId, null, reason, changes, Outcome.DENIED));
+    } catch (RuntimeException ex) {
+      // The attempt is refused all the same.
+      log.error(
+          "Failed to write audit event action={} entity={}#{}", action, entityType, entityId, ex);
+    }
+  }
+
+  private void save(
+      AuditAction action,
+      String entityType,
+      Long entityId,
+      Long vehicleId,
+      String reason,
+      Map<String, Object> changes,
+      Outcome outcome) {
+    CargemPrincipal actor = currentPrincipal();
+    HttpServletRequest request = currentRequest();
+    // The snapshot records which roles the actor held at the time, not their permissions: a
+    // role list is short and stable, and it is what an investigator needs. Permission codes
+    // would overflow the column and are recoverable from the role at any date.
+    String roleSnapshot =
+        actor == null ? null : truncate(String.join(",", rolesOf(actor.userId())), 255);
+    repository.save(
+        new AuditLog(
+            clock.instant(),
+            actor == null ? null : actor.userId(),
+            actor == null ? null : truncate(actor.email(), 255),
+            roleSnapshot,
+            action,
+            entityType,
+            entityId,
+            vehicleId,
+            redact(changes),
+            truncate(reason, 500),
+            outcome.name(),
+            request == null ? null : clientIp(request),
+            request == null ? null : truncate(request.getHeader("User-Agent"), 400),
+            requestId(request),
+            dealershipFor(entityType, entityId)));
   }
 
   private Map<String, Object> redact(Map<String, Object> changes) {

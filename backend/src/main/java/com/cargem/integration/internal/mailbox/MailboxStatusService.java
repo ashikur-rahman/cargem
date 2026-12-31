@@ -85,7 +85,8 @@ public class MailboxStatusService {
                 last.path("listed").asInt(),
                 last.path("added").asInt(),
                 last.path("alreadyHeld").asInt(),
-                last.path("tooLarge").asInt()),
+                last.path("tooLarge").asInt(),
+                last.path("putAside").asInt()),
         manualUploadEnabled);
   }
 

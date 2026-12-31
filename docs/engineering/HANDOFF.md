@@ -2,20 +2,35 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-31 · WhatsApp chats, the faster Leads page, the six review fixes and WhatsApp Intake are on `main` · start with the section just below · the script prints the exact commit.
+> **Last updated:** 2026-12-31 · WhatsApp chats, the faster Leads page, the review fixes and WhatsApp Intake; the last three review fixes and newer libraries follow · start with the section just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### Position 2026-12-31, 16:45
+### Position 2026-12-31, 17:00
 
 | Place | Version | State |
 |---|---|---|
-| `CRM` and `main`, both remotes | this version, up to `V22_76` | 11:04 WhatsApp chats and the faster Leads page (`45739b3`); 14:14 the six fixes of the code review and the phone search (`3cbc679`); 14:18 the whole WhatsApp chat on each of a customer's leads, and **connect the number again**, needed after Meta approves a new name; 14:54 what staff write in WhatsApp on the phone (`d7890a9`); 15:47 every car on the lead can be chosen when booking (`cb4931e`); 16:45 WhatsApp Intake. All at the user's yes |
-| The server, `https://crm.dmsonline.co.uk` | `cb4931e` since about 16:03; it takes this version by itself, about 15 minutes after the push | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
-| The PC, port 8089 | `3cbc679` since 14:10, updated since: its database was at `V22.74` at 16:33 | WhatsApp is off there. Way back: the images `cargem-backend-before-review-fixes` and `cargem-frontend-before-review-fixes`, and a dump of the database from just before |
+| `main`, both remotes | This version, up to `V22_76` | 11:04 WhatsApp chats and the faster Leads page (`45739b3`); 14:14 the six fixes of the code review and the phone search (`3cbc679`); 14:18 the whole WhatsApp chat on each of a customer's leads, and **connect the number again**, needed after Meta approves a new name; 14:54 what staff write in WhatsApp on the phone (`d7890a9`); 15:47 every car on the lead can be chosen when booking (`cb4931e`); 16:42 WhatsApp Intake (`e1e0927`); then the last three review fixes and newer libraries (16:48, *"live today"*). All at the user's yes |
+| `CRM`, both remotes | `cb4931e` | Two commits behind `main`: the user's yes to each of them was about going live |
+| The server, `https://crm.dmsonline.co.uk` | It takes this version by itself, about 15 minutes after the push | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
+| The PC, port 8089 | The three fixes and the newer libraries on top of `cb4931e`, since 16:10 at the user's yes; without WhatsApp Intake; database `V22.74` | WhatsApp is off there. Way back: the images `cargem-backend-before-review-7-9` and `cargem-frontend-before-review-7-9`, and a dump of the database from just before |
 | The PC, port 8092 | WhatsApp Intake, containers `cargem-intake-trial-*` | The trial copy, with a copy of 8089's data and nothing connected. Not needed any more: `bash trial-copy.sh remove` in `build/whatsapp-intake-trial` takes it away |
+
+### 2026-12-31: three more fixes and newer libraries (`ADR-166` to `ADR-169`)
+
+- **Asked for by the user at 14:48:** *"7 to 9 and the library update"*, on a branch of its own (`review-7-9-31dec`), on 8089 first, then live at their word (16:48). Journal
+  `2026-12-31-mail-audit-libraries.md`.
+- **What changes:** no email holds up the others, and none is lost when the database or Microsoft fails for a while; attempts that the rules for
+  accounts refuse stay in the audit log as `DENIED`; Spring Boot 3.5.16 with newer versions of the libraries under it. No migration.
+- **What staff notice:** nothing, except on Email intake when an email has to wait or was put aside for them.
+- **On 8089 since 16:10.** The first check of the real mailbox, at 16:11, found two emails: one was stored, the other was there already.
+- **To look at on the server:** the log names Spring Boot `v3.5.16`, and the line of the mailbox reader has nothing after `waiting`. Way back:
+  `cargemctl rollback`; the database stays as it is.
+- **After it:** Spring Boot 4, as a change of its own (`ADR-166`, point 3).
+- **Next free:** migration `V22_77` (`V22_75` is unused), decision number 171, `CRM-R-130`, `INT-R-54`; the next `EP-WA` endpoint is number 20, the
+  next `EP-LBC` number 38.
 
 ### 2026-12-31: WhatsApp Intake (`ADR-170`, `V22_76`)
 
@@ -24,8 +39,7 @@
   **Delete**. Journal `2026-12-31-whatsapp-intake.md`.
 - **On `main` at the user's yes** (16:39), after a trial copy on the PC. **Open:** on the live server, Lead, Junk, Block and Unblock are tried with a spare phone
   ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md), section 4): only then is it known whether Meta blocks for a number that is on a phone too.
-- **Next free:** migration `V22_77` (`V22_75` is unused), decision number 171 (166 to 169 belong to the review branch), `CRM-R-130`; the next
-  `EP-WA` endpoint is number 20, the next `EP-LBC` number 38.
+- **Next free:** see the section above.
 
 ### 2026-12-31: what staff write in WhatsApp on the phone (`ADR-165`, `V22_74`)
 
@@ -63,7 +77,7 @@
 - **Both directions work** (user, 13:43). What was missing is what staff write on the phone: the section above.
 - **Open** ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md)): the name customers see is still *Sales* and is changed on the phone (section 6). The number has a PIN
   since 13:50; the user has it. Then the second and third template (section 7).
-- **Later:** files sent by staff, more than one number, the Spring Boot update before many customers write.
+- **Later:** files sent by staff, more than one number.
 
 ### Position 2026-12-30, end of day. The user goes on tomorrow, 31 December
 
@@ -282,7 +296,7 @@ between dealerships in the database (V23); `MD-23` narrower form pages, and the 
 
 **Before the public domain opens**
 
-- Upgrade the out-of-date libraries (Spring Boot 3.5 no longer gets free security updates).
+- Upgrade the out-of-date libraries: Spring Boot 3.5.16 is built (`ADR-166`, section above); Spring Boot 4 comes after it.
 - ~~Check the hard-coded Docker address in `Caddyfile.tunnel`.~~ Gone since 31 December (`ADR-164`).
 - Send the pages the `Content-Security-Policy` of `SECURITY_DESIGN` §5: only the API sends it, none of the Caddy files do. The
   start-up script in `index.html` first needs its hash or a file of its own.
@@ -352,8 +366,7 @@ Its journal: `docs/journal/2026-12-24-crm-fixes.md`.
   the same gap from the menu and uses the full width; the new design (`ADR-141`).
 
 **Still open on 24 December.** Superseded: what is left of this list is in the 28 December section at the top.
-1. **Before the public domain opens:** upgrade the out-of-date libraries (Spring Boot 3.5 no longer gets free security
-   updates); ~~check the hard-coded Docker address in `Caddyfile.tunnel`~~ (gone, `ADR-164`); make both repos private and give the server its
+1. **Before the public domain opens:** upgrade the out-of-date libraries (`ADR-166`); ~~check the hard-coded Docker address in `Caddyfile.tunnel`~~ (gone, `ADR-164`); make both repos private and give the server its
    own GitHub access; disable the e2e test accounts on the PC and take their details out of the repo; make the final copy
    of the PC's data to the server.
 2. **Autodeploy silently missed updates** on 24 Dec: git refused the app folder ("dubious ownership") and `cargemctl`

@@ -203,7 +203,7 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-AUD-001 | Every sensitive action in the catalogue emits a row with actor, target and request id | FR-AUD-001 |
 | TST-AUD-002 | `UPDATE`/`DELETE` on `audit_logs` fails for the application role | AC-US-AUD-002-01 |
 | TST-AUD-003 | Redaction: notes, emails and tokens never appear in audit changes | AC-US-AUD-002-02 |
-| TST-AUD-004 | Access denied is audited with `outcome = DENIED` | AC-US-AUD-002-03 |
+| TST-AUD-004 | Access denied is audited with `outcome = DENIED`. **Automated 2026-12-31 for refused changes to accounts and roles (`ADR-169`):** `EscalationTest`, `RoleDefinitionProtectionTest` | AC-US-AUD-002-03 |
 | TST-AUD-005 | Audit query filters (actor, action, entity, vehicle, outcome, date range), ordering and pagination | AC-US-AUD-001-01, -02, -03 |
 | TST-SYS-001 | Setting change takes effect without restart and is permission-gated | AC-US-SYS-001-01, -03 |
 | TST-SYS-002 | Secret setting is never returned in clear | AC-US-SYS-001-02 |
@@ -412,11 +412,11 @@ specified but not yet automated — they need the integration suite, which is tr
 | TST-CFG-008 | History is one filterable timeline; a grouped change expands with a count; it is a projection of change log and activities | AC-US-CFG-008-01, AC-US-CFG-008-02, AC-US-CFG-008-03 |
 | TST-CFG-009 | An in-app email is stored against the deal as a conversation entry; mailbox and telephony are not offered | AC-US-CFG-009-01, AC-US-CFG-009-02 |
 | TST-INT-001 | Every source converges on the ingestion service; the format is the adapter's concern; no provider SDK in CRM | AC-US-INT-001-01, AC-US-INT-001-02, AC-US-INT-001-03 |
-| TST-INT-002 | One adapter failing leaves others working; a failure is queued with its payload and retryable; every item has a state | AC-US-INT-002-01, AC-US-INT-002-02, AC-US-INT-002-03 |
+| TST-INT-002 | One adapter failing leaves others working; a failure is queued with its payload and retryable; every item has a state. **For the mailbox (`INT-R-53`, 2026-12-31)** `MailboxReaderTest` and `GraphMailboxTest`: an email that the database or Microsoft refuses waits while the others go on, becomes a lead when the fault is over, and is put aside after three tries that count; a download that stops halfway ends | AC-US-INT-002-01, AC-US-INT-002-02, AC-US-INT-002-03 |
 | TST-INT-003 | A connector cannot be enabled before its provider capability is recorded | AC-US-INT-003-01 |
 | TST-INT-004 | Dashboard distinguishes attempted from successful, counters separate duplicates from failures, only relevant fields are shown | AC-US-INT-004-01, AC-US-INT-004-02, AC-US-INT-004-03 |
 | TST-INT-005 | Credentials are never returned, shown only as presence; rotation and changes audited with no secret in the payload | AC-US-INT-005-01, AC-US-INT-005-02 |
-| TST-INT-006 | Email ingested; incomplete retained for review; non-sales excluded not deleted; best-effort extraction; idempotent on message id | AC-US-INT-006-01, AC-US-INT-006-02, AC-US-INT-006-03, AC-US-INT-006-04, AC-US-INT-006-05 |
+| TST-INT-006 | Email ingested; incomplete retained for review; non-sales excluded not deleted; best-effort extraction; idempotent on message id. `EmailReadingTimeTest` (`INT-R-52`, 2026-12-31): no text, HTML or structure takes long to read, whichever sender it names | AC-US-INT-006-01, AC-US-INT-006-02, AC-US-INT-006-03, AC-US-INT-006-04, AC-US-INT-006-05 |
 | TST-INT-007 | A duplicate delivery yields one lead; a repeat enquiry yields a new lead; source survives later contact | AC-US-INT-007-01, AC-US-INT-007-02, AC-US-INT-007-03 |
 | TST-LEAD-001 | A lead holds several vehicles; a lead with no vehicle is retained; one enquiry with two cars is one lead | AC-US-LEAD-001-01, AC-US-LEAD-001-02, AC-US-LEAD-001-03 |
 | TST-LEAD-002 | Vehicle matched by stock ID then VRM; history survives a sale; CRM creates no vehicle | AC-US-LEAD-002-01, AC-US-LEAD-002-02, AC-US-LEAD-002-03 |

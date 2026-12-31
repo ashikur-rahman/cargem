@@ -83,8 +83,11 @@ public final class EmailIntakeDtos {
       LastCheck lastCheck,
       boolean manualUploadEnabled) {}
 
-  /** What the most recent check found. */
-  public record LastCheck(int listed, int added, int alreadyHeld, int tooLarge) {}
+  /**
+   * What the most recent check found; {@code putAside} could not be stored in several checks and is
+   * kept as FAILED for a person (INT-R-53).
+   */
+  public record LastCheck(int listed, int added, int alreadyHeld, int tooLarge, int putAside) {}
 
   /** The values the parser took from the message; absent when it found none. */
   public record Extracted(

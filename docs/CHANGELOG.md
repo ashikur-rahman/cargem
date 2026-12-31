@@ -4,6 +4,20 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-31 — No email holds up the others or gets lost, refused changes are audited, newer libraries (ADR-166 to ADR-169, user 14:48)
+
+- **Reading emails (`ADR-167`, `INT-R-52`):** each is read in one pass and within limits far above any real email.
+- **Emails that cannot be fetched or stored (`ADR-168`, `INT-R-53`)** wait and are tried again at every check while the others go on. After three
+  tries that count they are put aside for a person: `COULD_NOT_PROCESS`. `OD-INT-4` answered for the mailbox. The Email intake page says how many
+  wait and how many were put aside.
+- **Audit (`ADR-169`):** an attempt that the rules for accounts refuse stays in the audit log with `outcome` `DENIED`.
+- **Libraries (`ADR-166`):** Spring Boot 3.5.16, Spring Modulith 1.4.14, springdoc 2.8.17, Bouncy Castle 1.87, and newer versions of Tomcat, Jackson, the
+  PostgreSQL driver, Log4j and Commons Lang. None added.
+- No migration, endpoint, setting or permission.
+- Files: `DECISIONS` (`ADR-166…169`, `ADR-004`, `ADR-102`), `SECURITY_DESIGN`, `M-INTEGRATION` (`INT-R-52`, `INT-R-53`), `API_SPECIFICATION`
+  (`EP-MAIL-005`), `ERD`, `M365_MAILBOX_SETUP`, `TESTING_STRATEGY`, `WINDOWS-DEVELOPMENT-SETUP`, `HANDOFF`, `SESSION_JOURNAL`,
+  `docs/journal/2026-12-31-mail-audit-libraries.md`.
+
 ## 2026-12-31 — WhatsApp Intake: a person decides about unknown numbers (ADR-170, user 15:33 and 15:36)
 
 - **Changed:** a WhatsApp message from a number no customer has makes no customer and no lead by itself any more. It waits in **WhatsApp Intake**, a page of

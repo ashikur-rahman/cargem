@@ -17,8 +17,12 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -41,20 +45,37 @@ public class GraphMailbox implements MailboxSource {
   private static final Logger log = LoggerFactory.getLogger(GraphMailbox.class);
 
   private static final Duration TIMEOUT = Duration.ofSeconds(30);
+
+  /** Enough for the largest message Cargem takes, on a slow line. */
+  private static final Duration READ_LIMIT = Duration.ofMinutes(2);
+
   private static final int PAGE = 50;
+
+  /**
+   * Refusals of the app or of too many requests. Anything else on fetching a message (gone since it
+   * was listed, not to be turned into an email, no answer in time) may be about that one alone.
+   */
+  private static final Set<Integer> WHOLE_MAILBOX = Set.of(401, 403, 429);
 
   private final M365Settings settings;
   private final ObjectMapper json;
   private final Clock clock;
   private final HttpClient http;
+  private final Duration readLimit;
 
   private String token;
   private Instant tokenExpires = Instant.EPOCH;
 
+  @Autowired
   public GraphMailbox(M365Settings settings, ObjectMapper json, Clock clock) {
+    this(settings, json, clock, READ_LIMIT);
+  }
+
+  GraphMailbox(M365Settings settings, ObjectMapper json, Clock clock, Duration readLimit) {
     this.settings = settings;
     this.json = json;
     this.clock = clock;
+    this.readLimit = readLimit;
     this.http =
         HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)
@@ -108,19 +129,23 @@ public class GraphMailbox implements MailboxSource {
 
   @Override
   public byte[] original(String id, int maxBytes) {
-    HttpResponse<InputStream> response =
-        send(get(mailboxUrl() + "/messages/" + enc(id) + "/$value"), true);
+    HttpResponse<InputStream> response;
+    try {
+      response = send(get(mailboxUrl() + "/messages/" + enc(id) + "/$value"), true);
+    } catch (MailboxException ex) {
+      throw WHOLE_MAILBOX.contains(ex.status()) ? ex : new Unavailable(ex.getMessage());
+    }
     try (InputStream body = response.body()) {
       byte[] raw = body.readNBytes(maxBytes + 1);
       if (raw.length > maxBytes) {
         throw new TooLarge();
       }
       if (raw.length == 0) {
-        throw new MailboxException("Microsoft 365 returned an empty message");
+        throw new Unavailable("Microsoft 365 returned an empty message");
       }
       return raw;
     } catch (IOException ex) {
-      throw new MailboxException("Could not read a message from Microsoft 365", ex);
+      throw new Unavailable("Could not read a message from Microsoft 365");
     }
   }
 
@@ -144,10 +169,7 @@ public class GraphMailbox implements MailboxSource {
   private HttpResponse<InputStream> send(HttpRequest.Builder request, boolean retryOnExpiredToken) {
     HttpResponse<InputStream> response;
     try {
-      response =
-          http.send(
-              request.header("Authorization", "Bearer " + token()).build(),
-              HttpResponse.BodyHandlers.ofInputStream());
+      response = answer(request.header("Authorization", "Bearer " + token()).build());
     } catch (IOException ex) {
       throw new MailboxException("Could not reach Microsoft 365", ex);
     } catch (InterruptedException ex) {
@@ -177,7 +199,28 @@ public class GraphMailbox implements MailboxSource {
               "Microsoft 365 has no mailbox or folder by that name (404, " + graphCode + ")";
           case 429 -> "Microsoft 365 asked us to slow down (429); the next check will continue";
           default -> "Microsoft 365 answered " + status + " (" + graphCode + ")";
-        });
+        },
+        status);
+  }
+
+  /**
+   * The answer to a request. {@link #TIMEOUT} ends when it begins; one that stops halfway would
+   * hold up every later email for good, so it is closed after a while, which ends the reading.
+   */
+  private HttpResponse<InputStream> answer(HttpRequest request)
+      throws IOException, InterruptedException {
+    HttpResponse<InputStream> response =
+        http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+    CompletableFuture.delayedExecutor(readLimit.toMillis(), TimeUnit.MILLISECONDS)
+        .execute(
+            () -> {
+              try {
+                response.body().close();
+              } catch (IOException ex) {
+                log.debug("Graph: an answer could not be closed", ex);
+              }
+            });
+    return response;
   }
 
   /** Graph's error code (e.g. ErrorAccessDenied) from a refused reply; the body is then closed. */
@@ -234,7 +277,7 @@ public class GraphMailbox implements MailboxSource {
             .build();
     HttpResponse<InputStream> response;
     try {
-      response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+      response = answer(request);
     } catch (IOException ex) {
       throw new MailboxException("Could not reach Microsoft sign-in", ex);
     } catch (InterruptedException ex) {

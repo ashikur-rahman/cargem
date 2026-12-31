@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.springframework.boot") version "3.5.0"
+    id("org.springframework.boot") version "3.5.16"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "6.25.0"
 }
@@ -19,9 +19,18 @@ repositories {
     mavenCentral()
 }
 
-extra["springModulithVersion"] = "1.4.0"
-extra["springdocVersion"] = "2.8.0"
+extra["springModulithVersion"] = "1.4.14"
+extra["springdocVersion"] = "2.8.17"
 extra["archunitVersion"] = "1.3.0"
+
+// Newer than Spring Boot 3.5.16 brings. It was the last free release of 3.5 (June 2026), and these
+// libraries have had security fixes since (ADR-166). Leave a line out once Spring Boot brings that
+// version, or a newer one, by itself.
+extra["tomcat.version"] = "10.1.63"
+extra["jackson-bom.version"] = "2.21.10"
+extra["postgresql.version"] = "42.7.15"
+extra["log4j2.version"] = "2.25.6"
+extra["commons-lang3.version"] = "3.22.0"
 
 dependencies {
     // Web, persistence, security
@@ -46,7 +55,7 @@ dependencies {
     runtimeOnly("org.postgresql:postgresql")
 
     // Argon2 password hashing requires BouncyCastle
-    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
 
     // Caching
     implementation("com.github.ben-manes.caffeine:caffeine")

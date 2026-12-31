@@ -109,50 +109,31 @@ public class EmailIngestionService {
    */
   @Transactional
   public void recordTooLarge(String connectorCode, String provider, String externalRef) {
-    IntegrationConnector connector = connectorFor(connectorCode, provider, "ACTIVE");
-    String ref = truncate(externalRef, 255);
-    if (items.findByConnectorIdAndExternalRef(connector.getId(), ref).isPresent()) {
-      return;
-    }
-    Instant now = clock.instant();
-    Map<String, Object> p = new LinkedHashMap<>();
-    p.put("tooLarge", true);
-    p.put("messageId", externalRef);
-    p.put("mimeBase64", "");
-    IngestionItem item;
-    try {
-      item = items.save(new IngestionItem(connector.getId(), ref, json.writeValueAsString(p), now));
-    } catch (JsonProcessingException ex) {
-      throw new IllegalStateException("payload could not be serialised", ex);
-    }
-    item.fail("TOO_LARGE");
+    recordFailed(connectorCode, provider, externalRef, null, "TOO_LARGE");
   }
 
   /**
-   * A message that was fetched but could not be stored or processed (for example a control
-   * character the database rejects) is still recorded, as FAILED, so it is visible and the mailbox
-   * reader can move past it instead of retrying it forever (code review finding 4). The raw bytes
-   * are kept so it can be read again, and its content stays in the mailbox.
+   * A message that could not be fetched or stored after several tries is recorded, as FAILED, so
+   * that it is visible and the mailbox reader can stop trying (INT-R-53). The original is kept when
+   * it is given, so that a person can try again.
    */
   @Transactional
   public void recordUnprocessable(
       String connectorCode, String provider, String externalRef, byte[] raw) {
+    recordFailed(connectorCode, provider, externalRef, raw, "COULD_NOT_PROCESS");
+  }
+
+  private void recordFailed(
+      String connectorCode, String provider, String externalRef, byte[] raw, String reason) {
     IntegrationConnector connector = connectorFor(connectorCode, provider, "ACTIVE");
-    String ref = truncate(externalRef, 255);
+    String ref = refOf(externalRef);
     if (items.findByConnectorIdAndExternalRef(connector.getId(), ref).isPresent()) {
       return;
     }
-    Instant now = clock.instant();
-    Map<String, Object> p = new LinkedHashMap<>();
-    p.put("messageId", externalRef);
-    p.put("mimeBase64", raw == null ? "" : Base64.getEncoder().encodeToString(raw));
-    IngestionItem item;
-    try {
-      item = items.save(new IngestionItem(connector.getId(), ref, json.writeValueAsString(p), now));
-    } catch (JsonProcessingException ex) {
-      throw new IllegalStateException("payload could not be serialised", ex);
-    }
-    item.fail("COULD_NOT_PROCESS");
+    byte[] kept = raw == null ? new byte[0] : raw;
+    IngestionItem item = item(connector, ref, kept, raw == null ? null : read(raw), null);
+    item.fail(reason);
+    items.save(item);
   }
 
   /**
@@ -161,7 +142,7 @@ public class EmailIngestionService {
    */
   @Transactional(readOnly = true)
   public boolean alreadyReceived(String externalRef) {
-    return externalRef != null && items.existsByExternalRef(truncate(externalRef.trim(), 255));
+    return externalRef != null && items.existsByExternalRef(refOf(externalRef));
   }
 
   /**
@@ -357,23 +338,17 @@ public class EmailIngestionService {
             .findById(item.getConnectorId())
             .orElseThrow(() -> new IllegalStateException("connector missing"));
     item.retried();
-    return process(item, connector, stored(item).raw(), clock.instant(), false);
+    return process(item, connector, read(stored(item).raw()), clock.instant(), false);
   }
 
   private EmailIntakeDtos.IngestionItemView ingest(
       IntegrationConnector connector, byte[] raw, String fileName) {
     Instant now = clock.instant();
-    MailMessage mail = null;
-    String externalRef;
-    try {
-      mail = MimeReader.read(raw);
-      externalRef =
-          mail.messageId() != null && !mail.messageId().isBlank()
-              ? truncate(mail.messageId().trim(), 255)
-              : "sha256:" + sha256(raw);
-    } catch (MimeReader.UnreadableMessage ex) {
-      externalRef = "sha256:" + sha256(raw);
-    }
+    MailMessage mail = read(raw);
+    String externalRef =
+        mail != null && mail.messageId() != null && !mail.messageId().isBlank()
+            ? refOf(mail.messageId())
+            : "sha256:" + sha256(raw);
 
     var existing = items.findByConnectorIdAndExternalRef(connector.getId(), externalRef);
     if (existing.isEmpty()) {
@@ -392,22 +367,37 @@ public class EmailIngestionService {
       // The same message again, still without a lead: try once more, from the stored original,
       // in case the parsers have improved since (INT-R-25 still holds: at most one lead).
       item.retried();
-      return process(item, connector, stored(item).raw(), now, true);
+      return process(item, connector, read(stored(item).raw()), now, true);
     }
 
-    IngestionItem fresh =
-        new IngestionItem(connector.getId(), externalRef, payload(raw, mail, fileName), now);
-    fresh.markFinance(mail != null && IngestionItem.financeSender(mail.fromAddress()));
-    IngestionItem item = items.save(fresh);
-    return process(item, connector, raw, now, false);
+    IngestionItem item = items.save(item(connector, externalRef, raw, mail, fileName));
+    return process(item, connector, mail, now, false);
+  }
+
+  /** The message, read once however often it is needed (ADR-167); null when it is unreadable. */
+  private static MailMessage read(byte[] raw) {
+    try {
+      return MimeReader.read(raw);
+    } catch (MimeReader.UnreadableMessage ex) {
+      return null;
+    }
+  }
+
+  private IngestionItem item(
+      IntegrationConnector connector, String ref, byte[] raw, MailMessage mail, String fileName) {
+    IngestionItem item =
+        new IngestionItem(connector.getId(), ref, payload(raw, mail, fileName), clock.instant());
+    item.markFinance(mail != null && IngestionItem.financeSender(mail.fromAddress()));
+    return item;
   }
 
   private EmailIntakeDtos.IngestionItemView process(
-      IngestionItem item, IntegrationConnector connector, byte[] raw, Instant now, boolean replay) {
-    MailMessage mail;
-    try {
-      mail = MimeReader.read(raw);
-    } catch (MimeReader.UnreadableMessage ex) {
+      IngestionItem item,
+      IntegrationConnector connector,
+      MailMessage mail,
+      Instant now,
+      boolean replay) {
+    if (mail == null) {
       item.fail("UNREADABLE");
       connector.attempted(false, now);
       log.info("Email ingestion item {}: unreadable", item.getId());
@@ -653,7 +643,9 @@ public class EmailIngestionService {
     }
   }
 
-  private static String truncate(String value, int max) {
-    return value.length() <= max ? value : value.substring(0, max);
+  /** The reference a message is stored and found by: its Message-ID as the database takes it. */
+  private static String refOf(String messageId) {
+    String ref = messageId.replace('\u0000', ' ').trim();
+    return ref.length() <= 255 ? ref : ref.substring(0, 255);
   }
 }

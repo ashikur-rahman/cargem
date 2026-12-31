@@ -79,6 +79,28 @@ class RoleDefinitionProtectionTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("a holder cannot put a permission they lack into a role; the attempt is kept")
+  void refusedPermissionIsAudited() {
+    String email = "roles.beyond" + RUN.incrementAndGet() + "@example.test";
+    long user = users.createActive(email, "SALES_EXECUTIVE").getId(); // holds no users.view
+    assign(user, "platform.roles.manage");
+    HttpSession session = signIn(email);
+    long role = customRole();
+
+    assertThat(editStatus(session, role)).isEqualTo(403);
+
+    assertThat(permissionsOf(role)).containsExactly("customers.view");
+    // The refusal undid the attempt, but not the record of it (TST-AUD-004, ADR-169).
+    assertThat(
+            jdbc.queryForList(
+                "SELECT outcome FROM audit_logs WHERE action = 'ACCESS_DENIED'"
+                    + " AND actor_user_id = ?",
+                String.class,
+                user))
+        .containsExactly("DENIED");
+  }
+
+  @Test
   @DisplayName("assigning roles to users still works with roles.manage alone")
   void roleAssignmentIsUnchanged() {
     HttpSession admin = as("assigner" + RUN.incrementAndGet() + "@example.test", "SYSTEM_ADMIN");

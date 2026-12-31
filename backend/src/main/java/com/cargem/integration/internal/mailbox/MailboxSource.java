@@ -24,12 +24,32 @@ public interface MailboxSource {
 
   /** A failure staff can read: it never contains a credential or message content. */
   final class MailboxException extends RuntimeException {
+    private final int status;
+
     public MailboxException(String message) {
+      this(message, 0);
+    }
+
+    public MailboxException(String message, int status) {
       super(message);
+      this.status = status;
     }
 
     public MailboxException(String message, Throwable cause) {
       super(message, cause);
+      this.status = 0;
+    }
+
+    /** The HTTP status the mailbox answered with; 0 when it was something else. */
+    public int status() {
+      return status;
+    }
+  }
+
+  /** This one message cannot be fetched (now); it says nothing about the others. */
+  final class Unavailable extends RuntimeException {
+    public Unavailable(String message) {
+      super(message);
     }
   }
 

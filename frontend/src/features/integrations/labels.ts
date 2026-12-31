@@ -9,6 +9,8 @@ export const REASON_TEXT: Record<string, string> = {
   NOTHING_TO_IDENTIFY: "No name, phone, email or registration found",
   UNREADABLE: "Not a readable email",
   TOO_LARGE: "Too large to store (over 15 MB); it is still in the mailbox",
+  COULD_NOT_PROCESS:
+    "Cargem could not take this in after three tries; it is still in the mailbox",
 };
 
 export const OUTCOME_TEXT: Record<string, string> = {

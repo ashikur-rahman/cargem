@@ -6,15 +6,19 @@ import com.cargem.integration.internal.service.EmailIngestionService;
 import com.cargem.platform.api.tenancy.DealershipScoped;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -32,8 +36,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       check asks Microsoft only for what is new. The first check goes back {@code M365_BACKFILL}.
  *   <li>A message the dealership already holds, by Message-ID, from either connector, is not
  *       downloaded again (INT-R-25).
- *   <li>Each message is its own transaction. If one cannot be stored the check stops there and the
- *       cursor stays before it, so the next check tries it again: nothing is lost (INT-R-32).
+ *   <li>Each message is its own transaction. One that cannot be fetched or stored waits on a list
+ *       kept with the cursor and is tried again at the next checks, while later messages go on:
+ *       nothing is lost, and no message holds up another (INT-R-32, INT-R-53, ADR-168).
  *   <li>The reader acts for one dealership ({@code M365_DEALERSHIP_CODE}) through a connector
  *       principal, never as a user, and never reads any other mailbox (INT-R-19).
  * </ul>
@@ -44,6 +49,12 @@ public class MailboxReader {
   public static final String CONNECTOR = "M365_SALES";
   static final String PROVIDER = "MICROSOFT_365";
   static final int MAX_MESSAGE_BYTES = 15 * 1024 * 1024;
+
+  /** How often a message is tried, once a check, before it is put aside for a person. */
+  static final int MAX_TRIES = 3;
+
+  /** After so many failures in a row the fault is not in the messages: the check stops. */
+  static final int MAX_FAILURES_IN_A_ROW = 3;
 
   private static final Logger log = LoggerFactory.getLogger(MailboxReader.class);
 
@@ -57,7 +68,39 @@ public class MailboxReader {
 
   /** What one check did. */
   public record CheckResult(
-      boolean ran, int listed, int added, int skipped, int failed, String error) {}
+      boolean ran,
+      int listed,
+      int added,
+      int skipped,
+      int tooLarge,
+      int putAside,
+      int waiting,
+      String error) {
+    static CheckResult notRun(String why) {
+      return new CheckResult(false, 0, 0, 0, 0, 0, 0, why);
+    }
+  }
+
+  /** A message to store: Microsoft's id, its Message-ID, and the tries that failed so far. */
+  private record Message(String id, String ref, int tries) {}
+
+  /** One check as it goes: how far it is, what waits for a later check, and the counts. */
+  private static final class Progress {
+    Instant cursor;
+    final List<Message> waiting = new ArrayList<>();
+    final List<Message> failedNow = new ArrayList<>();
+    int failuresInARow;
+    int listed;
+    int added;
+    int skipped;
+    int tooLarge;
+    int putAside;
+    String error;
+
+    boolean stop() {
+      return failuresInARow >= MAX_FAILURES_IN_A_ROW;
+    }
+  }
 
   private final M365Settings settings;
   private final MailboxSource graph;
@@ -120,10 +163,10 @@ public class MailboxReader {
     if (dealership.isEmpty()) {
       log.warn(
           "Mailbox reader: not configured, or dealership {} not found", settings.dealershipCode());
-      return new CheckResult(false, 0, 0, 0, 0, "The mailbox is not configured");
+      return CheckResult.notRun("The mailbox is not configured");
     }
     if (!running.compareAndSet(false, true)) {
-      return new CheckResult(false, 0, 0, 0, 0, "A check is already running");
+      return CheckResult.notRun("A check is already running");
     }
     SecurityContext previous = SecurityContextHolder.getContext();
     SecurityContext context = SecurityContextHolder.createEmptyContext();
@@ -141,83 +184,127 @@ public class MailboxReader {
 
   private CheckResult run(MailboxSource source) {
     Instant started = clock.instant();
-    Instant cursor = tx.execute(s -> cursorOf(connector()));
-    int listed = 0;
-    int added = 0;
-    int skipped = 0;
-    int failed = 0;
-    String error = null;
+    Progress check = tx.execute(s -> resume(connector()));
     try {
-      List<MailboxSource.Summary> found = source.receivedSince(cursor, settings.maxPerCheck());
-      listed = found.size();
-      for (MailboxSource.Summary message : found) {
-        String ref = message.internetMessageId();
-        if (ref != null && ingestion.alreadyReceived(ref)) {
-          skipped++;
-          cursor = later(cursor, message.receivedAt());
-          continue;
+      List<Message> earlier = List.copyOf(check.waiting);
+      List<MailboxSource.Summary> found =
+          source.receivedSince(check.cursor, settings.maxPerCheck());
+      check.listed = found.size();
+      for (MailboxSource.Summary summary : found) {
+        String messageId = summary.internetMessageId();
+        String ref = messageId != null ? messageId : "graph:" + summary.id();
+        if (earlier.stream().noneMatch(m -> m.ref().equals(ref))) {
+          take(source, check, new Message(summary.id(), ref, 0));
         }
-        byte[] raw;
-        try {
-          raw = source.original(message.id(), MAX_MESSAGE_BYTES);
-        } catch (MailboxSource.TooLarge tooLarge) {
-          ingestion.recordTooLarge(
-              CONNECTOR, PROVIDER, ref != null ? ref : "graph:" + message.id());
-          failed++;
-          cursor = later(cursor, message.receivedAt());
-          continue;
+        check.cursor = later(check.cursor, summary.receivedAt());
+        if (check.stop()) {
+          break;
         }
-        try {
-          ingestion.ingestFromMailbox(CONNECTOR, PROVIDER, raw);
-          added++;
-        } catch (RuntimeException ex) {
-          // One message we cannot store or process must not block every later message (code review
-          // finding 4): record it as failed so it stays visible, move past it, and carry on. Only
-          // the exception class is logged, never the subject or sender (INT-R-39).
-          log.error(
-              "Mailbox reader: a message could not be processed ({}); recorded as failed",
-              ex.getClass().getSimpleName());
-          try {
-            ingestion.recordUnprocessable(
-                CONNECTOR, PROVIDER, ref != null ? ref : "graph:" + message.id(), raw);
-          } catch (RuntimeException recordEx) {
-            log.error(
-                "Mailbox reader: a message could not even be recorded as failed ({})",
-                recordEx.getClass().getSimpleName());
-          }
-          failed++;
+      }
+      // After the new ones, so that a message that always fails never keeps them waiting.
+      for (Message message : earlier) {
+        if (check.stop()) {
+          break;
         }
-        cursor = later(cursor, message.receivedAt());
+        take(source, check, message);
       }
     } catch (MailboxSource.MailboxException ex) {
-      error = ex.getMessage();
+      check.error = ex.getMessage();
     } catch (RuntimeException ex) {
-      // A message that could not be stored: stop here, keep the cursor before it, try next time.
-      log.error("Mailbox reader: a message could not be stored", ex);
-      error = "A message could not be stored; it will be tried again at the next check";
+      // Neither stored nor recorded: the cursor is still before it, so the next check finds it.
+      log.error("Mailbox reader: the check stopped ({})", why(ex));
+      check.error = "Emails could not be stored; they will be tried again at the next check";
     }
-    Instant newCursor = cursor;
-    String result = error;
-    int l = listed;
-    int a = added;
-    int sk = skipped;
-    int f = failed;
+    if (check.error == null && !check.waiting.isEmpty()) {
+      check.error =
+          check.waiting.size()
+              + (check.waiting.size() == 1 ? " email" : " emails")
+              + " could not be stored yet; Cargem tries again at each check";
+    }
     tx.executeWithoutResult(
         s -> {
           IntegrationConnector connector = connector();
           connector.checked(
-              result == null, result, config(connector, newCursor, l, a, sk, f, started), started);
+              check.error == null, check.error, config(connector, check, started), started);
           connectors.save(connector);
         });
     // Counts only: never a sender, subject or address (INT-R-39).
     log.info(
-        "Mailbox reader: {} listed, {} added, {} already held, {} too large{}",
-        listed,
-        added,
-        skipped,
-        failed,
-        error == null ? "" : "; stopped: " + error);
-    return new CheckResult(true, listed, added, skipped, failed, error);
+        "Mailbox reader: {} listed, {} added, {} already held, {} too large, {} put aside,"
+            + " {} waiting{}",
+        check.listed,
+        check.added,
+        check.skipped,
+        check.tooLarge,
+        check.putAside,
+        check.waiting.size(),
+        check.error == null ? "" : "; " + check.error);
+    return new CheckResult(
+        true,
+        check.listed,
+        check.added,
+        check.skipped,
+        check.tooLarge,
+        check.putAside,
+        check.waiting.size(),
+        check.error);
+  }
+
+  /**
+   * Stores one message. One that cannot be fetched or stored stays on the waiting list; after
+   * {@link #MAX_TRIES} it is recorded as FAILED, where staff see it, and leaves the list. Only
+   * trouble with the mailbox itself, or a record that cannot be saved either, ends the check.
+   */
+  private void take(MailboxSource source, Progress check, Message message) {
+    if (ingestion.alreadyReceived(message.ref())) {
+      check.waiting.remove(message);
+      check.skipped++;
+      return;
+    }
+    byte[] raw = null;
+    try {
+      raw = source.original(message.id(), MAX_MESSAGE_BYTES);
+      ingestion.ingestFromMailbox(CONNECTOR, PROVIDER, raw);
+      check.added++;
+    } catch (MailboxSource.MailboxException ex) {
+      throw ex;
+    } catch (MailboxSource.TooLarge ex) {
+      ingestion.recordTooLarge(CONNECTOR, PROVIDER, message.ref());
+      check.tooLarge++;
+    } catch (RuntimeException | StackOverflowError ex) {
+      log.error("Mailbox reader: a message could not be stored ({})", why(ex));
+      if (message.tries() + 1 < MAX_TRIES) {
+        check.failuresInARow++;
+        check.failedNow.add(message);
+        if (!check.waiting.contains(message)) {
+          check.waiting.add(message);
+        }
+        return;
+      }
+      putAside(message.ref(), raw);
+      check.putAside++;
+    }
+    check.failuresInARow = 0;
+    check.waiting.remove(message);
+  }
+
+  /** What failed, never the exception's own words: they may quote the email (INT-R-39). */
+  private static String why(Throwable ex) {
+    Throwable root = NestedExceptionUtils.getMostSpecificCause(ex);
+    return ex.getClass().getSimpleName()
+        + ", "
+        + (root instanceof SQLException sql
+            ? "SQL state " + sql.getSQLState()
+            : root.getClass().getSimpleName());
+  }
+
+  /** Records the message as FAILED: with its original or, when that is the trouble, without. */
+  private void putAside(String ref, byte[] raw) {
+    try {
+      ingestion.recordUnprocessable(CONNECTOR, PROVIDER, ref, raw);
+    } catch (RuntimeException ex) {
+      ingestion.recordUnprocessable(CONNECTOR, PROVIDER, ref, null);
+    }
   }
 
   private IntegrationConnector connector() {
@@ -231,35 +318,47 @@ public class MailboxReader {
   }
 
   /** Where the last check stopped; the first check, or a different mailbox, starts at backfill. */
-  private Instant cursorOf(IntegrationConnector connector) {
+  private Progress resume(IntegrationConnector connector) {
     connector.describe("ACTIVE", "env:M365_CLIENT_SECRET", clock.instant());
     JsonNode config = read(connector.getConfig());
+    Progress check = new Progress();
     if (settings.mailbox().equals(config.path("mailbox").asText())
         && settings.folder().equals(config.path("folder").asText())
         && config.hasNonNull("cursor")) {
-      return Instant.parse(config.get("cursor").asText());
+      check.cursor = Instant.parse(config.get("cursor").asText());
+      for (JsonNode m : config.path("waiting")) {
+        check.waiting.add(
+            new Message(m.path("id").asText(), m.path("ref").asText(), m.path("tries").asInt()));
+      }
+    } else {
+      check.cursor = clock.instant().atZone(ZoneOffset.UTC).minus(settings.backfill()).toInstant();
     }
-    return clock.instant().atZone(ZoneOffset.UTC).minus(settings.backfill()).toInstant();
+    return check;
   }
 
-  private String config(
-      IntegrationConnector connector,
-      Instant cursor,
-      int listed,
-      int added,
-      int skipped,
-      int failed,
-      Instant at) {
+  private String config(IntegrationConnector connector, Progress check, Instant at) {
     ObjectNode config = (ObjectNode) read(connector.getConfig());
     config.put("mailbox", settings.mailbox());
     config.put("folder", settings.folder());
-    config.put("cursor", cursor.toString());
+    config.put("cursor", check.cursor.toString());
+    ArrayNode waiting = config.putArray("waiting");
+    for (Message m : check.waiting) {
+      // A try counts against a message only when the same check stored another one; otherwise the
+      // database or Microsoft may be the trouble, and the message simply waits.
+      boolean counts = check.added > 0 && check.failedNow.contains(m);
+      waiting
+          .addObject()
+          .put("id", m.id())
+          .put("ref", m.ref())
+          .put("tries", m.tries() + (counts ? 1 : 0));
+    }
     ObjectNode last = config.putObject("lastCheck");
     last.put("at", at.toString());
-    last.put("listed", listed);
-    last.put("added", added);
-    last.put("alreadyHeld", skipped);
-    last.put("tooLarge", failed);
+    last.put("listed", check.listed);
+    last.put("added", check.added);
+    last.put("alreadyHeld", check.skipped);
+    last.put("tooLarge", check.tooLarge);
+    last.put("putAside", check.putAside);
     return config.toString();
   }
 

@@ -2,6 +2,7 @@ package com.cargem.integration.internal.mailbox;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -108,6 +109,47 @@ class GraphMailboxTest {
         .isInstanceOf(MailboxSource.MailboxException.class)
         .hasMessageContaining("403, ErrorAccessDenied")
         .hasMessageNotContaining(FakeGraph.SECRET);
+  }
+
+  @Test
+  @DisplayName("a message that cannot be fetched is told apart from a refusal of the whole mailbox")
+  void oneMessageUnavailable() {
+    fake.add("m1", "Message-ID: <a@x>\r\n\r\nhello", Instant.parse("2026-12-15T10:00:00Z"));
+    for (int status : new int[] {400, 404, 500, 504}) {
+      fake.refused.put("m1", status);
+      assertThatThrownBy(() -> graph.original("m1", 1000))
+          .as("%d", status)
+          .isInstanceOf(MailboxSource.Unavailable.class);
+    }
+    for (int status : new int[] {401, 403, 429}) {
+      fake.refused.put("m1", status);
+      assertThatThrownBy(() -> graph.original("m1", 1000))
+          .as("%d", status)
+          .isInstanceOf(MailboxSource.MailboxException.class);
+    }
+  }
+
+  @Test
+  @DisplayName("a download that stops halfway ends after a while, and the next message is read")
+  void stalledDownloadEnds() {
+    Instant t = Instant.parse("2026-12-15T10:00:00Z");
+    fake.add("m1", "Message-ID: <a@x>\r\n\r\nhello", t);
+    fake.add("m2", "Message-ID: <b@x>\r\n\r\nhello", t);
+    fake.stalled = "m1";
+    var hasty =
+        new GraphMailbox(
+            settings(FakeGraph.SECRET),
+            new ObjectMapper(),
+            Clock.systemUTC(),
+            Duration.ofMillis(300));
+
+    assertTimeoutPreemptively(
+        Duration.ofSeconds(10),
+        () -> {
+          assertThatThrownBy(() -> hasty.original("m1", 1000))
+              .isInstanceOf(MailboxSource.Unavailable.class);
+          assertThat(hasty.original("m2", 1000)).isNotEmpty();
+        });
   }
 
   @Test
