@@ -1,8 +1,8 @@
 # Session 2026-12-31 — Six fixes after a code review, and the phone search on the board
 
 > **Goal:** put right what the user chose from the morning's code review: *"Fix 1 to 6 and the phone search"* (31 December, 10:26).
-> **Status:** built and tested on the branch `review-fixes-31dec`, from `main` `45739b3` (WhatsApp chats and the faster Leads page). Not pushed:
-> the user tries it on 8089 first.
+> **Status:** on `CRM` and `main` of both remotes since 14:14 (`3cbc679`), at the user's yes. Built on the branch `review-fixes-31dec`, from `main`
+> `45739b3` (WhatsApp chats and the faster Leads page); on 8089 since 14:10.
 
 ## 1. Requested
 
@@ -45,10 +45,12 @@ six, and the phone search on the Leads board. The other findings and the library
 
 ## 5. Open
 
-- `/forgot-password` is linked on the sign-in page, but there is no such page yet: only the server's half exists.
+- `/forgot-password` is linked on the sign-in page, and the emails for a password reset and an invitation link to `/reset-password` and
+  `/accept-invitation`, but none of the three pages exists yet: only the server's half does.
 - The counts of the sign-in limits are in the server's memory; a restart clears them.
 - The older PowerShell scripts for a Windows-only server were not changed; the server uses `cargemctl`.
 
 ## 6. Next step
 
-The user tries it on 8089; on their yes it goes to `CRM` and `main` on both remotes, and the server takes it by itself.
+The server has it since about 14:29. Look at its audit log once: it shows each visitor's own address, not the same one for everybody. What the user
+did not choose from the review stays open in the private report.

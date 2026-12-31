@@ -8,14 +8,13 @@
 
 ## 0. Where to start, right now
 
-### Position 2026-12-31, 14:15
+### Position 2026-12-31, 14:18
 
 | Place | Version | State |
 |---|---|---|
-| `CRM` and `main`, both remotes | `3cbc679`, up to `V22_73` | 11:04 WhatsApp chats and the faster Leads page (`45739b3`); 14:14 the six fixes of the code review and the phone search. Both at the user's yes |
-| The server, `https://crm.dmsonline.co.uk` | `45739b3`, then `3cbc679` once GitHub's checks are green | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
-| The PC, port 8089 | the faster Leads page on the server of `909b998`, database `V22.49` | Without WhatsApp |
-| Branch `whatsapp-live-31dec` | on top of `3cbc679`, no migration | WhatsApp: the whole chat on each of a customer's leads; **connect the number again**, needed after Meta approves a new name; these documents. **Goes to `main` only with the user's yes; if `main` contains `217844d`, it has gone** |
+| `CRM` and `main`, both remotes | `d9574a3`, up to `V22_73` | 11:04 WhatsApp chats and the faster Leads page (`45739b3`); 14:14 the six fixes of the code review and the phone search (`3cbc679`); 14:18 the whole WhatsApp chat on each of a customer's leads, and **connect the number again**, needed after Meta approves a new name. All at the user's yes |
+| The server, `https://crm.dmsonline.co.uk` | `d9574a3` since about 14:29 | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
+| The PC, port 8089 | `3cbc679` since 14:10, database `V22.73` | WhatsApp is off there. Way back: the images `cargem-backend-before-review-fixes` and `cargem-frontend-before-review-fixes`, and a dump of the database from just before |
 
 ### 2026-12-31: six fixes after the code review (`ADR-162`, `ADR-163`, `ADR-164`, `V22_73`)
 
@@ -32,8 +31,7 @@
 ### 2026-12-31: Leads opens faster
 
 - From `main` `5c9b65b`, front end and Caddyfiles only. Figures, cause and what is open: `docs/journal/2026-12-31-leads-speed.md`.
-- **8089 has it since 09:58**, front end only: the same changes on top of `909b998`, because its server is still `909b998` (no WhatsApp page,
-  database `V22.49`). Way back: the image `cargem-frontend-before-speed-31dec`.
+- **8089 has it since 09:58**, first the page only, on the server of `909b998`; since 14:10 with everything up to `3cbc679` (table above).
 
 ### 2026-12-31: WhatsApp chats on customers and leads (`ADR-161`, `V22_71`, `V22_72`)
 
