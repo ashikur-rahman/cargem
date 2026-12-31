@@ -2,21 +2,20 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-31 · WhatsApp chats and the faster Leads page are on `main` (`45739b3`) · start with the section just below · the script prints the exact commit.
+> **Last updated:** 2026-12-31 · WhatsApp chats, the faster Leads page and the six review fixes are on `main` · start with the section just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### Position 2026-12-31, 14:05
+### Position 2026-12-31, 14:15
 
 | Place | Version | State |
 |---|---|---|
-| `CRM` and `main`, both remotes | `45739b3`, up to `V22_72` | WhatsApp chats and the faster Leads page in one push, at the user's yes (11:01) |
-| The server, `https://crm.dmsonline.co.uk` | `45739b3` | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
+| `CRM` and `main`, both remotes | `3cbc679`, up to `V22_73` | 11:04 WhatsApp chats and the faster Leads page (`45739b3`); 14:14 the six fixes of the code review and the phone search. Both at the user's yes |
+| The server, `https://crm.dmsonline.co.uk` | `45739b3`, then `3cbc679` once GitHub's checks are green | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
 | The PC, port 8089 | the faster Leads page on the server of `909b998`, database `V22.49` | Without WhatsApp |
-| Branch `review-fixes-31dec` | from `45739b3`, up to `V22_73` | The six fixes of the code review and the phone search on the board (next section). **Not pushed: the user tries it on 8089 first** |
-| Branch `whatsapp-live-31dec` | on top of `review-fixes-31dec`, no migration | WhatsApp: the whole chat on each of a customer's leads; **connect the number again**, needed after Meta approves a new name; these documents. **Not pushed** |
+| Branch `whatsapp-live-31dec` | on top of `3cbc679`, no migration | WhatsApp: the whole chat on each of a customer's leads; **connect the number again**, needed after Meta approves a new name; these documents. **Goes to `main` only with the user's yes; if `main` contains `217844d`, it has gone** |
 
 ### 2026-12-31: six fixes after the code review (`ADR-162`, `ADR-163`, `ADR-164`, `V22_73`)
 
