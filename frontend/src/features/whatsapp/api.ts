@@ -30,11 +30,17 @@ export type MessageStatus =
   | "UNCONFIRMED"
   | "FAILED";
 
-/** EP-WA-004: a lead's chat. No `textUntil`: only a template may be sent. */
+/**
+ * EP-WA-004: the chat with a lead's customer. No `textUntil`: only a template may be sent.
+ * `otherLead`: new messages arrive on that lead of theirs.
+ */
 export type WhatsAppChat = Omit<
   Has<Schemas["WhatsAppChat"], "connected" | "leadClosed" | "canMove" | "earlier">,
-  "messages"
-> & { messages: WhatsAppMessage[] };
+  "messages" | "otherLead"
+> & {
+  messages: WhatsAppMessage[];
+  otherLead?: Has<Schemas["WhatsAppOtherLead"], "leadPublicId">;
+};
 
 export type WhatsAppUnread = Has<
   Omit<Schemas["WhatsAppUnread"], "latest" | "notDelivered">,

@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { MessageStatus, WhatsAppMessage, WhatsAppTemplate } from "./api";
 import type { LeadDetail } from "@/features/crm/types";
 import { byDay, knownParts, merge, notices, preview, timeLeft, words } from "./chat";
-import { Bubble } from "./WhatsAppPanel";
+import { Bubble, OnOtherLead } from "./WhatsAppPanel";
 
 const message = (id: number, at: string, change: Partial<WhatsAppMessage> = {}) =>
   ({
@@ -94,6 +95,18 @@ describe("WhatsApp chat", () => {
     expect(refused).toContain("was not kept");
     expect(refused).toContain("[Document: list.docx]");
     expect(words(message(1, "2026-12-31T10:00:00Z", { text: "[sic] hello" }))).toBe("[sic] hello");
+  });
+
+  it("says on which of the customer's leads new messages arrive, with the way there", () => {
+    const notice = (canWrite: boolean, vehicle?: string) =>
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <OnOtherLead lead={{ leadPublicId: "abc", vehicle }} canWrite={canWrite} />
+        </MemoryRouter>,
+      );
+    expect(notice(true, "AB12 CDE")).toContain('href="/crm/leads/abc?tab=whatsapp"');
+    expect(notice(true, "AB12 CDE")).toContain("other lead, AB12 CDE</a>. Write here");
+    expect(notice(false)).toContain("other lead</a>.</p>");
   });
 
   it("puts a refused token and undelivered messages above new ones in the bell", () => {

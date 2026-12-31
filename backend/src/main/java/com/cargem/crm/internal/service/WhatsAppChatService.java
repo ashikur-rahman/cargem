@@ -8,6 +8,7 @@ import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppFile;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppMatch;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppMessage;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppNotDelivered;
+import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppOtherLead;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppPlaced;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppSend;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppTemplate;
@@ -100,20 +101,25 @@ public class WhatsAppChatService {
 
   // ------------------------------------------------------------------ reading
 
-  /** EP-WA-004: the lead's chat, oldest first; {@code before} asks for the page above that id. */
+  /**
+   * EP-WA-004: the chat with the lead's customer, oldest first; {@code before} asks for the page
+   * above that id.
+   */
   @Transactional(readOnly = true)
   public WhatsAppChat chat(String leadPublicId, Long before) {
     Lead lead = leads.requireVisibleLead(leadPublicId);
     WhatsAppConversation chat = chatFor(lead).orElse(null);
     boolean here = chat != null && WhatsAppInboxService.same(chat.getLead(), lead);
+    Lead other = otherLead(chat, lead);
+    long whole = other == null ? -1 : chat.getId();
     List<WhatsAppMessage> rows =
         read(
-            "(m.lead_id = ? OR m.conversation_id IN"
+            "(m.lead_id = ? OR m.conversation_id = ? OR m.conversation_id IN"
                 + " (SELECT c.id FROM whatsapp_conversations c WHERE c.lead_id = ?))"
                 + (before == null ? "" : " AND m.id < ?"),
             before == null
-                ? new Object[] {lead.getId(), lead.getId()}
-                : new Object[] {lead.getId(), lead.getId(), before},
+                ? new Object[] {lead.getId(), whole, lead.getId()}
+                : new Object[] {lead.getId(), whole, lead.getId(), before},
             PAGE + 1);
     boolean earlier = rows.size() > PAGE;
     if (earlier) {
@@ -125,14 +131,34 @@ public class WhatsAppChatService {
     return new WhatsAppChat(
         here ? chat.getPublicId().toString() : null,
         gateway.sending(),
-        here ? chat.getProfileName() : null,
+        here || other != null ? chat.getProfileName() : null,
         to == null ? null : to.phone(),
         blocked,
         chat != null && blocked == null ? chat.textUntil(clock.instant()) : null,
         !lead.isOpen(),
         here && leads.visibilityScope() == null,
+        other == null
+            ? null
+            : new WhatsAppOtherLead(other.getPublicId().toString(), other.getVehicleVrm()),
         earlier,
         rows);
+  }
+
+  /**
+   * The customer's other lead their chat is on, when the person may open that one too. A customer
+   * has one chat, so each of their leads shows all of it and never a part that looks complete.
+   */
+  private Lead otherLead(WhatsAppConversation chat, Lead lead) {
+    Lead other = chat == null ? null : chat.getLead();
+    if (other == null
+        || WhatsAppInboxService.same(other, lead)
+        || chat.getCustomer() == null
+        || lead.getCustomer() == null
+        || !chat.getCustomer().getId().equals(lead.getCustomer().getId())) {
+      return null;
+    }
+    Long scope = leads.visibilityScope();
+    return scope == null || scope.equals(other.getAssignedUserId()) ? other : null;
   }
 
   /**
@@ -505,14 +531,16 @@ public class WhatsAppChatService {
   // ------------------------------------------------------------------ unread
 
   /**
-   * EP-WA-006: everything in the lead's chat is read. Returns Meta's ids of the newest messages the
-   * customer may be told of: only the owner's reading shows them blue ticks.
+   * EP-WA-006: everything in the chat the lead shows is read. Returns Meta's ids of the newest
+   * messages the customer may be told of: only the owner's reading shows them blue ticks.
    */
   @Transactional
   public List<String> markRead(String leadPublicId) {
     Lead lead = leads.requireVisibleLead(leadPublicId);
     long actor = actor();
-    record Last(long chat, long message, String inbound) {}
+    WhatsAppConversation shown = chatFor(lead).orElse(null);
+    long whole = otherLead(shown, lead) == null ? -1 : shown.getId();
+    record Last(long chat, long message, String inbound, Long owner) {}
     List<Last> chats =
         jdbc.query(
             "SELECT c.id, max(m.id), (SELECT d.wa_message_id FROM lead_messages x"
@@ -521,13 +549,18 @@ public class WhatsAppChatService {
                 + "     AND x.id > COALESCE((SELECT max(r.last_message_id)"
                 + "       FROM whatsapp_read_positions r"
                 + "       WHERE r.conversation_id = c.id AND r.user_id = ?), 0)"
-                + "   ORDER BY x.occurred_at DESC, x.id DESC LIMIT 1)"
+                + "   ORDER BY x.occurred_at DESC, x.id DESC LIMIT 1), l.assigned_user_id"
                 + " FROM whatsapp_conversations c JOIN lead_messages m ON m.conversation_id = c.id"
-                + " WHERE c.dealership_id = ? AND c.lead_id = ? GROUP BY c.id",
-            (rs, i) -> new Last(rs.getLong(1), rs.getLong(2), rs.getString(3)),
+                + " JOIN leads l ON l.id = c.lead_id"
+                + " WHERE c.dealership_id = ? AND (c.lead_id = ? OR c.id = ?)"
+                + " GROUP BY c.id, l.assigned_user_id",
+            (rs, i) ->
+                new Last(
+                    rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getObject(4, Long.class)),
             actor,
             leads.currentDealershipId(),
-            lead.getId());
+            lead.getId(),
+            whole);
     List<String> tell = new ArrayList<>();
     for (Last last : chats) {
       jdbc.update(
@@ -541,9 +574,7 @@ public class WhatsAppChatService {
           leads.currentDealershipId(),
           last.message(),
           Timestamp.from(clock.instant()));
-      if (last.inbound() != null
-          && gateway.sending()
-          && Long.valueOf(actor).equals(lead.getAssignedUserId())) {
+      if (last.inbound() != null && gateway.sending() && Long.valueOf(actor).equals(last.owner())) {
         tell.add(last.inbound());
       }
     }

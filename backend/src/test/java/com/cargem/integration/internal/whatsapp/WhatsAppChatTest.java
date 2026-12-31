@@ -451,9 +451,64 @@ class WhatsAppChatTest extends IntegrationTestBase {
     assertThat(made.getStatusCode().value()).as(made.getBody()).isEqualTo(201);
     String next = json(made).get("leadPublicId").asText();
     arrive(text("wamid.2", ROBIN, "GB.1", "I want another car", now()));
-    // The whole chat follows, and the old lead keeps what was said on it.
+    // It is one chat, so both leads show all of it, and the old one says where it goes on.
     assertThat(texts(exec, next)).containsExactly("Thank you", "I want another car");
-    assertThat(texts(exec, lead)).containsExactly("Thank you");
+    assertThat(texts(exec, lead)).containsExactly("Thank you", "I want another car");
+    assertThat(chat(exec, lead).at("/otherLead/leadPublicId").asText()).isEqualTo(next);
+    assertThat(chat(exec, next).has("otherLead")).isFalse();
+  }
+
+  @Test
+  @DisplayName(
+      "each of a customer's leads shows the whole chat and where new messages arrive, to whoever may"
+          + " open both")
+  void twoLeadsOfOneCustomer() throws Exception {
+    String golf = lead(exec, "07700900123", "Robin");
+    arrive(text("wamid.1", ROBIN, "GB.1", "About the Golf", now()));
+    jdbc.update("UPDATE leads SET vehicle_vrm = 'AB12CDE'");
+    String polo =
+        jdbc.queryForObject(
+            "INSERT INTO leads (dealership_id, site_id, source_id, stage_id, customer_id,"
+                + " assigned_user_id) SELECT dealership_id, site_id, source_id, stage_id, customer_id,"
+                + " assigned_user_id FROM leads RETURNING public_id::text",
+            String.class);
+
+    JsonNode there = chat(exec, polo);
+    assertThat(texts(exec, polo)).containsExactly("About the Golf");
+    assertThat(there.at("/otherLead/leadPublicId").asText()).isEqualTo(golf);
+    assertThat(there.at("/otherLead/vehicle").asText()).isEqualTo("AB12CDE");
+    assertThat(there.has("conversationId")).isFalse();
+    assertThat(there.get("person").asText()).isEqualTo("Robin Test");
+    assertThat(chat(exec, golf).has("otherLead")).isFalse();
+    assertThat(json(exec.getRaw(CRM + "/whatsapp/unread")).get("chats").asInt()).isEqualTo(1);
+
+    // Reading it on either lead reads it, and the customer's ticks follow the chat's own lead.
+    String read = CRM + "/leads/" + polo + "/whatsapp/read";
+    assertThat(manager.post(read, null).getStatusCode().value()).isEqualTo(204);
+    assertThat(ASKED).isEmpty();
+    assertThat(exec.post(read, null).getStatusCode().value()).isEqualTo(204);
+    assertThat(json(exec.getRaw(CRM + "/whatsapp/unread")).get("chats").asInt()).isZero();
+    assertThat(ASKED).hasSize(1);
+    assertThat(ASKED.get(0).get("message_id").asText()).isEqualTo("wamid.1");
+
+    // A colleague who has only the second lead sees none of the first one's chat.
+    jdbc.update(
+        "UPDATE leads SET assigned_user_id = (SELECT id FROM users WHERE email = ?)"
+            + " WHERE public_id = ?::uuid",
+        "wc.other" + run + "@example.test",
+        polo);
+    assertThat(texts(other, polo)).isEmpty();
+    assertThat(chat(other, polo).has("otherLead")).isFalse();
+    other.post(read, null);
+    assertThat(ASKED).hasSize(1);
+    assertThat(texts(manager, polo)).containsExactly("About the Golf");
+
+    // Whoever writes from a lead brings the chat there.
+    assertThat(send(manager, polo, "We have a Polo too").getStatusCode().value()).isEqualTo(201);
+    assertThat(chat(manager, polo).has("otherLead")).isFalse();
+    assertThat(chat(manager, golf).at("/otherLead/leadPublicId").asText()).isEqualTo(polo);
+    assertThat(texts(manager, golf)).containsExactly("About the Golf", "We have a Polo too");
+    assertThat(texts(exec, golf)).containsExactly("About the Golf");
   }
 
   @Test
@@ -480,6 +535,7 @@ class WhatsAppChatTest extends IntegrationTestBase {
     kind("location", "{\"latitude\":51.5,\"longitude\":0.2,\"name\":\"Rainham\"}");
     kind("interactive", "{\"button_reply\":{\"id\":\"y\",\"title\":\"Yes please\"}}");
     kind("something_new", "{}");
+    kind("ephemeral", "{}");
     kind("system", "{\"body\":\"User changed number\"}");
 
     assertThat(texts(exec, lead))
@@ -490,6 +546,7 @@ class WhatsAppChatTest extends IntegrationTestBase {
             "Reacted 👍",
             "[Location] Rainham (51.5, 0.2)",
             "Yes please",
+            "[A kind of message Cargem cannot show. Ask the customer to send it as text.]",
             "[A kind of message Cargem cannot show. Ask the customer to send it as text.]");
   }
 

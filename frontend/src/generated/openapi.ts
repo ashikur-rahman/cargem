@@ -4443,8 +4443,13 @@ export interface components {
             textUntil?: string;
             leadClosed?: boolean;
             canMove?: boolean;
+            otherLead?: components["schemas"]["WhatsAppOtherLead"];
             earlier?: boolean;
             messages?: components["schemas"]["WhatsAppMessage"][];
+        };
+        WhatsAppOtherLead: {
+            leadPublicId?: string;
+            vehicle?: string;
         };
         PreviousEnquiry: {
             publicId?: string;

@@ -1919,7 +1919,9 @@ readable for good, and be answered within Meta's rules.
 3. **Which lead.** The open lead the chat used last, else the customer's newest open lead, else the one won or lost in the last 30 days
    (with **New lead from this chat**), else a new lead.
 4. **Matching and moving** is for holders of `crm.assign_lead`. Moved to another customer, a chat takes all its messages along; moved
-   between leads of one customer, the old ones stay and new ones follow.
+   between leads of one customer, the old ones stay and new ones follow. *Added 2026-12-31, 14:00:* the timeline and the Inbox keep
+   that; the **WhatsApp tab** shows the whole chat on each of the customer's leads, with a link to the lead new messages arrive on,
+   to whoever may open both. A part of a chat looked as if messages were missing.
 5. **Who reads and answers:** `whatsapp.use` (new; System Admin, Sales Manager, Sales Controller, Sales Executive) and the lead must be
    one they may open. Whoever the lead is given to sees the whole chat; the previous owner no longer does. Every answer keeps its
    writer's name; the customer sees the one shared number.

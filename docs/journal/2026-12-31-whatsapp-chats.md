@@ -56,8 +56,7 @@ internal chat's bubbles and attachments, the bell, and Meta's pages on messages,
 
 ## 6. Next step
 
-The first real messages both ways with the user's phone, a look whether the payment method is really saved at Meta, and the three templates
-([WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), section 7).
+The name customers see (section 8) and the templates ([WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), section 7).
 
 ## 7. Setting up the server, with the user (11:49 to 13:11)
 
@@ -72,3 +71,16 @@ The first real messages both ways with the user's phone, a look whether the paym
   The number is called *Sales*. Meta wants a number registered again before customers see a new name, and Cargem's button did that only for a number
   that was not connected. **Added** (`EP-WA-013`, `EP-WA-014`): how a new name stands at Meta, and **connect the number again**. The PIN typed there
   replaces the number's old one, because Meta's own page registered the number and nobody was told a PIN. Not tried against Meta itself.
+
+## 8. The first real messages, and "I saw some message missed" (12:20 to 14:00)
+
+- **Both directions work** (user, 13:43): a template and texts from the lead, answers from two phones on the lead's WhatsApp tab.
+- **Nothing was lost.** Every call Meta made since 12:20 was compared with the messages in Cargem (a list made on the server, without any text or
+  full number): 6 of 6 customer messages were there about two seconds later, and all 7 messages sent from Cargem were delivered and read. Two
+  things looked like gaps. The second phone was a customer of its own, so its messages were on a lead of its own; and one message, delivered at
+  13:18, was not sent from Cargem: Meta passes on the ticks of such a message, never its text.
+- **Paying works:** the first template went to somebody who had never written, and Meta delivered it.
+- **Changed, because the look found a real gap:** a customer with two leads saw on the second one only the part of the chat that was written there,
+  which looks like missing messages. The WhatsApp tab now shows the whole chat on each of the customer's leads and links to the lead new messages
+  arrive on (`ADR-161` point 4, `EP-WA-004`, `EP-WA-006`). Blue ticks follow the lead the chat is on. A colleague who may open only one of the leads
+  still sees only that lead's part. Also: a kind of message Meta calls "ephemeral" was left out silently and now shows as one Cargem cannot show.

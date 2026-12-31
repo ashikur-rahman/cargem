@@ -36,8 +36,9 @@ public final class WhatsAppChatDtos {
       WhatsAppFile file) {}
 
   /**
-   * A lead's chat. {@code blocked} says why nothing can be sent; {@code textUntil} is until when
-   * free text may be sent, absent when only a template may.
+   * The chat with a lead's customer. {@code blocked} says why nothing can be sent; {@code
+   * textUntil} is until when free text may be sent, absent when only a template may. {@code
+   * otherLead} is set when new messages arrive on another of the customer's leads.
    */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record WhatsAppChat(
@@ -49,8 +50,12 @@ public final class WhatsAppChatDtos {
       Instant textUntil,
       boolean leadClosed,
       boolean canMove,
+      WhatsAppOtherLead otherLead,
       boolean earlier,
       List<WhatsAppMessage> messages) {}
+
+  /** The customer's lead that new messages arrive on, when it is not the one that was opened. */
+  public record WhatsAppOtherLead(String leadPublicId, String vehicle) {}
 
   /**
    * Free text, or a template with its values in order. {@code clientRef} is new for each message.

@@ -19,7 +19,7 @@ final class WhatsAppEventReader {
   record Contents(List<WhatsAppInbox.Incoming> messages, List<WhatsAppInbox.Progress> progress) {}
 
   /** Not something a customer wrote: notices about the person's account or number. */
-  private static final Set<String> NOT_WRITTEN = Set.of("system", "request_welcome", "ephemeral");
+  private static final Set<String> NOT_WRITTEN = Set.of("system", "request_welcome");
 
   private WhatsAppEventReader() {}
 

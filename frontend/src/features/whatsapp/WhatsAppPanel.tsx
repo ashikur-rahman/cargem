@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Icon from "@/components/ui/Icon";
 import type { LeadDetail } from "@/features/crm/types";
 import { formatDayHeading, formatTime } from "@/lib/format";
@@ -32,6 +32,7 @@ export default function WhatsAppPanel({ lead: about, chat }: { lead: LeadDetail;
   const attempt = useRef({ what: "", clientRef: "" });
   const messages = merge(older, chat.messages);
   const newest = chat.messages[chat.messages.length - 1]?.id ?? 0;
+  const shown = !!chat.conversationId || !!chat.otherLead;
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -42,7 +43,7 @@ export default function WhatsAppPanel({ lead: about, chat }: { lead: LeadDetail;
   const seen = useRef(0);
   useEffect(() => {
     function read() {
-      if (document.hidden || !chat.conversationId || seen.current >= newest) return;
+      if (document.hidden || !shown || seen.current >= newest) return;
       seen.current = newest;
       waApi.read(lead).then(
         () => changed(lead),
@@ -52,7 +53,7 @@ export default function WhatsAppPanel({ lead: about, chat }: { lead: LeadDetail;
     read();
     document.addEventListener("visibilitychange", read);
     return () => document.removeEventListener("visibilitychange", read);
-  }, [newest, chat.conversationId, lead, changed]);
+  }, [newest, shown, lead, changed]);
 
   // The chat opens at its end and stays there when something new arrives, unless the person has
   // scrolled up to read.
@@ -135,6 +136,7 @@ export default function WhatsAppPanel({ lead: about, chat }: { lead: LeadDetail;
           {newLead.error.message}
         </p>
       )}
+      {chat.otherLead && <OnOtherLead lead={chat.otherLead} canWrite={!chat.blocked} />}
 
       {/* It scrolls by itself, so the keyboard can reach it (WCAG 2.1.1). */}
       <div
@@ -274,6 +276,25 @@ export default function WhatsAppPanel({ lead: about, chat }: { lead: LeadDetail;
         />
       )}
     </div>
+  );
+}
+
+/** The customer has one chat, which may be on another of their leads: all of it shows here too. */
+export function OnOtherLead({
+  lead,
+  canWrite,
+}: {
+  lead: NonNullable<WhatsAppChat["otherLead"]>;
+  canWrite: boolean;
+}) {
+  return (
+    <p className="notice" role="note">
+      New messages arrive on{" "}
+      <Link to={`/crm/leads/${lead.leadPublicId}?tab=whatsapp`}>
+        this customer's other lead{lead.vehicle ? `, ${lead.vehicle}` : ""}
+      </Link>
+      .{canWrite && " Write here, and the chat comes to this lead."}
+    </p>
   );
 }
 
