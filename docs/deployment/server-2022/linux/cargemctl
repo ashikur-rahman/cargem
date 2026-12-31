@@ -73,6 +73,14 @@ compose() {
   docker compose -p cargem "${files[@]}" --env-file "$APP_DIR/.env" "$@"
 }
 
+# Starts what changed. Docker sees a new image or a new setting, but not a changed file inside the app
+# folder, and the web server reads its settings (docs/deployment/Caddyfile.*) only when it starts. So it
+# always starts fresh; it is back within a second or two.
+start_app() {
+  compose up -d "$@"
+  compose up -d --no-build --no-deps --force-recreate frontend
+}
+
 app_port() { local p; p=$(env_get APP_PORT); echo "${p:-8089}"; }
 
 healthy() { curl -fsS --max-time 5 "http://localhost:$(app_port)/api/v1/meta/health" >/dev/null 2>&1; }
@@ -211,7 +219,7 @@ deploy() {  # deploy <sha>
   if grep -qx "$PG" <<< "$(docker ps --format '{{.Names}}')"; then cmd_backup "pre-deploy-$short"; fi
   local backup_file; backup_file=$(cat "$STATE_DIR/last-backup" 2>/dev/null || true)
 
-  compose up -d --remove-orphans
+  start_app --remove-orphans
   if wait_healthy; then
     install -m 755 "$APP_DIR/docs/deployment/server-2022/linux/cargemctl" /usr/local/bin/cargemctl
     echo "$target" > "$STATE_DIR/deployed"
@@ -291,7 +299,7 @@ cmd_rollback() {
     die "the version to go back to has an older database schema. Restore the matching pre-deploy backup with
       sudo cargemctl restore <cargem-db-...-pre-deploy-...dump>   then   sudo cargemctl deploy $prev"
   fi
-  git checkout -q -B "$BRANCH" "$full"; compose build; compose up -d
+  git checkout -q -B "$BRANCH" "$full"; compose build; start_app
   wait_healthy && { echo "$full" > "$STATE_DIR/deployed"; record "OK      ${full:0:7} (manual rollback)"; ok "running ${full:0:7}"; } \
     || die "not healthy: sudo cargemctl logs"
 }
@@ -361,7 +369,7 @@ case "${1:-help}" in
   backup)              shift; cmd_backup "${1:-manual}" ;;
   restore)             shift; cmd_restore "${1:-}" "${2:-}" "${3:-}" ;;
   start|stop|restart)  need_root "$1"; compose "$1" ;;
-  apply)               need_root apply; compose up -d ;;
+  apply)               need_root apply; start_app ;;
   logs)                compose logs --tail 200 "${2:-backend}" ;;
   setup-backup-share)  cmd_setup_backup_share ;;
   help|-h|--help)      usage ;;

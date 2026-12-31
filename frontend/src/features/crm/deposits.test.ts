@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  correctionLines,
   correctionProblem,
+  countedDeposits,
+  depositChangeInWords,
+  depositChanges,
   typedDeposits,
-  withCorrections,
+  withDepositChanges,
 } from "./deposits";
 import type { DepositCorrection, DepositItem, StatusChange } from "./types";
 
@@ -31,10 +33,18 @@ const correction = (
   ...over,
 });
 
+const removed = (at: string, over: Partial<DepositItem> = {}): DepositItem =>
+  deposit({
+    removed: { at, byName: "Pat Ray", reason: "Recorded twice" },
+    ...over,
+  });
+
 describe("which deposits can be corrected (ADR-146)", () => {
-  it("is those a person typed in, never a reservation email's", () => {
+  it("is those a person typed in, never a reservation email's nor one that was removed", () => {
     const { method: _none, ...emailed } = deposit({ id: 2 });
-    expect(typedDeposits([deposit(), emailed]).map((d) => d.id)).toEqual([1]);
+    const all = [deposit(), emailed, removed("2026-12-31T10:00:00Z", { id: 3 })];
+    expect(typedDeposits(all).map((d) => d.id)).toEqual([1]);
+    expect(countedDeposits(all).map((d) => d.id)).toEqual([1, 2]);
     expect(typedDeposits(undefined)).toEqual([]);
   });
 });
@@ -68,7 +78,7 @@ describe("what a correction still needs", () => {
 
 describe("corrections in a lead's history", () => {
   it("say what the deposit said and says, who and why, latest first", () => {
-    const lines = correctionLines([
+    const lines = depositChanges([
       deposit({ corrections: [correction("2026-12-28T15:00:00Z")] }),
       deposit({
         id: 2,
@@ -99,7 +109,28 @@ describe("corrections in a lead's history", () => {
         reason: "One nought too many",
       },
     ]);
-    expect(correctionLines(undefined)).toEqual([]);
+    expect(depositChanges(undefined)).toEqual([]);
+    expect(depositChangeInWords(lines[1]!)).toBe(
+      "Deposit corrected: £990 by cash to £99 by card machine",
+    );
+  });
+
+  it("have a removed deposit among them, with who took it off and why (ADR-162)", () => {
+    const lines = depositChanges([
+      removed("2026-12-31T10:00:00Z", {
+        amount: "99.00",
+        method: "CARD_MACHINE",
+        corrections: [correction("2026-12-28T15:00:00Z")],
+      }),
+    ]);
+    expect(lines.map((c) => c.at)).toEqual([
+      "2026-12-31T10:00:00Z",
+      "2026-12-28T15:00:00Z",
+    ]);
+    expect(lines[0]).toMatchObject({ by: "Pat Ray", reason: "Recorded twice" });
+    expect(depositChangeInWords(lines[0]!)).toBe(
+      "Deposit removed: £99 by card machine",
+    );
   });
 
   it("go among an earlier enquiry's changes without moving any of them", () => {
@@ -110,7 +141,7 @@ describe("corrections in a lead's history", () => {
       { at: "2026-12-28T18:00:00Z", toStageLabel: "Lost: Too dear" },
     ];
     const order = (at: string) =>
-      withCorrections(changes, [deposit({ corrections: [correction(at)] })]).map(
+      withDepositChanges(changes, [deposit({ corrections: [correction(at)] })]).map(
         (s) => s.change?.toStageLabel ?? "corrected",
       );
     expect(order("2026-12-28T15:00:00Z")).toEqual([
@@ -125,6 +156,6 @@ describe("corrections in a lead's history", () => {
       "New Lead",
       "Lost: Too dear",
     ]);
-    expect(withCorrections(changes, undefined)).toHaveLength(3);
+    expect(withDepositChanges(changes, undefined)).toHaveLength(3);
   });
 });

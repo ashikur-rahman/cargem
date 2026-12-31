@@ -5,7 +5,7 @@ import { ErrorState } from "@/components/feedback/States";
 import Dialog from "@/components/ui/Dialog";
 import Icon from "@/components/ui/Icon";
 import { crmApi } from "@/features/crm/api";
-import { withCorrections } from "@/features/crm/deposits";
+import { depositChangeInWords, withDepositChanges } from "@/features/crm/deposits";
 import { RegPlate, SourceChip } from "@/features/crm/components/LeadTags";
 import TimelineList from "@/features/crm/components/lead/TimelineList";
 import type {
@@ -250,14 +250,14 @@ function Enquiry({ enquiry: p }: { enquiry: PreviousEnquiry }) {
         <p className="text-subtle">None recorded.</p>
       ) : (
         <ol className="history-list">
-          {withCorrections(p.statusChanges, p.deposits).map((step, i) =>
-            step.correction ? (
+          {withDepositChanges(p.statusChanges, p.deposits).map((step, i) =>
+            step.deposit ? (
               // ADR-146: a move above or below still says what was typed first.
-              <li key={`${step.correction.at}-${i}`}>
-                <span className="history-when">{formatDate(step.correction.at)}</span>
-                Deposit corrected: {step.correction.from} to {step.correction.to}
-                {step.correction.by && <span className="text-subtle"> by {step.correction.by}</span>}
-                <span className="history-note">{step.correction.reason}</span>
+              <li key={`${step.deposit.at}-${i}`}>
+                <span className="history-when">{formatDate(step.deposit.at)}</span>
+                {depositChangeInWords(step.deposit)}
+                {step.deposit.by && <span className="text-subtle"> by {step.deposit.by}</span>}
+                <span className="history-note">{step.deposit.reason}</span>
               </li>
             ) : (
               <Change key={`${step.change.at}-${i}`} change={step.change} />

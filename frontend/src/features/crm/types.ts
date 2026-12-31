@@ -36,14 +36,24 @@ export type DepositCorrection = Present<
   "at" | "reason" | "oldAmount" | "oldMethod" | "newAmount" | "newMethod"
 >;
 
-/** ADR-146: a payment on a lead as it stands now; without a method, a reservation email's. */
+/** ADR-162: who took a deposit off a lead, when and why. */
+export type DepositRemoval = Present<
+  Schemas["DepositRemoval"],
+  "at" | "reason"
+>;
+
+/**
+ * ADR-146: a payment on a lead as it stands now; without a method, a reservation email's.
+ * `emailReports` are the emails that reported the same payment again, and `removed` is there once a
+ * manager took it off the lead: it no longer counts (ADR-162).
+ */
 export type DepositItem = Omit<
   Present<
     Schemas["DepositItem"],
     "id" | "amount" | "reservedAt" | "version"
   >,
-  "corrections"
-> & { corrections: DepositCorrection[] };
+  "corrections" | "removed"
+> & { corrections: DepositCorrection[]; removed?: DepositRemoval };
 
 /** ADR-145: a viewing or handover already in the diary. */
 export type BookedItem = Present<Schemas["BookedItem"], "dueAt">;

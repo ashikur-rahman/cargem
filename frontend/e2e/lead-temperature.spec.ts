@@ -47,8 +47,14 @@ test("a card shows hot, warm or cold, says why on hover, and is changed from the
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   const leadUrl = page.url().replace(/\?.*$/, "");
 
-  await page.goto(`/crm/leads/board?q=${encodeURIComponent(name)}`);
+  // The board finds the lead by the number as people type it, and by name (user 31 Dec 10:26).
+  await page.goto("/crm/leads/board");
   const card = page.locator("li.board-card", { hasText: name });
+  for (const typed of [`07700 5${run}`, `077005${run}`, `+44 7700 5${run}`, name]) {
+    await page.getByRole("searchbox", { name: "Search" }).fill(typed);
+    await expect(page.locator("li.board-card")).toHaveCount(1);
+    await expect(card).toBeVisible();
+  }
   const mark = (level: string) => card.getByRole("button", { name: new RegExp(`^${level}.*: ${name}$`) });
   const panel = page.getByRole("group", { name: "Hot, warm or cold" });
 
@@ -78,13 +84,21 @@ test("a card shows hot, warm or cold, says why on hover, and is changed from the
   await shot(page, "temperature-2-marked");
   await panel.getByRole("button", { name: "Cold" }).click();
   await expect(panel.getByRole("button", { name: "Mark cold" })).toBeDisabled();
-  await panel.getByLabel("Why is this hot lead cold?").fill("Bought another car");
+  // A long reason scrolls inside its own box, and the panel stays open for all of it (user 31 Dec 10:26).
+  const why = "Bought another car from a dealer closer to home and will not be looking again before next year";
+  await panel.getByLabel("Why is this hot lead cold?").pressSequentially(why);
+  await expect(panel.getByLabel("Why is this hot lead cold?")).toHaveValue(why);
   await expectAccessible(page, ".temp-panel");
   await panel.getByRole("button", { name: "Mark cold" }).click();
   await expect(mark("Cold")).toBeVisible();
   await mark("Cold").click();
-  await expect(panel).toContainText("“Bought another car”");
+  await expect(panel).toContainText(`“${why}”`);
   await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  // When the page itself scrolls away under it, it closes.
+  await mark("Cold").click();
+  await expect(panel).toBeVisible();
+  await page.locator(".board-column").first().dispatchEvent("scroll");
   await expect(panel).toHaveCount(0);
 
   // On the lead's page it has its word, and goes back to what the system works out.

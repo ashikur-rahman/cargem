@@ -74,16 +74,15 @@ public class AuthController {
       @Valid @RequestBody LoginRequest request, HttpServletRequest servletRequest) {
 
     String ip = clientIp(servletRequest);
+    String byAddress = "login:ip:" + ip;
+    String byAccount = "login:identifier:" + normalised(request.identifier());
 
-    // Throttle before touching the database or the hash function.
+    // Throttle before touching the database or the hash function. A right sign-in is given back
+    // below, so only wrong ones add up and an office can sign in at nine o'clock (ADR-164).
     rateLimit.check(
-        "login:ip:" + ip,
-        properties.security().rateLimit().loginPerMinutePerIp(),
-        Duration.ofMinutes(1));
+        byAddress, properties.security().rateLimit().loginPerMinutePerIp(), Duration.ofMinutes(1));
     rateLimit.check(
-        "login:identifier:" + request.identifier().trim().toLowerCase(),
-        properties.security().login().maxFailures() * 2,
-        Duration.ofMinutes(5));
+        byAccount, properties.security().login().maxFailures() * 2, Duration.ofMinutes(5));
 
     AuthenticationService.AuthenticatedUser authenticated =
         authService.authenticate(
@@ -92,6 +91,11 @@ public class AuthController {
             request.totpCode(),
             ip,
             servletRequest.getHeader("User-Agent"));
+
+    // One hit only for the address: clearing it would let anyone with an account of their own guess
+    // on at other people's.
+    rateLimit.giveBack(byAddress);
+    rateLimit.reset(byAccount);
 
     // Rotate the session id: authenticate into a brand-new session, never reuse the anonymous one.
     HttpSession oldSession = servletRequest.getSession(false);
@@ -142,13 +146,21 @@ public class AuthController {
     return authService.describeCurrentUser(principal, expiry);
   }
 
-  /** Always 202, whatever the address. See {@link PasswordService#requestReset}. */
+  /**
+   * Always 202, whatever the address. See {@link PasswordService#requestReset}. The limit counts
+   * what was typed, known or not, so being limited says nothing about an account either.
+   */
   @PostMapping("/forgot-password")
   public ResponseEntity<Void> forgotPassword(
       @Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest servletRequest) {
+    CargemProperties.RateLimit limits = properties.security().rateLimit();
     rateLimit.check(
         "forgot:ip:" + clientIp(servletRequest),
-        properties.security().rateLimit().forgotPasswordPerHourPerIp(),
+        limits.forgotPasswordPerHourPerIp(),
+        Duration.ofHours(1));
+    rateLimit.check(
+        "forgot:identifier:" + normalised(request.identifier()),
+        limits.forgotPasswordPerHourPerAccount(),
         Duration.ofHours(1));
     passwordService.requestReset(request.identifier(), clientIp(servletRequest));
     return ResponseEntity.accepted().build();
@@ -292,6 +304,11 @@ public class AuthController {
         p.lastName(),
         p.status(),
         false);
+  }
+
+  /** The username or email as the look-up reads it, so a limit can't be widened by its spelling. */
+  private static String normalised(String identifier) {
+    return identifier.trim().toLowerCase();
   }
 
   static String clientIp(HttpServletRequest request) {

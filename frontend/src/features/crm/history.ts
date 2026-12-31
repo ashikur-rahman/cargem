@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/Icon";
 import type { CustomerChange } from "@/features/crm/api";
-import { correctionLines } from "@/features/crm/deposits";
+import { depositChangeInWords, depositChanges } from "@/features/crm/deposits";
 import {
   describeHandOff,
   handOffContext,
@@ -16,8 +16,8 @@ import {
 
 /**
  * One event in a lead's history. {@code kind} picks the icon and colour; a stage move and a step of the
- * finance application carry what they came from and went to, and a corrected deposit what it said and
- * says, drawn as chips.
+ * finance application carry what they came from and went to, a corrected deposit what it said and
+ * says, and a removed one what it was, drawn as chips.
  */
 export type HistoryEvent = {
   at: string;
@@ -29,6 +29,7 @@ export type HistoryEvent = {
     | "assign"
     | "customer"
     | "deposit"
+    | "removal"
     | "finance";
   what: string;
   from?: string | undefined;
@@ -53,6 +54,11 @@ export const HISTORY_LOOK: Record<
     icon: "badge-pound-sterling",
     tone: "warning",
     label: "Deposit corrected",
+  },
+  removal: {
+    icon: "badge-pound-sterling",
+    tone: "warning",
+    label: "Deposit removed",
   },
   finance: { icon: "landmark", tone: "info", label: "Finance" },
 };
@@ -126,13 +132,14 @@ export function historyOf(
     return "move";
   };
   const events: HistoryEvent[] = [
-    // ADR-146: what was typed first stays with its move; the correction is a step of its own.
-    ...correctionLines(l.deposits).map((c) => ({
+    // What was typed first stays with its move; a correction (ADR-146) or a removal (ADR-162) is a
+    // step of its own.
+    ...depositChanges(l.deposits).map((c) => ({
       at: c.at,
-      kind: "deposit" as const,
-      what: `Deposit corrected from ${c.from} to ${c.to}`,
-      from: c.from,
-      to: c.to,
+      kind: c.to ? ("deposit" as const) : ("removal" as const),
+      what: depositChangeInWords(c),
+      from: c.to && c.from,
+      to: c.to ?? c.from,
       note: c.reason,
       by: `by ${c.by ?? "a former user"}`,
     })),

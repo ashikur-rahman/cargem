@@ -51,6 +51,17 @@ public class RateLimitService {
     }
   }
 
+  /**
+   * Takes one hit back, for a request that turned out not to count. Counting first and giving back
+   * afterwards keeps a burst of simultaneous requests inside the limit.
+   */
+  public void giveBack(String key) {
+    Window window = windows.getIfPresent(key);
+    if (window != null) {
+      window.count().updateAndGet(hits -> Math.max(0, hits - 1));
+    }
+  }
+
   /** Clears a key, for example after a successful login so a legitimate user is not penalised. */
   public void reset(String key) {
     windows.invalidate(key);

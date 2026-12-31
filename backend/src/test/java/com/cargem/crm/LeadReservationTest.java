@@ -236,6 +236,83 @@ class LeadReservationTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName(
+      "one £99 counts once however many emails report it (ADR-162): the deposit says when; another"
+          + " amount or another car is another payment")
+  void oneReservationReportedTwiceCountsOnce() throws Exception {
+    String lead = create("Robin", "robin.fixture@example.com", "FX19CDR");
+    upload(reservationEmail("res-l" + run));
+    upload(reservationEmail("res-m" + run));
+
+    JsonNode twice = detail(manager, lead);
+    assertThat(twice.get("reservation").get("total").asText()).isEqualTo("99.00");
+    assertThat(twice.get("reservation").get("payments").asInt()).isEqualTo(1);
+    // The £99 is the reservation: Won still needs £401 besides it (ADR-148).
+    assertThat(twice.get("onRecord").get("neededForWon").asText()).isEqualTo("401.00");
+    assertThat(twice.get("deposits")).hasSize(1);
+    assertThat(twice.get("deposits").get(0).get("emailReports")).hasSize(1);
+    assertThat(count("lead_reservations")).as("neither email is dropped").isEqualTo(2);
+
+    upload(reservationEmail("res-n" + run).replace("£99", "£150"));
+    upload(reservationEmail("res-o" + run).replace("FX19CDR", "AB12CDE"));
+    JsonNode more = detail(manager, lead);
+    assertThat(more.get("reservation").get("total").asText()).isEqualTo("348.00");
+    assertThat(more.get("deposits")).hasSize(3);
+    assertThat(more.get("deposits").findValuesAsText("registration"))
+        .containsExactlyInAnyOrder("FX19CDR", "FX19CDR", "AB12CDE");
+  }
+
+  @Test
+  @DisplayName(
+      "a £99 typed in before its email arrives is the same payment (ADR-162): it stays as typed and"
+          + " Won asks for the rest")
+  void aTypedReservationAndItsEmailAreOnePayment() throws Exception {
+    String lead = create("Robin", "robin.fixture@example.com", "FX19CDR");
+    String stage = LEADS + "/" + lead + "/stage";
+    ok(manager.post(stage, StageMoves.into("RESERVED_DEPOSIT")));
+    upload(reservationEmail("res-p" + run));
+
+    JsonNode one = detail(manager, lead);
+    assertThat(one.get("reservation").get("total").asText()).isEqualTo("99.00");
+    assertThat(one.get("reservation").get("method").asText()).isEqualTo("CARD_MACHINE");
+    assertThat(one.get("deposits")).hasSize(1);
+    assertThat(one.get("deposits").get(0).get("emailReports")).hasSize(1);
+
+    Map<String, Object> short99 =
+        Map.of("stageCode", "WON", "deposit", Map.of("amount", "302.00", "method", "CARD_MACHINE"));
+    assertThat(manager.post(stage, short99).getStatusCode().value()).isEqualTo(422);
+    ok(manager.post(stage, StageMoves.into("WON")));
+    assertThat(detail(manager, lead).get("reservation").get("total").asText()).isEqualTo("500.00");
+  }
+
+  @Test
+  @DisplayName(
+      "a payment typed over fewer payments than the lead has by now is refused and nothing is kept"
+          + " (ADR-162)")
+  void aPaymentTypedOverAnOldFigureIsRefused() throws Exception {
+    String lead = create("Robin", "robin.fixture@example.com", "FX19CDR");
+    String stage = LEADS + "/" + lead + "/stage";
+    upload(reservationEmail("res-q" + run));
+
+    ResponseEntity<String> late = manager.post(stage, won(0));
+    assertThat(late.getStatusCode().value()).as(late.getBody()).isEqualTo(412);
+    assertThat(late.getBody()).contains("The payments on this lead changed");
+    assertThat(count("lead_reservations")).isEqualTo(1);
+    assertThat(detail(manager, lead).get("stageCode").asText()).isEqualTo("RESERVED_DEPOSIT");
+
+    ok(manager.post(stage, won(1)));
+    assertThat(count("lead_reservations")).isEqualTo(2);
+  }
+
+  private static Map<String, Object> won(int paymentsSeen) {
+    return Map.of(
+        "stageCode",
+        "WON",
+        "deposit",
+        Map.of("amount", "401.00", "method", "CARD_MACHINE", "paymentsSeen", paymentsSeen));
+  }
+
+  @Test
   @DisplayName("an enquiry email with no reservation records none and moves nothing")
   void anEnquiryIsNotAReservation() throws Exception {
     String lead = create("Robin", "robin.fixture@example.com", "FX19CDR");

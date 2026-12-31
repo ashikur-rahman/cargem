@@ -432,7 +432,9 @@ public final class CrmDtos {
 
   /**
    * ADR-146: a payment on a lead as it stands now. {@code method} is absent when a reservation
-   * email reported it, and only one with a method, typed in by hand, can be corrected.
+   * email reported it, and only one with a method, typed in by hand, can be corrected. {@code
+   * emailReports} are the reservations that emails reported for this same payment besides, which
+   * add nothing to it. {@code removed} is absent while the payment counts (ADR-162).
    */
   public record DepositItem(
       long id,
@@ -442,7 +444,12 @@ public final class CrmDtos {
       Instant reservedAt,
       String recordedByName,
       long version,
-      List<DepositCorrection> corrections) {}
+      List<DepositCorrection> corrections,
+      List<Instant> emailReports,
+      DepositRemoval removed) {}
+
+  /** ADR-162: who took a deposit off the lead, when and why. */
+  public record DepositRemoval(Instant at, String byName, String reason) {}
 
   /** ADR-146: one correction of a typed deposit: who, when, why, and what it said before. */
   public record DepositCorrection(
@@ -547,7 +554,9 @@ public final class CrmDtos {
 
   /**
    * Into Reserved / Deposit, and into Handover or Won when money is taken then: any amount above
-   * £0, and CARD_MACHINE, BANK_TRANSFER, STRIPE_LINK or CASH.
+   * £0, and CARD_MACHINE, BANK_TRANSFER, STRIPE_LINK or CASH. {@code paymentsSeen} is how many
+   * payments the pop-up showed as recorded; it is refused when the lead has another number by now
+   * (ADR-162).
    */
   public record DepositPaid(
       @jakarta.validation.constraints.NotNull
@@ -560,7 +569,8 @@ public final class CrmDtos {
               fraction = 2,
               message = "must be pounds and pence")
           java.math.BigDecimal amount,
-      @jakarta.validation.constraints.Size(max = 20) String method) {}
+      @jakarta.validation.constraints.Size(max = 20) String method,
+      Integer paymentsSeen) {}
 
   /**
    * EP-LBC-033 (ADR-146): what a deposit typed in by hand should have said, and why it is changed.
@@ -578,6 +588,14 @@ public final class CrmDtos {
               message = "must be pounds and pence")
           java.math.BigDecimal amount,
       @jakarta.validation.constraints.Size(max = 20) String method,
+      @jakarta.validation.constraints.Size(max = 500) String reason,
+      @jakarta.validation.constraints.NotNull Long version) {}
+
+  /**
+   * EP-LBC-037 (ADR-162): why a deposit is taken off the lead; {@code version} is the deposit's, so
+   * that nobody removes figures they have not seen.
+   */
+  public record RemoveDepositRequest(
       @jakarta.validation.constraints.Size(max = 500) String reason,
       @jakarta.validation.constraints.NotNull Long version) {}
 

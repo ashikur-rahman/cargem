@@ -26,6 +26,7 @@ import {
   receivedRange,
   relativeDays,
 } from "@/lib/format";
+import { phoneTail } from "@/lib/phone";
 import { DocMarkers } from "@/features/documents/BoardDocMarkers";
 import TemperatureMark from "@/features/crm/components/TemperatureMark";
 import { ReservationMarkers } from "@/features/crm/components/ReservationMarkers";
@@ -46,9 +47,12 @@ import { useStageMove } from "@/features/crm/useStageMove";
 /** Cards a column draws at first and adds each time its end scrolls into view (client 24 Dec). */
 const CARDS_PER_STEP = 30;
 
-/** Name, phone or registration, ignoring case and spaces. */
+/** Name, phone or registration, ignoring case and spaces; 07700 also finds +447700. */
 function matches(card: LeadCard, q: string): boolean {
   if (!q) return true;
+  const tail = phoneTail(q);
+  if (tail && card.customerPhone?.replace(/\D/g, "").includes(tail))
+    return true;
   const needle = q.toLowerCase().replace(/\s+/g, "");
   return [card.customerName, card.customerPhone, card.vehicleRegistration]
     .filter(Boolean)

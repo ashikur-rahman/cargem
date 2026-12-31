@@ -799,6 +799,17 @@ public class LeadService {
     return detail(publicId);
   }
 
+  /** EP-LBC-037 (ADR-162): a deposit is taken off the lead, with a reason. */
+  @Transactional
+  public CrmDtos.LeadDetail removeDeposit(
+      String publicId, long depositId, CrmDtos.RemoveDepositRequest request) {
+    Lead lead = requireVisibleLead(publicId);
+    Map<String, Object> removed =
+        stageDetails.removeDeposit(lead, depositId, request, actorId(), clock.instant());
+    audit.record(AuditAction.LEAD_DEPOSIT_REMOVED, "LEAD", lead.getId(), null, null, removed);
+    return detail(publicId);
+  }
+
   /** The stage a won lead was moved from, or the first stage when that one is no longer used. */
   private PipelineStage stageBeforeWon(Lead lead) {
     List<PipelineStage> working =

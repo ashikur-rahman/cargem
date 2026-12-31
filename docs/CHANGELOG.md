@@ -4,6 +4,20 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-31 — Six fixes after a code review, and the phone search on the board (ADR-162 to ADR-164, user 10:26)
+
+- **Deposits (`ADR-162`):** a reservation email about a payment that is on the lead already adds nothing; a Sales Manager or System Admin takes a
+  deposit off a lead with a reason; a stage's pop-up records nothing on a lead it could not read and offers **Try again**.
+- **Hidden leads (`ADR-163`)** are back on the board when their customer gets in touch, with a task in the salesperson's bell.
+- **Signing in (`ADR-164`):** only wrong sign-ins count, by account and, higher, by address; password resets are limited by account too; behind the
+  tunnel the visitor's address is the one Cloudflare gives; `cargemctl` starts the web server afresh after an update.
+- **Pages:** closing a message box clears its text; a customer found from a number or email is dropped as soon as that changes; writing a long
+  reason no longer closes the hot, warm or cold panel; `07700` finds `+447700` on the board.
+- `V22_73` (additive), `EP-LBC-037` (API total 296), three `RATE_LIMIT_…` settings. No new permission or dependency.
+- Files: `DECISIONS` (`ADR-162…164`, `ADR-146`), `API_SPECIFICATION`, `ERD`, `SECURITY_DESIGN`, `SYSTEM_ARCHITECTURE`, `UI_UX_SPECIFICATION`,
+  `USER_STORIES`, `END_TO_END_FLOW` (1.41), `M-LEAD-LIFECYCLE` (`LEAD-R-45`, `LEAD-R-46`), `M-INTEGRATION`, `WINDOWS_SERVER_2022_GUIDE`,
+  `LEAD-PAGE-GUIDE`, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-31-review-fixes.md`.
+
 ## 2026-12-31 — WhatsApp, phase 3: chats on customers and leads (ADR-161, user 09:15)
 
 - **Added:** customers' WhatsApp messages go on their lead, or wait for a person when it is not certain whose they are; staff answer on the

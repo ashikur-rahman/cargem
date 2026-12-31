@@ -284,6 +284,32 @@ class WhatsAppChatTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName(
+      "a message brings a hidden lead back to the board and rings its salesperson's bell, also one"
+          + " a manager puts there (ADR-163)")
+  void hiddenLead() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    hide(lead);
+    arrive(text("wamid.1", ROBIN, "GB.1", "Is it still there?", now()));
+    assertThat(count("leads")).isEqualTo(1);
+    assertThat(texts(exec, lead)).containsExactly("Is it still there?");
+    assertThat(count("leads WHERE board_hidden_at IS NOT NULL")).isZero();
+    assertThat(backInTheBell(exec)).isEqualTo(1);
+
+    String theirs = lead(other, "07700900777", "Sam");
+    hide(theirs);
+    arrive(text("wamid.2", null, "GB.9", "Sam here", now()));
+    assertThat(count("leads WHERE board_hidden_at IS NOT NULL")).as("still waiting").isEqualTo(1);
+    JsonNode held = json(manager.getRaw(CRM + "/whatsapp/waiting")).get(0);
+    json(
+        manager.post(
+            CRM + "/whatsapp/chats/" + held.get("conversationId").asText() + "/match",
+            Map.of("leadPublicId", theirs)));
+    assertThat(count("leads WHERE board_hidden_at IS NOT NULL")).isZero();
+    assertThat(backInTheBell(other)).isEqualTo(1);
+  }
+
+  @Test
   @DisplayName("a number two customers share waits for a manager, who puts it on the right one")
   void sharedNumber() throws Exception {
     String mine = lead(exec, "07700900123", "Robin");
@@ -1033,6 +1059,18 @@ class WhatsAppChatTest extends IntegrationTestBase {
             CRM + "/leads", Map.of("phone", phone, "sourceCode", "WEBSITE", "firstName", name)))
         .get("publicId")
         .asText();
+  }
+
+  private void hide(String lead) throws Exception {
+    json(manager.post(CRM + "/leads/" + lead + "/board-visibility", Map.of("hidden", true)));
+  }
+
+  private long backInTheBell(HttpSession who) throws Exception {
+    return json(who.getRaw(CRM + "/activities?status=OPEN&to=" + now().plusSeconds(172_800)))
+        .findValuesAsText("subject")
+        .stream()
+        .filter("Back on the board: the customer got in touch again"::equals)
+        .count();
   }
 
   private JsonNode json(ResponseEntity<String> answer) throws Exception {

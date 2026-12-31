@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useState } from "react";
+import { ErrorState } from "@/components/feedback/States";
 import Calendar from "@/components/ui/Calendar";
 import ChoiceTiles from "@/components/ui/ChoiceTiles";
 import Dialog from "@/components/ui/Dialog";
@@ -27,6 +28,7 @@ import type {
   OnRecord as LeadOnRecord,
   ReservationItem,
 } from "@/features/crm/types";
+import { ApiError } from "@/lib/api-client";
 import {
   formatDate,
   formatDay,
@@ -80,9 +82,23 @@ export default function StageDetailsDialog({
     onSuccess: onMoved,
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["crm"] }),
   });
-  const save = (details: MoveDetails) => move.mutate(details);
-  const loading = ask !== "contact" && detail.isLoading;
+  const readsLead = ask !== "contact";
+  const loading = readsLead && detail.isLoading;
+  // Without what is on the lead already, a payment or booking would be asked for a second time.
+  const unread = readsLead && !loading && !detail.data;
   const onRecord = detail.data?.onRecord;
+  const save = (details: MoveDetails) =>
+    move.mutate(
+      details.deposit
+        ? {
+            ...details,
+            deposit: {
+              ...details.deposit,
+              paymentsSeen: onRecord?.deposit?.payments ?? 0,
+            },
+          }
+        : details,
+    );
 
   return (
     <Dialog
@@ -98,7 +114,7 @@ export default function StageDetailsDialog({
             type="submit"
             form={FORM}
             className="button-primary"
-            disabled={loading || move.isPending}
+            disabled={(readsLead && detail.isFetching) || unread || move.isPending}
           >
             {move.isPending ? "Moving…" : `Move to ${stage.label}`}
           </button>
@@ -109,6 +125,17 @@ export default function StageDetailsDialog({
         <p className="stage-form text-muted" role="status">
           Loading…
         </p>
+      ) : unread ? (
+        <ErrorState
+          title="Could not load this lead"
+          message="What is already paid or booked on it is not known, so nothing can be added yet."
+          requestId={
+            detail.error instanceof ApiError
+              ? detail.error.problem.requestId
+              : undefined
+          }
+          onRetry={() => void detail.refetch()}
+        />
       ) : ask === "contact" ? (
         <ContactForm onSave={save} />
       ) : ask === "deposit" ? (

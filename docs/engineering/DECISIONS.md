@@ -146,6 +146,9 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-148 | Won needs a recorded deposit of £401 or more besides the £99 reservation; cash counts, and only a Sales Manager or System Admin enters it | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-149 | A lead is hot, warm or cold by what is recorded on it, shown as light red, yellow and blue bars on its card; a person's own mark, made from that card, wins for 7 days | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
+| ADR-164 | Sign-in limits count wrong attempts, by account and, higher, by the visitor's own address; behind the tunnel that address is the one Cloudflare gives; an update restarts the web server so that its settings are read | Accepted 2026-12-31 (user, 10:26) | Continuous |
+| ADR-163 | An open lead that a manager hid is back on the board as soon as anything arrives from its customer, with a task in its salesperson's bell | Accepted 2026-12-31 (user, 10:26) | Continuous |
+| ADR-162 | A payment counts once, however often emails report it; a Sales Manager or System Admin takes a deposit off a lead with a reason, and it stays in the history; nothing is recorded on a lead that could not be read | Accepted 2026-12-31 (user, 10:26) | Continuous |
 | ADR-161 | WhatsApp chats on customers and leads: a message goes only to a customer Cargem is certain of, else it waits for a person; answers from the lead within Meta's 24-hour rule, else an approved template; customers' files kept; permission `whatsapp.use` | Accepted 2026-12-30 (user, 16:02) and 2026-12-31 (user, 09:15) | Continuous |
 | ADR-160 | WhatsApp through Meta's Cloud API, directly: one shared number, one public webhook that Meta's signature protects instead of a session and CSRF, every call saved before it is answered | Accepted 2026-12-30 (user, 16:02) | Continuous |
 | ADR-159 | Moving a lead to Handover can take a further deposit, with how it was received; the £99 marker shows the total paid on the lead | Accepted 2026-12-30 (user, 09:34) | Continuous |
@@ -1807,6 +1810,98 @@ can no longer hide leads; no seeded role is like that. Follow-ups already left w
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
 
+### ADR-164 — Sign-in limits by account and by the visitor's own address, and an update restarts the web server
+
+**Status:** Accepted 2026-12-31 (user, 10:26: *"Fix 1 to 6 and the phone search"*, the findings of the morning's code review). Amends the
+limits of `SECURITY_DESIGN` §9 and `US-AUTH-009`.
+
+**Context.** The limits on signing in and on password resets rested mostly on the internet address. Everybody in the office shares one, so a
+low limit stops colleagues who all start at nine o'clock, while resets had no limit by account. Behind the Cloudflare tunnel, moreover,
+every visitor reaches Cargem over the same connection. The web server reads its settings when it starts, and an update did not start it
+again when only a settings file had changed.
+
+**Decision.**
+
+1. **Only wrong sign-ins count.** A right one is given back at once and clears the count of its account.
+
+   | What | By account (the name as typed) | By address |
+   |---|---|---|
+   | Wrong sign-ins | 10 in five minutes; besides, 5 in a row lock the account for 15 minutes, as before | 30 a minute (was 5 of any kind) |
+   | Password resets | 3 an hour (new) | 20 an hour (was 3) |
+
+   What is typed is counted whether or not such an account exists, so being stopped says nothing about it.
+2. **The visitor's address behind the tunnel is the one Cloudflare puts on the request** (`CF-Connecting-IP`), and it is believed only when
+   the request comes in over Docker's own network. The audit log shows the same address. The settings no longer name a single Docker address,
+   which Docker may change. Without the tunnel it is the address of the connection, as before.
+3. **`cargemctl` starts the web server afresh** after every update, after going back to the previous version and with `apply`. Cargem is away
+   for a second or two then.
+
+**Alternatives.** *A limit by address only, set higher:* one account could still be guessed at from many places. *Lock an account for longer:*
+anybody could then lock a colleague out for the day.
+
+**Consequences.** `RATE_LIMIT_LOGIN_PER_MINUTE`, `RATE_LIMIT_FORGOT_PER_HOUR` and the new `RATE_LIMIT_FORGOT_PER_HOUR_PER_ACCOUNT` change the
+numbers without a new version. The counts are in the server's memory: a restart clears them, and a second server would need a shared
+count. No migration, endpoint or permission.
+
+### ADR-163 — A hidden lead is back on the board when its customer gets in touch
+
+**Status:** Accepted 2026-12-31 (user, 10:26). Amends `ADR-142` point 2.
+
+**Context.** A manager hides a lead that needs nobody for now. A customer has one open lead at a time (`ADR-135`), so what they sent next
+joined the hidden one, and nobody saw it.
+
+**Decision.**
+
+1. **Anything new from the customer brings an open hidden lead back:** an enquiry by any way in, also one a colleague enters; a reservation
+   email; a WhatsApp message (`ADR-161`), also when a manager puts a waiting chat on the lead; news of their deal from a provider (`ADR-132`);
+   a document signed or acknowledged; a file sent through a link.
+2. **Not:** opening a document, what staff book or write down themselves, and the one-time reading of old reservation emails. A won or lost
+   lead stays as it is: the next enquiry makes a new lead anyway.
+3. **The salesperson who has the lead gets a task,** *"Back on the board: the customer got in touch again"*: in the bell at once, on My day,
+   due within the hour. Not when they entered the enquiry themselves. A lead that nobody has stands on the board as *Unassigned*.
+4. A manager can hide it again at any time.
+
+**Alternatives.** *Make a second lead:* against `ADR-135`. *Only tell the salesperson:* the lead would still be missing from the board
+and from what managers count there.
+
+**Consequences.** No migration, endpoint or permission. Audited `LEAD_BOARD_VISIBILITY_CHANGED`, with nobody's name when the system did it.
+Leads that are hidden now and have had an enquiry since stay hidden until the next one.
+
+### ADR-162 — A payment counts once, and a deposit can be taken off a lead
+
+**Status:** Accepted 2026-12-31 (user, 10:26). Amends `ADR-136`, `ADR-145` and `ADR-148`, and settles what `ADR-146` left out.
+
+**Context.** The same £99 could be on a lead twice: typed in and then reported by the reservation email, or reported by two emails. The lead then
+counted £99 too much, also towards Won. A deposit recorded by mistake or paid back could not be taken off. And when a lead could not be read,
+the pop-up of a stage asked for a payment that might be there already.
+
+**Decision.**
+
+1. **An email about a payment that is on the lead adds nothing.** It is the same payment when the amount is the same and the car is the same, or
+   one of the two names no car. The email's own row is kept with it, and the payment says *Same payment in a reservation email* and when.
+   Another amount or another car is another payment.
+2. **Removing.** A Sales Manager or System Admin, the holders of `crm.configure`, takes any deposit off an open, won or lost lead, typed in or
+   reported by an email, with a reason of up to 500 characters. The emails about it go with it. It counts nowhere any more: not on the
+   lead, its card, other leads on that car, or towards Won.
+3. **Nothing is wiped.** It stays in the lead's **History**, and in the earlier enquiries on the customer's next lead: what it was, who
+   took it off, when and why.
+4. **The lead stays in its stage,** a won one too. What should follow is the manager's decision.
+5. **After a removal the same amount is a new payment** when another email reports it.
+6. **A correction (`ADR-146`) is matched again:** an email stays with a payment only while the amounts agree, and one that reported the
+   corrected amount after the payment was typed joins it.
+7. **A pop-up that takes money sends how many payments it showed.** When the lead has another number by now, such as the reservation email that
+   came in meanwhile, nothing is recorded and the person looks again.
+8. **A lead that could not be read:** the pop-up of a stage says so, offers **Try again** and records nothing until then.
+
+**Not changed.** A lead that has the same £99 twice from before keeps both until a manager removes one: Cargem cannot tell them from two real
+payments.
+
+**Alternatives.** *Drop the second email's row:* its date would be lost and the same email would be read as new. *Let whoever typed a deposit
+remove it:* the reason in `ADR-146` holds for taking money off as well.
+
+**Consequences.** `V22_73`, additive. One endpoint, `EP-LBC-037`, audited `LEAD_DEPOSIT_REMOVED` with the figures and never the reason's words. The
+version before does not know the new columns: after going back to it, removed and repeated payments count again.
+
 ### ADR-161 — WhatsApp chats on customers and leads
 
 **Status:** Accepted 2026-12-30 (user, 16:02, the twelve answers in `ADR-160`) and 2026-12-31 (user, 09:15: *"we will finish setup
@@ -2108,7 +2203,7 @@ correct it:* the user named Sales Managers, and a second pair of eyes on money i
 keeping the old figure:* nobody could tell later what was taken at the time.
 
 **Not part of this.** Removing a deposit, for example one typed on the wrong lead: the question the user answered was about
-correcting. The deposit's registration and date are not changed either.
+correcting (since 2026-12-31 `ADR-162`). The deposit's registration and date are not changed either.
 
 **Consequences.** Migration `V22_45`, additive. One new endpoint, `EP-LBC-033`, audited `LEAD_DEPOSIT_CORRECTED` with the
 figures and never the reason's words. A lead and its earlier enquiries now list their deposits. Whoever is given

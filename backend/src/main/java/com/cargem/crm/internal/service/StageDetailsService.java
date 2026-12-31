@@ -186,7 +186,8 @@ public class StageDetailsService {
       throw new DomainException(
           ErrorCode.FORBIDDEN, "Cash is entered by a Sales Manager. Ask them to record it.");
     }
-    BigDecimal amount = reservations.recordTyped(lead, paid.amount(), method, actor, now);
+    BigDecimal amount =
+        reservations.recordTyped(lead, paid.amount(), method, paid.paymentsSeen(), actor, now);
     return Kept.of(
         pounds(amount) + " by " + METHODS.get(method), Map.of("deposit", figures(amount, method)));
   }
@@ -216,9 +217,7 @@ public class StageDetailsService {
   /** What must still be paid before Won, or nothing when enough is recorded. */
   private Optional<BigDecimal> neededForWon(Lead lead) {
     List<BigDecimal> paid =
-        reservations.depositsOf(lead.getDealershipId(), List.of(lead.getId())).payments().stream()
-            .map(LeadReservationRepository.Payment::amount)
-            .toList();
+        reservations.depositsOf(lead.getDealershipId(), List.of(lead.getId())).paid();
     BigDecimal needed =
         DEPOSIT_FOR_WON.subtract(paid.stream().reduce(BigDecimal.ZERO, BigDecimal::add));
     // One payment of exactly £99 is the reservation.
@@ -248,15 +247,9 @@ public class StageDetailsService {
   @Transactional(propagation = Propagation.MANDATORY)
   Map<String, Object> correctDeposit(
       Lead lead, long depositId, CrmDtos.CorrectDepositRequest request, long actor, Instant now) {
-    LeadReservationRepository.Payment before =
-        reservations
-            .paymentOn(lead, depositId)
-            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Deposit not found"));
+    LeadReservationRepository.Payment before = depositOn(lead, depositId, request.version());
     if (before.method() == null) {
       throw refuse("A payment reported by a reservation email cannot be corrected");
-    }
-    if (before.version() != request.version()) {
-      throw new DomainException(ErrorCode.VERSION_CONFLICT);
     }
     String reason = request.reason() == null ? "" : request.reason().trim();
     if (reason.isEmpty()) {
@@ -277,6 +270,45 @@ public class StageDetailsService {
         figures(amount, method),
         "reasonGiven",
         true);
+  }
+
+  /**
+   * EP-LBC-037 (ADR-162, user 31 Dec 10:26): takes a deposit off an open, won or lost lead, typed
+   * in or reported by an email, when it was recorded by mistake or paid back. The lead stays in its
+   * stage. Returns what the audit records, without the reason's words (AGENTS §6.5).
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  Map<String, Object> removeDeposit(
+      Lead lead, long depositId, CrmDtos.RemoveDepositRequest request, long actor, Instant now) {
+    LeadReservationRepository.Payment deposit = depositOn(lead, depositId, request.version());
+    String reason = request.reason() == null ? "" : request.reason().trim();
+    if (reason.isEmpty()) {
+      throw refuse("Give a reason for removing this deposit");
+    }
+    reservations.remove(lead, deposit, reason, actor, now);
+    return Map.of(
+        "depositId",
+        deposit.id(),
+        "removed",
+        figures(
+            deposit.amount(), deposit.method() == null ? "RESERVATION_EMAIL" : deposit.method()),
+        "reasonGiven",
+        true);
+  }
+
+  /** The deposit a manager is changing, as they saw it; one removed already is not there. */
+  private LeadReservationRepository.Payment depositOn(Lead lead, long depositId, long seen) {
+    LeadReservationRepository.Payment deposit =
+        reservations
+            .paymentOn(lead, depositId)
+            .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Deposit not found"));
+    if (deposit.version() != seen) {
+      throw new DomainException(ErrorCode.VERSION_CONFLICT);
+    }
+    if (deposit.removal() != null) {
+      throw refuse("This deposit was removed from the lead");
+    }
+    return deposit;
   }
 
   private static String methodOf(String typed) {

@@ -1,8 +1,15 @@
+# Cloudflare tunnel mode (CLOUDFLARE_TUNNEL=true in .env). Replaces docker/Caddyfile inside the app container.
+#
+# The same two rules as docker/Caddyfile: /api goes to Spring with forwarding headers set by Caddy, and the
+# upload volume is never served statically. Every visitor arrives through cloudflared on the server itself, so
+# the address of the connection is always Docker's. Who is really there is what Cloudflare says (ADR-164).
 {
-	# Only trust forwarded headers from the Ubuntu host's Docker gateway.
-	# This is where the host-side Cloudflared connection reaches Caddy.
 	servers {
-		trusted_proxies static 172.18.0.1/32
+		# cloudflared reaches this container through Docker's own network, whichever address Docker gave it
+		# there. The office network isn't in this range: a PC that opens the port directly is itself.
+		trusted_proxies static 172.16.0.0/12
+		# Cloudflare puts it on every request and refuses a visitor who sends one along (its error 1000).
+		client_ip_headers CF-Connecting-IP
 	}
 }
 
@@ -10,7 +17,11 @@
 	encode zstd gzip
 
 	handle /api/* {
-		reverse_proxy backend:8080
+		reverse_proxy backend:8080 {
+			header_up X-Forwarded-For {client_ip}
+			header_up X-Real-IP {client_ip}
+			header_up -Forwarded
+		}
 	}
 
 	handle /actuator/* {

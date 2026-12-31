@@ -42,6 +42,7 @@ public class EmailLeadCapture implements LeadCapturePort {
   private final com.cargem.crm.internal.repo.CustomerRepository customers;
   private final com.cargem.crm.internal.repo.LeadRepository leads;
   private final LeadReservationService reservations;
+  private final LeadReturnService returns;
 
   public EmailLeadCapture(
       LeadCaptureService capture,
@@ -53,7 +54,9 @@ public class EmailLeadCapture implements LeadCapturePort {
       Clock clock,
       com.cargem.crm.internal.repo.CustomerRepository customers,
       com.cargem.crm.internal.repo.LeadRepository leads,
-      LeadReservationService reservations) {
+      LeadReservationService reservations,
+      LeadReturnService returns) {
+    this.returns = returns;
     this.reservations = reservations;
     this.customers = customers;
     this.leads = leads;
@@ -266,8 +269,11 @@ public class EmailLeadCapture implements LeadCapturePort {
         leads
             .findById(leadId)
             .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "No such lead"));
-    // A comment only: the provider never moves a stage, an owner or a status (ADR-132 D2).
-    messages.save(new LeadMessage(lead, "NOTE", "INBOUND", null, note, clock.instant()));
+    // A comment only: the provider never moves a stage, an owner or a status (ADR-132 D2). It does
+    // bring a hidden lead back to the board, like any news from the customer (ADR-163).
+    Instant now = clock.instant();
+    messages.save(new LeadMessage(lead, "NOTE", "INBOUND", null, note, now));
+    returns.customerBack(lead, now);
   }
 
   private long currentDealership() {

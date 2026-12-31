@@ -51,12 +51,17 @@ function complete(value: string, kind: "email" | "phone"): string {
   return v.replace(/\D/g, "").length >= 10 ? v : "";
 }
 
+const NOTHING = JSON.stringify({ email: "", mobile: "", telephone: "" });
+
 /**
  * EP-CUST-010 (client 28 Dec, ADR-142): when the email or phone typed belongs to a customer who is
  * already here, the form fills with their details, so nobody makes the same customer twice. Typing
  * a different number takes the details out again, so they never end up on someone else.
  *
- * `match` is that customer; `several` is true when the details belong to more than one.
+ * `match` is that customer; `several` is true when the details belong to more than one. Both say
+ * something only about the number and email as they stand now: from the moment one is changed until
+ * the look-up has answered (`checking`) nobody is known, and the form must not be saved. A look-up
+ * that fails counts as nobody found; the server refuses a second customer with the same details.
  */
 export function useCustomerFill<K extends string>({
   form,
@@ -68,7 +73,11 @@ export function useCustomerFill<K extends string>({
   setForm: (form: Record<K, string>) => void;
   keys: { email: K; mobile: K; telephone?: K };
   values: (c: MatchedCustomer) => Partial<Record<K, string | undefined>>;
-}): { match: MatchedCustomer | undefined; several: boolean } {
+}): {
+  match: MatchedCustomer | undefined;
+  several: boolean;
+  checking: boolean;
+} {
   const [filled, setFilled] = useState<Filled<K>>({});
   const [match, setMatch] = useState<MatchedCustomer | undefined>();
 
@@ -87,14 +96,14 @@ export function useCustomerFill<K extends string>({
     return () => window.clearTimeout(t);
   }, [now]);
 
-  const nothing = asked === JSON.stringify({ email: "", mobile: "", telephone: "" });
+  const nothing = asked === NOTHING;
   const found = useQuery({
     queryKey: ["crm", "customer-match", asked],
     queryFn: () =>
       api.post<MatchedCustomer[]>("/crm/customers/match", JSON.parse(asked)),
     enabled: !nothing,
   });
-  const settled = nothing || found.isSuccess;
+  const settled = asked === now && (nothing || !found.isPending);
   const people = nothing ? [] : (found.data ?? []);
   const next = people.length === 1 ? people[0] : undefined;
 
@@ -114,7 +123,12 @@ export function useCustomerFill<K extends string>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settled, next?.publicId]);
 
-  return { match, several: people.length > 1 };
+  const answered = settled && next?.publicId === match?.publicId;
+  return {
+    match: answered ? match : undefined,
+    several: answered && people.length > 1,
+    checking: !answered,
+  };
 }
 
 export function matchName(c: MatchedCustomer): string {

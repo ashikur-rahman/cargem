@@ -19,9 +19,11 @@ import org.springframework.stereotype.Repository;
 /**
  * What was paid to reserve a car: reservations that lead emails reported (ADR-136), one row per
  * email, and payments typed in when a person moves a lead into Reserved / Deposit (ADR-145), with
- * every correction of a typed one (ADR-146). A lead counts as <em>reserved</em> while it is not
- * lost and stands at Reserved / Deposit or a later stage (Handover, Won); a dealership without that
- * stage counts every lead that is not lost. Every query names the dealership (ADR-045).
+ * every correction of a typed one (ADR-146). A payment <em>counts</em> unless it was removed or is
+ * another email's report of a payment already here (ADR-162); only the lead's own list of deposits
+ * shows the others. A lead counts as <em>reserved</em> while it is not lost and stands at Reserved
+ * / Deposit or a later stage (Handover, Won); a dealership without that stage counts every lead
+ * that is not lost. Every query names the dealership (ADR-045).
  */
 @Repository
 public class LeadReservationRepository {
@@ -54,7 +56,8 @@ public class LeadReservationRepository {
 
   /**
    * A payment on a lead as it stands now (ADR-146): {@code method} is null when an email reported
-   * it, and {@code recordedBy} is who typed it.
+   * it, and {@code recordedBy} is who typed it. {@code sameAs} is the payment this email reported
+   * again, and {@code removal} is there when a manager took it off the lead (ADR-162).
    */
   public record Payment(
       long id,
@@ -64,7 +67,23 @@ public class LeadReservationRepository {
       Instant reservedAt,
       String method,
       Long recordedBy,
-      long version) {}
+      long version,
+      Long sameAs,
+      Removal removal) {
+
+    /** Part of what was paid on the lead. */
+    public boolean counts() {
+      return sameAs == null && removal == null;
+    }
+
+    /** The same amount for the same car; a payment that names no car may be for any. */
+    public boolean isFor(BigDecimal paid, String forVrm) {
+      return amount.compareTo(paid) == 0 && (vrm == null || forVrm == null || vrm.equals(forVrm));
+    }
+  }
+
+  /** Who removed a payment from its lead, when and why (ADR-162). */
+  public record Removal(Long removedBy, Instant at, String reason) {}
 
   /** One correction of a typed payment (ADR-146): who, when, why, and the figures on both sides. */
   public record Correction(
@@ -81,6 +100,9 @@ public class LeadReservationRepository {
   public record OpenLead(
       long leadId, UUID publicId, Long assignedUserId, boolean reserved, Instant createdAt) {}
 
+  /** True when the payment aliased {@code r} counts: see the class note. */
+  private static final String COUNTS = " r.same_as_id IS NULL AND r.removed_at IS NULL";
+
   /** True when the stage aliased {@code s} is Reserved / Deposit or later. */
   private static final String RESERVED_STAGE =
       " NOT EXISTS (SELECT 1 FROM pipeline_stages rs WHERE rs.dealership_id = s.dealership_id"
@@ -92,7 +114,22 @@ public class LeadReservationRepository {
     this.jdbc = jdbc;
   }
 
-  /** Records an email's reservation; false when that email's reservation is already recorded. */
+  /**
+   * Holds the lead until the transaction ends, so two payments that arrive together are recorded
+   * one after the other and the second sees the first.
+   */
+  public void hold(long dealershipId, long leadId) {
+    jdbc.query(
+        "SELECT id FROM leads WHERE dealership_id = ? AND id = ? FOR UPDATE",
+        rs -> {},
+        dealershipId,
+        leadId);
+  }
+
+  /**
+   * Records an email's reservation, with the payment it is about when that is on the lead already
+   * ({@code sameAs}); false when that email's reservation is already recorded.
+   */
   public boolean add(
       long dealershipId,
       long leadId,
@@ -100,10 +137,11 @@ public class LeadReservationRepository {
       BigDecimal amount,
       Instant reservedAt,
       Long ingestionId,
+      Long sameAs,
       Instant at) {
     return jdbc.update(
             "INSERT INTO lead_reservations (dealership_id, lead_id, vrm, amount, reserved_at,"
-                + " ingestion_id, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                + " ingestion_id, same_as_id, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
                 + " ON CONFLICT (ingestion_id) DO NOTHING",
             dealershipId,
             leadId,
@@ -111,6 +149,7 @@ public class LeadReservationRepository {
             amount,
             Timestamp.from(reservedAt),
             ingestionId,
+            sameAs,
             Timestamp.from(at))
         > 0;
   }
@@ -137,24 +176,37 @@ public class LeadReservationRepository {
         Timestamp.from(at));
   }
 
-  /** Every payment on these leads, whatever their stage, latest first (ADR-146). */
+  /**
+   * Every payment on these leads, whatever their stage, latest first (ADR-146), with those that do
+   * not count.
+   */
   public List<Payment> paymentsOf(long dealershipId, Collection<Long> leadIds) {
     return ofLeads(
-        "SELECT id, lead_id, vrm, amount, reserved_at, method, recorded_by, version"
+        "SELECT id, lead_id, vrm, amount, reserved_at, method, recorded_by, version, same_as_id,"
+            + " removed_at, removed_by, removed_reason"
             + " FROM lead_reservations WHERE dealership_id = ? AND lead_id = ANY(?)"
             + " ORDER BY reserved_at DESC, id DESC",
         dealershipId,
         leadIds,
-        (rs, i) ->
-            new Payment(
-                rs.getLong("id"),
-                rs.getLong("lead_id"),
-                rs.getString("vrm"),
-                rs.getBigDecimal("amount"),
-                rs.getTimestamp("reserved_at").toInstant(),
-                rs.getString("method"),
-                rs.getObject("recorded_by", Long.class),
-                rs.getLong("version")));
+        (rs, i) -> {
+          Timestamp removed = rs.getTimestamp("removed_at");
+          return new Payment(
+              rs.getLong("id"),
+              rs.getLong("lead_id"),
+              rs.getString("vrm"),
+              rs.getBigDecimal("amount"),
+              rs.getTimestamp("reserved_at").toInstant(),
+              rs.getString("method"),
+              rs.getObject("recorded_by", Long.class),
+              rs.getLong("version"),
+              rs.getObject("same_as_id", Long.class),
+              removed == null
+                  ? null
+                  : new Removal(
+                      rs.getObject("removed_by", Long.class),
+                      removed.toInstant(),
+                      rs.getString("removed_reason")));
+        });
   }
 
   /** Every correction of these leads' payments, latest first (ADR-146). */
@@ -211,7 +263,8 @@ public class LeadReservationRepository {
     int changed =
         jdbc.update(
             "UPDATE lead_reservations SET amount = ?, method = ?, version = version + 1"
-                + " WHERE dealership_id = ? AND id = ? AND version = ? AND method IS NOT NULL",
+                + " WHERE dealership_id = ? AND id = ? AND version = ? AND method IS NOT NULL"
+                + " AND removed_at IS NULL",
             amount,
             method,
             dealershipId,
@@ -236,14 +289,60 @@ public class LeadReservationRepository {
     return true;
   }
 
-  /** The latest payment recorded on this lead, whatever stage it is in. */
+  /**
+   * After a correction (ADR-162): the reservation emails that were about this payment stay so only
+   * while the amount is still the same, and an email that reported the corrected amount for this
+   * car after the payment was typed turns out to be about it.
+   */
+  public void matchEmails(long dealershipId, long leadId, Payment corrected, BigDecimal amount) {
+    jdbc.update(
+        "UPDATE lead_reservations SET same_as_id = NULL"
+            + " WHERE dealership_id = ? AND same_as_id = ? AND amount <> ?",
+        dealershipId,
+        corrected.id(),
+        amount);
+    jdbc.update(
+        "UPDATE lead_reservations SET same_as_id = ?"
+            + " WHERE dealership_id = ? AND lead_id = ? AND id > ? AND method IS NULL"
+            + " AND same_as_id IS NULL AND removed_at IS NULL AND amount = ?"
+            + " AND (vrm IS NULL OR vrm = COALESCE(?, vrm))",
+        corrected.id(),
+        dealershipId,
+        leadId,
+        corrected.id(),
+        amount,
+        corrected.vrm());
+  }
+
+  /**
+   * Takes a payment off its lead, with who, when and why (ADR-162); its row stays. False, with
+   * nothing changed, when it was corrected or removed since {@code before} was read.
+   */
+  public boolean remove(
+      long dealershipId, Payment before, String reason, long removedBy, Instant at) {
+    return jdbc.update(
+            "UPDATE lead_reservations SET removed_at = ?, removed_by = ?, removed_reason = ?,"
+                + " version = version + 1"
+                + " WHERE dealership_id = ? AND id = ? AND version = ? AND removed_at IS NULL"
+                + " AND same_as_id IS NULL",
+            Timestamp.from(at),
+            removedBy,
+            reason,
+            dealershipId,
+            before.id(),
+            before.version())
+        > 0;
+  }
+
+  /** The latest payment that counts on this lead, whatever stage it is in. */
   public Optional<Row> latestOf(long dealershipId, long leadId) {
     return jdbc
         .query(
-            "SELECT lead_id, vrm, amount, reserved_at, method, sum(amount) OVER () AS total,"
-                + " count(*) OVER () AS payments FROM lead_reservations"
-                + " WHERE dealership_id = ? AND lead_id = ?"
-                + " ORDER BY reserved_at DESC, id DESC LIMIT 1",
+            "SELECT r.lead_id, r.vrm, r.amount, r.reserved_at, r.method,"
+                + " sum(r.amount) OVER () AS total, count(*) OVER () AS payments"
+                + " FROM lead_reservations r WHERE r.dealership_id = ? AND r.lead_id = ? AND"
+                + COUNTS
+                + " ORDER BY r.reserved_at DESC, r.id DESC LIMIT 1",
             (rs, i) -> row(rs),
             dealershipId,
             leadId)
@@ -280,6 +379,8 @@ public class LeadReservationRepository {
                       + " JOIN pipeline_stages s ON s.id = l.stage_id"
                       + " WHERE r.dealership_id = ? AND r.lead_id = ANY(?) AND l.lost_at IS NULL"
                       + " AND"
+                      + COUNTS
+                      + " AND"
                       + RESERVED_STAGE
                       + " ORDER BY r.lead_id, r.reserved_at DESC, r.id DESC");
           ps.setLong(1, dealershipId);
@@ -302,7 +403,9 @@ public class LeadReservationRepository {
     return jdbc.query(
         "SELECT l.id, l.public_id, l.assigned_user_id, l.created_at,"
             + " (EXISTS (SELECT 1 FROM lead_reservations r WHERE r.dealership_id = l.dealership_id"
-            + " AND r.lead_id = l.id) AND"
+            + " AND r.lead_id = l.id AND"
+            + COUNTS
+            + ") AND"
             + RESERVED_STAGE
             + ") AS reserved"
             + " FROM leads l JOIN pipeline_stages s ON s.id = l.stage_id"
@@ -344,7 +447,8 @@ public class LeadReservationRepository {
                       + " m.assigned_user_id AS reserving_user_id"
                       + " FROM leads l"
                       + " JOIN lead_reservations r ON r.dealership_id = l.dealership_id"
-                      + " AND r.lead_id <> l.id AND r.vrm IS NOT NULL"
+                      + " AND r.lead_id <> l.id AND r.vrm IS NOT NULL AND"
+                      + COUNTS
                       + " JOIN leads m ON m.id = r.lead_id AND m.dealership_id = r.dealership_id"
                       + " JOIN pipeline_stages s ON s.id = m.stage_id"
                       + " WHERE l.dealership_id = ? AND l.id = ANY(?)"

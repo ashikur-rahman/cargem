@@ -83,7 +83,8 @@ export const STAGE_BOOKINGS = {
 /** The details a move carries (EP-LBC-004). */
 export type MoveDetails = {
   contact?: { channels: ContactChannel[]; note?: string };
-  deposit?: { amount: string; method: DepositMethod };
+  /** `paymentsSeen` is how many the pop-up showed; the server refuses another number (ADR-162). */
+  deposit?: { amount: string; method: DepositMethod; paymentsSeen?: number };
   booking?: { dueAt: string; endsAt?: string };
 };
 

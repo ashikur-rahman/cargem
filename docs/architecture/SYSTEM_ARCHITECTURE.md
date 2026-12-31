@@ -395,6 +395,7 @@ cargem.example.com {
         reverse_proxy app:8080 {
             header_up X-Forwarded-For {remote_host}
             header_up X-Forwarded-Proto {scheme}
+            header_up -Forwarded
         }
     }
     handle {

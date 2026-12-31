@@ -48,6 +48,7 @@ import org.springframework.transaction.annotation.Transactional;
  *       one, or a hidden number nobody knows: the message waits for a person.
  *   <li>Which lead: the open one the chat used last, otherwise the newest open one; otherwise the
  *       one closed in the last 30 days, so a "thank you" makes no lead; otherwise a new one.
+ *   <li>An open lead hidden from the board is back on it (ADR-163).
  * </ul>
  */
 @Service
@@ -63,6 +64,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
   private final LeadSourceRepository sources;
   private final LeadStageHistoryRepository history;
   private final LeadCaptureService capture;
+  private final LeadReturnService returns;
   private final IdentityPort identity;
   private final AuditPort audit;
   private final WhatsAppMediaService media;
@@ -77,6 +79,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
       LeadSourceRepository sources,
       LeadStageHistoryRepository history,
       LeadCaptureService capture,
+      LeadReturnService returns,
       IdentityPort identity,
       AuditPort audit,
       WhatsAppMediaService media,
@@ -89,6 +92,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
     this.sources = sources;
     this.history = history;
     this.capture = capture;
+    this.returns = returns;
     this.identity = identity;
     this.audit = audit;
     this.media = media;
@@ -204,6 +208,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
     if (opened || joined) {
       capture.touch(lead, source(), LeadSourceTouch.Channel.WHATSAPP, null, null, null, now);
     }
+    returns.customerBack(lead, now);
     putOn(chat, lead);
     return opened;
   }

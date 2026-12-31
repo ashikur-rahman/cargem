@@ -146,6 +146,24 @@ test("book from the lead, see it in the diary, mark the customer arrived, alert 
   await note.getByRole("button", { name: "New walk-in customer" }).click();
   await expect(note.getByLabel("First name")).toHaveValue("Mary");
   await expect(note.getByLabel("Last name")).toHaveValue(walkIn);
+  // John's email offers John. Changed to Mary's, he is gone at once, and nothing can be saved until
+  // hers has been looked up (user 31 Dec 10:26).
+  await note.getByLabel("Email").fill(`john.${run}@example.com`);
+  await expect(note.getByRole("button", { name: "Use this customer" })).toBeEnabled();
+  await expect(note.getByLabel("First name")).toHaveValue("John");
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/v1/crm/customers/match", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await note.getByLabel("Email").fill(`mary.${run}@example.com`);
+  await expect(note.getByRole("button", { name: "Checking…" })).toBeDisabled();
+  await expect(note.getByRole("button", { name: "Use this customer" })).toHaveCount(0);
+  answer();
+  await expect(note.getByRole("button", { name: "Add customer" })).toBeEnabled();
+  await page.unroute("**/api/v1/crm/customers/match");
+  await expect(note.getByLabel("First name")).toHaveValue("Mary");
   await note.getByLabel("Mobile").fill(`07700 9${String(run).slice(-5).padStart(5, "0")}`);
   await note.getByRole("button", { name: "Add customer" }).click();
   await expect(note.getByText(`Mary ${walkIn}`)).toBeVisible();

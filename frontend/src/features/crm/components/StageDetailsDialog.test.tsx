@@ -1,6 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { ApiError } from "@/lib/api-client";
 import { P, type Session, SessionContext } from "@/lib/permissions";
 import StageDetailsDialog from "./StageDetailsDialog";
 
@@ -18,13 +19,22 @@ function draw(
   onRecord: object = {},
   permissions: string[] = [],
 ): string {
+  const client = new QueryClient();
+  client.setQueryData(["crm", "lead", "l-1"], { ...lead, onRecord });
+  return drawWith(client, code, label, permissions);
+}
+
+function drawWith(
+  client: QueryClient,
+  code: string,
+  label: string,
+  permissions: string[] = [],
+): string {
   const session: Session = {
     user: {} as Session["user"],
     roles: [],
     permissions: new Set(permissions),
   };
-  const client = new QueryClient();
-  client.setQueryData(["crm", "lead", "l-1"], { ...lead, onRecord });
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <SessionContext.Provider value={session}>
@@ -64,6 +74,53 @@ describe("the pop-up of a stage", () => {
     const theirs = draw("RESERVED_DEPOSIT", "Reserved / Deposit");
     expect(count(theirs, /type="radio"/g)).toBe(3);
     expect(theirs).toContain("Paid in cash? Ask a Sales Manager to enter it.");
+  });
+
+  it("asks for nothing when the lead could not be loaded, and offers to try again (ADR-162)", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, retryOnMount: false } },
+    });
+    await client.prefetchQuery({
+      queryKey: ["crm", "lead", "l-1"],
+      queryFn: () =>
+        Promise.reject(
+          new ApiError({
+            title: "Service unavailable",
+            status: 503,
+            code: "UNAVAILABLE",
+            requestId: "req-1",
+          } as ConstructorParameters<typeof ApiError>[0]),
+        ),
+    });
+    for (const [code, label] of [
+      ["RESERVED_DEPOSIT", "Reserved / Deposit"],
+      ["HANDOVER", "Handover"],
+      ["WON", "Won"],
+    ] as const) {
+      const html = drawWith(client, code, label);
+      expect(html).toContain("Could not load this lead");
+      expect(html).toContain("Reference: req-1");
+      expect(html).toContain("Try again");
+      expect(html).not.toContain("Deposit amount");
+      expect(html).not.toContain("The deposit is recorded.");
+      expect(html).toMatch(/type="submit"[^>]*disabled=""/);
+    }
+    // How the customer was contacted does not depend on what the lead has.
+    expect(drawWith(client, "QUALIFIED", "Commu. Started")).toContain(
+      "How did you contact the customer?",
+    );
+  });
+
+  it("asks for nothing while the computer is offline either", () => {
+    onlineManager.setOnline(false);
+    try {
+      const html = drawWith(new QueryClient(), "RESERVED_DEPOSIT", "Reserved / Deposit");
+      expect(html).toContain("Could not load this lead");
+      expect(html).not.toContain("Deposit amount");
+      expect(html).toMatch(/type="submit"[^>]*disabled=""/);
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it("says that Won closes the lead, and asks for the deposit it still needs", () => {

@@ -29,7 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
  * backwards, never touches a won or lost lead and reserves no stock vehicle; the lead's own "£99
  * reserved" marker and the "Reserved elsewhere" marker of other leads on that registration are read
  * from here. A payment a person types in when moving a lead into Reserved / Deposit is kept beside
- * them and shows the same markers (ADR-145).
+ * them and shows the same markers (ADR-145). One payment counts once, however often it is reported,
+ * and a manager can take one off the lead (ADR-162).
  */
 @Service
 public class LeadReservationService {
@@ -63,7 +64,9 @@ public class LeadReservationService {
 
   /**
    * Records the reservation once per email and, for an open lead in an earlier stage, moves it to
-   * Reserved / Deposit as a system move (no actor). False when this email was already recorded.
+   * Reserved / Deposit as a system move (no actor). False when this email was already recorded. An
+   * email about a payment the lead has already, typed in or from another email, is kept beside that
+   * payment and adds nothing to what was paid (ADR-162).
    *
    * @param keepIfMovedSince for an email received earlier (the backfill): a lead a person moved
    *     after this moment stays where they put it; null for a new email
@@ -77,14 +80,17 @@ public class LeadReservationService {
       Long ingestionId,
       Instant now,
       Instant keepIfMovedSince) {
+    BigDecimal paid = Money.of(amount).amount();
+    reservations.hold(lead.getDealershipId(), lead.getId());
     boolean added =
         reservations.add(
             lead.getDealershipId(),
             lead.getId(),
             vrm,
-            Money.of(amount).amount(),
+            paid,
             reservedAt,
             ingestionId,
+            samePayment(lead, vrm, paid),
             now);
     if (!added || !lead.isOpen()) {
       return added;
@@ -119,13 +125,33 @@ public class LeadReservationService {
     return true;
   }
 
+  /** The payment on this lead that an email with this amount and car is about, or null. */
+  private Long samePayment(Lead lead, String vrm, BigDecimal amount) {
+    return paymentsOn(lead).stream()
+        .filter(p -> p.counts() && p.isFor(amount, vrm))
+        .map(LeadReservationRepository.Payment::id)
+        .findFirst()
+        .orElse(null);
+  }
+
   /**
    * ADR-145: a payment the person moving the lead typed in, on the lead's primary registration.
-   * Returns the amount as kept.
+   * Returns the amount as kept. {@code seen} is how many payments their screen showed; when the
+   * lead has another number by now, such as the reservation email that has just come in, nothing is
+   * recorded and they are asked to look again (ADR-162). Null, from a page opened before that was
+   * sent, is not checked.
    */
   @Transactional(propagation = Propagation.MANDATORY)
   public BigDecimal recordTyped(
-      Lead lead, BigDecimal amount, String method, long actor, Instant now) {
+      Lead lead, BigDecimal amount, String method, Integer seen, long actor, Instant now) {
+    reservations.hold(lead.getDealershipId(), lead.getId());
+    int recorded = latestOf(lead).map(CrmDtos.ReservationItem::payments).orElse(0);
+    if (seen != null && seen != recorded) {
+      throw new DomainException(
+          ErrorCode.VERSION_CONFLICT,
+          "The payments on this lead changed while this was open. Look at what is recorded now,"
+              + " and add yours only if it is another payment.");
+    }
     BigDecimal kept = Money.of(amount).amount();
     String vrm = lead.getVehicleVrm();
     reservations.addTyped(
@@ -151,18 +177,34 @@ public class LeadReservationService {
       java.util.List<LeadReservationRepository.Payment> payments,
       java.util.List<LeadReservationRepository.Correction> corrections) {
 
-    /** Who typed each payment and who corrected it, to look their names up in one go. */
-    java.util.List<Long> people() {
-      return java.util.stream.Stream.concat(
-              payments.stream().map(LeadReservationRepository.Payment::recordedBy),
-              corrections.stream().map(LeadReservationRepository.Correction::correctedBy))
+    /** What was paid: without removed payments and repeated reports of one (ADR-162). */
+    java.util.List<BigDecimal> paid() {
+      return payments.stream()
+          .filter(LeadReservationRepository.Payment::counts)
+          .map(LeadReservationRepository.Payment::amount)
           .toList();
     }
 
-    /** One lead's payments, latest first, each with its corrections, latest first. */
+    /** Who typed, corrected or removed each payment, to look their names up in one go. */
+    java.util.List<Long> people() {
+      return java.util.stream.Stream.of(
+              payments.stream().map(LeadReservationRepository.Payment::recordedBy),
+              payments.stream()
+                  .map(LeadReservationRepository.Payment::removal)
+                  .filter(java.util.Objects::nonNull)
+                  .map(LeadReservationRepository.Removal::removedBy),
+              corrections.stream().map(LeadReservationRepository.Correction::correctedBy))
+          .flatMap(java.util.function.Function.identity())
+          .toList();
+    }
+
+    /**
+     * One lead's payments, latest first, each with its corrections, latest first. Removed ones are
+     * among them, marked; an email's repeated report shows on the payment it is about.
+     */
     java.util.List<CrmDtos.DepositItem> of(long leadId, Map<Long, String> names) {
       return payments.stream()
-          .filter(p -> p.leadId() == leadId)
+          .filter(p -> p.leadId() == leadId && p.sameAs() == null)
           .map(
               p ->
                   new CrmDtos.DepositItem(
@@ -185,7 +227,17 @@ public class LeadReservationService {
                                       c.oldMethod(),
                                       money(c.newAmount()),
                                       c.newMethod()))
-                          .toList()))
+                          .toList(),
+                      payments.stream()
+                          .filter(e -> e.sameAs() != null && e.sameAs() == p.id())
+                          .map(LeadReservationRepository.Payment::reservedAt)
+                          .toList(),
+                      p.removal() == null
+                          ? null
+                          : new CrmDtos.DepositRemoval(
+                              p.removal().at(),
+                              names.get(p.removal().removedBy()),
+                              p.removal().reason())))
           .toList();
     }
   }
@@ -202,9 +254,13 @@ public class LeadReservationService {
 
   /** One payment on this lead, or nothing when it is not on it. */
   Optional<LeadReservationRepository.Payment> paymentOn(Lead lead, long paymentId) {
-    return reservations.paymentsOf(lead.getDealershipId(), java.util.List.of(lead.getId())).stream()
-        .filter(p -> p.id() == paymentId)
+    return paymentsOn(lead).stream()
+        .filter(p -> p.id() == paymentId && p.sameAs() == null)
         .findFirst();
+  }
+
+  private java.util.List<LeadReservationRepository.Payment> paymentsOn(Lead lead) {
+    return reservations.paymentsOf(lead.getDealershipId(), java.util.List.of(lead.getId()));
   }
 
   /**
@@ -220,7 +276,22 @@ public class LeadReservationService {
       String reason,
       long actor,
       Instant now) {
+    reservations.hold(lead.getDealershipId(), lead.getId());
     if (!reservations.correct(lead.getDealershipId(), before, amount, method, reason, actor, now)) {
+      throw new DomainException(ErrorCode.VERSION_CONFLICT);
+    }
+    reservations.matchEmails(lead.getDealershipId(), lead.getId(), before, amount);
+  }
+
+  /**
+   * ADR-162: a payment taken off the lead, whoever recorded it, with the emails that reported it
+   * too. Its row stays, so the lead's history still tells of it and the same email is not read as a
+   * new payment. Refused when someone else changed it since {@code before} was read.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void remove(
+      Lead lead, LeadReservationRepository.Payment before, String reason, long actor, Instant now) {
+    if (!reservations.remove(lead.getDealershipId(), before, reason, actor, now)) {
       throw new DomainException(ErrorCode.VERSION_CONFLICT);
     }
   }

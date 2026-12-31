@@ -63,6 +63,7 @@ public class WhatsAppChatService {
   private final LeadRepository leadRows;
   private final CustomerRepository customers;
   private final LeadCaptureService capture;
+  private final LeadReturnService returns;
   private final IdentityPort identity;
   private final AuditPort audit;
   private final JdbcTemplate jdbc;
@@ -77,6 +78,7 @@ public class WhatsAppChatService {
       LeadRepository leadRows,
       CustomerRepository customers,
       LeadCaptureService capture,
+      LeadReturnService returns,
       IdentityPort identity,
       AuditPort audit,
       JdbcTemplate jdbc,
@@ -89,6 +91,7 @@ public class WhatsAppChatService {
     this.leadRows = leadRows;
     this.customers = customers;
     this.capture = capture;
+    this.returns = returns;
     this.identity = identity;
     this.audit = audit;
     this.jdbc = jdbc;
@@ -772,6 +775,7 @@ public class WhatsAppChatService {
   }
 
   private void placed(Lead lead, Instant now, String how) {
+    returns.customerBack(lead, now);
     capture.touch(lead, inbox.source(), LeadSourceTouch.Channel.WHATSAPP, null, null, actor(), now);
     audit.record(AuditAction.WHATSAPP_CHAT_MATCHED, "LEAD", lead.getId(), null, how, null);
   }

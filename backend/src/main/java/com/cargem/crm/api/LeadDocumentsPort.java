@@ -74,6 +74,13 @@ public interface LeadDocumentsPort {
   void customerActivityNote(long dealershipId, long leadId, String body);
 
   /**
+   * As {@link #customerActivityNote}, for something the customer sent back: a document signed or
+   * acknowledged, a file uploaded. A lead hidden from the board is back on it, and its salesperson
+   * is told (ADR-163). Opening a document is not an answer.
+   */
+  void customerAnswered(long dealershipId, long leadId, String body);
+
+  /**
    * Whether the signed-in member may see this customer as a salesperson does: a member who sees
    * every lead may; anyone else only when one of the customer's leads is assigned to them
    * (OD-CDOC-4).

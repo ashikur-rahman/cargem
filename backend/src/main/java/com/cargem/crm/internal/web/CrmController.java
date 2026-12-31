@@ -243,6 +243,19 @@ public class CrmController {
     return leads.correctDeposit(publicId, depositId, body);
   }
 
+  /**
+   * EP-LBC-037 (ADR-162): take a deposit off a lead, with a reason. Sales Manager and System Admin,
+   * who are the holders of crm.configure.
+   */
+  @PostMapping("/leads/{publicId}/deposits/{depositId}/remove")
+  @PreAuthorize("hasAuthority('" + Permissions.CRM_CONFIGURE + "')")
+  public CrmDtos.LeadDetail removeDeposit(
+      @PathVariable String publicId,
+      @PathVariable long depositId,
+      @Valid @RequestBody CrmDtos.RemoveDepositRequest body) {
+    return leads.removeDeposit(publicId, depositId, body);
+  }
+
   /** EP-LBC-034 (ADR-149): mark a lead hot, warm or cold by hand, or hand it back to the system. */
   @org.springframework.web.bind.annotation.PutMapping("/leads/{publicId}/temperature")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_MOVE_LEAD + "')")

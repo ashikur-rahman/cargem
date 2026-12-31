@@ -23,7 +23,18 @@ public record CargemProperties(
 
   public record Login(int maxFailures, int lockoutMinutes) {}
 
-  public record RateLimit(int loginPerMinutePerIp, int forgotPasswordPerHourPerIp) {}
+  /**
+   * ADR-164. An address is shared by a whole office, so its limits are the higher ones; the limit
+   * that protects a person counts by account.
+   *
+   * @param loginPerMinutePerIp wrong sign-ins from one address in a minute
+   * @param forgotPasswordPerHourPerIp resets asked for from one address in an hour
+   * @param forgotPasswordPerHourPerAccount resets asked for one username or email in an hour
+   */
+  public record RateLimit(
+      int loginPerMinutePerIp,
+      int forgotPasswordPerHourPerIp,
+      int forgotPasswordPerHourPerAccount) {}
 
   /**
    * Break-glass administrator. {@code adminUsername} is the sign-in identity; when it is blank the

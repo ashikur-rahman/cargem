@@ -110,7 +110,7 @@ export default function LoginPage() {
               {error.code === "ACCOUNT_LOCKED"
                 ? "This account is temporarily locked. Try again in 15 minutes."
                 : error.code === "RATE_LIMITED"
-                  ? "Too many attempts. Please wait a minute."
+                  ? "Too many attempts. Please wait a few minutes."
                   : "Invalid username or password."}
             </p>
           )}

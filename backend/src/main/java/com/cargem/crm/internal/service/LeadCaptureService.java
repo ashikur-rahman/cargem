@@ -92,6 +92,7 @@ public class LeadCaptureService {
   private final StockMatchRepository stock;
   private final com.cargem.crm.internal.repo.CustomerContactRepository contacts;
   private final com.cargem.crm.internal.repo.LeadRegistrationRepository registrations;
+  private final LeadReturnService returns;
 
   public LeadCaptureService(
       CustomerRepository customers,
@@ -101,7 +102,9 @@ public class LeadCaptureService {
       LeadSourceTouchRepository touches,
       StockMatchRepository stock,
       com.cargem.crm.internal.repo.CustomerContactRepository contacts,
-      com.cargem.crm.internal.repo.LeadRegistrationRepository registrations) {
+      com.cargem.crm.internal.repo.LeadRegistrationRepository registrations,
+      LeadReturnService returns) {
+    this.returns = returns;
     this.contacts = contacts;
     this.registrations = registrations;
     this.customers = customers;
@@ -164,7 +167,7 @@ public class LeadCaptureService {
     if (match == CustomerMatch.MATCHED) {
       Lead open = openLeadFor(customer.getId(), vrm, in);
       if (open != null) {
-        attachVehicle(open, customer, vrm, in);
+        attach(open, customer, vrm, in);
         return new Result(open, Outcome.ATTACHED, match);
       }
     }
@@ -183,7 +186,7 @@ public class LeadCaptureService {
   public Result captureFor(Customer customer, Enquiry in) {
     Lead open = openLeadFor(customer.getId(), in.vrm(), in);
     if (open != null) {
-      attachVehicle(open, customer, in.vrm(), in);
+      attach(open, customer, in.vrm(), in);
       return new Result(open, Outcome.ATTACHED, CustomerMatch.MATCHED);
     }
     return new Result(
@@ -400,9 +403,11 @@ public class LeadCaptureService {
    * ADR-135 rule 2a: the enquiry's registration joins the open lead as an extra; the lead's own
    * stays primary, and the source it came in on stays its source. A lead with no registration yet
    * takes this one as primary. It is a vehicle of interest of the customer as well, and is linked
-   * to stock on a confirmed single match.
+   * to stock on a confirmed single match. A lead hidden from the board is back on it, whether or
+   * not the enquiry names a car (ADR-163).
    */
-  private void attachVehicle(Lead lead, Customer customer, String vrm, Enquiry in) {
+  private void attach(Lead lead, Customer customer, String vrm, Enquiry in) {
+    returns.customerBack(lead, in.now());
     if (vrm == null || !vrm.matches("[A-Z0-9]{2,10}")) {
       return;
     }

@@ -626,7 +626,7 @@ public class CustomerUploadService {
             stored.sizeBytes()));
     Object leadId = r.get("lead_id");
     if (leadId != null) {
-      crm.customerActivityNote(
+      crm.customerAnswered(
           d,
           ((Number) leadId).longValue(),
           "The customer uploaded " + item.get("label") + ". It is waiting to be checked.");

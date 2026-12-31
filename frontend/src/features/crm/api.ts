@@ -9,6 +9,9 @@ export type CorrectDepositBody = {
   version: number;
 };
 
+/** EP-LBC-037 (ADR-162): why a deposit is taken off the lead, and the version removed. */
+export type RemoveDepositBody = Pick<CorrectDepositBody, "reason" | "version">;
+
 /** EP-CUST-006: one change to a customer's profile. */
 export type CustomerChange = { at: string; by: string; what: string };
 
@@ -89,6 +92,16 @@ export const crmApi = {
   ) =>
     api.patch<LeadDetail>(
       `/crm/leads/${publicId}/deposits/${depositId}`,
+      body,
+    ),
+  /** EP-LBC-037 (ADR-162): take a deposit off the lead, with a reason. */
+  removeDeposit: (
+    publicId: string,
+    depositId: number,
+    body: RemoveDepositBody,
+  ) =>
+    api.post<LeadDetail>(
+      `/crm/leads/${publicId}/deposits/${depositId}/remove`,
       body,
     ),
   messages: (publicId: string) =>

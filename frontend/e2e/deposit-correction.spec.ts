@@ -6,8 +6,8 @@ import { totp } from "./support/totp";
 
 /**
  * ADR-146 (user 28 Dec 16:06): a Sales Manager puts right a deposit that a salesperson typed wrongly,
- * with a reason, and the lead's history keeps both. Runs as the local-only accounts of
- * `node e2e/support/seed-e2e-reception.mjs`.
+ * with a reason, and the lead's history keeps both. ADR-162 (user 31 Dec 10:26): and takes one off the
+ * lead altogether. Runs as the local-only accounts of `node e2e/support/seed-e2e-reception.mjs`.
  */
 const PASSWORD = process.env.E2E_SALES_PASSWORD ?? "e2e-crm-password-2026";
 const TOTP_SECRET = process.env.E2E_SALES_TOTP ?? "ZFAOTWMFDBWZSBY3WIBJXSWGXGNYUVI5";
@@ -146,6 +146,32 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
   await popUp(manager).getByRole("button", { name: "Cancel" }).click();
   await expect(popUp(manager)).toHaveCount(0);
 
+  // Taken off the lead, with a reason: it no longer counts and stays in the history. Not for whoever
+  // typed it.
+  await page.goto(`${leadUrl}?tab=deals`);
+  await expect(page.getByRole("tabpanel")).toContainText("£99");
+  await expect(page.getByRole("button", { name: "Remove deposit" })).toHaveCount(0);
+  await manager.getByRole("button", { name: "Remove deposit" }).click();
+  const removal = manager.getByRole("dialog", { name: "Remove deposit" });
+  await expect(removal).toContainText("£99 by card machine, typed by E2E Executive on ");
+  await removal.getByRole("button", { name: "Remove deposit" }).click();
+  await expect(removal.getByRole("alert")).toContainText("Give a reason");
+  await removal.getByLabel("Reason for removing it").fill("Paid back to the customer");
+  await removal.evaluate((d) =>
+    Promise.all(d.getAnimations().map((a) => a.finished)).then(() => {}),
+  );
+  await expectAccessible(manager, "dialog[open]");
+  await shot(manager, "7-phone-remove");
+  await removal.getByRole("button", { name: "Remove deposit" }).click();
+  await expect(removal).toHaveCount(0);
+  await expect(marker(manager, "£99")).toHaveCount(0);
+  await expect(manager.getByText("No deposit recorded.")).toBeVisible();
+  await expect(manager.getByRole("list", { name: "Changes to deposits" })).toContainText(
+    /£99 by card machine.*Paid back to the customer/s,
+  );
+  await expect(manager.getByRole("button", { name: "Remove deposit" })).toHaveCount(0);
+  await shot(manager, "8-phone-removed");
+
   // The customer comes back after the lead was lost: the new lead shows the correction as well.
   await page.goto(leadUrl);
   await markLost(page);
@@ -162,6 +188,7 @@ test("a manager corrects a mistyped deposit with a reason, and the history keeps
   const earlier = page.getByRole("dialog", { name: /^Enquiry of / });
   await expect(earlier).toContainText("Deposit corrected: £990 by bank transfer to £199 by bank transfer");
   await expect(earlier).toContainText("Deposit corrected: £199 by bank transfer to £99 by card machine");
+  await expect(earlier).toContainText("Deposit removed: £99 by card machine");
   await shot(page, "6-next-lead");
 
   await manager.context().close();

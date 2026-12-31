@@ -86,8 +86,11 @@ export default function TemperatureMark({
       if (box.current?.contains(document.activeElement)) button.current?.focus();
       close();
     };
-    // The panel does not follow the page, so scrolling closes it.
-    const onScroll = () => close();
+    // The panel does not follow the page, so scrolling closes it. A long reason scrolls inside its
+    // own box, which is not the page moving.
+    const onScroll = (e: Event) => {
+      if (!box.current?.contains(e.target as Node)) close();
+    };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);

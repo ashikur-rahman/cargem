@@ -31,6 +31,7 @@ public class LeadDocumentsAdapter implements LeadDocumentsPort {
   private final JdbcTemplate jdbc;
   private final IdentityPort identity;
   private final Clock clock;
+  private final LeadReturnService returns;
 
   public LeadDocumentsAdapter(
       LeadService leads,
@@ -39,7 +40,9 @@ public class LeadDocumentsAdapter implements LeadDocumentsPort {
       ApplicationEventPublisher events,
       JdbcTemplate jdbc,
       IdentityPort identity,
-      Clock clock) {
+      Clock clock,
+      LeadReturnService returns) {
+    this.returns = returns;
     this.leads = leads;
     this.customers = customers;
     this.messages = messages;
@@ -221,5 +224,12 @@ public class LeadDocumentsAdapter implements LeadDocumentsPort {
         leadId,
         body,
         java.sql.Timestamp.from(clock.instant()));
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void customerAnswered(long dealershipId, long leadId, String body) {
+    customerActivityNote(dealershipId, leadId, body);
+    returns.customerBack(dealershipId, leadId, clock.instant());
   }
 }

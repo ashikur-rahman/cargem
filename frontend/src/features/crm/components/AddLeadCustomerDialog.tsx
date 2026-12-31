@@ -151,13 +151,15 @@ export default function AddLeadCustomerDialog({
           <button
             type="submit"
             className="button-primary"
-            disabled={!hasContact || save.isPending}
+            disabled={!hasContact || known.checking || save.isPending}
           >
             {save.isPending
               ? "Saving…"
-              : known.match
-                ? "Link this customer"
-                : "Add customer"}
+              : known.checking
+                ? "Checking…"
+                : known.match
+                  ? "Link this customer"
+                  : "Add customer"}
           </button>
           <button type="button" className="button-secondary" onClick={onClose}>
             Cancel

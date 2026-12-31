@@ -5,6 +5,7 @@ import Icon from "@/components/ui/Icon";
 import { RegPlate } from "@/features/crm/components/LeadTags";
 import LeadVehiclesDialog from "@/features/crm/components/LeadVehiclesDialog";
 import { ReservedMarker } from "@/features/crm/components/ReservationMarkers";
+import { countedDeposits } from "@/features/crm/deposits";
 import type {
   LeadDetail,
   OpenOnRegistration,
@@ -238,7 +239,8 @@ const plain = (vrm: string) => vrm.replace(/\s/g, "");
  * lead (ADR-159), so payments for several cars name none of them; Quotes & deals lists each.
  */
 function paidOn(l: LeadDetail, registration = ""): string {
-  const paid = l.deposits?.length ? l.deposits : [l.reservation];
+  const counted = countedDeposits(l.deposits);
+  const paid = counted.length ? counted : [l.reservation];
   const cars = [...new Set(paid.map((p) => plain(p?.registration ?? "")))].filter(Boolean);
   if (cars.length > 1) return ` on ${cars.length} cars`;
   return cars[0] && cars[0] !== plain(registration) ? ` on ${cars[0]}` : "";

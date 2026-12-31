@@ -788,6 +788,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/leads/{publicId}/deposits/{depositId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/leads/{publicId}/customer": {
         parameters: {
             query?: never;
@@ -2776,6 +2792,14 @@ export interface components {
             /** Format: int64 */
             version?: number;
             corrections?: components["schemas"]["DepositCorrection"][];
+            emailReports?: string[];
+            removed?: components["schemas"]["DepositRemoval"];
+        };
+        DepositRemoval: {
+            /** Format: date-time */
+            at?: string;
+            byName?: string;
+            reason?: string;
         };
         EnquiryItem: {
             publicId?: string;
@@ -3506,6 +3530,8 @@ export interface components {
         DepositPaid: {
             amount: number;
             method?: string;
+            /** Format: int32 */
+            paymentsSeen?: number;
         };
         StageBody: {
             stageCode: string;
@@ -3589,6 +3615,11 @@ export interface components {
             };
             channel: string;
             documentPublicId?: string;
+        };
+        RemoveDepositRequest: {
+            reason?: string;
+            /** Format: int64 */
+            version: number;
         };
         CreateCustomerRequest: {
             customerType?: string;
@@ -6332,6 +6363,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Issued"];
+                };
+            };
+        };
+    };
+    removeDeposit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+                depositId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveDepositRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadDetail"];
                 };
             };
         };

@@ -199,9 +199,13 @@ export default function NewEnquiryForm({
         <button
           type="submit"
           className="button-primary"
-          disabled={create.isPending}
+          disabled={known.checking || create.isPending}
         >
-          {create.isPending ? "Saving…" : "Save enquiry"}
+          {create.isPending
+            ? "Saving…"
+            : known.checking
+              ? "Checking…"
+              : "Save enquiry"}
         </button>
         {onCancel && (
           <button type="button" className="button-secondary" onClick={onCancel}>

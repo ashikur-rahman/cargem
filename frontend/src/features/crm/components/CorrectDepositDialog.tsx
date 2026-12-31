@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { type CorrectDepositBody, crmApi } from "@/features/crm/api";
+import DepositChoice from "@/features/crm/components/DepositChoice";
 import DepositFields from "@/features/crm/components/DepositFields";
 import StageForm from "@/features/crm/components/StageForm";
 import { correctionProblem, depositInWords } from "@/features/crm/deposits";
@@ -60,25 +61,14 @@ export default function CorrectDepositDialog({
         </div>
       }
     >
-      {deposits.length > 1 && (
-        <div className="field">
-          <label htmlFor="deposit-which">Which deposit</label>
-          <select
-            id="deposit-which"
-            value={deposit.id}
-            onChange={(e) => {
-              setChosen(Number(e.target.value));
-              save.reset();
-            }}
-          >
-            {deposits.map((d) => (
-              <option key={d.id} value={d.id}>
-                {depositInWords(d.amount, d.method)}, {formatDate(d.reservedAt)}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+      <DepositChoice
+        deposits={deposits}
+        chosen={deposit}
+        onChoose={(id) => {
+          setChosen(id);
+          save.reset();
+        }}
+      />
       <CorrectionForm
         key={deposit.id}
         deposit={deposit}

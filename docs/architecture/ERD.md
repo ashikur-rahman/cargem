@@ -1125,8 +1125,11 @@ read from the email), `ingestion_id` (FK → `integration_ingestion`, `ON DELETE
 one email is recorded once; null when typed), `recorded_at`, `method` (`CARD_MACHINE`, `BANK_TRANSFER`, `STRIPE_LINK` or
 `CASH`, `ck_lres_method`; null when an email reported it), `recorded_by` (FK → `users`, `ON DELETE SET NULL`; who typed it) and
 `version` (`V22_45`; one correction never overwrites another). `amount` and `method` are the corrected ones (`ADR-146`).
-Indexes `ix_lres_lead (dealership_id, lead_id)`, `ix_lres_vrm (dealership_id, vrm)`.
-A lead counts as reserved while it has a row here, is not lost and stands at Reserved / Deposit or later. **Not a stock
+**`V22_73`** (2026-12-31, `ADR-162`, additive): `same_as_id` (FK → `lead_reservations`, `ON DELETE SET NULL`; the payment on the same lead
+that this email reported again; `ck_lres_same_as`: only an email's row, never itself) and `removed_at`, `removed_by` (FK → `users`, `ON DELETE SET
+NULL`), `removed_reason` (500; `ck_lres_removed`: a removal has a time and a reason). **A row counts only while both are empty.**
+Indexes `ix_lres_lead (dealership_id, lead_id)`, `ix_lres_vrm (dealership_id, vrm)`, `ix_lres_same_as (same_as_id)` where not null.
+A lead counts as reserved while it has a row here that counts, is not lost and stands at Reserved / Deposit or later. **Not a stock
 reservation:** `vehicle_reservations` (§6.2) is a different thing and is not written.
 
 `lead_stage_history` gains `actor_role` (120) and `site_id` (FK → `sites` with `dealership_id`, `ON DELETE RESTRICT`), as on
@@ -1157,7 +1160,7 @@ before `V22_5`); `ck_leads_customer_match`: a lead without a customer is `NONE` 
 
 `leads` additions (`V22_9`, 2026-12-15, `EP-LBC-008`): `board_hidden_at` (nullable) and `board_hidden_by` (FK → `users`
 ON DELETE SET NULL, `fk_leads_board_hidden_by`). Null means the lead shows on the board and list; set means a manager
-hid it. Additive; no existing row changes.
+hid it. Additive; no existing row changes. Both are emptied again when something new arrives from the customer (`ADR-163`).
 
 `v_lead_source_summary` (`V22_7`, M1-8): read-only view, one row per dealership and lead source —
 `leads_first_source`, `leads_won`, `leads_lost`, `leads_open` (leads whose own source it is) and `touches`,

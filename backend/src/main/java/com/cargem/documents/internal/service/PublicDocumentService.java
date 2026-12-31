@@ -201,7 +201,7 @@ public class PublicDocumentService {
                   + ") and gave permission for a credit check. This is not an approval of"
                   + " finance."
               : "The customer acknowledged " + row.title() + " (" + row.reference() + ").";
-      crm.customerActivityNote(link.dealershipId(), row.leadId(), note);
+      crm.customerAnswered(link.dealershipId(), row.leadId(), note);
     }
     return page(requireLive(link, false));
   }
@@ -279,7 +279,7 @@ public class PublicDocumentService {
                   + ") and gave permission for a credit check. This is not an approval of"
                   + " finance."
               : "The customer signed " + row.title() + " (" + row.reference() + ").";
-      crm.customerActivityNote(link.dealershipId(), row.leadId(), note);
+      crm.customerAnswered(link.dealershipId(), row.leadId(), note);
     }
     return page(requireLive(link, false));
   }

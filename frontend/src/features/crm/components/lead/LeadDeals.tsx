@@ -3,7 +3,13 @@ import Icon from "@/components/ui/Icon";
 import TableScroll from "@/components/ui/TableScroll";
 import CorrectDepositDialog from "@/features/crm/components/CorrectDepositDialog";
 import { RegPlate } from "@/features/crm/components/LeadTags";
-import { correctionLines, typedDeposits } from "@/features/crm/deposits";
+import RemoveDepositDialog from "@/features/crm/components/RemoveDepositDialog";
+import {
+  countedDeposits,
+  depositChangeInWords,
+  depositChanges,
+  typedDeposits,
+} from "@/features/crm/deposits";
 import { DEPOSIT_METHODS } from "@/features/crm/stageDetails";
 import type { LeadDetail } from "@/features/crm/types";
 import { FINANCE_STATUS, type Finance } from "@/features/documents/customerDocuments";
@@ -27,13 +33,14 @@ export default function LeadDeals({
   /** Opens the Documents tab, where finance is handled. */
   onDocuments: () => void;
 }) {
-  const [correcting, setCorrecting] = useState(false);
-  // ADR-146: a Sales Manager or System Admin puts right a deposit that was typed wrongly, also on a
-  // lead that was moved back or lost.
+  const [open, setOpen] = useState<"correct" | "remove" | null>(null);
+  const close = () => setOpen(null);
+  // A Sales Manager or System Admin puts right a deposit that was typed wrongly (ADR-146) and takes
+  // one off the lead (ADR-162), also on a lead that was moved back, won or lost.
   const canCorrect = useCan(P.crmConfigure);
   const correctable = canCorrect ? typedDeposits(l.deposits) : [];
-  const deposits = l.deposits ?? [];
-  const corrections = correctionLines(l.deposits);
+  const deposits = countedDeposits(l.deposits);
+  const changes = depositChanges(l.deposits);
   const needed = l.onRecord?.neededForWon;
   const isOpen = !l.wonAt && !l.lostAt;
   const closedAt = l.wonAt ?? l.lostAt;
@@ -84,9 +91,18 @@ export default function LeadDeals({
             <button
               type="button"
               className="button-secondary lw-small"
-              onClick={() => setCorrecting(true)}
+              onClick={() => setOpen("correct")}
             >
               <Icon name="pencil" size={13} /> Correct deposit
+            </button>
+          )}
+          {canCorrect && deposits.length > 0 && (
+            <button
+              type="button"
+              className="button-secondary lw-small"
+              onClick={() => setOpen("remove")}
+            >
+              <Icon name="x" size={13} /> Remove deposit
             </button>
           )}
         </div>
@@ -116,6 +132,12 @@ export default function LeadDeals({
                     <td>
                       {DEPOSIT_METHODS.find((m) => m.code === d.method)?.label ??
                         "Reservation email"}
+                      {/* ADR-162: the same payment, told again; it adds nothing. */}
+                      {d.emailReports?.map((at) => (
+                        <span key={at} className="history-note">
+                          Same payment in a reservation email, {formatDate(at)}
+                        </span>
+                      ))}
                     </td>
                     <td>
                       {d.registration ? (
@@ -138,11 +160,11 @@ export default function LeadDeals({
             </table>
           </TableScroll>
         )}
-        {corrections.length > 0 && (
-          <ul className="history-list lw-corrections" aria-label="Corrections">
-            {corrections.map((c, i) => (
+        {changes.length > 0 && (
+          <ul className="history-list lw-corrections" aria-label="Changes to deposits">
+            {changes.map((c, i) => (
               <li key={`${c.at}-${i}`}>
-                Corrected from {c.from} to {c.to}
+                {depositChangeInWords(c)}
                 <span className="history-note">
                   {c.reason} · by {c.by ?? "a former user"} · {formatDate(c.at)}
                 </span>
@@ -159,11 +181,18 @@ export default function LeadDeals({
         </p>
       </section>
 
-      {correcting && correctable.length > 0 && (
+      {open === "correct" && correctable.length > 0 && (
         <CorrectDepositDialog
           leadPublicId={l.publicId}
           deposits={correctable}
-          onClose={() => setCorrecting(false)}
+          onClose={close}
+        />
+      )}
+      {open === "remove" && deposits.length > 0 && (
+        <RemoveDepositDialog
+          leadPublicId={l.publicId}
+          deposits={deposits}
+          onClose={close}
         />
       )}
     </div>

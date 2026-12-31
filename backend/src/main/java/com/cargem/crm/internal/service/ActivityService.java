@@ -52,6 +52,11 @@ public class ActivityService {
   /** The longest diary window one request may read. */
   private static final Duration DIARY_MAX = Duration.ofDays(62);
 
+  private static final String TASK = "TASK";
+
+  /** A task from the system rings at once and is overdue after this long (ADR-163). */
+  private static final Duration REMIND_FOR = Duration.ofHours(1);
+
   /** A booking without an end time is taken to last this long when looking for clashes. */
   private static final Duration DEFAULT_LENGTH = Duration.ofHours(1);
 
@@ -249,6 +254,39 @@ public class ActivityService {
         withOwner ? owner : me.id(),
         new CrmDtos.ScheduleActivityRequest(
             null, null, typeCode, null, dueAt, endsAt, null, null, null, null, null));
+  }
+
+  /**
+   * ADR-163: a task the system gives a lead's salesperson: in their bell at once, due in an hour.
+   * Needs nobody signed in.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void remind(long dealership, long leadId, long responsible, String subject, Instant now) {
+    jdbc.queryForList(
+            "INSERT INTO crm_activities (dealership_id, lead_id, customer_id, type_id, subject,"
+                + " due_at, reminder_lead_minutes, responsible_user_id, created_at, updated_at)"
+                + " SELECT l.dealership_id, l.id, l.customer_id, t.id, ?, ?, ?, ?, ?, ?"
+                + " FROM leads l CROSS JOIN activity_types t"
+                + " WHERE l.id = ? AND l.dealership_id = ? AND t.code = ? RETURNING id",
+            Long.class,
+            subject,
+            Timestamp.from(now.plus(REMIND_FOR)),
+            REMIND_FOR.toMinutes(),
+            responsible,
+            Timestamp.from(now),
+            Timestamp.from(now),
+            leadId,
+            dealership,
+            TASK)
+        .forEach(
+            id ->
+                audit.record(
+                    AuditAction.ACTIVITY_SCHEDULED,
+                    "CRM_ACTIVITY",
+                    id,
+                    null,
+                    null,
+                    Map.of("leadId", leadId, "type", TASK, "responsibleUserId", responsible)));
   }
 
   /**

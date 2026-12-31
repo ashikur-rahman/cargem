@@ -457,6 +457,7 @@ Never paste `.env` into email or chat. Keep a copy of its values in the company 
 
 > **After every change to `.env`, run `sudo cargemctl apply`.** The app reads `.env` only when its containers
 > are recreated, and `apply` does exactly that. A restart, a restore or a reboot does **not** pick up the change.
+> `apply`, every update and `rollback` also start the web server afresh, so Cargem is away for a second or two (since 31 December 2026).
 
 Once the app is running (step 8), check which mail settings are really in effect (this shows names and on/off
 only, no secrets):

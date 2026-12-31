@@ -188,6 +188,16 @@ test("tabs keep what is typed; a call and a WhatsApp message are recorded on the
     /^https:\/\/wa\.me\/44770\d+\?text=Is%20Saturday%20still%20fine%3F$/,
   );
   await expect(page.getByRole("tab", { name: "WhatsApp 1" })).toBeVisible();
+  // What was typed and closed without sending is gone: every kind of message starts empty, or it would
+  // go out unseen with the next email (user 31 Dec 10:26).
+  await page.getByRole("button", { name: "Send a WhatsApp message" }).click();
+  await write.getByLabel("Message").fill("Only a note to myself");
+  await page.keyboard.press("Escape");
+  await expect(write).toHaveCount(0);
+  await page.getByRole("button", { name: "Send a WhatsApp message" }).click();
+  await expect(write.getByLabel("Message")).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(write).toHaveCount(0);
   const whatsApp = await openTab(page, "WhatsApp");
   await expect(whatsApp).toContainText("WhatsApp is not connected to Cargem.");
   await expect(whatsApp).toContainText("Is Saturday still fine?");

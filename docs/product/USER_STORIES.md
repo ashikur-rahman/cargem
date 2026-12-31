@@ -413,7 +413,7 @@ When a second reset is requested for the same user
 Then the earlier token is invalidated and only the newest token resolves
 
 AC-US-AUTH-004-04
-Given more than 3 requests from one IP within an hour
+Given more than 3 requests for one username or email, or more than 20 from one IP, within an hour (`ADR-164`)
 When another reset is requested
 Then the response is 429 RATE_LIMITED
 ```
@@ -492,7 +492,7 @@ Given five consecutive failed logins for one account
 Then the account locks for 15 minutes, LOGIN_LOCKED is audited, and the response remains 401 INVALID_CREDENTIALS
 
 AC-US-AUTH-009-02
-Given more than 5 attempts per minute from one IP
+Given more than 30 wrong attempts per minute from one IP, or more than 10 in five minutes for one username or email (`ADR-164`)
 Then the response is 429 RATE_LIMITED before the password is evaluated, and RATE_LIMIT_TRIGGERED is audited
 
 AC-US-AUTH-009-03

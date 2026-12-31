@@ -80,12 +80,10 @@ export default function ComposeDialog({
 
   function close() {
     send.reset();
-    // The email editor starts empty each time it opens, so what was typed before must not stay behind
-    // it unseen and go out with the next email.
-    if (isEmail) {
-      setSubject("");
-      setBody("");
-    }
+    // The email editor starts empty each time it opens, so nothing typed before, in any kind of
+    // message, may stay behind it unseen and go out with the next email.
+    setSubject("");
+    setBody("");
     onClose();
   }
 

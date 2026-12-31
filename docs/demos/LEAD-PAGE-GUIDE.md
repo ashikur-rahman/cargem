@@ -16,7 +16,7 @@ to the customer at the foot. Everything the old page did is still here.
 | **Mark lost** | In the stage pill; on a phone also in the bar at the foot |
 | Hot, warm, cold | The second pill |
 | £99, **Reserved elsewhere**, **Also open** | Under the primary car, a line each: **Deposit** (press it for **Quotes & deals**), **Reserved elsewhere**, **Other leads on this car** (press it for the list) |
-| **Correct deposit** | **Quotes & deals**, above the deposits |
+| **Correct deposit**, **Remove deposit** (since 31 December) | **Quotes & deals**, above the deposits |
 | Days in the stage | In the stage pill |
 | Phone, email, address with copy | Left, under the name |
 | **Schedule** | The bar, and **Appointments** |
@@ -45,7 +45,7 @@ timeline for everything, **New enquiry** with the customer's details filled in, 
 ## 2. Before you start
 
 - On the PC, open `http://localhost:8089` and sign in as usual. It is live data. A lead with a few messages shows the most.
-- A Sales Manager sees everything. A Sales Executive has no **Assign**, **Hide from board**, **Reopen lead** or **Correct deposit**, as
+- A Sales Manager sees everything. A Sales Executive has no **Assign**, **Hide from board**, **Reopen lead**, **Correct deposit** or **Remove deposit**, as
   before.
 
 ## 3. Try it

@@ -751,10 +751,14 @@ function WalkInForm({
         <button
           type="button"
           className="button-primary"
-          disabled={create.isPending}
+          disabled={known.checking || create.isPending}
           onClick={add}
         >
-          {known.match ? "Use this customer" : "Add customer"}
+          {known.checking
+            ? "Checking…"
+            : known.match
+              ? "Use this customer"
+              : "Add customer"}
         </button>
       </div>
     </fieldset>

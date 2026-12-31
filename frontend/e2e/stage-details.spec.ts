@@ -168,8 +168,19 @@ test("a lead is contacted, pays, is booked in twice, and reception sees both tim
   await stagePopUp(page).getByRole("button", { name: "Cancel" }).click();
   await expect(cardIn("RESERVED_DEPOSIT")).toBeVisible();
 
-  // Another viewing at the time this car is already booked: said, not refused.
+  // A lead that can't be read: the pop-up says so and nothing can be saved, or what is on the lead
+  // already would be asked for a second time (user 31 Dec 10:26).
+  const read = `**/api/v1/crm/leads/${leadUrl.split("/").pop()}`;
+  await page.route(read, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL_ERROR" } }));
   await cardIn("RESERVED_DEPOSIT").getByRole("button", { name: /^Move on to / }).click();
+  await expect(stagePopUp(page)).toContainText("Could not load this lead", { timeout: 15_000 });
+  await expect(stagePopUp(page).getByRole("button", { name: /^Move to / })).toBeDisabled();
+  await expectAccessible(page, "dialog");
+  await shot(page, "9-lead-not-read");
+  await page.unroute(read);
+  await stagePopUp(page).getByRole("button", { name: "Try again" }).click();
+
+  // Another viewing at the time this car is already booked: said, not refused.
   await expect(stagePopUp(page)).toContainText("10:30");
   await stagePopUp(page).getByRole("checkbox", { name: "Book another time" }).check();
   await chooseWhen(page, viewingDay, "10:45");

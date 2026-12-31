@@ -15,6 +15,19 @@
 | `CRM` and `main`, both remotes | `45739b3`, up to `V22_72` | WhatsApp chats and the faster Leads page in one push, at the user's yes (11:01) |
 | The server, `https://crm.dmsonline.co.uk` | takes `45739b3` by itself when GitHub's checks pass | Staff sign out and in once afterwards: `whatsapp.use` is a new permission |
 | The PC, port 8089 | the faster Leads page on the server of `909b998`, database `V22.49` | Without WhatsApp |
+| Branch `review-fixes-31dec` | from `45739b3`, up to `V22_73` | The six fixes of the code review and the phone search on the board (next section). **Not pushed: the user tries it on 8089 first** |
+
+### 2026-12-31: six fixes after the code review (`ADR-162`, `ADR-163`, `ADR-164`, `V22_73`)
+
+- **Asked for by the user at 10:26:** *"Fix 1 to 6 and the phone search"*. Journal `2026-12-31-review-fixes.md`. The review itself is a private report,
+  not in the repository; what the user did not choose from it stays open there.
+- **What staff notice:** a hidden lead comes back when its customer gets in touch, with a task in the bell; **Remove deposit** beside **Correct
+  deposit**; a £99 that is typed in and then emailed counts once; `07700` finds `+447700` on the board.
+- **What the server notices:** the first update to this version still runs with the old `cargemctl`. It starts the web server afresh anyway, because the
+  page changed. From then on every update, `rollback` and `apply` does.
+- **To check on the server after the update:** the audit log shows visitors' own addresses, not one and the same for everybody.
+- **Leads that have the same £99 twice from before** keep both until a Sales Manager removes one.
+- **Next free:** migration `V22_74`, decision number 165; the next `EP-LBC` endpoint is number 38.
 
 ### 2026-12-31: Leads opens faster
 
@@ -28,11 +41,10 @@
   bell. Journal `2026-12-31-whatsapp-chats.md`. **Off until the server has an access token.**
 - **The number is `+447414466073`** (user, 10:27), registered and with a payment method at Meta since 10:40. **`+447481604200` stays on its phone;
   never register, migrate or delete it.**
-- **Next free:** migration `V22_73`, decision number 162. The vehicle branch must be renumbered from `V22_73` when it is merged.
+- **Next free:** see the section above. The vehicle branch must be renumbered from there when it is merged.
 - **What the user still does,** in this order ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md)): the token and both IDs in the server's `.env` (sections 1 and
   3), *Publish* for the Meta app (section 4), a test from their own phone, the wording of the three templates (section 7).
 - **Later:** files sent by staff, more than one number, the Spring Boot update before many customers write.
-- The fixes of the code review of 31 December are on a branch of their own from `5c9b65b` and need their own yes from the user.
 
 ### Position 2026-12-30, end of day. The user goes on tomorrow, 31 December
 
@@ -44,7 +56,7 @@
 | The server, `https://crm.dmsonline.co.uk` | `5c9b65b` | Live: Meta checked the WhatsApp address there at 16:44. The address may change later (user) |
 | The PC, port 8089 | `909b998` | One step behind: without the WhatsApp page. Nothing to do unless the user wants it there |
 | Branch `feature-whatsapp` | `5c9b65b` and this handoff | Pushed with `45739b3` on 31 December |
-| Branch `vehicle-identity-29dec` | `5064de4` | Unchanged, PC only. **Its `V22_50` to `V22_60` must be renumbered from `V22_73` when it is merged** |
+| Branch `vehicle-identity-29dec` | `5064de4` | Unchanged, PC only. **Its `V22_50` to `V22_60` must be renumbered from `V22_74` when it is merged** |
 
 The next free migration and decision number are in the section above (decisions 152 to 157 belong to the vehicle branch).
 
@@ -252,7 +264,7 @@ between dealerships in the database (V23); `MD-23` narrower form pages, and the 
 **Before the public domain opens**
 
 - Upgrade the out-of-date libraries (Spring Boot 3.5 no longer gets free security updates).
-- Check the hard-coded Docker address in `Caddyfile.tunnel`.
+- ~~Check the hard-coded Docker address in `Caddyfile.tunnel`.~~ Gone since 31 December (`ADR-164`).
 - Send the pages the `Content-Security-Policy` of `SECURITY_DESIGN` §5: only the API sends it, none of the Caddy files do. The
   start-up script in `index.html` first needs its hash or a file of its own.
 - Make both repos private and give the server its own GitHub access.
@@ -322,7 +334,7 @@ Its journal: `docs/journal/2026-12-24-crm-fixes.md`.
 
 **Still open on 24 December.** Superseded: what is left of this list is in the 28 December section at the top.
 1. **Before the public domain opens:** upgrade the out-of-date libraries (Spring Boot 3.5 no longer gets free security
-   updates); check the hard-coded Docker address in `Caddyfile.tunnel`; make both repos private and give the server its
+   updates); ~~check the hard-coded Docker address in `Caddyfile.tunnel`~~ (gone, `ADR-164`); make both repos private and give the server its
    own GitHub access; disable the e2e test accounts on the PC and take their details out of the repo; make the final copy
    of the PC's data to the server.
 2. **Autodeploy silently missed updates** on 24 Dec: git refused the app folder ("dubious ownership") and `cargemctl`
