@@ -8,12 +8,12 @@
 
 ## 0. Where to start, right now
 
-### Position 2026-12-31, 11:04
+### Position 2026-12-31, 12:20
 
 | Place | Version | State |
 |---|---|---|
 | `CRM` and `main`, both remotes | `45739b3`, up to `V22_72` | WhatsApp chats and the faster Leads page in one push, at the user's yes (11:01) |
-| The server, `https://crm.dmsonline.co.uk` | takes `45739b3` by itself when GitHub's checks pass | Staff sign out and in once afterwards: `whatsapp.use` is a new permission |
+| The server, `https://crm.dmsonline.co.uk` | `45739b3` | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
 | The PC, port 8089 | the faster Leads page on the server of `909b998`, database `V22.49` | Without WhatsApp |
 | Branch `review-fixes-31dec` | from `45739b3`, up to `V22_73` | The six fixes of the code review and the phone search on the board (next section). **Not pushed: the user tries it on 8089 first** |
 
@@ -38,12 +38,12 @@
 ### 2026-12-31: WhatsApp chats on customers and leads (`ADR-161`, `V22_71`, `V22_72`)
 
 - **Built and tested:** messages arrive on the right lead, staff answer from the lead or the Inbox, templates, ticks, customers' files, search, the
-  bell. Journal `2026-12-31-whatsapp-chats.md`. **Off until the server has an access token.**
+  bell. Journal `2026-12-31-whatsapp-chats.md`. **Set up on the server since 12:20,** and the Meta app is published since 12:06.
 - **The number is `+447414466073`** (user, 10:27), registered and with a payment method at Meta since 10:40. **`+447481604200` stays on its phone;
   never register, migrate or delete it.**
 - **Next free:** see the section above. The vehicle branch must be renumbered from there when it is merged.
-- **What the user still does,** in this order ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md)): the token and both IDs in the server's `.env` (sections 1 and
-  3), *Publish* for the Meta app (section 4), a test from their own phone, the wording of the three templates (section 7).
+- **What the user still does** ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md)): the first real messages both ways with their own phone (section 4), a look
+  whether the payment method is really saved at Meta, the three templates (section 7).
 - **Later:** files sent by staff, more than one number, the Spring Boot update before many customers write.
 
 ### Position 2026-12-30, end of day. The user goes on tomorrow, 31 December

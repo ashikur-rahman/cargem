@@ -45,6 +45,20 @@ WHATSAPP_BUSINESS_ACCOUNT_ID=
 WHATSAPP_ALLOWED_RECIPIENTS=
 ```
 
+**All eight lines stay in the file, always.** A line that is missing counts as empty: without the first three Cargem stops receiving at the next
+`apply`. This shows the lines without the secrets:
+
+```
+sudo grep -n WHATSAPP /opt/cargem/app/.env | sed -E 's/(TOKEN|SECRET)[ =]+.+/\1=(hidden)/'
+```
+
+If one was lost and `apply` has not run since, the running program still has it. This copies the first three back without showing them (it was needed on
+31 December):
+
+```
+sudo sh -c '(echo; docker exec cargem-backend printenv | grep -E "^WHATSAPP_(ENABLED|APP_SECRET|VERIFY_TOKEN)=.") >> /opt/cargem/app/.env'
+```
+
 | Setting | Where it comes from |
 |---|---|
 | `WHATSAPP_APP_SECRET` | Meta, the app `dms_crm_customer`, App settings, Basic, App secret, Show |
@@ -92,8 +106,8 @@ Meta shows a token once. If it is lost or was seen by somebody, make a new one t
 | Type a wrong verify token in Meta | Meta refuses to save the address |
 | Run `curl -i -X POST -d '{}' <callback address>` | `403`, and *Refused* goes up by one |
 
-**The app must be published** (Meta, the app, **Publish** in the left menu; it lists what is missing; no review by Meta, because Cargem writes only
-for its own business). Until then Meta sends its own tests from the dashboard and
+**The app must be published**; `dms_crm_customer` is, since 31 December, 12:06. (Meta, the app, **Publish** in the left menu, the button at the lower
+right; no review by Meta, because Cargem writes only for its own business.) Until then Meta sends its own tests from the dashboard and
 [may hold back](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview) what customers write. **A test makes a
 real lead on the live server;** close it as lost afterwards.
 
@@ -145,11 +159,13 @@ hours. Cargem shows a new one within five minutes of Meta's yes; there is nothin
 
 For all three: category **Utility**, language **English (UK)**, type of variable **Name**, no header, no footer, no buttons. A text that invites or
 promotes is charged as marketing, about three times as much
-([Meta's rule](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization)). **The user has not agreed the wording yet.**
+([Meta's rule](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization)). The user makes them, which is
+the yes to the wording; "welcome to Cargem" is the user's wish (31 December, 12:20). Meta may count a greeting as marketing; WhatsApp Manager shows the
+category it chose. The texts are kept at Meta, not in Cargem, and Meta's own test message (*3p direct integration test template*) is not for customers.
 
 | Name | Text |
 |---|---|
-| `enquiry_reply` | Hello {{first_name}}, this is {{salesperson}} from Cargem. Thank you for your enquiry about our car {{vehicle}}. How can I help you with it? Please reply to this message. |
+| `enquiry_reply` | Hello {{first_name}}, welcome to Cargem. My name is {{salesperson}}. Thank you for your enquiry about our car {{vehicle}}. How can I help you with it? Please reply to this message. |
 | `viewing_reminder` | Hello {{first_name}}, this is a reminder of your viewing of our car {{vehicle}} at Cargem on {{day}} at {{time}}. If you need to change it, please reply to this message. |
 | `tried_to_reach_you` | Hello {{first_name}}, this is {{salesperson}} from Cargem. I tried to reach you about your enquiry for our car {{vehicle}}. When is a good time to call you? You can also reply here. |
 

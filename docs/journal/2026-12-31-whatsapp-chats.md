@@ -56,5 +56,15 @@ internal chat's bubbles and attachments, the bell, and Meta's pages on messages,
 
 ## 6. Next step
 
-The token and both IDs in the server's `.env`, publishing the app, a test from the user's phone, and the wording of the three templates
+The first real messages both ways with the user's phone, a look whether the payment method is really saved at Meta, and the three templates
 ([WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), section 7).
+
+## 7. Setting up the server, with the user (11:49 to 12:20)
+
+- The Meta app was published at 12:06. Publishing deletes no chats.
+- The server had the new version, but its page still showed the old settings: the changed `.env` had not been applied.
+- The changed `.env` had lost three older lines (`WHATSAPP_ENABLED`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`), because the list the user worked
+  from named only the five new ones. They were copied back from the running program before `apply`. WHATSAPP_SETUP, section 1, now says that all
+  eight must stay, and how to look at them without showing the secrets.
+- At 12:20 *Send a template* on a lead showed Meta's own test message, so the token and both IDs are right. The user asked for "welcome to
+  Cargem": it is in `enquiry_reply` now.
