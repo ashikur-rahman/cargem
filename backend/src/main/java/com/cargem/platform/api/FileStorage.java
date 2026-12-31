@@ -78,6 +78,12 @@ public interface FileStorage {
   /** The record of a stored file, if it exists and is not deleted. */
   Optional<Stored> find(long id);
 
+  /**
+   * Removes a file and its record for good, in the caller's transaction; the bytes go once it is
+   * committed. Only for what the user may erase, never for a customer's file.
+   */
+  void erase(long id);
+
   /** Opens the stored bytes; the caller closes the stream. */
   InputStream open(long id);
 }

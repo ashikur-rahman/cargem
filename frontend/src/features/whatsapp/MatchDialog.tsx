@@ -2,31 +2,38 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { activitiesApi } from "@/features/crm/activities";
-import { type WhatsAppMatch, type WhatsAppWaiting, waApi } from "./api";
+import { ApiError } from "@/lib/api-client";
+import { type WhatsAppIntakeChat, type WhatsAppMatch, waApi } from "./api";
 
 const NEW = "new";
 
 /**
- * Whose chat it is (EP-WA-009), for those who may assign leads: a customer who has the number, one
- * found by search, or a new one. The chat goes on that customer's open lead, or on a new lead.
+ * Whose chat it is (EP-WA-009, EP-WA-019), for those who may assign leads: a customer who has the
+ * number, one found by search, or a new one. The chat goes on that customer's open lead, or on a new
+ * lead.
  */
 export default function MatchDialog({
   title,
   conversationId,
   note,
   candidates,
+  find = "",
+  put = waApi.match,
   onClose,
   onPlaced,
 }: {
   title: string;
   conversationId: string;
   note: string;
-  candidates: WhatsAppWaiting["candidates"];
+  candidates: WhatsAppIntakeChat["candidates"];
+  /** What to search for at once, such as an email somebody has already. */
+  find?: string;
+  put?: typeof waApi.match;
   onClose: () => void;
   onPlaced: (leadPublicId: string) => void;
 }) {
-  const [q, setQ] = useState("");
-  const [term, setTerm] = useState("");
+  const [q, setQ] = useState(find);
+  const [term, setTerm] = useState(find);
   const [chosen, setChosen] = useState("");
   useEffect(() => {
     const t = window.setTimeout(() => setTerm(q.trim()), 250);
@@ -38,9 +45,12 @@ export default function MatchDialog({
     enabled: term.length >= 2,
   });
   const place = useMutation({
-    mutationFn: (body: WhatsAppMatch) => waApi.match(conversationId, body),
+    mutationFn: (body: WhatsAppMatch) => put(conversationId, body),
     onSuccess: (placed) => onPlaced(placed.leadPublicId),
   });
+  // The server names whoever has the number already; a second customer needs the person's word.
+  const taken =
+    chosen === NEW && place.error instanceof ApiError && place.error.code === "DUPLICATE_CUSTOMER";
   const known = new Set(candidates.map((c) => c.customerPublicId));
   const options = [
     ...candidates.map((c) => ({
@@ -107,6 +117,16 @@ export default function MatchDialog({
           </p>
         )}
         <div className="detail-actions">
+          {taken && (
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={place.isPending}
+              onClick={() => place.mutate({ newCustomer: true, sharesNumber: true })}
+            >
+              It is someone else, create it
+            </button>
+          )}
           <button type="submit" className="button-primary" disabled={!chosen || place.isPending}>
             {place.isPending ? "Saving…" : "Put the chat there"}
           </button>

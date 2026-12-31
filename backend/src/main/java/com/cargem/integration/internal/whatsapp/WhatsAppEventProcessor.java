@@ -80,6 +80,26 @@ public class WhatsAppEventProcessor {
     }
   }
 
+  /** Whoever Meta did not block, such as after 24 hours, is blocked there once they write again. */
+  @Scheduled(
+      initialDelayString = "${cargem.integration.whatsapp.block-initial-delay:PT1M}",
+      fixedDelayString = "${cargem.integration.whatsapp.block-interval:PT5M}")
+  public void scheduledBlocks() {
+    try {
+      blockWaiting();
+    } catch (RuntimeException ex) {
+      log.error("WhatsApp: blocking at Meta failed: {}", ex.getClass().getName());
+    }
+  }
+
+  /** Returns how many people Meta now blocks. */
+  public int blockWaiting() {
+    if (!settings.configured()) {
+      return 0;
+    }
+    return dealership.id().map(id -> dealership.as(id, inbox::blockWaiting)).orElse(0);
+  }
+
   /** Fetches customers' files that wait; returns how many were kept. */
   public int fetchFiles() {
     if (!settings.configured()) {
@@ -170,8 +190,8 @@ public class WhatsAppEventProcessor {
       finish(event, WhatsAppWebhookEvent.PROCESSED, null);
       if (!contents.messages().isEmpty() || !contents.written().isEmpty()) {
         log.info(
-            "WhatsApp: call {} handled, {} messages, {} written on the phone, {} waiting for a"
-                + " customer",
+            "WhatsApp: call {} handled, {} messages, {} written on the phone, {} in WhatsApp"
+                + " Intake",
             event.id(),
             contents.messages().size(),
             contents.written().size(),
@@ -198,7 +218,7 @@ public class WhatsAppEventProcessor {
         event.id());
   }
 
-  /** How many wait for a customer, and why one was not handled. */
+  /** How many are in WhatsApp Intake, and why one was not handled. */
   private record Placing(int waiting, String failure) {}
 
   private Placing place(

@@ -2,6 +2,7 @@ package com.cargem.crm.api;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
@@ -76,15 +77,17 @@ public final class WhatsAppChatDtos {
       long messageId, String leadPublicId, String person, String reason, Instant at) {}
 
   /**
-   * {@code connected}: staff can answer here. {@code waiting}: chats a person must match, for those
-   * who may. {@code accessRefusedAt} and {@code disconnectedAt}: since when Meta refuses Cargem's
-   * access token, or our number is cut off; only for administrators and only while it is so.
+   * {@code connected}: staff can answer here. {@code waiting}: chats in intake nobody has decided
+   * on, for those who may, and {@code waitingAt} the newest message in them. {@code
+   * accessRefusedAt} and {@code disconnectedAt}: since when Meta refuses Cargem's access token, or
+   * our number is cut off; only for administrators and only while it is so.
    */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record WhatsAppUnread(
       boolean connected,
       int chats,
       int waiting,
+      Instant waitingAt,
       Instant accessRefusedAt,
       Instant disconnectedAt,
       List<WhatsAppUnreadChat> latest,
@@ -93,19 +96,67 @@ public final class WhatsAppChatDtos {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record WhatsAppCandidate(String customerPublicId, String name, int openLeads) {}
 
-  /** A chat whose customer is not certain, and who it may be. */
+  /**
+   * A chat in intake (ADR-170). {@code reason}: why Cargem could not tell whose it is (AMBIGUOUS,
+   * NO_NUMBER, NUMBER_REUSED); absent for a number no customer has. {@code since}: when they first
+   * wrote. {@code atMeta}: for a blocked person, whether Meta blocks them too.
+   */
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record WhatsAppWaiting(
+  public record WhatsAppIntakeItem(
       String conversationId,
+      String state,
       String person,
       String phone,
       String reason,
+      Instant since,
       Instant lastAt,
+      String snippet,
+      String reviewedBy,
+      Instant reviewedAt,
+      Boolean atMeta) {}
+
+  /** One page of a tab, newest first, and how many chats each tab holds. */
+  public record WhatsAppIntakeList(
+      List<WhatsAppIntakeItem> items, boolean more, int fresh, int junk, int blocked) {}
+
+  /**
+   * One chat to decide on. {@code stranger}: it may be put in junk or blocked, as no customer has
+   * the number. {@code registration} and {@code email} are found in the messages and only offered.
+   */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record WhatsAppIntakeChat(
+      WhatsAppIntakeItem chat,
+      boolean stranger,
+      String firstName,
+      String lastName,
+      String registration,
+      String email,
+      boolean earlier,
       List<WhatsAppMessage> messages,
       List<WhatsAppCandidate> candidates) {}
 
-  /** One of the three: a lead, a customer, or a new customer. */
-  public record WhatsAppMatch(String leadPublicId, String customerPublicId, Boolean newCustomer) {}
+  /** {@code state}: NEW, JUNK or BLOCKED. */
+  public record WhatsAppIntakeState(@NotNull @Pattern(regexp = "NEW|JUNK|BLOCKED") String state) {}
+
+  /** {@code note}: what WhatsApp did not do, and why, in our words; absent when all is done. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record WhatsAppIntakeDecided(String state, String note) {}
+
+  /**
+   * One of the three: a lead, a customer, or a new customer. The rest is for the lead that is made:
+   * who it is about, and the salesperson who gets it. {@code sharesNumber}: a new customer although
+   * another one has the number or email.
+   */
+  public record WhatsAppMatch(
+      String leadPublicId,
+      String customerPublicId,
+      Boolean newCustomer,
+      @Size(max = 80) String firstName,
+      @Size(max = 80) String lastName,
+      @Size(max = 254) String email,
+      @Size(max = 20) String vehicleRegistration,
+      Long assignTo,
+      Boolean sharesNumber) {}
 
   public record WhatsAppPlaced(String leadPublicId) {}
 

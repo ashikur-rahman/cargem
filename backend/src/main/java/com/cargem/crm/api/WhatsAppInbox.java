@@ -32,7 +32,9 @@ public interface WhatsAppInbox {
   enum Placed {
     ON_LEAD,
     NEW_LEAD,
-    /** The customer is not certain: a person matches it. */
+    /**
+     * In WhatsApp Intake: no customer has the number, or it is not certain whose it is (ADR-170).
+     */
     WAITING,
     /** Written on our phone to somebody who has no lead: it shows once they answer. */
     KEPT,
@@ -65,6 +67,12 @@ public interface WhatsAppInbox {
 
   /** How many files are not fetched yet. */
   long filesWaiting();
+
+  /**
+   * Asks Meta to block whoever is blocked in Cargem only and wrote since Meta refused; returns how
+   * many it blocked.
+   */
+  int blockWaiting();
 
   /** Marks messages that never got an answer from Meta as not confirmed; never sends again. */
   int expireUnanswered();

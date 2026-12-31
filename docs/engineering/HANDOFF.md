@@ -2,20 +2,30 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-31 · WhatsApp chats, the faster Leads page and the six review fixes are on `main` · start with the section just below · the script prints the exact commit.
+> **Last updated:** 2026-12-31 · WhatsApp chats, the faster Leads page, the six review fixes and WhatsApp Intake are on `main` · start with the section just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
 
-### Position 2026-12-31, 14:18
+### Position 2026-12-31, 16:45
 
 | Place | Version | State |
 |---|---|---|
-| `CRM` and `main`, both remotes | `d9574a3`, up to `V22_73` | 11:04 WhatsApp chats and the faster Leads page (`45739b3`); 14:14 the six fixes of the code review and the phone search (`3cbc679`); 14:18 the whole WhatsApp chat on each of a customer's leads, and **connect the number again**, needed after Meta approves a new name. All at the user's yes |
-| The server, `https://crm.dmsonline.co.uk` | `d9574a3` since about 14:29 | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
-| The PC, port 8089 | `3cbc679` since 14:10, database `V22.73` | WhatsApp is off there. Way back: the images `cargem-backend-before-review-fixes` and `cargem-frontend-before-review-fixes`, and a dump of the database from just before |
-| Branch `whatsapp-phone-31dec` | on top of `d9574a3`, `V22_74` (data only) | What staff write in WhatsApp on the phone (next section). **Goes to `main` only with the user's yes; if `main` has `V22_74`, it has gone** |
+| `CRM` and `main`, both remotes | this version, up to `V22_76` | 11:04 WhatsApp chats and the faster Leads page (`45739b3`); 14:14 the six fixes of the code review and the phone search (`3cbc679`); 14:18 the whole WhatsApp chat on each of a customer's leads, and **connect the number again**, needed after Meta approves a new name; 14:54 what staff write in WhatsApp on the phone (`d7890a9`); 15:47 every car on the lead can be chosen when booking (`cb4931e`); 16:45 WhatsApp Intake. All at the user's yes |
+| The server, `https://crm.dmsonline.co.uk` | `cb4931e` since about 16:03; it takes this version by itself, about 15 minutes after the push | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
+| The PC, port 8089 | `3cbc679` since 14:10, updated since: its database was at `V22.74` at 16:33 | WhatsApp is off there. Way back: the images `cargem-backend-before-review-fixes` and `cargem-frontend-before-review-fixes`, and a dump of the database from just before |
+| The PC, port 8092 | WhatsApp Intake, containers `cargem-intake-trial-*` | The trial copy, with a copy of 8089's data and nothing connected. Not needed any more: `bash trial-copy.sh remove` in `build/whatsapp-intake-trial` takes it away |
+
+### 2026-12-31: WhatsApp Intake (`ADR-170`, `V22_76`)
+
+- **The user's wish** (15:33, approved 15:36 with permanent delete): WhatsApp from a number no customer has makes no lead by itself any more. It waits on a page of
+  its own, where a Sales Manager, Sales Controller or System Admin presses **Lead**, **Block User** or **Send to Junk**; in Junk and Blocked also
+  **Delete**. Journal `2026-12-31-whatsapp-intake.md`.
+- **On `main` at the user's yes** (16:39), after a trial copy on the PC. **Open:** on the live server, Lead, Junk, Block and Unblock are tried with a spare phone
+  ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md), section 4): only then is it known whether Meta blocks for a number that is on a phone too.
+- **Next free:** migration `V22_77` (`V22_75` is unused), decision number 171 (166 to 169 belong to the review branch), `CRM-R-130`; the next
+  `EP-WA` endpoint is number 20, the next `EP-LBC` number 38.
 
 ### 2026-12-31: what staff write in WhatsApp on the phone (`ADR-165`, `V22_74`)
 
@@ -25,7 +35,7 @@
   administrators when Meta cuts it off.
 - **Switched on at Meta** since 14:48 (`smb_message_echoes`, user's picture). Calls that arrive before the update are handled after it.
 - **Open:** the user changes the name on the phone to *Cargem* (section 6), and one real message from the phone is to be seen in Cargem.
-- **Next free:** migration `V22_75`, decision number 166; the next `EP-LBC` endpoint is number 38.
+- **Next free:** see the section above.
 
 ### 2026-12-31: six fixes after the code review (`ADR-162`, `ADR-163`, `ADR-164`, `V22_73`)
 

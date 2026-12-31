@@ -74,8 +74,14 @@ class WhatsAppChatTest extends IntegrationTestBase {
 
   private static final List<String> TOKENS = new CopyOnWriteArrayList<>();
 
+  /** Whom Meta was asked to block or unblock. */
+  private static final List<String> BLOCKS = new CopyOnWriteArrayList<>();
+
   /** Customers' files at Meta, by id. */
   private static final Map<String, byte[]> FILES = new java.util.concurrent.ConcurrentHashMap<>();
+
+  /** Runs once, while a file is on its way from Meta. */
+  private static volatile Runnable meanwhile;
 
   private static volatile int errorCode;
   private static volatile int errorsLeft;
@@ -95,6 +101,10 @@ class WhatsAppChatTest extends IntegrationTestBase {
   @Autowired private WhatsAppEventProcessor processor;
   @Autowired private WhatsAppCloudApi api;
 
+  @org.springframework.beans.factory.annotation.Value("${cargem.storage.root}")
+  private String storageRoot;
+
+  private long auditedBefore;
   private int run;
   private HttpSession exec;
   private HttpSession other;
@@ -121,7 +131,31 @@ class WhatsAppChatTest extends IntegrationTestBase {
             String path = exchange.getRequestURI().getPath();
             if (path.endsWith("/message_templates")) {
               out = TEMPLATES;
+            } else if (path.endsWith("/block_users")) {
+              boolean blocking = "POST".equals(exchange.getRequestMethod());
+              JsonNode who = json.readTree(in).at("/block_users/0");
+              BLOCKS.add(
+                  (blocking ? "block " : "unblock ")
+                      + who.path("user").asText(who.path("user_id").asText()));
+              if (errorsLeft > 0) {
+                errorsLeft--;
+                status = 400;
+                out =
+                    "{\"error\":{\"code\":139100},\"block_users\":{\"failed_users\":[{\"errors\":"
+                        + "[{\"code\":"
+                        + errorCode
+                        + "}]}]}}";
+              } else {
+                out =
+                    "{\"block_users\":{\"%s\":[{\"input\":\"x\",\"wa_id\":\"x\"}]}}"
+                        .formatted(blocking ? "added_users" : "removed_users");
+              }
             } else if (path.startsWith("/file/")) {
+              Runnable now = meanwhile;
+              if (now != null) {
+                meanwhile = null;
+                now.run();
+              }
               byte[] file = FILES.get(path.substring(6));
               exchange.sendResponseHeaders(file == null ? 404 : 200, file == null ? -1 : 0);
               if (file != null) {
@@ -227,9 +261,12 @@ class WhatsAppChatTest extends IntegrationTestBase {
     jdbc.execute(
         "TRUNCATE TABLE whatsapp_webhook_events, whatsapp_conversations, leads, customers"
             + " RESTART IDENTITY CASCADE");
+    auditedBefore = jdbc.queryForObject("SELECT COALESCE(max(id), 0) FROM audit_logs", Long.class);
     ASKED.clear();
+    BLOCKS.clear();
     TOKENS.clear();
     FILES.clear();
+    meanwhile = null;
     errorsLeft = 0;
     breakOff = false;
     registered = false;
@@ -253,11 +290,21 @@ class WhatsAppChatTest extends IntegrationTestBase {
   // ------------------------------------------------------------------ whose message it is
 
   @Test
-  @DisplayName("an unknown number becomes one customer and one lead, with everything they write")
+  @DisplayName(
+      "an unknown number waits in intake; made a lead, everything they wrote and write is on it")
   void unknownNumber() throws Exception {
     arrive(text("wamid.1", ROBIN, "GB.1", "Is the Golf still there?", now()));
     arrive(text("wamid.2", ROBIN, "GB.1", "Hello?", now()));
 
+    assertThat(count("customers")).isZero();
+    assertThat(count("leads")).isZero();
+    assertThat(states()).containsOnly("PROCESSED");
+    JsonNode held = held();
+    assertThat(held.at("/chat/phone").asText()).isEqualTo("+447700900123");
+    assertThat(held.get("stranger").asBoolean()).isTrue();
+    assertThat(held.get("messages")).hasSize(2);
+    String placed = makeLead(held, Map.of());
+    assertThat(intake("NEW")).isEmpty();
     assertThat(count("customers")).isEqualTo(1);
     assertThat(count("leads")).isEqualTo(1);
     Map<String, Object> lead =
@@ -274,8 +321,10 @@ class WhatsAppChatTest extends IntegrationTestBase {
         .containsEntry("last_name", "Test")
         .containsEntry("assigned_user_id", null)
         .containsEntry("touches", "WHATSAPP");
-    assertThat(texts(manager, onlyLead())).containsExactly("Is the Golf still there?", "Hello?");
-    assertThat(states()).containsOnly("PROCESSED");
+    arrive(text("wamid.3", ROBIN, "GB.1", "Thanks", now()));
+    assertThat(texts(manager, placed))
+        .containsExactly("Is the Golf still there?", "Hello?", "Thanks");
+    assertThat(count("leads")).isEqualTo(1);
   }
 
   @Test
@@ -297,7 +346,8 @@ class WhatsAppChatTest extends IntegrationTestBase {
     ReflectionTestUtils.setField(processor, "caughtUp", false);
     processor.run();
 
-    assertThat(texts(manager, onlyLead())).containsExactly("Open on Saturday?");
+    assertThat(held().at("/messages/0/text").asText()).isEqualTo("Open on Saturday?");
+    assertThat(held().get("messages")).hasSize(1);
     assertThat(states()).containsExactlyInAnyOrder("PROCESSED", "UNKNOWN_NUMBER");
   }
 
@@ -330,10 +380,10 @@ class WhatsAppChatTest extends IntegrationTestBase {
     hide(theirs);
     arrive(text("wamid.2", null, "GB.9", "Sam here", now()));
     assertThat(count("leads WHERE board_hidden_at IS NOT NULL")).as("still waiting").isEqualTo(1);
-    JsonNode held = json(manager.getRaw(CRM + "/whatsapp/waiting")).get(0);
+    JsonNode held = held();
     json(
         manager.post(
-            CRM + "/whatsapp/chats/" + held.get("conversationId").asText() + "/match",
+            CRM + "/whatsapp/chats/" + held.at("/chat/conversationId").asText() + "/match",
             Map.of("leadPublicId", theirs)));
     assertThat(count("leads WHERE board_hidden_at IS NOT NULL")).isZero();
     assertThat(backInTheBell(other)).isEqualTo(1);
@@ -353,12 +403,12 @@ class WhatsAppChatTest extends IntegrationTestBase {
     assertThat(count("leads")).isEqualTo(2);
     assertThat(json(manager.getRaw(CRM + "/whatsapp/unread")).get("waiting").asInt()).isEqualTo(1);
     assertThat(json(exec.getRaw(CRM + "/whatsapp/unread")).get("waiting").asInt()).isZero();
-    assertThat(exec.getRaw(CRM + "/whatsapp/waiting").getStatusCode().value()).isEqualTo(403);
-    JsonNode held = json(manager.getRaw(CRM + "/whatsapp/waiting")).get(0);
-    assertThat(held.get("reason").asText()).isEqualTo("AMBIGUOUS");
+    assertThat(exec.getRaw(CRM + "/whatsapp/intake").getStatusCode().value()).isEqualTo(403);
+    JsonNode held = held();
+    assertThat(held.at("/chat/reason").asText()).isEqualTo("AMBIGUOUS");
     assertThat(held.get("candidates")).hasSize(2);
     assertThat(held.get("messages").get(0).get("text").asText()).isEqualTo("It's me");
-    String match = CRM + "/whatsapp/chats/" + held.get("conversationId").asText() + "/match";
+    String match = CRM + "/whatsapp/chats/" + held.at("/chat/conversationId").asText() + "/match";
     assertThat(exec.post(match, Map.of("leadPublicId", mine)).getStatusCode().value())
         .isEqualTo(403);
     assertThat(manager.post(match, Map.of()).getStatusCode().value()).isEqualTo(422);
@@ -385,11 +435,11 @@ class WhatsAppChatTest extends IntegrationTestBase {
     arrive(text("wamid.1", null, "GB.9", "Hi", now()));
 
     assertThat(count("leads")).isEqualTo(1);
-    JsonNode held = json(manager.getRaw(CRM + "/whatsapp/waiting")).get(0);
-    assertThat(held.get("reason").asText()).isEqualTo("NO_NUMBER");
-    assertThat(held.has("phone")).isFalse();
+    JsonNode held = held();
+    assertThat(held.at("/chat/reason").asText()).isEqualTo("NO_NUMBER");
+    assertThat(held.get("chat").has("phone")).isFalse();
     manager.post(
-        CRM + "/whatsapp/chats/" + held.get("conversationId").asText() + "/match",
+        CRM + "/whatsapp/chats/" + held.at("/chat/conversationId").asText() + "/match",
         Map.of("leadPublicId", lead));
     arrive(text("wamid.2", null, "GB.9", "Again", now()));
     assertThat(texts(exec, lead)).containsExactly("Hi", "Again");
@@ -409,15 +459,18 @@ class WhatsAppChatTest extends IntegrationTestBase {
     arrive(text("wamid.3", ROBIN, "GB.2", "Me again", now()));
 
     assertThat(texts(exec, lead)).containsExactly("From Robin");
-    JsonNode held = json(manager.getRaw(CRM + "/whatsapp/waiting"));
-    assertThat(held).hasSize(1);
-    assertThat(held.get(0).get("reason").asText()).isEqualTo("NUMBER_REUSED");
-    assertThat(held.get(0).get("messages")).hasSize(2);
+    assertThat(intake("NEW")).hasSize(1);
+    JsonNode held = held();
+    assertThat(held.at("/chat/reason").asText()).isEqualTo("NUMBER_REUSED");
+    assertThat(held.get("stranger").asBoolean()).isTrue();
+    assertThat(held.get("messages")).hasSize(2);
+    String match = CRM + "/whatsapp/chats/" + held.at("/chat/conversationId").asText() + "/match";
+    ResponseEntity<String> doubled = manager.post(match, Map.of("newCustomer", true));
+    assertThat(doubled.getStatusCode().value()).isEqualTo(409);
+    assertThat(doubled.getBody()).contains("Robin").contains("already has this number");
 
     String placed =
-        json(manager.post(
-                CRM + "/whatsapp/chats/" + held.get(0).get("conversationId").asText() + "/match",
-                Map.of("newCustomer", true)))
+        json(manager.post(match, Map.of("newCustomer", true, "sharesNumber", true)))
             .get("leadPublicId")
             .asText();
     assertThat(placed).isNotEqualTo(lead);
@@ -444,14 +497,14 @@ class WhatsAppChatTest extends IntegrationTestBase {
     ((ObjectNode) again.get("entry").get(0)).put("id", "2");
     arrive(again);
 
-    assertThat(count("leads")).isEqualTo(2);
+    assertThat(count("leads")).isZero();
     assertThat(
             jdbc.queryForList(
-                "SELECT c.first_name || ': ' || m.body FROM lead_messages m"
-                    + " JOIN leads l ON l.id = m.lead_id JOIN customers c ON c.id = l.customer_id"
+                "SELECT c.profile_name || ': ' || m.body FROM lead_messages m"
+                    + " JOIN whatsapp_conversations c ON c.id = m.conversation_id"
                     + " ORDER BY m.id",
                 String.class))
-        .containsExactly("Robin: From Robin", "Alex: From Alex");
+        .containsExactly("Robin Test: From Robin", "Alex: From Alex");
   }
 
   @Test
@@ -740,19 +793,20 @@ class WhatsAppChatTest extends IntegrationTestBase {
   }
 
   @Test
-  @DisplayName("writing to somebody Cargem does not know opens no lead; their answer does")
+  @DisplayName(
+      "staff who write to somebody Cargem does not know wait for nothing; the answer goes to intake")
   void strangerOnThePhone() throws Exception {
     arrive(onThePhone("wamid.P1", ROBIN, "GB.1", "The parts are here", now().minusSeconds(60)));
     assertThat(count("leads")).isZero();
     assertThat(count("customers")).isZero();
-    assertThat(json(manager.getRaw(CRM + "/whatsapp/waiting"))).isEmpty();
+    assertThat(intake("NEW")).isEmpty();
     assertThat(states()).containsOnly("PROCESSED");
 
     arrive(text("wamid.1", ROBIN, "GB.1", "Thanks. And a car?", now()));
 
-    assertThat(count("customers")).isEqualTo(1);
-    assertThat(texts(manager, onlyLead()))
-        .containsExactly("The parts are here", "Thanks. And a car?");
+    assertThat(count("customers")).isZero();
+    String lead = makeLead(held(), Map.of());
+    assertThat(texts(manager, lead)).containsExactly("The parts are here", "Thanks. And a car?");
     assertThat(count("lead_messages WHERE lead_id IS NULL")).isZero();
   }
 
@@ -782,12 +836,12 @@ class WhatsAppChatTest extends IntegrationTestBase {
     lead(other, "07700900777", "Sam");
     jdbc.update("UPDATE customers SET mobile = '+447700900123' WHERE first_name = 'Sam'");
     arrive(onThePhone("wamid.P1", ROBIN, "GB.1", "Hello", now()));
-    JsonNode held = json(manager.getRaw(CRM + "/whatsapp/waiting")).get(0);
-    assertThat(held.get("reason").asText()).isEqualTo("AMBIGUOUS");
+    JsonNode held = held();
+    assertThat(held.at("/chat/reason").asText()).isEqualTo("AMBIGUOUS");
     assertThat(held.at("/messages/0/actorName").asText()).isEqualTo("From the phone");
     json(
         manager.post(
-            CRM + "/whatsapp/chats/" + held.get("conversationId").asText() + "/match",
+            CRM + "/whatsapp/chats/" + held.at("/chat/conversationId").asText() + "/match",
             Map.of("leadPublicId", mine)));
     assertThat(texts(exec, mine)).containsExactly("Hello");
   }
@@ -1062,7 +1116,9 @@ class WhatsAppChatTest extends IntegrationTestBase {
     // Whoever has the wrong number answers after all: not Robin.
     arrive(text("wamid.1", ROBIN, "GB.5", "Who is this?", now()));
     assertThat(texts(exec, lead)).doesNotContain("Who is this?").hasSize(2);
-    assertThat(count("customers")).isEqualTo(2);
+    assertThat(count("customers")).isEqualTo(1);
+    assertThat(held().at("/messages/0/text").asText()).isEqualTo("Who is this?");
+    assertThat(held().get("messages")).as("not what Robin was sent").hasSize(1);
     arrive(text("wamid.2", "447700900321", "GB.1", "Robin here", now()));
     assertThat(texts(exec, lead)).contains("Robin here").hasSize(3);
   }
@@ -1081,6 +1137,395 @@ class WhatsAppChatTest extends IntegrationTestBase {
     // A manager's word counts for more than the number on the profile.
     jdbc.update("UPDATE whatsapp_conversations SET matched_by = (SELECT min(id) FROM users)");
     assertThat(chat(exec, lead).get("phone").asText()).isEqualTo("+447700900123");
+  }
+
+  // ------------------------------------------------------------------ intake (ADR-170)
+
+  @Test
+  @DisplayName(
+      "the lead form: what was found is offered, what was typed counts, no double customer")
+  void leadForm() throws Exception {
+    lead(exec, "07700900777", "Sam");
+    jdbc.update("UPDATE customers SET email = 'sam@example.test'");
+    arrive(text("wamid.0", ROBIN, "GB.1", "I live in SE10 and drive a lot", now()));
+    assertThat(held().has("registration")).isFalse();
+    arrive(text("wamid.1", ROBIN, "GB.1", "Is ab12 cde there? Mail Robin.T@Example.test.", now()));
+    arrive(onThePhone("wamid.P1", ROBIN, "GB.1", "No, but XY70 ZZZ is", now()));
+    JsonNode held = held();
+    assertThat(held.get("firstName").asText()).isEqualTo("Robin");
+    assertThat(held.get("registration").asText()).as("not what staff wrote").isEqualTo("AB12CDE");
+    assertThat(held.get("email").asText()).isEqualTo("robin.t@example.test");
+    assertThat(count("leads")).as("nothing is made by looking").isEqualTo(1);
+
+    String match = address(held.get("chat")) + "/match";
+    Map<String, Object> form = new HashMap<>();
+    form.put("newCustomer", true);
+    form.put("firstName", "robin@example.test");
+    assertThat(manager.post(match, form).getBody()).contains("is not a person's name");
+    form.put("firstName", "Robyn");
+    form.put("lastName", "Tester");
+    form.put("vehicleRegistration", "ab12 cde");
+    form.put("email", "SAM@example.test");
+    ResponseEntity<String> doubled = manager.post(match, form);
+    assertThat(doubled.getStatusCode().value()).isEqualTo(409);
+    assertThat(doubled.getBody()).contains("DUPLICATE_CUSTOMER").contains("Sam");
+    assertThat(count("customers")).isEqualTo(1);
+
+    form.put("email", "robin.t@example.test");
+    form.put(
+        "assignTo",
+        jdbc.queryForObject(
+            "SELECT id FROM users WHERE email = ?", Long.class, "wc.exec" + run + "@example.test"));
+    String lead = json(manager.post(match, form)).get("leadPublicId").asText();
+    assertThat(texts(exec, lead)).as("it is the salesperson's").hasSize(3);
+    assertThat(
+            jdbc.queryForMap(
+                "SELECT c.first_name, c.last_name, c.email::text, l.vehicle_vrm FROM leads l"
+                    + " JOIN customers c ON c.id = l.customer_id WHERE l.public_id = ?::uuid",
+                lead))
+        .containsEntry("first_name", "Robyn")
+        .containsEntry("last_name", "Tester")
+        .containsEntry("email", "robin.t@example.test")
+        .containsEntry("vehicle_vrm", "AB12CDE");
+  }
+
+  @Test
+  @DisplayName(
+      "junk rings nobody and stays junk, until it is taken back or a customer has the number")
+  void junk() throws Exception {
+    arrive(text("wamid.1", ROBIN, "GB.1", "Cheap tyres!", now()));
+    assertThat(waiting()).isEqualTo(1);
+    String chat = address(intake("NEW").get(0));
+    assertThat(json(decide(chat, "JUNK")).get("state").asText()).isEqualTo("JUNK");
+    arrive(text("wamid.2", ROBIN, "GB.1", "Very cheap!", now()));
+    assertThat(waiting()).isZero();
+    assertThat(intake("NEW")).isEmpty();
+    JsonNode item = intake("JUNK").get(0);
+    assertThat(item.get("snippet").asText()).isEqualTo("Very cheap!");
+    assertThat(item.get("reviewedBy").asText()).isEqualTo("Test User");
+    assertThat(BLOCKS).isEmpty();
+
+    json(decide(chat, "NEW"));
+    assertThat(waiting()).isEqualTo(1);
+    json(decide(chat, "JUNK"));
+    String lead = lead(exec, "07700900123", "Robin");
+    assertThat(decide(chat, "BLOCKED").getBody()).contains("Robin").contains("a customer");
+    assertThat(manager.delete(chat).getStatusCode().value()).isEqualTo(422);
+    arrive(text("wamid.3", ROBIN, "GB.1", "And a Golf?", now()));
+    assertThat(texts(exec, lead)).containsExactly("Cheap tyres!", "Very cheap!", "And a Golf?");
+    assertThat(intake("JUNK")).isEmpty();
+    assertThat(audited())
+        .containsExactly(
+            "WHATSAPP_CHAT_REVIEWED put in junk",
+            "WHATSAPP_CHAT_REVIEWED taken out of junk",
+            "WHATSAPP_CHAT_REVIEWED put in junk");
+  }
+
+  @Test
+  @DisplayName("a blocked person is blocked at Meta too, and stays so until Meta takes it back")
+  void block() throws Exception {
+    arrive(text("wamid.1", ROBIN, "GB.1", "Rude words", now()));
+    String chat = address(intake("NEW").get(0));
+    assertThat(json(decide(chat, "BLOCKED")).has("note")).isFalse();
+    assertThat(BLOCKS).containsExactly("block +447700900123");
+    assertThat(intake("BLOCKED").get(0).get("atMeta").asBoolean()).isTrue();
+    assertThat(processor.blockWaiting()).isZero();
+    assertThat(decide(chat, "JUNK").getStatusCode().value()).isEqualTo(422);
+
+    // Also when somebody makes a customer with the number, nothing of it moves by itself.
+    arrive(text("wamid.2", ROBIN, "GB.1", "Sent before Meta knew", now()));
+    String lead = lead(exec, "07700900123", "Robin");
+    arrive(text("wamid.3", ROBIN, "GB.1", "And this", now()));
+    assertThat(texts(exec, lead)).isEmpty();
+    assertThat(chat(exec, lead).get("blocked").asText()).contains("blocked");
+    assertThat(send(exec, lead, "Hello").getStatusCode().value()).isEqualTo(422);
+    assertThat(waiting()).isZero();
+
+    errorCode = 139103;
+    errorsLeft = 1;
+    assertThat(decide(chat, "NEW").getBody()).contains("They are still blocked");
+    assertThat(intake("BLOCKED")).hasSize(1);
+    assertThat(json(decide(chat, "NEW")).has("note")).isFalse();
+    assertThat(BLOCKS.get(BLOCKS.size() - 1)).isEqualTo("unblock +447700900123");
+    assertThat(intake("BLOCKED")).isEmpty();
+    assertThat(intake("NEW")).hasSize(1);
+  }
+
+  @Test
+  @DisplayName("nobody stays blocked here because Meta does not know of the block any more")
+  void unblockRefused() throws Exception {
+    arrive(text("wamid.1", ROBIN, "GB.1", "Rude words", now()));
+    String chat = address(intake("NEW").get(0));
+    json(decide(chat, "BLOCKED"));
+    errorCode = 100;
+    errorsLeft = 1;
+    assertThat(json(decide(chat, "NEW")).get("note").asText())
+        .contains("Unblocked in Cargem")
+        .contains("may still be blocked on WhatsApp");
+    assertThat(intake("NEW")).hasSize(1);
+  }
+
+  @Test
+  @DisplayName(
+      "somebody Meta does not block yet is blocked here, and at Meta once they write again")
+  void blockLater() throws Exception {
+    arrive(text("wamid.1", null, "GB.9", "Rude words", now().minus(2, ChronoUnit.DAYS)));
+    String chat = address(intake("NEW").get(0));
+    errorCode = 131047;
+    errorsLeft = 1;
+    assertThat(json(decide(chat, "BLOCKED")).get("note").asText())
+        .contains("Blocked in Cargem only")
+        .contains("last 24 hours");
+    assertThat(intake("BLOCKED").get(0).get("atMeta").asBoolean()).isFalse();
+    assertThat(processor.blockWaiting()).isZero();
+    assertThat(BLOCKS).hasSize(1);
+
+    // Meta refuses once more: it is not asked over and over, only when they write again.
+    arrive(text("wamid.2", null, "GB.9", "More of them", now().plusSeconds(5)));
+    errorCode = 139101;
+    errorsLeft = 1;
+    assertThat(processor.blockWaiting()).isZero();
+    assertThat(processor.blockWaiting()).isZero();
+    assertThat(BLOCKS).hasSize(2);
+    arrive(text("wamid.3", null, "GB.9", "And more", now().plusSeconds(5)));
+    // A fault on Meta's side is no answer, so it is asked again by itself.
+    errorCode = 139103;
+    errorsLeft = 1;
+    assertThat(processor.blockWaiting()).isZero();
+    assertThat(processor.blockWaiting()).isEqualTo(1);
+    assertThat(BLOCKS).hasSize(4).containsOnly("block GB.9");
+    assertThat(intake("BLOCKED").get(0).get("atMeta").asBoolean()).isTrue();
+  }
+
+  @Test
+  @DisplayName("deleting erases messages, files and what Meta sent, and nothing of anybody else")
+  void deleted() throws Exception {
+    FILES.put("41", photo());
+    ObjectNode both = text("wamid.1", ROBIN, "GB.1", "Secret of Robin", now());
+    ObjectNode alex = text("wamid.2", "447700900456", "GB.2", "Alex asks", now());
+    ((ArrayNode) value(both).get("messages")).add(value(alex).get("messages").get(0));
+    ((ArrayNode) value(both).get("contacts")).add(value(alex).get("contacts").get(0));
+    arrive(both);
+    ObjectNode picture =
+        asKind(
+            text("wamid.3", ROBIN, "GB.1", "x", now()),
+            "image",
+            "{\"id\":\"41\",\"mime_type\":\"image/jpeg\",\"caption\":\"Secret picture\"}");
+    arrive(picture);
+    assertThat(processor.fetchFiles()).isEqualTo(1);
+    int files = count("stored_files");
+    java.nio.file.Path stored = storedFile();
+    assertThat(stored).exists();
+    String file =
+        CRM
+            + "/whatsapp/messages/"
+            + jdbc.queryForObject("SELECT message_id FROM whatsapp_media", Long.class)
+            + "/file";
+    assertThat(manager.getRaw(file).getStatusCode().value()).isEqualTo(200);
+    assertThat(exec.getRaw(file).getStatusCode().value()).isEqualTo(404);
+    String chat = null;
+    for (JsonNode item : intake("NEW")) {
+      if (item.get("phone").asText().endsWith("123")) {
+        chat = address(item);
+      }
+    }
+
+    assertThat(manager.delete(chat).getStatusCode().value()).as("only from junk").isEqualTo(409);
+    json(decide(chat, "JUNK"));
+    assertThat(exec.delete(chat).getStatusCode().value()).isEqualTo(403);
+    assertThat(manager.delete(chat).getStatusCode().value()).isEqualTo(204);
+
+    assertThat(count("lead_messages")).isEqualTo(1);
+    assertThat(count("whatsapp_media")).isZero();
+    assertThat(count("whatsapp_conversations")).isEqualTo(1);
+    assertThat(count("stored_files")).isEqualTo(files - 1);
+    assertThat(stored).doesNotExist();
+    assertThat(jdbc.queryForList("SELECT body FROM whatsapp_webhook_events", String.class))
+        .hasSize(2)
+        .noneMatch(b -> b.contains("Secret") || b.contains("7700900123"))
+        .anyMatch(b -> b.contains("Alex asks") && b.contains("447700900456"));
+    assertThat(audited()).last().asString().startsWith("WHATSAPP_CHAT_DELETED");
+    // Meta sends the same call again: it is not taken twice.
+    arrive(picture);
+    assertThat(count("lead_messages")).isEqualTo(1);
+    assertThat(manager.getRaw(chat).getStatusCode().value()).isEqualTo(404);
+    assertThat(manager.getRaw(file).getStatusCode().value()).isEqualTo(404);
+    // Whoever writes again is new again.
+    arrive(text("wamid.4", ROBIN, "GB.1", "Me again", now()));
+    assertThat(intake("NEW")).hasSize(2);
+  }
+
+  @Test
+  @DisplayName("a file still on its way when its chat is deleted is not kept")
+  void deletedWhileFetching() throws Exception {
+    FILES.put("42", photo());
+    kind("image", "{\"id\":\"42\",\"mime_type\":\"image/jpeg\"}");
+    String chat = address(intake("NEW").get(0));
+    json(decide(chat, "JUNK"));
+    int files = count("stored_files");
+    List<Integer> answer = new CopyOnWriteArrayList<>();
+    meanwhile = () -> answer.add(manager.delete(chat).getStatusCode().value());
+    assertThat(processor.fetchFiles()).isZero();
+    assertThat(answer).containsExactly(204);
+    assertThat(count("stored_files")).isEqualTo(files);
+    assertThat(count("whatsapp_media")).isZero();
+  }
+
+  @Test
+  @DisplayName("of two managers who make a lead of the same chat at once, one does")
+  void twoDecide() throws Exception {
+    HttpSession second = as("wc.mgr2" + run + "@example.test", "SALES_CONTROLLER");
+    // Also for a hidden number, which no check for a known customer can find.
+    for (String phone : java.util.Arrays.asList(ROBIN, null)) {
+      arrive(text("wamid." + phone, phone, "GB." + phone, "Hello", now()));
+      String match = address(intake("NEW").get(0)) + "/match";
+      int customers = count("customers");
+      List<CompletableFuture<Integer>> both = new ArrayList<>();
+      for (HttpSession who : List.of(manager, second)) {
+        both.add(
+            CompletableFuture.supplyAsync(
+                () -> who.post(match, Map.of("newCustomer", true)).getStatusCode().value()));
+      }
+      assertThat(List.of(both.get(0).get(), both.get(1).get())).containsExactlyInAnyOrder(200, 404);
+      assertThat(count("customers")).isEqualTo(customers + 1);
+      assertThat(count("leads")).isEqualTo(customers + 1);
+    }
+  }
+
+  @Test
+  @DisplayName("a number that is not shared any more is no longer called shared")
+  void noLongerShared() throws Exception {
+    lead(exec, "07700900123", "Robin");
+    lead(other, "07700900777", "Sam");
+    jdbc.update("UPDATE customers SET mobile = '+447700900123' WHERE first_name = 'Sam'");
+    arrive(text("wamid.1", ROBIN, "GB.1", "It's me", now()));
+    assertThat(held().get("stranger").asBoolean()).isFalse();
+    assertThat(decide(address(intake("NEW").get(0)), "JUNK").getStatusCode().value())
+        .isEqualTo(422);
+
+    jdbc.update("UPDATE customers SET phone = '+447700900999', mobile = NULL");
+    assertThat(held().get("stranger").asBoolean()).isTrue();
+    assertThat(held().get("chat").has("reason")).isFalse();
+    json(decide(address(intake("NEW").get(0)), "JUNK"));
+    arrive(text("wamid.2", ROBIN, "GB.1", "Me again", now()));
+    assertThat(intake("JUNK").get(0).has("reason")).isFalse();
+  }
+
+  @Test
+  @DisplayName("a blocked person whose messages are deleted stays blocked, until unblocked")
+  void deletedAndBlocked() throws Exception {
+    arrive(text("wamid.1", ROBIN, "GB.1", "Rude words", now()));
+    String chat = address(intake("NEW").get(0));
+    json(decide(chat, "BLOCKED"));
+    assertThat(manager.delete(chat).getStatusCode().value()).isEqualTo(204);
+    assertThat(count("lead_messages")).isZero();
+    assertThat(json(manager.getRaw(chat)).get("messages")).isEmpty();
+    json(decide(chat, "NEW"));
+    assertThat(count("whatsapp_conversations")).isZero();
+    assertThat(BLOCKS).containsExactly("block +447700900123", "unblock +447700900123");
+  }
+
+  @Test
+  @DisplayName("what is on a lead is neither shown in intake nor deleted there")
+  void deletedKeepsLeads() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    arrive(text("wamid.1", ROBIN, "GB.1", "About my car", now()));
+    // Nobody has the number any more: the next one who writes is unknown.
+    jdbc.update("UPDATE customers SET phone = '+447700900321', mobile = '+447700900321'");
+    jdbc.update(
+        "UPDATE whatsapp_conversations SET lead_id = NULL, customer_id = NULL,"
+            + " intake_state = 'NEW'");
+    arrive(text("wamid.2", ROBIN, "GB.1", "Cheap tyres", now()));
+    assertThat(held().get("messages")).hasSize(1);
+    String chat = address(intake("NEW").get(0));
+    json(decide(chat, "JUNK"));
+    assertThat(manager.delete(chat).getStatusCode().value()).isEqualTo(204);
+    assertThat(jdbc.queryForList("SELECT body FROM lead_messages", String.class))
+        .containsExactly("About my car");
+    assertThat(count("whatsapp_conversations WHERE intake_state IS NULL")).isEqualTo(1);
+    assertThat(count("leads")).isEqualTo(1);
+    assertThat(lead).isNotBlank();
+
+    // The same for one who is blocked, deleted and unblocked: no empty chat waits in New.
+    arrive(text("wamid.3", ROBIN, "GB.1", "Cheaper tyres", now()));
+    chat = address(intake("NEW").get(0));
+    json(decide(chat, "BLOCKED"));
+    assertThat(manager.delete(chat).getStatusCode().value()).isEqualTo(204);
+    json(decide(chat, "NEW"));
+    assertThat(intake("NEW")).isEmpty();
+    assertThat(jdbc.queryForList("SELECT body FROM lead_messages", String.class))
+        .containsExactly("About my car");
+  }
+
+  @Test
+  @DisplayName("a number given to somebody else is still theirs after their chat was deleted")
+  void deletedReusedNumber() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    arrive(text("wamid.1", ROBIN, "GB.1", "From Robin", now()));
+    arrive(text("wamid.2", ROBIN, "GB.2", "From a stranger", now()));
+    String chat = address(intake("NEW").get(0));
+    json(decide(chat, "JUNK"));
+    assertThat(manager.delete(chat).getStatusCode().value()).isEqualTo(204);
+    for (String tab : List.of("NEW", "JUNK", "BLOCKED")) {
+      assertThat(intake(tab)).isEmpty();
+    }
+    assertThat(texts(exec, lead)).containsExactly("From Robin");
+
+    arrive(text("wamid.3", ROBIN, "GB.2", "The stranger again", now()));
+    assertThat(texts(exec, lead)).containsExactly("From Robin");
+    assertThat(intake("NEW")).hasSize(1);
+    assertThat(held().at("/chat/reason").asText()).isEqualTo("NUMBER_REUSED");
+    assertThat(held().get("messages")).hasSize(1);
+  }
+
+  @Test
+  @DisplayName("tabs, search and pages; another dealership finds nothing of it")
+  void intakeList() throws Exception {
+    for (int i = 0; i < 31; i++) {
+      deliver(
+          text(
+              "wamid." + i,
+              "4477009004" + (10 + i),
+              "GB." + i,
+              i == 7 ? "Is the 100% Polo there?" : "Hello " + i,
+              now().minusSeconds(100 - i)));
+    }
+    processor.run();
+    processor.run();
+    JsonNode first = json(manager.getRaw(CRM + "/whatsapp/intake"));
+    assertThat(first.get("items")).hasSize(30);
+    assertThat(first.at("/items/0/snippet").asText()).isEqualTo("Hello 30");
+    assertThat(Instant.parse(first.at("/items/0/lastAt").asText()))
+        .as("when they wrote, not when Cargem got it")
+        .isBefore(now().minusSeconds(60));
+    assertThat(first.get("more").asBoolean()).isTrue();
+    assertThat(first.get("fresh").asInt()).isEqualTo(31);
+    JsonNode second = json(manager.getRaw(CRM + "/whatsapp/intake?page=1"));
+    assertThat(second.get("items")).hasSize(1);
+    assertThat(second.get("more").asBoolean()).isFalse();
+    assertThat(json(manager.getRaw(CRM + "/whatsapp/intake?q=100% polo")).get("items")).hasSize(1);
+    assertThat(json(manager.getRaw(CRM + "/whatsapp/intake?q=07700900417")).get("items"))
+        .hasSize(1);
+    assertThat(json(manager.getRaw(CRM + "/whatsapp/intake?q=robin")).get("items")).hasSize(30);
+    assertThat(json(manager.getRaw(CRM + "/whatsapp/intake?q=nothing")).get("items")).isEmpty();
+    assertThat(manager.getRaw(CRM + "/whatsapp/intake?state=OTHER").getStatusCode().value())
+        .isEqualTo(422);
+
+    String chat = address(second.at("/items/0"));
+    SecondDealership.Ids away = dealerships.create();
+    String email = "wc.away" + run + "@example.test";
+    users.createActiveIn(away.id(), email, "SYSTEM_ADMIN");
+    HttpSession outsider = asAnonymous();
+    outsider.login(email, TestUserFactory.PASSWORD);
+    assertThat(json(outsider.getRaw(CRM + "/whatsapp/intake")).get("items")).isEmpty();
+    assertThat(outsider.getRaw(chat).getStatusCode().value()).isEqualTo(404);
+    assertThat(outsider.post(chat + "/state", Map.of("state", "JUNK")).getStatusCode().value())
+        .isEqualTo(404);
+    assertThat(outsider.delete(chat).getStatusCode().value()).isEqualTo(404);
+    assertThat(outsider.post(chat + "/match", Map.of("newCustomer", true)).getStatusCode().value())
+        .isEqualTo(404);
+    assertThat(BLOCKS).isEmpty();
+    assertThat(count("leads")).isZero();
   }
 
   // ------------------------------------------------------------------ who may see what
@@ -1102,10 +1547,7 @@ class WhatsAppChatTest extends IntegrationTestBase {
     HttpSession reception = as("wc.rec" + run + "@example.test", "RECEPTIONIST");
     for (String path :
         List.of(
-            url,
-            CRM + "/whatsapp/unread",
-            CRM + "/whatsapp/waiting",
-            CRM + "/whatsapp/templates")) {
+            url, CRM + "/whatsapp/unread", CRM + "/whatsapp/intake", CRM + "/whatsapp/templates")) {
       assertThat(reception.getRaw(path).getStatusCode().value()).isEqualTo(403);
       assertThat(asAnonymous().getRaw(path).getStatusCode().value()).isIn(401, 403);
     }
@@ -1167,8 +1609,18 @@ class WhatsAppChatTest extends IntegrationTestBase {
       planned.put("unread", List.of(200, 200, 403).get(as));
       got.put("templates", who.getRaw(CRM + "/whatsapp/templates").getStatusCode().value());
       planned.put("templates", List.of(200, 200, 403).get(as));
-      got.put("waiting", who.getRaw(CRM + "/whatsapp/waiting").getStatusCode().value());
-      planned.put("waiting", List.of(200, 403, 403).get(as));
+      got.put("intake", who.getRaw(CRM + "/whatsapp/intake").getStatusCode().value());
+      planned.put("intake", List.of(200, 403, 403).get(as));
+      String none = CRM + "/whatsapp/intake/" + UUID.randomUUID();
+      got.put("intake chat", who.getRaw(none).getStatusCode().value());
+      planned.put("intake chat", List.of(404, 403, 403).get(as));
+      got.put("decide", who.post(none + "/state", Map.of("state", "JUNK")).getStatusCode().value());
+      planned.put("decide", List.of(404, 403, 403).get(as));
+      got.put("delete", who.delete(none).getStatusCode().value());
+      planned.put("delete", List.of(404, 403, 403).get(as));
+      got.put(
+          "place", who.post(none + "/match", Map.of("newCustomer", true)).getStatusCode().value());
+      planned.put("place", List.of(404, 403, 403).get(as));
       got.put("match", who.post(match, Map.of("leadPublicId", lead)).getStatusCode().value());
       planned.put("match", List.of(200, 403, 403).get(as));
       int settings = "SYSTEM_ADMIN".equals(role) ? 200 : 403;
@@ -1491,7 +1943,46 @@ class WhatsAppChatTest extends IntegrationTestBase {
     return jdbc.queryForList("SELECT state FROM whatsapp_webhook_events", String.class);
   }
 
-  private String onlyLead() {
-    return jdbc.queryForObject("SELECT public_id::text FROM leads", String.class);
+  private JsonNode intake(String state) throws Exception {
+    return json(manager.getRaw(CRM + "/whatsapp/intake?state=" + state)).get("items");
+  }
+
+  /** The newest chat nobody has decided on, as a manager opens it. */
+  private JsonNode held() throws Exception {
+    return json(manager.getRaw(address(intake("NEW").get(0))));
+  }
+
+  private static String address(JsonNode item) {
+    return CRM + "/whatsapp/intake/" + item.get("conversationId").asText();
+  }
+
+  private java.nio.file.Path storedFile() {
+    String key =
+        jdbc.queryForObject(
+            "SELECT storage_key FROM stored_files ORDER BY id DESC LIMIT 1", String.class);
+    return java.nio.file.Path.of(storageRoot, key.substring(0, 2), key.substring(2, 4), key);
+  }
+
+  private String makeLead(JsonNode held, Map<String, Object> form) throws Exception {
+    Map<String, Object> body = new HashMap<>(form);
+    body.put("newCustomer", true);
+    return json(manager.post(address(held.get("chat")) + "/match", body))
+        .get("leadPublicId")
+        .asText();
+  }
+
+  private ResponseEntity<String> decide(String address, String state) {
+    return manager.post(address + "/state", Map.of("state", state));
+  }
+
+  private int waiting() throws Exception {
+    return json(manager.getRaw(CRM + "/whatsapp/unread")).get("waiting").asInt();
+  }
+
+  private List<String> audited() {
+    return jdbc.queryForList(
+        "SELECT action || ' ' || COALESCE(reason, '') FROM audit_logs"
+            + " WHERE action LIKE 'WHATSAPP_CHAT_%' AND id > ? ORDER BY id",
+        String.class, auditedBefore);
   }
 }

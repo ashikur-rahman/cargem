@@ -1109,6 +1109,14 @@ message arrives once), `message_type`, `template_name`, `reply_to`, `error_code`
 `RECEIVED` again. An `OUTBOUND` WhatsApp message without `actor_user_id` was written on the phone. A `whatsapp_conversations` row without customer, lead and
 `hold_reason` is a chat staff began there with somebody Cargem does not know, who has not answered yet.
 
+**WhatsApp Intake (`V22_76`, 2026-12-31, `ADR-170`).** `whatsapp_conversations` gains `intake_state` (`NEW`, `JUNK`, `BLOCKED`; null for a chat that
+waits for nobody), `reviewed_by` (FK → `users`, `ON DELETE SET NULL`) and `reviewed_at` (who put it in junk, blocked it or took it back last),
+`meta_blocked_at` (since when Meta blocks the person; null while only Cargem does) and `meta_refused_at` (when Meta last refused; it is asked again once
+the person writes after that); `ix_whatsapp_conversations_intake (dealership_id, intake_state, last_message_at DESC)`, partial. A chat in intake has no
+customer and no lead; `hold_reason` says why when it is not simply an unknown number. Deleting erases rows of `lead_messages`,
+`whatsapp_message_details`, `whatsapp_media` and `stored_files`, and takes the same messages out of `whatsapp_webhook_events.body`, whose
+`body_hash` stays.
+
 `lead_vehicles`: `id`, `dealership_id`, `lead_id` (FK), `vehicle_id` (FK), `match_basis`
 (`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.
 Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).

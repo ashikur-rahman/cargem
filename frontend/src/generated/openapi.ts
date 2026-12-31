@@ -484,6 +484,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/whatsapp/intake/{conversationId}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/whatsapp/intake/{conversationId}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/whatsapp/chats/{conversationId}/match": {
         parameters: {
             query?: never;
@@ -1764,22 +1796,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/crm/whatsapp/waiting": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["waiting"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/crm/whatsapp/unread": {
         parameters: {
             query?: never;
@@ -1823,6 +1839,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/whatsapp/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["intake"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/whatsapp/intake/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["intakeChat"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3431,10 +3479,24 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        WhatsAppIntakeState: {
+            state: string;
+        };
+        WhatsAppIntakeDecided: {
+            state?: string;
+            note?: string;
+        };
         WhatsAppMatch: {
             leadPublicId?: string;
             customerPublicId?: string;
             newCustomer?: boolean;
+            firstName?: string;
+            lastName?: string;
+            email?: string;
+            vehicleRegistration?: string;
+            /** Format: int64 */
+            assignTo?: number;
+            sharesNumber?: boolean;
         };
         WhatsAppPlaced: {
             leadPublicId?: string;
@@ -4190,22 +4252,6 @@ export interface components {
         History: {
             versions?: components["schemas"]["Version"][];
         };
-        WhatsAppCandidate: {
-            customerPublicId?: string;
-            name?: string;
-            /** Format: int32 */
-            openLeads?: number;
-        };
-        WhatsAppWaiting: {
-            conversationId?: string;
-            person?: string;
-            phone?: string;
-            reason?: string;
-            /** Format: date-time */
-            lastAt?: string;
-            messages?: components["schemas"]["WhatsAppMessage"][];
-            candidates?: components["schemas"]["WhatsAppCandidate"][];
-        };
         WhatsAppNotDelivered: {
             /** Format: int64 */
             messageId?: number;
@@ -4221,6 +4267,8 @@ export interface components {
             chats?: number;
             /** Format: int32 */
             waiting?: number;
+            /** Format: date-time */
+            waitingAt?: string;
             /** Format: date-time */
             accessRefusedAt?: string;
             /** Format: date-time */
@@ -4245,6 +4293,49 @@ export interface components {
             body?: string;
             footer?: string;
             placeholders?: string[];
+        };
+        WhatsAppIntakeItem: {
+            conversationId?: string;
+            state?: string;
+            person?: string;
+            phone?: string;
+            reason?: string;
+            /** Format: date-time */
+            since?: string;
+            /** Format: date-time */
+            lastAt?: string;
+            snippet?: string;
+            reviewedBy?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            atMeta?: boolean;
+        };
+        WhatsAppIntakeList: {
+            items?: components["schemas"]["WhatsAppIntakeItem"][];
+            more?: boolean;
+            /** Format: int32 */
+            fresh?: number;
+            /** Format: int32 */
+            junk?: number;
+            /** Format: int32 */
+            blocked?: number;
+        };
+        WhatsAppCandidate: {
+            customerPublicId?: string;
+            name?: string;
+            /** Format: int32 */
+            openLeads?: number;
+        };
+        WhatsAppIntakeChat: {
+            chat?: components["schemas"]["WhatsAppIntakeItem"];
+            stranger?: boolean;
+            firstName?: string;
+            lastName?: string;
+            registration?: string;
+            email?: string;
+            earlier?: boolean;
+            messages?: components["schemas"]["WhatsAppMessage"][];
+            candidates?: components["schemas"]["WhatsAppCandidate"][];
         };
         ReportLead: {
             publicId?: string;
@@ -5777,6 +5868,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerFile"];
+                };
+            };
+        };
+    };
+    decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppIntakeState"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppIntakeDecided"];
+                };
+            };
+        };
+    };
+    place: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppMatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppPlaced"];
                 };
             };
         };
@@ -7965,26 +8108,6 @@ export interface operations {
             };
         };
     };
-    waiting: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WhatsAppWaiting"][];
-                };
-            };
-        };
-    };
     unread: {
         parameters: {
             query?: never;
@@ -8044,6 +8167,72 @@ export interface operations {
                 content: {
                     "*/*": string;
                 };
+            };
+        };
+    };
+    intake: {
+        parameters: {
+            query?: {
+                state?: string;
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppIntakeList"];
+                };
+            };
+        };
+    };
+    intakeChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppIntakeChat"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

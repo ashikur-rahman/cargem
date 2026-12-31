@@ -155,17 +155,24 @@ public class WhatsAppMediaService {
     switch (fetched.outcome()) {
       case FETCHED -> {
         try {
-          tx.executeWithoutResult(
-              s -> {
-                FileStorage.Stored stored =
-                    storage.storeReceived(dealership, fetched.content(), nameOf(file), file.mime());
-                jdbc.update(
-                    "UPDATE whatsapp_media SET state = 'SAVED', stored_file_id = ?"
-                        + " WHERE message_id = ?",
-                    stored.id(),
-                    file.messageId());
-              });
-          return true;
+          return Boolean.TRUE.equals(
+              tx.execute(
+                  s -> {
+                    FileStorage.Stored stored =
+                        storage.storeReceived(
+                            dealership, fetched.content(), nameOf(file), file.mime());
+                    int held =
+                        jdbc.update(
+                            "UPDATE whatsapp_media SET state = 'SAVED', stored_file_id = ?"
+                                + " WHERE message_id = ?",
+                            stored.id(),
+                            file.messageId());
+                    if (held == 0) {
+                      // The chat was deleted while the file was on its way (ADR-170).
+                      storage.erase(stored.id());
+                    }
+                    return held > 0;
+                  }));
         } catch (DomainException ex) {
           log.info(
               "WhatsApp: the file of message {} is not kept: {}", file.messageId(), ex.errorCode());

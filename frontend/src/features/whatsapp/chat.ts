@@ -6,7 +6,6 @@ import type {
   WhatsAppMessage,
   WhatsAppTemplate,
   WhatsAppUnread,
-  WhatsAppWaiting,
 } from "./api";
 
 /** The mark under a message staff sent: what it looks like and what it says. */
@@ -72,7 +71,7 @@ export type Notice = {
 
 /**
  * What the bell says about WhatsApp, most pressing first: Cargem's number is cut off or Meta refuses
- * its token (administrators only), a message of the person's own was not delivered, a customer wrote.
+ * its token (administrators only), a message of the person's own was not delivered, somebody unknown waits in intake, a customer wrote.
  * An id is new each time it happens again.
  */
 export function notices(u: WhatsAppUnread | undefined): Notice[] {
@@ -111,6 +110,21 @@ export function notices(u: WhatsAppUnread | undefined): Notice[] {
       link: m.person,
       at: m.at,
     })),
+    ...(u.waiting > 0 && u.waitingAt
+      ? [
+          {
+            id: `wa-intake:${u.waitingAt}`,
+            title: "WhatsApp Intake",
+            text:
+              u.waiting === 1
+                ? "1 chat from an unknown number waits for a decision"
+                : `${u.waiting} chats from unknown numbers wait for a decision`,
+            to: "/crm/whatsapp-intake",
+            link: "Decide",
+            at: u.waitingAt,
+          },
+        ]
+      : []),
     ...u.latest.map((c) => ({
       id: `wa:${c.leadPublicId}:${c.at}`,
       title: "WhatsApp",
@@ -164,7 +178,19 @@ export function readable(name: string): string {
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
-export function whyWaiting(reason: WhatsAppWaiting["reason"]): string {
+/** "3 minutes", "5 hours", "2 days": how long somebody has waited. */
+export function since(from: string, now: number): string {
+  const minutes = Math.max(1, Math.floor((now - Date.parse(from)) / 60_000));
+  const [n, unit] =
+    minutes < 60
+      ? [minutes, "minute"]
+      : minutes < 2_880
+        ? [Math.floor(minutes / 60), "hour"]
+        : [Math.floor(minutes / 1_440), "day"];
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+
+export function whyWaiting(reason: string): string {
   switch (reason) {
     case "AMBIGUOUS":
       return "More than one customer has this number.";

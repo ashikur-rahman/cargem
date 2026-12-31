@@ -38,9 +38,11 @@ export function useNavigation(): {
   const canChat = useCan(P.chatUse);
   const canMonitorChat = useCan(P.chatMonitor);
   const unread = useChatUnread(canChat).data?.total;
-  // Unread WhatsApp chats, and those waiting for a customer (ADR-161).
+  // Unread WhatsApp chats (ADR-161), and chats of unknown numbers nobody has decided on (ADR-170).
   const whatsApp = useWhatsAppUnread().data;
-  const customers = whatsApp ? whatsApp.chats + whatsApp.waiting : 0;
+  const canUseWhatsApp = useCan(P.whatsappUse);
+  const customers = whatsApp?.chats ?? 0;
+  const strangers = whatsApp?.waiting ?? 0;
 
   const dashboard: NavItem = { to: "/dashboard", icon: "layout-dashboard", label: "Dashboard" };
   const chat: NavItem = { to: "/chat", icon: "message-circle", label: "Chat", badge: unread };
@@ -58,6 +60,14 @@ export function useNavigation(): {
     canUseDiary && diary,
     canViewLeads && leads,
     canViewLeads && inbox,
+    canViewLeads &&
+      canUseWhatsApp &&
+      canAssignLeads && {
+        to: "/crm/whatsapp-intake",
+        icon: "message-square-text",
+        label: "WhatsApp Intake",
+        badge: strangers,
+      },
     canAssignLeads &&
       canViewReports && {
         to: "/crm/reports",
@@ -98,7 +108,7 @@ export function useNavigation(): {
     canSeeTemplates && { to: "/settings/documents", icon: "file-text", label: "Document templates" },
     canMonitorChat && { to: "/admin/chat-monitor", icon: "shield", label: "Chat monitoring" },
   );
-  // Up to four on a phone, then More (ADR-141). Messages holds the inbox and the chat.
+  // Up to four on a phone, then More (ADR-141). Messages holds the inbox, WhatsApp Intake and the chat.
   const tabs = pick(
     canViewLeads ? myDay : dashboard,
     canViewLeads && leads,
@@ -107,7 +117,7 @@ export function useNavigation(): {
       to: canViewLeads ? "/crm/inbox" : "/chat",
       icon: "message-circle",
       label: "Messages",
-      badge: (unread ?? 0) + customers,
+      badge: (unread ?? 0) + customers + strangers,
     },
   );
   return { main, admin, tabs };

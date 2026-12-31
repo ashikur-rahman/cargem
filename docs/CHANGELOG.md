@@ -4,6 +4,18 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-31 — WhatsApp Intake: a person decides about unknown numbers (ADR-170, user 15:33 and 15:36)
+
+- **Changed:** a WhatsApp message from a number no customer has makes no customer and no lead by itself any more. It waits in **WhatsApp Intake**, a page of
+  its own below Inbox, for a Sales Manager, Sales Controller or System Admin. Messages from customers' numbers go on their lead as before.
+- **Added:** **Lead** (a form filled in from the chat, which names whoever has the number or email already), **Block User** (at Meta too),
+  **Send to Junk**, each to be taken back; in Junk and Blocked **Delete**, by hand and for good. The chats that waited in the Inbox are on this page now.
+- **Fixed:** *Someone new* made a second customer without a word when a customer had the number.
+- `V22_76` (additive), `EP-WA-015…019` in place of the list of waiting chats (API total 300). No new permission, setting or dependency.
+- Files: `DECISIONS` (`ADR-170`, `ADR-160`, `ADR-161`), `API_SPECIFICATION`, `ERD`, `SECURITY_DESIGN`, `UI_UX_SPECIFICATION`, `M-CRM` (`CRM-R-122`,
+  `CRM-R-124`, `CRM-R-125`, `CRM-R-127…129`), `M-INTEGRATION`, `END_TO_END_FLOW` (1.42), `WHATSAPP_SETUP`, `HANDOFF`, `SESSION_JOURNAL`,
+  `docs/journal/2026-12-31-whatsapp-intake.md`.
+
 ## 2026-12-31 — Schedule: every car on the lead can be chosen (user 15:44)
 
 - **Fixed:** with the primary registration filled in, the Vehicle box offered only that car, because a browser filters a text box's suggestions by

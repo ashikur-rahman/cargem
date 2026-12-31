@@ -1,14 +1,18 @@
 package com.cargem.crm.internal.web;
 
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppChat;
+import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppIntakeChat;
+import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppIntakeDecided;
+import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppIntakeList;
+import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppIntakeState;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppMatch;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppMessage;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppPlaced;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppSend;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppTemplate;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppUnread;
-import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppWaiting;
 import com.cargem.crm.internal.service.WhatsAppChatService;
+import com.cargem.crm.internal.service.WhatsAppIntakeService;
 import com.cargem.crm.internal.service.WhatsAppMediaService;
 import com.cargem.crm.internal.service.WhatsAppSender;
 import com.cargem.identity.api.Permissions;
@@ -24,6 +28,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,7 +38,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** WhatsApp chats on leads (EP-WA-004 to EP-WA-012, ADR-161). */
+/** WhatsApp chats on leads (EP-WA-004 to EP-WA-019, ADR-161 and ADR-170). */
 @RestController
 @RequestMapping("/api/v1/crm")
 public class WhatsAppChatController {
@@ -57,12 +62,17 @@ public class WhatsAppChatController {
   private final WhatsAppChatService chats;
   private final WhatsAppSender sender;
   private final WhatsAppMediaService media;
+  private final WhatsAppIntakeService intake;
 
   public WhatsAppChatController(
-      WhatsAppChatService chats, WhatsAppSender sender, WhatsAppMediaService media) {
+      WhatsAppChatService chats,
+      WhatsAppSender sender,
+      WhatsAppMediaService media,
+      WhatsAppIntakeService intake) {
     this.chats = chats;
     this.sender = sender;
     this.media = media;
+    this.intake = intake;
   }
 
   /** EP-WA-004. */
@@ -97,18 +107,52 @@ public class WhatsAppChatController {
     return chats.unread();
   }
 
-  /** EP-WA-008. */
-  @GetMapping("/whatsapp/waiting")
+  /** EP-WA-015: chats of people Cargem does not know (ADR-170). */
+  @GetMapping("/whatsapp/intake")
   @PreAuthorize(PLACES)
-  public List<WhatsAppWaiting> waiting() {
-    return chats.waiting();
+  public WhatsAppIntakeList intake(
+      @RequestParam(required = false) String state,
+      @RequestParam(required = false) String q,
+      @RequestParam(defaultValue = "0") int page) {
+    return intake.list(state, q, page);
+  }
+
+  /** EP-WA-016. */
+  @GetMapping("/whatsapp/intake/{conversationId}")
+  @PreAuthorize(PLACES)
+  public WhatsAppIntakeChat intakeChat(@PathVariable String conversationId) {
+    return intake.chat(conversationId);
+  }
+
+  /** EP-WA-019: a lead of it, or an existing customer's. */
+  @PostMapping("/whatsapp/intake/{conversationId}/match")
+  @PreAuthorize(PLACES)
+  public WhatsAppPlaced place(
+      @PathVariable String conversationId, @Valid @RequestBody WhatsAppMatch request) {
+    return intake.place(conversationId, request);
+  }
+
+  /** EP-WA-017: to junk, blocked, or back to new. */
+  @PostMapping("/whatsapp/intake/{conversationId}/state")
+  @PreAuthorize(PLACES)
+  public WhatsAppIntakeDecided decide(
+      @PathVariable String conversationId, @Valid @RequestBody WhatsAppIntakeState request) {
+    return intake.decide(conversationId, request.state());
+  }
+
+  /** EP-WA-018: erases a chat in junk or blocked for good. */
+  @DeleteMapping("/whatsapp/intake/{conversationId}")
+  @PreAuthorize(PLACES)
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void delete(@PathVariable String conversationId) {
+    intake.delete(conversationId);
   }
 
   /** EP-WA-009. */
   @PostMapping("/whatsapp/chats/{conversationId}/match")
   @PreAuthorize(PLACES)
   public WhatsAppPlaced match(
-      @PathVariable String conversationId, @RequestBody WhatsAppMatch request) {
+      @PathVariable String conversationId, @Valid @RequestBody WhatsAppMatch request) {
     return chats.match(conversationId, request);
   }
 

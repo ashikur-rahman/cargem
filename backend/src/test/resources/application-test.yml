@@ -21,6 +21,7 @@ cargem:
     whatsapp:
       process-initial-delay: PT1H
       watch-initial-delay: PT1H
+      block-initial-delay: PT1H
     mail-mock:
       enabled: true
     # The Microsoft 365 reader stays off in tests unless a test turns it on against a fake Graph.

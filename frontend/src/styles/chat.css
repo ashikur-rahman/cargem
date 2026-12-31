@@ -819,37 +819,38 @@ video.wa-player {
   border: 0;
 }
 
-.wa-waiting {
-  margin-bottom: 16px;
-}
-
-.wa-waiting > summary {
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.wa-waiting ul {
-  padding: 0;
-  margin: 12px 0 0;
-  list-style: none;
-}
-
-.wa-waiting li {
+/* WhatsApp Intake (ADR-170) */
+.wa-decide {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
+  gap: 8px;
+}
+
+.wa-pages {
+  display: flex;
+  gap: 8px;
   justify-content: space-between;
-  padding: 12px 0;
-  border-top: 1px solid var(--color-border);
 }
 
-.wa-waiting p {
+.wa-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0 0 16px;
+}
+
+.wa-facts dt {
+  color: var(--color-text-muted);
+}
+
+.wa-facts dd {
   margin: 0;
+  font-weight: 600;
 }
 
-.wa-waiting-text {
-  overflow-wrap: anywhere;
+.wa-found {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
 }
 
 .inbox-row-top .chat-unread {

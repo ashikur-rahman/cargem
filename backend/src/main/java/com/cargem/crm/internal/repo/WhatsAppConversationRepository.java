@@ -1,7 +1,6 @@
 package com.cargem.crm.internal.repo;
 
 import com.cargem.crm.internal.domain.WhatsAppConversation;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,6 +18,4 @@ public interface WhatsAppConversationRepository extends JpaRepository<WhatsAppCo
 
   Optional<WhatsAppConversation> findFirstByPhoneNumberIdAndCustomerIdOrderByLastMessageAtDesc(
       String number, Long customerId);
-
-  List<WhatsAppConversation> findTop20ByHoldReasonNotNullOrderByLastMessageAtDesc();
 }

@@ -2,6 +2,7 @@ package com.cargem.crm.internal.service;
 
 import com.cargem.audit.api.AuditAction;
 import com.cargem.audit.api.AuditPort;
+import com.cargem.crm.api.CrmDtos;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppCandidate;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppChat;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppFile;
@@ -14,13 +15,14 @@ import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppSend;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppTemplate;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppUnread;
 import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppUnreadChat;
-import com.cargem.crm.api.WhatsAppChatDtos.WhatsAppWaiting;
 import com.cargem.crm.api.WhatsAppGateway;
 import com.cargem.crm.internal.domain.Customer;
 import com.cargem.crm.internal.domain.Lead;
 import com.cargem.crm.internal.domain.LeadMessage;
 import com.cargem.crm.internal.domain.LeadSourceTouch;
 import com.cargem.crm.internal.domain.WhatsAppConversation;
+import com.cargem.crm.internal.domain.WhatsAppConversation.Hold;
+import com.cargem.crm.internal.domain.WhatsAppConversation.Intake;
 import com.cargem.crm.internal.repo.CustomerRepository;
 import com.cargem.crm.internal.repo.LeadMessageRepository;
 import com.cargem.crm.internal.repo.LeadRepository;
@@ -47,9 +49,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The WhatsApp chat as staff use it (ADR-161): on a lead they may open, and for those who may
- * assign leads, the chats that wait for a customer. The chat follows the lead: whoever the lead is
- * given to sees all of it, and the previous owner no longer does.
+ * The WhatsApp chat as staff use it (ADR-161), on a lead they may open. The chat follows the lead:
+ * whoever the lead is given to sees all of it, and the previous owner no longer does. Chats that
+ * are on no lead yet are in {@link WhatsAppIntakeService}.
  */
 @Service
 public class WhatsAppChatService {
@@ -175,7 +177,7 @@ public class WhatsAppChatService {
    * The newest {@code limit} messages the condition finds, in the order they were written: one that
    * arrived late still stands where it belongs.
    */
-  private List<WhatsAppMessage> read(String where, Object[] args, int limit) {
+  List<WhatsAppMessage> read(String where, Object[] args, int limit) {
     record Row(WhatsAppMessage message, Long actor) {}
     List<Object> all = new ArrayList<>(List.of(leads.currentDealershipId()));
     all.addAll(List.of(args));
@@ -330,8 +332,14 @@ public class WhatsAppChatService {
       return "This lead has no mobile number WhatsApp can use.";
     }
     if (chat != null && !chat.isNobodys() && !WhatsAppInboxService.same(chat.getLead(), lead)) {
+      if (chat.isBlocked()) {
+        return "This number is blocked. A manager can unblock it in WhatsApp Intake.";
+      }
+      if (chat.getHold() == Hold.NUMBER_REUSED && chat.getIntake() != Intake.NEW) {
+        return "WhatsApp gave this number to somebody else. Ask the customer for their new one.";
+      }
       if (chat.getHold() != null) {
-        return "A chat from this number waits for a manager to say whose it is.";
+        return "A chat from this number waits in WhatsApp Intake for a manager to say whose it is.";
       }
       if (chat.getCustomer() == null
           || lead.getCustomer() == null
@@ -631,14 +639,16 @@ public class WhatsAppChatService {
             actor,
             dealership,
             actor);
-    int waiting =
+    record Waiting(int chats, Timestamp newest) {}
+    Waiting waiting =
         all
             ? jdbc.queryForObject(
-                "SELECT count(*) FROM whatsapp_conversations"
-                    + " WHERE dealership_id = ? AND hold_reason IS NOT NULL",
-                Integer.class,
+                "SELECT count(*), max(COALESCE(last_inbound_at, last_message_at))"
+                    + " FROM whatsapp_conversations"
+                    + " WHERE dealership_id = ? AND intake_state = 'NEW'",
+                (rs, i) -> new Waiting(rs.getInt(1), rs.getTimestamp(2)),
                 dealership)
-            : 0;
+            : new Waiting(0, null);
     boolean administrator =
         identity
             .currentUser()
@@ -647,7 +657,8 @@ public class WhatsAppChatService {
     return new WhatsAppUnread(
         gateway.sending(),
         rows.size(),
-        waiting,
+        waiting.chats(),
+        waiting.newest() == null ? null : waiting.newest().toInstant(),
         administrator ? gateway.accessRefusedAt() : null,
         administrator ? gateway.disconnectedAt() : null,
         rows.stream()
@@ -701,25 +712,8 @@ public class WhatsAppChatService {
 
   // ------------------------------------------------------------------ matching and moving
 
-  /** EP-WA-008: the chats that wait for a customer, for those who may assign leads. */
-  @Transactional(readOnly = true)
-  public List<WhatsAppWaiting> waiting() {
-    requireAll();
-    return conversations.findTop20ByHoldReasonNotNullOrderByLastMessageAtDesc().stream()
-        .map(
-            c ->
-                new WhatsAppWaiting(
-                    c.getPublicId().toString(),
-                    c.getProfileName(),
-                    c.getCustomerPhone(),
-                    c.getHold().name(),
-                    c.getLastMessageAt(),
-                    read("m.conversation_id = ?", new Object[] {c.getId()}, 10),
-                    candidates(c)))
-        .toList();
-  }
-
-  private List<WhatsAppCandidate> candidates(WhatsAppConversation chat) {
+  /** The customers who have the chat's number. */
+  List<WhatsAppCandidate> candidates(WhatsAppConversation chat) {
     if (chat.getCustomerPhone() == null) {
       return List.of();
     }
@@ -738,7 +732,8 @@ public class WhatsAppChatService {
   /**
    * EP-WA-009: puts a waiting chat on its customer, or moves a chat that is on the wrong one. All
    * its messages go along to another customer; between leads of one customer they stay where they
-   * are and only new ones follow.
+   * are and only new ones follow. A new customer is refused while another one has the number or the
+   * email, unless the person says that they share it (ADR-170).
    */
   @Transactional
   public WhatsAppPlaced match(String conversationId, WhatsAppMatch request) {
@@ -756,6 +751,10 @@ public class WhatsAppChatService {
     if ((toLead ? 1 : 0) + (toCustomer ? 1 : 0) + (toNew ? 1 : 0) != 1) {
       throw invalid("Choose one: a lead, a customer or a new customer.");
     }
+    if (chat.isBlocked()) {
+      throw invalid("This person is blocked. Unblock them first.");
+    }
+    PersonNames.require(request.firstName(), request.lastName());
     Instant now = clock.instant();
     Long before = chat.getCustomer() == null ? null : chat.getCustomer().getId();
     Lead lead;
@@ -765,7 +764,11 @@ public class WhatsAppChatService {
         throw invalid("That lead has no customer yet. Add the customer first.");
       }
     } else {
-      LeadCaptureService.Enquiry enquiry = inbox.enquiry(chat, dealership, actor(), now);
+      LeadCaptureService.Enquiry enquiry =
+          filledIn(inbox.enquiry(chat, dealership, actor(), now), request);
+      if (toNew && !Boolean.TRUE.equals(request.sharesNumber())) {
+        requireUnknown(enquiry, before);
+      }
       LeadCaptureService.Result result =
           toNew
               ? capture.captureAsNewCustomer(enquiry)
@@ -778,6 +781,11 @@ public class WhatsAppChatService {
       lead = result.lead();
       if (result.outcome() == LeadCaptureService.Outcome.CREATED) {
         inbox.opened(lead, now, actor());
+        if (request.assignTo() != null) {
+          leads.assign(
+              lead.getPublicId().toString(),
+              new CrmDtos.AssignLeadRequest(request.assignTo(), "From WhatsApp Intake"));
+        }
       }
     }
     if (WhatsAppInboxService.same(chat.getLead(), lead)) {
@@ -794,6 +802,38 @@ public class WhatsAppChatService {
     conversations.save(chat);
     placed(lead, now, before == null ? "matched to a customer" : "moved to another lead");
     return new WhatsAppPlaced(lead.getPublicId().toString());
+  }
+
+  /** What the person typed in the form, over what the chat says. */
+  private static LeadCaptureService.Enquiry filledIn(
+      LeadCaptureService.Enquiry chat, WhatsAppMatch typed) {
+    boolean named = typed.firstName() != null || typed.lastName() != null;
+    return new LeadCaptureService.Enquiry(
+        named ? typed.firstName() : chat.firstName(),
+        named ? typed.lastName() : chat.lastName(),
+        LeadCaptureService.normaliseEmail(typed.email()),
+        chat.phone(),
+        LeadCaptureService.normaliseVrm(typed.vehicleRegistration()),
+        chat.source(),
+        chat.dealershipId(),
+        chat.siteId(),
+        chat.sandbox(),
+        chat.now(),
+        chat.staffUserId());
+  }
+
+  private void requireUnknown(LeadCaptureService.Enquiry enquiry, Long already) {
+    customers
+        .findAllById(capture.matchIds(enquiry.email(), LeadCaptureService.toE164(enquiry.phone())))
+        .stream()
+        .filter(c -> !c.getId().equals(already))
+        .findFirst()
+        .ifPresent(
+            c -> {
+              throw new DomainException(
+                  ErrorCode.DUPLICATE_CUSTOMER,
+                  c.displayName() + " already has this number or email.");
+            });
   }
 
   /**
@@ -830,20 +870,20 @@ public class WhatsAppChatService {
     audit.record(AuditAction.WHATSAPP_CHAT_MATCHED, "LEAD", lead.getId(), null, how, null);
   }
 
-  private void requireAll() {
+  void requireAll() {
     if (leads.visibilityScope() != null) {
       throw new DomainException(ErrorCode.FORBIDDEN);
     }
   }
 
-  private long actor() {
+  long actor() {
     return identity
         .currentUser()
         .orElseThrow(() -> new DomainException(ErrorCode.UNAUTHENTICATED))
         .id();
   }
 
-  private static UUID uuid(String value) {
+  static UUID uuid(String value) {
     try {
       return UUID.fromString(value);
     } catch (IllegalArgumentException ex) {
@@ -851,7 +891,7 @@ public class WhatsAppChatService {
     }
   }
 
-  private static DomainException invalid(String text) {
+  static DomainException invalid(String text) {
     return new DomainException(ErrorCode.VALIDATION_FAILED, text);
   }
 }

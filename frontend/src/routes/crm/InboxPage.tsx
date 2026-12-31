@@ -13,7 +13,6 @@ import {
   inboxApi,
   isRecordedOnly,
 } from "@/features/crm/inbox";
-import WaitingChats from "@/features/whatsapp/WaitingChats";
 import WhatsAppPanel from "@/features/whatsapp/WhatsAppPanel";
 import {
   useWhatsAppChat,
@@ -85,7 +84,6 @@ export default function InboxPage() {
           ? "Texts are recorded here for the team, not delivered to the customer."
           : "Messages on those channels are recorded here for the team, not delivered to the customer. Email is sent from your own address."}
       </p>
-      <WaitingChats />
 
       <div className="inbox">
         <section className="card inbox-list" aria-labelledby="inbox-list-title">

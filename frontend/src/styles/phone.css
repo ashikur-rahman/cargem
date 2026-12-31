@@ -1298,7 +1298,7 @@
   /* The list and the open conversation take turns. */
   .messages:not(.has-open) .inbox-pane,
   .messages.has-open
-    :is(.page-header, .messages-switch, .inbox-notice, .wa-waiting, .inbox-list) {
+    :is(.page-header, .messages-switch, .inbox-notice, .inbox-list) {
     display: none;
   }
 

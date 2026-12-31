@@ -3,7 +3,7 @@
 > **Owner:** Technical Lead
 > **Canonical artefacts:** the steps to connect the server to Meta's WhatsApp Cloud API
 > **Last updated:** 2026-12-31
-> **Related:** [DECISIONS.md](./DECISIONS.md) (`ADR-160`, `ADR-161`, `ADR-165`) · [M-INTEGRATION.md](../product/modules/M-INTEGRATION.md)
+> **Related:** [DECISIONS.md](./DECISIONS.md) (`ADR-160`, `ADR-161`, `ADR-165`, `ADR-170`) · [M-INTEGRATION.md](../product/modules/M-INTEGRATION.md)
 
 Never put the app secret, the verify token or an access token in Git, a document, an email or a chat.
 
@@ -112,7 +112,11 @@ Meta shows a token once. If it is lost or was seen by somebody, make a new one t
 |---|---|
 | Press **Test** beside *messages* in Meta | On the WhatsApp page, *Received in all* goes up by one, and it says that it was for another WhatsApp number: Meta's test uses a made-up one |
 | Open Administration, **WhatsApp** in Cargem | *The number at Meta* says `+44 7414 466073` and *Ready*. If not, it says what is missing |
-| Write from a phone to the number | Within seconds a new lead with the source WhatsApp, or the open lead of the customer who has that phone number |
+| Write from the phone of a customer | Within seconds the message is on their open lead |
+| Write from a phone no customer has | Within seconds the chat is in **WhatsApp Intake**, New, and the bell tells System Admin, Sales Managers and Sales Controllers |
+| **Send to Junk**, and write again from that phone | The new message is under Junk, and the bell stays quiet. **Not junk** brings the chat back to New |
+| **Block User**, and write again from that phone | Nothing arrives, neither in Cargem nor on Cargem's own phone. If Cargem says *Blocked in Cargem only*, the reason follows, and what they write still comes in, but only under Blocked and without a notice. **Unblock**, and write again: the message arrives |
+| **Lead** | A customer and a lead with the source WhatsApp, with everything written so far |
 | Answer on the lead's WhatsApp tab | The message on the phone; the ticks go from *Sent* to *Delivered* and *Read* |
 | Send a photo, a voice note and a PDF from the phone | They show in the chat; the photo opens, the voice note plays |
 | Write to the same person in WhatsApp Business on Cargem's phone | The message on the lead's WhatsApp tab, *From the phone* |
@@ -121,8 +125,11 @@ Meta shows a token once. If it is lost or was seen by somebody, make a new one t
 
 **The app must be published**; `dms_crm_customer` is, since 31 December, 12:06. (Meta, the app, **Publish** in the left menu, the button at the lower
 right; no review by Meta, because Cargem writes only for its own business.) Until then Meta sends its own tests from the dashboard and
-[may hold back](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview) what customers write. **A test makes a
-real lead on the live server;** close it as lost afterwards.
+[may hold back](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview) what customers write. **A lead made
+from a test is a real one on the live server;** close it as lost afterwards. A test chat that is no lead goes to Junk and can be deleted there.
+
+**Blocking is new and was tried only with made-up messages.** Meta's page does not say whether it works for a number that is in WhatsApp Business on a phone
+too, so try it with a spare phone after the update ([Block users](https://developers.facebook.com/documentation/business-messaging/whatsapp/block-users/)).
 
 **Messages from before the settings were right are not lost.** What Meta sent for a number Cargem did not know yet is kept, and handled at the first
 start with that number in `WHATSAPP_PHONE_NUMBER_ID`.
@@ -139,6 +146,7 @@ start with that number in `WHATSAPP_PHONE_NUMBER_ID`.
 | Customers' files are still to be fetched | `WHATSAPP_ACCESS_TOKEN` is missing or refused. Meta keeps files for 7 days |
 | *WhatsApp stopped*: Meta has cut the number off | Open WhatsApp Business on Cargem's phone. If *Check again* still says *Not connected*, link the number again at Meta: Use cases, *Customize*, Step 2. Production setup |
 | Meta does not pass on yet what staff write there | `smb_message_echoes` is not switched on (section 2, step 3) |
+| *Blocked in Cargem only*, in WhatsApp Intake | Meta blocks only somebody who wrote in the last 24 hours, or it refused for the reason shown. Cargem asks again when they write; until then their messages stand under Blocked |
 
 | Under a message | Meaning |
 |---|---|

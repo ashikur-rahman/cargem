@@ -57,6 +57,31 @@ final class WhatsAppErrors {
     };
   }
 
+  /**
+   * Whether the same question may get another answer: a fault, too fast, or no answer of Meta's.
+   */
+  static boolean mayBlockLater(int code) {
+    return isAboutAccess(code)
+        || SLOW_DOWN.contains(code)
+        || Set.of(-1, 1, 2, 131000, 131016, 139102, 139103).contains(code);
+  }
+
+  /** Why Meta did not block or unblock somebody. */
+  static String aboutBlocking(int code) {
+    if (isAboutAccess(code)) {
+      return explain(code);
+    }
+    if (mayBlockLater(code)) {
+      return "WhatsApp has a fault at the moment.";
+    }
+    return switch (code) {
+        // Meta gives this one also for a number that is not on WhatsApp.
+      case 131047 -> "WhatsApp blocks only somebody who wrote in the last 24 hours.";
+      case 139101 -> "WhatsApp's list of blocked people is full.";
+      default -> "WhatsApp did not accept it (Meta's error " + code + ").";
+    };
+  }
+
   /** Why Meta would not show or connect the number, for an administrator. */
   static String aboutTheNumber(int code) {
     if (isAboutAccess(code)) {

@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import Icon from "@/components/ui/Icon";
 import { useNavigation, type NavItem } from "./navigation";
 
-const MESSAGES = ["/crm/inbox", "/chat"];
+const MESSAGES = ["/crm/inbox", "/crm/whatsapp-intake", "/chat"];
 
 function isUnder(path: string, to: string): boolean {
   return path === to || path.startsWith(`${to}/`);

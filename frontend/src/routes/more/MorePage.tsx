@@ -16,7 +16,8 @@ export default function MorePage() {
   const navigate = useNavigate();
   const hasMessages = tabs.some((t) => t.label === "Messages");
   const inTabs = (i: NavItem) =>
-    tabs.some((t) => t.to === i.to) || (hasMessages && ["/chat", "/crm/inbox"].includes(i.to));
+    tabs.some((t) => t.to === i.to) ||
+    (hasMessages && ["/chat", "/crm/inbox", "/crm/whatsapp-intake"].includes(i.to));
   const work = main.filter((i) => !inTabs(i));
   return (
     <main className="page more-page">

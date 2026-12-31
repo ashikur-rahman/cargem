@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { MessageStatus, WhatsAppMessage, WhatsAppTemplate } from "./api";
 import type { LeadDetail } from "@/features/crm/types";
-import { byDay, knownParts, merge, notices, preview, timeLeft, words } from "./chat";
+import { byDay, knownParts, merge, notices, preview, since, timeLeft, words } from "./chat";
 import { Bubble, OnOtherLead } from "./WhatsAppPanel";
 
 const message = (id: number, at: string, change: Partial<WhatsAppMessage> = {}) =>
@@ -38,6 +38,25 @@ describe("WhatsApp chat", () => {
     expect(timeLeft("2026-12-31T10:01:30Z", now)).toBe("1 minute");
     expect(timeLeft("2026-12-31T10:00:30Z", now)).toBeNull();
     expect(timeLeft("2026-12-31T09:00:00Z", now)).toBeNull();
+  });
+
+  it("says how long somebody waits, in days only from the second one on", () => {
+    const now = Date.parse("2026-12-31T10:00:00Z");
+    expect(since("2026-12-31T09:59:50Z", now)).toBe("1 minute");
+    expect(since("2026-12-31T08:59:00Z", now)).toBe("1 hour");
+    expect(since("2026-12-30T09:00:00Z", now)).toBe("25 hours");
+    expect(since("2026-12-29T09:00:00Z", now)).toBe("2 days");
+  });
+
+  it("rings the bell once per new message in intake, and not when nobody waits", () => {
+    const unread = { connected: true, chats: 0, latest: [], notDelivered: [] };
+    const [one] = notices({ ...unread, waiting: 1, waitingAt: "2026-12-31T10:00:00Z" });
+    expect(one).toMatchObject({
+      id: "wa-intake:2026-12-31T10:00:00Z",
+      text: "1 chat from an unknown number waits for a decision",
+      to: "/crm/whatsapp-intake",
+    });
+    expect(notices({ ...unread, waiting: 0 })).toEqual([]);
   });
 
   it("shows a template as the customer reads it, with a gap where a part is missing", () => {

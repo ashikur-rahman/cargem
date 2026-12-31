@@ -2,6 +2,7 @@ package com.cargem.crm.internal.service;
 
 import com.cargem.audit.api.AuditAction;
 import com.cargem.audit.api.AuditPort;
+import com.cargem.crm.api.WhatsAppGateway;
 import com.cargem.crm.api.WhatsAppInbox;
 import com.cargem.crm.internal.domain.Customer;
 import com.cargem.crm.internal.domain.Lead;
@@ -44,13 +45,14 @@ import org.springframework.transaction.annotation.Transactional;
  *       chat that waits for a person.
  *   <li>Staff wrote first and the number was then taken off the customer, as with a wrong digit:
  *       whoever answers is not assumed to be that customer.
- *   <li>Exactly one customer with the number: their lead. None: a new customer and lead. More than
- *       one, or a hidden number nobody knows: the message waits for a person.
+ *   <li>Exactly one customer with the number: their lead. None, more than one, or a hidden number
+ *       nobody knows: the message waits in intake for a person (ADR-170). Junk stays in junk and
+ *       rings nobody; a blocked person stays blocked.
  *   <li>Which lead: the open one the chat used last, otherwise the newest open one; otherwise the
  *       one closed in the last 30 days, so a "thank you" makes no lead; otherwise a new one.
  *   <li>An open lead hidden from the board is back on it (ADR-163).
  *   <li>What staff write on the phone (ADR-165) goes on a lead the customer has, and never opens
- *       one: somebody Cargem does not know gets a lead when they answer.
+ *       one: somebody Cargem does not know goes to intake when they answer.
  * </ul>
  */
 @Service
@@ -73,6 +75,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
   private final IdentityPort identity;
   private final AuditPort audit;
   private final WhatsAppMediaService media;
+  private final WhatsAppGateway gateway;
   private final JdbcTemplate jdbc;
   private final Clock clock;
 
@@ -88,6 +91,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
       IdentityPort identity,
       AuditPort audit,
       WhatsAppMediaService media,
+      WhatsAppGateway gateway,
       JdbcTemplate jdbc,
       Clock clock) {
     this.conversations = conversations;
@@ -101,6 +105,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
     this.identity = identity;
     this.audit = audit;
     this.media = media;
+    this.gateway = gateway;
     this.jdbc = jdbc;
     this.clock = clock;
   }
@@ -127,7 +132,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
       chat.received(at);
     }
     conversations.save(chat);
-    return chat.getHold() != null ? Placed.WAITING : opened ? Placed.NEW_LEAD : Placed.ON_LEAD;
+    return chat.getIntake() != null ? Placed.WAITING : opened ? Placed.NEW_LEAD : Placed.ON_LEAD;
   }
 
   @Override
@@ -146,7 +151,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
     save(in, LeadMessage.fromOurPhone(chat.getLead(), chat.getId(), text, at), now);
     chat.touched(at);
     conversations.save(chat);
-    return chat.getHold() != null
+    return chat.getIntake() != null
         ? Placed.WAITING
         : chat.getLead() == null ? Placed.KEPT : Placed.ON_LEAD;
   }
@@ -245,7 +250,9 @@ public class WhatsAppInboxService implements WhatsAppInbox {
     forgetIfCorrected(chat);
     Customer customer = chat.getCustomer();
     if (customer == null) {
-      if (chat.getHold() == Hold.NUMBER_REUSED || chat.getCustomerPhone() == null) {
+      if (chat.isBlocked()
+          || chat.getHold() == Hold.NUMBER_REUSED
+          || chat.getCustomerPhone() == null) {
         return;
       }
       Set<Long> ids = capture.matchIds(null, chat.getCustomerPhone());
@@ -263,12 +270,16 @@ public class WhatsAppInboxService implements WhatsAppInbox {
     }
   }
 
-  /** Finds the chat's lead, or holds it. True when a lead was opened. */
+  /** Finds the chat's lead, or leaves it to a person. True when a lead was opened. */
   private boolean place(WhatsAppConversation chat, long dealership, Instant at, Instant now) {
     forgetIfCorrected(chat);
     Customer customer = chat.getCustomer();
     if (customer == null) {
+      if (chat.isBlocked()) {
+        return false;
+      }
       if (chat.getHold() == Hold.NUMBER_REUSED) {
+        chat.hold(Hold.NUMBER_REUSED);
         return false;
       }
       if (chat.getCustomerPhone() == null) {
@@ -280,19 +291,17 @@ public class WhatsAppInboxService implements WhatsAppInbox {
         chat.hold(Hold.AMBIGUOUS);
         return false;
       }
-      customer = ids.isEmpty() ? null : customers.findById(ids.iterator().next()).orElse(null);
+      if (ids.isEmpty()) {
+        chat.waitForReview();
+        return false;
+      }
+      customer = customers.findById(ids.iterator().next()).orElseThrow();
     }
     boolean opened = false;
-    Lead lead =
-        customer == null ? null : existingLead(chat, customer, at.minus(CLOSED_LEAD_KEEPS_CHAT));
+    Lead lead = existingLead(chat, customer, at.minus(CLOSED_LEAD_KEEPS_CHAT));
     boolean joined = lead != null && (chat.getLead() == null || !same(chat.getLead(), lead));
     if (lead == null) {
-      LeadCaptureService.Enquiry enquiry = enquiry(chat, dealership, null, now);
-      LeadCaptureService.Result result =
-          customer == null
-              ? capture.captureAsNewCustomer(enquiry)
-              : capture.captureFor(customer, enquiry);
-      lead = result.lead();
+      lead = capture.captureFor(customer, enquiry(chat, dealership, null, now)).lead();
       opened(lead, now, null);
       opened = true;
     }
@@ -477,6 +486,53 @@ public class WhatsAppInboxService implements WhatsAppInbox {
           message.id());
     }
     return true;
+  }
+
+  /** Somebody blocked in Cargem; {@code id} is the chat's. */
+  record Blocked(long id, WhatsAppGateway.Recipient person) {}
+
+  @Override
+  public int blockWaiting() {
+    if (!gateway.sending()) {
+      return 0;
+    }
+    int done = 0;
+    for (Blocked chat :
+        jdbc.query(
+            "SELECT id, customer_phone, wa_user_id FROM whatsapp_conversations"
+                + " WHERE dealership_id = ? AND phone_number_id = ? AND intake_state = 'BLOCKED'"
+                + " AND meta_blocked_at IS NULL AND last_inbound_at > ?"
+                + " AND (meta_refused_at IS NULL OR last_inbound_at > meta_refused_at)"
+                + " ORDER BY id LIMIT 20",
+            (rs, i) ->
+                new Blocked(
+                    rs.getLong(1), new WhatsAppGateway.Recipient(rs.getString(2), rs.getString(3))),
+            dealership(),
+            gateway.phoneNumberId(),
+            Timestamp.from(clock.instant().minus(Duration.ofHours(24))))) {
+      done += blockAtMeta(chat).outcome() == WhatsAppGateway.Block.DONE ? 1 : 0;
+    }
+    return done;
+  }
+
+  /** Asks Meta, outside a transaction, to block somebody, and notes the answer. */
+  WhatsAppGateway.Blocking blockAtMeta(Blocked chat) {
+    WhatsAppGateway.Blocking answer = gateway.block(chat.person(), true);
+    boolean done = answer.outcome() == WhatsAppGateway.Block.DONE;
+    if (done || answer.outcome() == WhatsAppGateway.Block.REFUSED) {
+      int noted =
+          jdbc.update(
+              "UPDATE whatsapp_conversations SET "
+                  + (done ? "meta_blocked_at" : "meta_refused_at")
+                  + " = ?, version = version + 1 WHERE id = ? AND intake_state = 'BLOCKED'",
+              Timestamp.from(clock.instant()),
+              chat.id());
+      if (done && noted == 0) {
+        // Somebody unblocked them while Meta was being asked.
+        gateway.block(chat.person(), false);
+      }
+    }
+    return answer;
   }
 
   @Override

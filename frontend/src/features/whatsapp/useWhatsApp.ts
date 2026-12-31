@@ -7,7 +7,7 @@ import { waApi } from "./api";
 const CHAT_POLL_MS = 4_000;
 const UNREAD_POLL_MS = 15_000;
 
-/** Unread chats and chats waiting for a customer; one query for the menu, the bell and the notice. */
+/** Unread chats, and chats in WhatsApp Intake; one query for the menu, the bell and the notice. */
 export function useWhatsAppUnread() {
   const canUse = useCan(P.whatsappUse);
   const canView = useCan(P.crmViewLead);

@@ -36,6 +36,13 @@ public class WhatsAppConversation {
     NUMBER_REUSED
   }
 
+  /** Where a chat stands that a person must look at (ADR-170). */
+  public enum Intake {
+    NEW,
+    JUNK,
+    BLOCKED
+  }
+
   @TenantId
   @Column(name = "dealership_id", nullable = false, updatable = false)
   private Long dealershipId;
@@ -76,6 +83,21 @@ public class WhatsAppConversation {
   @Column(name = "matched_by")
   private Long matchedBy;
 
+  @Column(name = "intake_state", length = 8)
+  private String intakeState;
+
+  @Column(name = "reviewed_by")
+  private Long reviewedBy;
+
+  @Column(name = "reviewed_at")
+  private Instant reviewedAt;
+
+  @Column(name = "meta_blocked_at")
+  private Instant metaBlockedAt;
+
+  @Column(name = "meta_refused_at")
+  private Instant metaRefusedAt;
+
   @Column(name = "last_inbound_at")
   private Instant lastInboundAt;
 
@@ -104,6 +126,7 @@ public class WhatsAppConversation {
   /** The chat now belongs to this lead and its customer, and waits for nobody. */
   public void placeOn(Lead value) {
     this.holdReason = null;
+    this.intakeState = null;
     this.lead = value;
     this.customer = value.getCustomer();
   }
@@ -125,6 +148,39 @@ public class WhatsAppConversation {
       throw new IllegalStateException("A chat with a customer is never held");
     }
     this.holdReason = reason.name();
+    // Several customers have the number, so it is no stranger's junk any more.
+    if (intakeState == null || reason == Hold.AMBIGUOUS) {
+      this.intakeState = Intake.NEW.name();
+    }
+  }
+
+  /** Somebody no customer is known for wrote: a person looks at it. One in junk stays there. */
+  public void waitForReview() {
+    this.holdReason = null;
+    if (intakeState == null) {
+      this.intakeState = Intake.NEW.name();
+    }
+  }
+
+  /** Its waiting messages were erased. That the number is somebody else's now stays known. */
+  public void leaveIntake() {
+    this.intakeState = null;
+    if (getHold() != Hold.NUMBER_REUSED) {
+      this.holdReason = null;
+    }
+  }
+
+  /** A person put it there. What Meta knows of an earlier block no longer counts. */
+  public void reviewed(Intake to, long userId, Instant at) {
+    this.intakeState = to.name();
+    this.reviewedBy = userId;
+    this.reviewedAt = at;
+    this.metaBlockedAt = null;
+    this.metaRefusedAt = null;
+  }
+
+  public boolean isBlocked() {
+    return Intake.BLOCKED.name().equals(intakeState);
   }
 
   /** WhatsApp gave the number to someone else; this chat keeps its customer and its history. */
@@ -159,10 +215,11 @@ public class WhatsAppConversation {
   }
 
   /**
-   * Staff wrote on the phone (ADR-165) to somebody no customer was known for, and no answer came.
+   * No customer was known for it: staff wrote on the phone (ADR-165) and no answer came, or it is
+   * in intake. A lead made with its number may have it, unless the person is blocked.
    */
   public boolean isNobodys() {
-    return customer == null && lead == null && holdReason == null;
+    return customer == null && lead == null && holdReason == null && !isBlocked();
   }
 
   /** Until when free text may be sent; null when only a template may. */
@@ -204,6 +261,14 @@ public class WhatsAppConversation {
 
   public Hold getHold() {
     return holdReason == null ? null : Hold.valueOf(holdReason);
+  }
+
+  public Intake getIntake() {
+    return intakeState == null ? null : Intake.valueOf(intakeState);
+  }
+
+  public Instant getMetaBlockedAt() {
+    return metaBlockedAt;
   }
 
   public Long getMatchedBy() {

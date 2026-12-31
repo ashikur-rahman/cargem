@@ -19,14 +19,19 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -37,6 +42,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Service
 public class LocalFileStorage implements FileStorage {
+
+  private static final Logger log = LoggerFactory.getLogger(LocalFileStorage.class);
 
   /** Larger images are refused before decoding, so a small file cannot expand into gigabytes. */
   private static final long MAX_PIXELS = 60_000_000L;
@@ -177,6 +184,28 @@ public class LocalFileStorage implements FileStorage {
             id)
         .stream()
         .findFirst();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void erase(long id) {
+    List<String> keys =
+        jdbc.queryForList(
+            "DELETE FROM stored_files WHERE id = ? RETURNING storage_key", String.class, id);
+    for (String key : keys) {
+      Path file = pathOf(key);
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              try {
+                Files.deleteIfExists(file);
+              } catch (IOException ex) {
+                log.error("An erased file is still on the disk: {}", key);
+              }
+            }
+          });
+    }
   }
 
   @Override

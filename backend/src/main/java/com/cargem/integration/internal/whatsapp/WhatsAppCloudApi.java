@@ -333,6 +333,40 @@ public class WhatsAppCloudApi implements WhatsAppGateway {
   }
 
   @Override
+  public Blocking block(Recipient person, boolean blocked) {
+    if (!sending() || !mayWriteTo(person)) {
+      return new Blocking(Block.OFF, "This server does not tell WhatsApp whom to block.");
+    }
+    ObjectNode body = json.createObjectNode().put("messaging_product", "whatsapp");
+    ObjectNode user = body.putArray("block_users").addObject();
+    if (person.phone() != null) {
+      user.put("user", person.phone());
+    } else {
+      user.put("user_id", person.userId());
+    }
+    try {
+      Answer answer =
+          call(blocked ? "POST" : "DELETE", "/" + settings.phoneNumberId() + "/block_users", body);
+      JsonNode people = answer.body().path("block_users");
+      if (answer.ok() && !people.path(blocked ? "added_users" : "removed_users").isEmpty()) {
+        return new Blocking(Block.DONE, null);
+      }
+      int code = people.at("/failed_users/0/errors/0/code").asInt(answer.error());
+      log.warn(
+          "WhatsApp: {} somebody was refused, HTTP {}, Meta's error {}",
+          blocked ? "blocking" : "unblocking",
+          answer.status(),
+          code);
+      return new Blocking(
+          WhatsAppErrors.mayBlockLater(code) ? Block.NOT_NOW : Block.REFUSED,
+          WhatsAppErrors.aboutBlocking(code));
+    } catch (IOException ex) {
+      log.warn("WhatsApp: Meta could not be asked to block or unblock somebody");
+      return new Blocking(Block.NOT_NOW, "WhatsApp could not be reached.");
+    }
+  }
+
+  @Override
   public synchronized Optional<List<Template>> templates() {
     if (!sending()) {
       return Optional.of(List.of());

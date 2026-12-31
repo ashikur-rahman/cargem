@@ -146,6 +146,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-148 | Won needs a recorded deposit of £401 or more besides the £99 reservation; cash counts, and only a Sales Manager or System Admin enters it | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-149 | A lead is hot, warm or cold by what is recorded on it, shown as light red, yellow and blue bars on its card; a person's own mark, made from that card, wins for 7 days | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
+| ADR-170 | A WhatsApp message from a number no customer has waits in **WhatsApp Intake**, where a Sales Manager, Sales Controller or System Admin makes it a lead, blocks the person, or sends it to junk; only a chat in Junk or Blocked can be deleted, by hand and for good | Accepted 2026-12-31 (user, 15:33 and 15:36) | Continuous |
 | ADR-165 | What staff write in WhatsApp Business on the phone that shares Cargem's number stands in the chat as "From the phone" and opens no lead; Cargem watches that Meta has not cut the number off | Accepted 2026-12-31 (user, 09:15 and 13:43) | Continuous |
 | ADR-164 | Sign-in limits count wrong attempts, by account and, higher, by the visitor's own address; behind the tunnel that address is the one Cloudflare gives; an update restarts the web server so that its settings are read | Accepted 2026-12-31 (user, 10:26) | Continuous |
 | ADR-163 | An open lead that a manager hid is back on the board as soon as anything arrives from its customer, with a task in its salesperson's bell | Accepted 2026-12-31 (user, 10:26) | Continuous |
@@ -1811,6 +1812,45 @@ can no longer hide leads; no seeded role is like that. Follow-ups already left w
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
 
+### ADR-170 — WhatsApp Intake: a person decides about numbers no customer has
+
+**Status:** Accepted 2026-12-31 (user, 15:33: *"when a whatsAP message lands that is not associated with any number or customer of the site [...] there
+will be three functionality we want 1. To mark it as a lead 2. if it looks like a bad message we need to block the user 3. Or send the message to junk
+or delete that"*, and 15:36: *"Yes, with permanent delete"*). Replaces answer 8 of `ADR-160` and is an exception to its answer 12. Amends `ADR-161`
+points 2 and 10. Numbers 166 to 169 belong to the branch of the code review.
+
+**Context.** Until now every unknown number became a customer and a lead by itself: suppliers, advertising and insults as well. The user wants the
+sales team to decide. A first plan with four classes was turned down for these three actions.
+
+**Decision.**
+1. **What waits.** A message from a number of no customer opens nothing. Its chat waits under **New** in WhatsApp Intake, with everything the person
+   writes after it. So do the chats that waited in the Inbox before: a number two customers share, a hidden one, and one WhatsApp gave to
+   somebody else. Nothing changes for the number of a customer. What became a lead before this decision stays one.
+2. **Who decides:** `whatsapp.use` with `crm.assign_lead`, as for matching a chat. No new permission. The menu and the bell tell only them.
+3. **Lead.** A form with the name, the number and the source; a registration or email from the messages is offered, never filled in. Saving makes the
+   customer and the lead, and the whole chat goes there. It is assigned by the usual rules, or to the salesperson chosen in the form. If a customer has the number or the
+   email by then, they are named, and a second one is made only when the person says that somebody else shares it. Of two people who press at
+   once, one makes the lead and the other is told.
+4. **Block User.** Blocked in Cargem at once, and at Meta, where the person can then neither write to the number nor be written to. Meta blocks only somebody
+   who wrote in the last 24 hours. Until Meta has done it, what they write goes to **Blocked** without a notice, and Cargem asks Meta again.
+   **Unblock** asks Meta first.
+5. **Junk.** What the person writes later goes there too, without a notice. **Not junk** takes the chat back, and **Lead** works from there.
+6. **Delete** is offered only in Junk and Blocked, asks once more, and erases the messages, their files and the same messages in the saved calls from
+   Meta. A blocked person stays blocked. Nothing is deleted by itself.
+7. **A customer's chat is never put in junk, blocked or deleted:** the server refuses it as soon as a customer has the number. What is on a lead stays
+   there permanently, as `ADR-160` answer 12 says.
+8. **Staff who write first from the phone** open no chat in intake (`ADR-165`). It is there once the person answers.
+
+**Consequences.** `V22_76` (additive), `EP-WA-015…019` in place of the list of waiting chats; no new permission, setting or dependency.
+- **Meta does not say** what it answers when somebody is unblocked whom it does not block any more, nor whether blocking works for a number that is on a phone
+  too. If Meta refuses to unblock, Cargem does so all the same and says that the person may still be blocked at WhatsApp.
+- **Deleted messages stay in the backups** until those are overwritten, 30 days on the server (`BACKUP_KEEP_DAYS`).
+- **A saved call that was cleaned no longer matches its hash.** The hash stays, so Meta's repetition of it is still recognised. Notices without a message,
+  such as a changed number, are not cleaned.
+- **When WhatsApp gave the number to somebody else, an empty chat stays after deleting.** Otherwise what they write next would go to the customer who
+  had the number before.
+- **Opening a chat in intake** does not give the person blue ticks.
+
 ### ADR-165 — Messages staff write in WhatsApp Business on the phone
 
 **Status:** Accepted 2026-12-31 (user, 09:15: *"we will finish setup WhatsApp today"*, and 13:43: *"But I saw some message missed"*). Amends
@@ -1949,7 +1989,8 @@ readable for good, and be answered within Meta's rules.
    also belongs to a **chat** (`whatsapp_conversations`): one per person and business number.
 2. **Whose chat it is.** Meta's id of the person first, then the phone number. One customer has the number: theirs. Nobody: a new
    customer and lead, source WhatsApp, assigned as any other. Two or more customers, a hidden number nobody knows, or a number WhatsApp
-   gave to somebody else: the chat **waits for a person** and is on no lead. Only a person changes the customer of a chat.
+   gave to somebody else: the chat **waits for a person** and is on no lead. Only a person changes the customer of a chat. *Changed
+   2026-12-31, 15:36 (`ADR-170`):* a number nobody has waits as well, and all of them wait in WhatsApp Intake.
 3. **Which lead.** The open lead the chat used last, else the customer's newest open lead, else the one won or lost in the last 30 days
    (with **New lead from this chat**), else a new lead.
 4. **Matching and moving** is for holders of `crm.assign_lead`. Moved to another customer, a chat takes all its messages along; moved
@@ -1998,10 +2039,11 @@ session and no CSRF token, and `AGENTS` §6.7 allowed no exclusion.
 **Decision: the twelve answers.**
 1. One shared WhatsApp number for the dealership. 2. A new number is recommended for it. 3. Real messages go to the server only, never
    to a PC. 4. A conversation follows the lead's owner. 5. Sales Managers see all. 6. Sales Controllers may use WhatsApp. 7. The owner,
-   managers and System Admin can share a conversation. 8. An unknown number makes a lead, source WhatsApp, assigned as any other.
+   managers and System Admin can share a conversation. 8. An unknown number makes a lead, source WhatsApp, assigned as any other
+   (since `ADR-170` a person decides).
    9. A message after won or lost stays on the closed lead for 30 days, with a **New lead** button. 10. Three templates to begin with,
    their wording approved by the user. 11. The customer sees blue ticks when the lead's owner opens the message. 12. Messages are kept
-   permanently.
+   permanently (`ADR-170`: a stranger's chat in junk or blocked may be deleted).
 
 **Decision: the webhook.**
 1. **One address, `/api/v1/webhooks/whatsapp`, has its own security chain:** no session, no cookie, no CSRF, only `GET` and `POST`.

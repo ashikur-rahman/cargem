@@ -76,6 +76,26 @@ public interface WhatsAppGateway {
   /** Tells the customer their messages up to this one were read; a failure is ignored. */
   void markRead(String messageId);
 
+  /** What became of asking Meta to block or unblock somebody. */
+  enum Block {
+    DONE,
+    /** Not decided, such as while Meta has a fault: the same question may be asked again. */
+    NOT_NOW,
+    /** Meta's answer, which asking again does not change. */
+    REFUSED,
+    /** This server does not ask Meta. */
+    OFF
+  }
+
+  /** {@code reason}: why it is not done, in our words; null when it is. */
+  record Blocking(Block outcome, String reason) {}
+
+  /**
+   * Meta blocks the person, or no longer: a blocked one can neither write to us nor be written to.
+   * Meta blocks only somebody who wrote in the last 24 hours.
+   */
+  Blocking block(Recipient person, boolean blocked);
+
   /** The approved templates, at most a few minutes old; empty when Meta did not give them. */
   Optional<List<Template>> templates();
 }
