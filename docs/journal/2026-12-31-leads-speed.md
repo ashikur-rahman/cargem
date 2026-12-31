@@ -51,6 +51,13 @@ counted the frame of the page and not the cards.
 - The other browser tests were not run.
 - The public and tunnel Caddyfiles pass `caddy validate`; the cache headers were read from a running copy.
 
+## On the PC
+
+8089 runs these changes since 09:58, front end only, on top of `909b998`: its server is still that version, so the WhatsApp page of `main` is
+left out there. Checked: the page and the server answer, and the built files carry the new cache rule. Nobody has signed in to it for a test,
+because it uses live data; the figures and the browser tests above come from the copy. Way back: the image
+`cargem-frontend-before-speed-31dec`.
+
 ## Open
 
 - The client's own PC is to be measured after the update.

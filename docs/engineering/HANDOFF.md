@@ -11,7 +11,9 @@
 ### 2026-12-31: Leads opens faster, on branch `board-speed-31dec`, not pushed
 
 - From `main` `5c9b65b`, front end and Caddyfiles only. Figures, cause and what is open: `docs/journal/2026-12-31-leads-speed.md`.
-- Next: the user tries it on 8089, then their word to push.
+- **8089 has it since 09:58**, front end only: the same changes on top of `909b998`, because its server is still `909b998` (no WhatsApp page,
+  database `V22.49`). Way back: the image `cargem-frontend-before-speed-31dec`.
+- Next: the user tries it on 8089, then their word to push (asked 09:58).
 
 ### Branch `feature-whatsapp`: WhatsApp phase 2 is built, not pushed
 
