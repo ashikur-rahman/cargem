@@ -2,11 +2,19 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-31 · WhatsApp chats are built, the number is registered at Meta · start with the section just below · the script prints the exact commit.
+> **Last updated:** 2026-12-31 · WhatsApp chats and the faster Leads page are on `main` (`45739b3`) · start with the section just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### Position 2026-12-31, 11:04
+
+| Place | Version | State |
+|---|---|---|
+| `CRM` and `main`, both remotes | `45739b3`, up to `V22_72` | WhatsApp chats and the faster Leads page in one push, at the user's yes (11:01) |
+| The server, `https://crm.dmsonline.co.uk` | takes `45739b3` by itself when GitHub's checks pass | Staff sign out and in once afterwards: `whatsapp.use` is a new permission |
+| The PC, port 8089 | the faster Leads page on the server of `909b998`, database `V22.49` | Without WhatsApp |
 
 ### 2026-12-31: Leads opens faster
 
@@ -35,10 +43,10 @@
 | `CRM` and `main`, both remotes | `5c9b65b`, up to `V22_70` | GitHub's checks passed. Pushed at the user's yes (16:24) |
 | The server, `https://crm.dmsonline.co.uk` | `5c9b65b` | Live: Meta checked the WhatsApp address there at 16:44. The address may change later (user) |
 | The PC, port 8089 | `909b998` | One step behind: without the WhatsApp page. Nothing to do unless the user wants it there |
-| Branch `feature-whatsapp` | `5c9b65b` and this handoff | The handoff is on the PC only, **not pushed** |
-| Branch `vehicle-identity-29dec` | `5064de4` | Unchanged, PC only. **Its `V22_50` to `V22_60` must be renumbered to `V22_71` and up when it is merged:** the server is at `V22_70` |
+| Branch `feature-whatsapp` | `5c9b65b` and this handoff | Pushed with `45739b3` on 31 December |
+| Branch `vehicle-identity-29dec` | `5064de4` | Unchanged, PC only. **Its `V22_50` to `V22_60` must be renumbered from `V22_73` when it is merged** |
 
-**The next free migration is `V22_71`.** The next free decision number is 161 (152 to 157 belong to the vehicle branch).
+The next free migration and decision number are in the section above (decisions 152 to 157 belong to the vehicle branch).
 
 **WhatsApp** (`ADR-160`, [WHATSAPP_SETUP](./WHATSAPP_SETUP.md), journal `2026-12-30-whatsapp-webhook.md`)
 

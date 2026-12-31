@@ -2,7 +2,7 @@
 
 > **Goal:** the client waits too long after clicking Leads in the menu; the user measured an LCP of about 1.45 s on the client's test PC
 > (user, 31 December, 09:15).
-> **Status:** built and tested on `board-speed-31dec`, from `main` `5c9b65b`. Not pushed.
+> **Status:** built and tested on `board-speed-31dec`, from `main` `5c9b65b`. On `CRM` and `main` since 11:04 (`45739b3`), with the WhatsApp chats.
 
 ## Cause
 
@@ -66,4 +66,4 @@ because it uses live data; the figures and the browser tests above come from the
 
 ## Next step
 
-The user tries it on 8089; on their yes, push to `CRM` and `main` on both remotes.
+Measure it on the client's own PC once the server has `45739b3`.

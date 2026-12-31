@@ -1,7 +1,8 @@
 # Session 2026-12-31 — WhatsApp, phase 3: chats on customers and leads
 
 > **Goal:** a customer's WhatsApp message is on their lead within seconds, and only there; the salesperson answers from Cargem.
-> **Status:** built and tested on the branch `feature-whatsapp` (from `5c9b65b`). Pushed only with the user's yes.
+> **Status:** built and tested on the branch `feature-whatsapp` (from `5c9b65b`). On `CRM` and `main` since 11:04 (`45739b3`), at the user's yes
+> of 11:01, together with the faster Leads page.
 
 ## 1. Requested
 
@@ -52,5 +53,5 @@ internal chat's bubbles and attachments, the bell, and Meta's pages on messages,
 
 ## 6. Next step
 
-The user's yes to the push, the token and both IDs in the server's `.env`, publishing the app, a test from their phone, and the wording of the three
-templates ([WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), section 7).
+The token and both IDs in the server's `.env`, publishing the app, a test from the user's phone, and the wording of the three templates
+([WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), section 7).
