@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { formatDateOnly, formatMoney, relativeDays } from "./format";
+import { describe, expect, it, vi } from "vitest";
+import {
+  formatDate,
+  formatDateOnly,
+  formatMoney,
+  formatShort,
+  formatTime,
+  londonDay,
+  relativeDays,
+} from "./format";
 
 describe("formatDateOnly", () => {
   it("is the London date, also just after midnight there", () => {
@@ -34,5 +42,16 @@ describe("relativeDays", () => {
     expect(relativeDays("2026-12-26T10:00:00Z", now)).toBe("in 2 days");
     expect(relativeDays("2026-12-23T10:00:00Z", now)).toBe("1 day");
     expect(relativeDays("2026-12-19T19:30:00Z", now)).toBe("5 days");
+  });
+});
+
+describe("speed on a long list", () => {
+  it("builds no formatter while formatting: the lead board formats a date for every card", () => {
+    const built = vi.spyOn(Intl, "DateTimeFormat");
+    const iso = "2026-07-01T23:30:00Z";
+    expect(londonDay(iso)).toBe("2026-07-02");
+    [formatDate, formatDateOnly, formatShort, formatTime, relativeDays].forEach((format) => format(iso));
+    expect(built).not.toHaveBeenCalled();
+    built.mockRestore();
   });
 });

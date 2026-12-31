@@ -9,56 +9,70 @@
  * store UTC, render London, never a raw ISO string in the UI.
  */
 
+// Made once: building a formatter costs far more than using it, and the lead board formats a date for
+// every card several times over.
+const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/London",
+});
+const DATE_ONLY = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "Europe/London",
+});
+const SHORT = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/London",
+});
+const TIME = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/London",
+});
+const DAY = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+const LONDON_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/London",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 /** `08 Dec 2026, 10:42` — absolute, never relative, never raw ISO. */
 export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/London",
-  }).format(new Date(iso));
+  return DATE_TIME.format(new Date(iso));
 }
 
 /** `08 Dec 2026` — the London date alone, where the time would only be noise. */
 export function formatDateOnly(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "Europe/London",
-  }).format(new Date(iso));
+  return DATE_ONLY.format(new Date(iso));
 }
 
 /** `18 Dec, 10:00` — a short absolute time for cards; the year is left out. */
 export function formatShort(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/London",
-  }).format(new Date(iso));
+  return SHORT.format(new Date(iso));
 }
 
 /** `10:00` — the London time of day. */
 export function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/London",
-  }).format(new Date(iso));
+  return TIME.format(new Date(iso));
 }
 
 /** A yyyy-mm-dd day in full, `Wednesday 18 December`. */
 export function formatDay(day: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(`${day}T12:00:00Z`));
+  return DAY.format(new Date(`${day}T12:00:00Z`));
 }
 
 /** A yyyy-mm-dd London day as `Today`, `Tomorrow`, `Yesterday` or `Wednesday 18 December`. */
@@ -74,12 +88,7 @@ export function formatDayHeading(day: string, now: Date = new Date()): string {
 
 /** The London calendar day of an instant, as yyyy-mm-dd (for date filters). */
 export function londonDay(iso: string | Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/London",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(typeof iso === "string" ? new Date(iso) : iso);
+  return LONDON_DAY.format(typeof iso === "string" ? new Date(iso) : iso);
 }
 
 /** A received-date choice as a first and last London day, both inclusive; null is no limit. */

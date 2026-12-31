@@ -26,6 +26,13 @@ This is the quick "what changed since last time" view; the full narrative is in 
 - Files: `HANDOFF`, `DECISIONS` (`ADR-160` amended, `OD-WA-1`), `WHATSAPP_SETUP`, `SESSION_JOURNAL`, `docs/journal/2026-12-30-end-of-day.md`,
   `docs/journal/2026-12-30-whatsapp-webhook.md`.
 
+## 2026-12-31 — Leads opens faster (user 09:15)
+
+- A click on Leads took about 1.1 s before the cards showed, nearly all of it the browser building date formatters; now about 0.2 s.
+- The board is read as the pointer reaches Leads and kept for 30 minutes; the list is no longer drawn on the way to the board; browsers keep the
+  built files. No endpoint, permission, table or dependency changed.
+- Files: `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-31-leads-speed.md`.
+
 ## 2026-12-30 — WhatsApp, phase 2: the connection to Meta (ADR-160, user 16:02)
 
 - **Added:** a public address Meta calls, believed only with Meta's signature; every call is saved before it is answered; **WhatsApp** under

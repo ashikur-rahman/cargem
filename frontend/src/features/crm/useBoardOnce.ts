@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { crmApi } from "@/features/crm/api";
+import { boardQuery } from "@/features/crm/boardQuery";
 
 /** How long the order of the leads on the board is good enough to go to the next one. */
 const FRESH_MS = 5 * 60_000;
@@ -11,9 +11,7 @@ const FRESH_MS = 5 * 60_000;
  */
 export function useBoardOnce(ready: boolean) {
   return useQuery({
-    // The same key as the board, so the pages share one copy.
-    queryKey: ["crm", "board", false],
-    queryFn: () => crmApi.board(),
+    ...boardQuery(),
     enabled: ({ state }) =>
       ready &&
       (state.data === undefined || Date.now() - state.dataUpdatedAt > FRESH_MS),

@@ -5,6 +5,8 @@ import { useLogoutMutation } from "@/features/auth/hooks";
 import ArrivalBanner from "@/components/layout/ArrivalBanner";
 import NotificationBell from "@/components/layout/NotificationBell";
 import AssignmentNotice from "@/components/layout/AssignmentNotice";
+import { usePrefetchBoard } from "@/features/crm/boardQuery";
+import { useLeadPreferences } from "@/features/crm/preferences";
 import { useNavigation, type NavItem } from "@/components/layout/navigation";
 import ThemeControl from "@/components/layout/ThemeControl";
 import TabBar from "@/components/layout/TabBar";
@@ -30,6 +32,7 @@ function SideLink({
   collapsed,
   children,
   badge = 0,
+  onNear,
 }: {
   to: string;
   icon: IconName;
@@ -37,10 +40,18 @@ function SideLink({
   children: string;
   /** An unread count shown beside the item. */
   badge?: number | undefined;
+  /** The pointer or the keyboard has reached the item: a click is likely next. */
+  onNear?: (() => void) | undefined;
 }) {
   const label = badge > 0 ? `${children}, ${badge} unread` : children;
   return (
-    <NavLink to={to} className="nav-item" title={collapsed ? label : undefined}>
+    <NavLink
+      to={to}
+      className="nav-item"
+      title={collapsed ? label : undefined}
+      onPointerEnter={onNear}
+      onFocus={onNear}
+    >
       <Icon name={icon} />
       {/* The label is always in the accessibility tree; collapsed, it is only visually hidden. */}
       <span className="nav-label">{children}</span>
@@ -66,6 +77,9 @@ export default function AppShell() {
   const navigate = useNavigate();
   const canChat = useCan(P.chatUse);
   const { main, admin } = useNavigation();
+  const prefetchBoard = usePrefetchBoard();
+  // Known before Leads is clicked, so the click goes straight to the person's list or board.
+  useLeadPreferences(useCan(P.crmMoveLead));
 
   const [collapsedPref, setCollapsedPref] = useState(readCollapsed);
   const narrow = useNarrow();
@@ -93,6 +107,7 @@ export default function AppShell() {
       icon={item.icon}
       collapsed={collapsedPref}
       badge={item.badge}
+      onNear={item.to === "/crm/leads" ? prefetchBoard : undefined}
     >
       {item.label}
     </SideLink>

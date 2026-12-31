@@ -8,6 +8,12 @@
 
 ## 0. Where to start, right now
 
+### 2026-12-31: Leads opens faster
+
+- From `main` `5c9b65b`, front end and Caddyfiles only. Figures, cause and what is open: `docs/journal/2026-12-31-leads-speed.md`.
+- **8089 has it since 09:58**, front end only: the same changes on top of `909b998`, because its server is still `909b998` (no WhatsApp page,
+  database `V22.49`). Way back: the image `cargem-frontend-before-speed-31dec`.
+
 ### 2026-12-31: WhatsApp chats on customers and leads (`ADR-161`, `V22_71`, `V22_72`)
 
 - **Built and tested:** messages arrive on the right lead, staff answer from the lead or the Inbox, templates, ticks, customers' files, search, the
@@ -18,8 +24,7 @@
 - **What the user still does,** in this order ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md)): the token and both IDs in the server's `.env` (sections 1 and
   3), *Publish* for the Meta app (section 4), a test from their own phone, the wording of the three templates (section 7).
 - **Later:** files sent by staff, more than one number, the Spring Boot update before many customers write.
-- Two other pieces of 31 December are on branches of their own from `5c9b65b`: the faster Leads page (on the PC) and the fixes of the code review.
-  Each needs its own yes from the user; WhatsApp's files clash with neither by migration or decision number.
+- The fixes of the code review of 31 December are on a branch of their own from `5c9b65b` and need their own yes from the user.
 
 ### Position 2026-12-30, end of day. The user goes on tomorrow, 31 December
 

@@ -118,6 +118,7 @@ entry is the durable record.
 | 2026-12-30 | [whatsapp-webhook](./../journal/2026-12-30-whatsapp-webhook.md) | WhatsApp phase 2 (`ADR-160`): the signed webhook, every call saved, the status page. Live on the server the same day | see entry |
 | 2026-12-30 | [end-of-day](./../journal/2026-12-30-end-of-day.md) | **Close of day.** What went live, the WhatsApp number that must keep its chats, what waits for the user | see entry |
 | 2026-12-31 | [whatsapp-chats](./../journal/2026-12-31-whatsapp-chats.md) | WhatsApp phase 3 (`ADR-161`): messages on customers and leads, answering, templates, ticks, customers' files, search, the bell, the number at Meta; the number for Cargem chosen | see entry |
+| 2026-12-31 | [leads-speed](./../journal/2026-12-31-leads-speed.md) | Leads opens in about 0.2 s instead of 1.1 s: date formatters built once, the board read before the click, no list on the way to it, built files cached | see entry |
 
 ## Conventions
 
