@@ -600,6 +600,54 @@ class WhatsAppChatTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("two people who answer in one chat at once both do, under their own names")
+  void twoAnswer() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    arrive(text("wamid.1", ROBIN, "GB.1", "Hi", now()));
+    jdbc.update(
+        "UPDATE users SET first_name = 'Morgan' WHERE email = ?", "wc.mgr" + run + "@example.test");
+    var mine = CompletableFuture.supplyAsync(() -> send(exec, lead, "From the salesperson"));
+    var theirs = CompletableFuture.supplyAsync(() -> send(manager, lead, "From the manager"));
+    assertThat(mine.get().getStatusCode().value()).isEqualTo(201);
+    assertThat(theirs.get().getStatusCode().value()).isEqualTo(201);
+
+    assertThat(ASKED).hasSize(2);
+    Map<String, String> names = new HashMap<>();
+    chat(exec, lead)
+        .get("messages")
+        .forEach(m -> names.put(m.get("text").asText(), m.path("actorName").asText()));
+    assertThat(names).hasSize(3).containsEntry("From the salesperson", "Test User");
+    assertThat(names.get("From the manager")).isEqualTo("Morgan User");
+  }
+
+  @Test
+  @DisplayName("what a restart cut off is settled once: nothing is sent again, nothing is lost")
+  void restart() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    arrive(text("wamid.1", ROBIN, "GB.1", "Hi", now()));
+    send(exec, lead, "Hello");
+    // As the server leaves it when it stops while Meta is being asked.
+    jdbc.update(
+        "UPDATE lead_messages SET send_status = 'QUEUED', occurred_at = now() - interval '3 minutes'"
+            + " WHERE body = 'Hello'");
+    ObjectNode second = text("wamid.2", ROBIN, "GB.1", "Are you there?", now());
+    deliver(second);
+    deliver(second);
+    deliver(text("wamid.3", ROBIN, "GB.1", "I can come today", now()));
+
+    processor.run();
+    processor.run();
+
+    assertThat(ASKED).as("sent once, before").hasSize(1);
+    assertThat(texts(exec, lead))
+        .containsExactlyInAnyOrder("Hi", "Hello", "Are you there?", "I can come today");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT send_status FROM lead_messages WHERE body = 'Hello'", String.class))
+        .isEqualTo("UNCONFIRMED");
+  }
+
+  @Test
   @DisplayName("Meta's refusals are explained in our words; 'too fast' is tried again")
   void refusals() throws Exception {
     String lead = lead(exec, "07700900123", "Robin");
@@ -764,6 +812,64 @@ class WhatsAppChatTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("every role gets from every address what the plan gives it, and nothing else")
+  void everyRole() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    FILES.put("11", photo());
+    kind("image", "{\"id\":\"11\",\"mime_type\":\"image/jpeg\"}");
+    processor.fetchFiles();
+    String chat = CRM + "/leads/" + lead + "/whatsapp";
+    String file =
+        CRM + "/whatsapp/messages/" + chat(exec, lead).at("/messages/0/id").asLong() + "/file";
+    String match =
+        CRM
+            + "/whatsapp/chats/"
+            + jdbc.queryForObject(
+                "SELECT public_id::text FROM whatsapp_conversations", String.class)
+            + "/match";
+    String page = "/api/v1/integrations/whatsapp";
+
+    List<String> roles = jdbc.queryForList("SELECT DISTINCT code FROM roles", String.class);
+    assertThat(roles).hasSizeGreaterThan(10);
+    for (String role : roles) {
+      HttpSession who = as("wc.r" + roles.indexOf(role) + "x" + run + "@example.test", role);
+      // On a chat of somebody else's lead: a manager, a salesperson, anybody else.
+      int as =
+          List.of("SYSTEM_ADMIN", "SALES_MANAGER", "SALES_CONTROLLER").contains(role)
+              ? 0
+              : "SALES_EXECUTIVE".equals(role) ? 1 : 2;
+      Map<String, Integer> got = new java.util.TreeMap<>();
+      Map<String, Integer> planned = new java.util.TreeMap<>();
+      got.put("chat", who.getRaw(chat).getStatusCode().value());
+      planned.put("chat", List.of(200, 404, 403).get(as));
+      got.put("send", send(who, lead, "Hello").getStatusCode().value());
+      planned.put("send", List.of(201, 404, 403).get(as));
+      got.put("read", who.post(chat + "/read", null).getStatusCode().value());
+      planned.put("read", List.of(204, 404, 403).get(as));
+      got.put("new lead", who.post(chat + "/new-lead", null).getStatusCode().value());
+      planned.put("new lead", List.of(422, 404, 403).get(as));
+      got.put("file", who.getRaw(file).getStatusCode().value());
+      planned.put("file", List.of(200, 404, 403).get(as));
+      got.put("unread", who.getRaw(CRM + "/whatsapp/unread").getStatusCode().value());
+      planned.put("unread", List.of(200, 200, 403).get(as));
+      got.put("templates", who.getRaw(CRM + "/whatsapp/templates").getStatusCode().value());
+      planned.put("templates", List.of(200, 200, 403).get(as));
+      got.put("waiting", who.getRaw(CRM + "/whatsapp/waiting").getStatusCode().value());
+      planned.put("waiting", List.of(200, 403, 403).get(as));
+      got.put("match", who.post(match, Map.of("leadPublicId", lead)).getStatusCode().value());
+      planned.put("match", List.of(200, 403, 403).get(as));
+      int settings = "SYSTEM_ADMIN".equals(role) ? 200 : 403;
+      got.put("status", who.getRaw(page + "/status").getStatusCode().value());
+      got.put("number", who.getRaw(page + "/number").getStatusCode().value());
+      got.put(
+          "connect",
+          who.post(page + "/number/connect", Map.of("pin", "123456")).getStatusCode().value());
+      planned.putAll(Map.of("status", settings, "number", settings, "connect", settings));
+      assertThat(got).as(role).isEqualTo(planned);
+    }
+  }
+
+  @Test
   @DisplayName("unread counts are each person's own; only the owner's reading shows the customer")
   void unread() throws Exception {
     String lead = lead(exec, "07700900123", "Robin");
@@ -901,6 +1007,12 @@ class WhatsAppChatTest extends IntegrationTestBase {
   }
 
   private void arrive(JsonNode call) throws Exception {
+    deliver(call);
+    processor.run();
+  }
+
+  /** Meta's call, saved and not handled yet. */
+  private void deliver(JsonNode call) throws Exception {
     String body = call.toString();
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_JSON);
@@ -914,7 +1026,6 @@ class WhatsAppChatTest extends IntegrationTestBase {
                 .getStatusCode()
                 .value())
         .isEqualTo(200);
-    processor.run();
   }
 
   private String lead(HttpSession who, String phone, String name) throws Exception {

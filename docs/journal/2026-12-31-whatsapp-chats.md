@@ -33,6 +33,9 @@ internal chat's bubbles and attachments, the bell, and Meta's pages on messages,
 
 - **Server:** all 566 tests pass. New: `WhatsAppChatTest` (whose message, repeats, closed leads, hidden and reused numbers, files, sending, ticks,
   who may see what, the number at Meta, nothing private in the log) and the search in `InboxTest`.
+- **The plan's test list, afterwards:** three tests added, all pass without a change to the code. Each of the 13 roles against each of the 12
+  addresses; two people answering in one chat at once, under their own names; a restart while a message is being sent (never sent twice, nothing
+  lost).
 - **Page:** all 216 tests, types, code style and the build.
 - **Browser:** all 33 files of `frontend/e2e` on three fresh databases, with WhatsApp off as on a server without settings.
 - **By eye,** at 1280 and 390 pixels against a stand-in for Meta: the lead's tab, the Inbox, waiting chats, templates, files, the bell, the WhatsApp
