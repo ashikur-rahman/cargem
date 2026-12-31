@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { crmApi } from "@/features/crm/api";
+import { boardQuery } from "@/features/crm/boardQuery";
 import TemperatureMark from "@/features/crm/components/TemperatureMark";
 import AgeingBadge from "@/features/crm/components/AgeingBadge";
 import LeadCounts from "@/features/crm/components/LeadCounts";
@@ -26,11 +27,45 @@ import { useStepLimit } from "@/lib/useStepLimit";
 const UNASSIGNED = "none";
 
 /**
+ * Opening Leads (menu, back link) goes to the person's default view (ADR-105). Choosing List on the
+ * switch, or a link with filters, stays on the list. The list is drawn only once that is known, so a
+ * person whose default is the board does not wait for a list that is replaced at once.
+ */
+export default function LeadsPage() {
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const canBoard = useCan(P.crmMoveLead);
+  const chosen =
+    (location.state as { chosen?: boolean } | null)?.chosen === true;
+  const byDefault = canBoard && !chosen && params.size === 0;
+  const prefs = useLeadPreferences();
+  const deciding = byDefault && prefs.isLoading;
+  // Read meanwhile: both views need it.
+  useQuery({ ...boardQuery(), enabled: deciding });
+
+  if (deciding)
+    return (
+      <main className="page">
+        <header className="page-header">
+          <div>
+            <h1>Leads</h1>
+            <p className="page-subtitle">Enquiries</p>
+          </div>
+        </header>
+        <TableSkeleton rows={5} columns={7} />
+      </main>
+    );
+  if (byDefault && prefs.data?.leadView === "BOARD")
+    return <Navigate to="/crm/leads/board" replace />;
+  return <LeadList />;
+}
+
+/**
  * Leads on the board (EP-LBC-001) as one list, newest first. Someone who sees every lead
  * (crm.assign_lead) filters by source, stage and salesperson, includes hidden ones, and hides or
  * shows several at once (ADR-142). Filters live in the URL (AGENTS §7).
  */
-export default function LeadsPage() {
+function LeadList() {
   const canCreate = useCan(P.crmViewLead);
   const canFilter = useCan(P.crmAssignLead);
   const selection = useBoardSelection();
@@ -47,22 +82,7 @@ export default function LeadsPage() {
   const [first, last] = receivedRange(received, fromDay, toDay);
   const includeHidden = canFilter && params.get("hidden") === "1";
   const location = useLocation();
-  const canBoard = useCan(P.crmMoveLead);
-  const prefs = useLeadPreferences();
-  // Opening Leads (menu, back link) goes to the person's default view (ADR-105). Choosing List on
-  // the switch, or a link with filters, stays on the list.
-  const chosen =
-    (location.state as { chosen?: boolean } | null)?.chosen === true;
-  const toBoard =
-    canBoard &&
-    !chosen &&
-    params.size === 0 &&
-    prefs.data?.leadView === "BOARD";
-
-  const board = useQuery({
-    queryKey: ["crm", "board", includeHidden],
-    queryFn: () => crmApi.board(includeHidden),
-  });
+  const board = useQuery(boardQuery(includeHidden));
 
   const lost = useQuery({
     queryKey: ["crm", "lost"],
@@ -86,15 +106,17 @@ export default function LeadsPage() {
           ? l.assignedUserId == null
           : String(l.assignedUserId) === assignee)),
   );
-  const inRange = (day: string, [a, z]: [string | null, string | null]) =>
-    (!a || day >= a) && (!z || day <= z);
+  const inRange = (iso: string, [a, z]: [string | null, string | null]) => {
+    if (!a && !z) return true;
+    const day = londonDay(iso);
+    return (!a || day >= a) && (!z || day <= z);
+  };
   const countFor = (choice: string) => {
     const range = receivedRange(choice, fromDay, toDay);
-    return matching.filter((l) => inRange(londonDay(l.createdAt), range))
-      .length;
+    return matching.filter((l) => inRange(l.createdAt, range)).length;
   };
   const leads = matching.filter((l) =>
-    inRange(londonDay(l.createdAt), [first, last]),
+    inRange(l.createdAt, [first, last]),
   );
   const sources = [...new Set(all.map((l) => l.sourceCode))].sort();
   const people = [
@@ -116,9 +138,6 @@ export default function LeadsPage() {
   const rows = useStepLimit<HTMLDivElement>(leads.length, 50, params.toString());
   // An opened lead goes to the next one of this list, and back to it with its filters (ADR-158).
   const trail = trailState(leads, `${location.pathname}${location.search}`);
-
-  if (toBoard) return <Navigate to="/crm/leads/board" replace />;
-
 
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params);

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type DragEvent, type ReactNode, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { crmApi } from "@/features/crm/api";
+import { boardQuery } from "@/features/crm/boardQuery";
 import LeadCounts from "@/features/crm/components/LeadCounts";
 import ReceivedFilter from "@/features/crm/components/ReceivedFilter";
 import LeadViewSwitch from "@/features/crm/components/LeadViewSwitch";
@@ -109,11 +109,8 @@ export default function LeadBoardPage() {
     setParams(next, { replace: true });
   }
 
-  const board = useQuery({
-    // The same key as Leads and the dashboard, so moving between them reuses one load (client 24 Dec).
-    queryKey: ["crm", "board", false],
-    queryFn: () => crmApi.board(),
-  });
+  // Shared with Leads and the dashboard, so moving between them reuses one load (client 24 Dec).
+  const board = useQuery(boardQuery());
   // IDD and finance markers for every card, in one request (EP-DOC-031).
   const markers = useBoardMarkers(
     useMemo(
@@ -144,6 +141,7 @@ export default function LeadBoardPage() {
   );
   const filtering = !!(q || source || owner || firstDay || lastDay);
   const inDays = (l: LeadCard, [a, z]: [string | null, string | null]) => {
+    if (!a && !z) return true;
     const day = londonDay(l.createdAt);
     return (!a || day >= a) && (!z || day <= z);
   };

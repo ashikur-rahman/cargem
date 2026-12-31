@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { activitiesApi, bookingLink } from "@/features/crm/activities";
-import { crmApi } from "@/features/crm/api";
+import { boardQuery } from "@/features/crm/boardQuery";
 import { ReviewDueCard } from "@/features/crm/components/LeadReview";
 import { useReviewDue } from "@/features/crm/reviews";
 import LeadAlertsBell from "@/features/crm/components/LeadAlertsBell";
@@ -26,8 +26,7 @@ export default function DashboardPage() {
   const canViewReports = useCan(P.reportsView);
 
   const board = useQuery({
-    queryKey: ["crm", "board", false],
-    queryFn: () => crmApi.board(false),
+    ...boardQuery(),
     enabled: canViewLeads,
   });
   const day = useQuery({

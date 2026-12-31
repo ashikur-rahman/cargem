@@ -116,6 +116,7 @@ entry is the durable record.
 | 2026-12-30 | [left-side](./../journal/2026-12-30-left-side.md) | A tidier left side of the lead page: the name opens the customer, plain sources, the car as one tile with one fact to a line; then one text and line height for all of it, and calling only under the tabs (`ADR-158` amended); front end only. The user takes the page into use (13:24) | see entry |
 | 2026-12-30 | [lead-page-to-main](./../journal/2026-12-30-lead-page-to-main.md) | The new lead page, the handover deposit and the Cazoo clean-up joined, on 8089 and to `main` (user, 13:24); no new behaviour | see entry |
 | 2026-12-30 | [whatsapp-webhook](./../journal/2026-12-30-whatsapp-webhook.md) | WhatsApp phase 2 (`ADR-160`): the signed webhook, every call saved, the status page. On `feature-whatsapp`, not pushed | see entry |
+| 2026-12-31 | [leads-speed](./../journal/2026-12-31-leads-speed.md) | Leads opens in about 0.2 s instead of 1.1 s: date formatters built once, the board read before the click, no list on the way to it, built files cached | see entry |
 
 ## Conventions
 

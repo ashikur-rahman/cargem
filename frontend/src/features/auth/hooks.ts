@@ -42,6 +42,8 @@ export function useLoginMutation() {
       totpCode?: string;
     }) => loginRequest(identifier, password, totpCode),
     onSuccess: async () => {
+      // Nothing read by whoever used this browser before is shown to the person signing in.
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== sessionKey[0] });
       // Wait for /me to resolve before the caller navigates. If we navigate first, the route guard
       // still sees the previous "signed out" state and bounces the user back to /login.
       await queryClient.invalidateQueries({ queryKey: sessionKey });

@@ -8,6 +8,11 @@
 
 ## 0. Where to start, right now
 
+### 2026-12-31: Leads opens faster, on branch `board-speed-31dec`, not pushed
+
+- From `main` `5c9b65b`, front end and Caddyfiles only. Figures, cause and what is open: `docs/journal/2026-12-31-leads-speed.md`.
+- Next: the user tries it on 8089, then their word to push.
+
 ### Branch `feature-whatsapp`: WhatsApp phase 2 is built, not pushed
 
 - The user approved the plan and its 12 decisions (`ADR-160`, 30 December, 16:02). Built: the webhook, saving what Meta sends, the status
