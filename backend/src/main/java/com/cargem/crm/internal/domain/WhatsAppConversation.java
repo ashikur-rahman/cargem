@@ -158,6 +158,13 @@ public class WhatsAppConversation {
     }
   }
 
+  /**
+   * Staff wrote on the phone (ADR-165) to somebody no customer was known for, and no answer came.
+   */
+  public boolean isNobodys() {
+    return customer == null && lead == null && holdReason == null;
+  }
+
   /** Until when free text may be sent; null when only a template may. */
   public Instant textUntil(Instant now) {
     if (lastInboundAt == null) {

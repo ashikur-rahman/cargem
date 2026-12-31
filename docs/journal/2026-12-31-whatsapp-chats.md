@@ -51,12 +51,13 @@ internal chat's bubbles and attachments, the bell, and Meta's pages on messages,
 - **Meta's page can do more than its documentation says:** *Step 2. Production setup* registers a number, takes the payment method and makes a
   permanent token. Cargem's own button stays for the parts it leaves open.
 - What customers write before the server has the right number is kept and handled later, so the order of the last steps does not matter.
-- The way for a number that stays on a phone (Meta's "coexistence") was compared and not built: `WHATSAPP_SETUP`, section 0.
-- `vehicle-identity-29dec` must be renumbered from `V22_73` when it is merged.
+- The way for a number that stays on a phone (Meta's "coexistence") was compared and not built. **It turned out later that Cargem's number is
+  connected that way:** section 9.
+- `vehicle-identity-29dec` must be renumbered when it is merged; the next free number is in the handoff.
 
 ## 6. Next step
 
-The name customers see (section 8) and the templates ([WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), section 7).
+Section 9: the switch and the name at Meta and on the phone, then the templates ([WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), sections 2, 6 and 7).
 
 ## 7. Setting up the server, with the user (11:49 to 13:11)
 
@@ -75,12 +76,29 @@ The name customers see (section 8) and the templates ([WHATSAPP_SETUP](../engine
 ## 8. The first real messages, and "I saw some message missed" (12:20 to 14:00)
 
 - **Both directions work** (user, 13:43): a template and texts from the lead, answers from two phones on the lead's WhatsApp tab.
-- **Nothing was lost.** Every call Meta made since 12:20 was compared with the messages in Cargem (a list made on the server, without any text or
+- **None of the messages Meta sent was lost.** Every call Meta made since 12:20 was compared with the messages in Cargem (a list made on the server, without any text or
   full number): 6 of 6 customer messages were there about two seconds later, and all 7 messages sent from Cargem were delivered and read. Two
   things looked like gaps. The second phone was a customer of its own, so its messages were on a lead of its own; and one message, delivered at
-  13:18, was not sent from Cargem: Meta passes on the ticks of such a message, never its text.
+  13:18, was not sent from Cargem: Meta passes on the ticks of such a message, never its text. **The user was told that nothing was lost; that was wrong,**
+  as section 9 shows.
 - **Paying works:** the first template went to somebody who had never written, and Meta delivered it.
 - **Changed, because the look found a real gap:** a customer with two leads saw on the second one only the part of the chat that was written there,
   which looks like missing messages. The WhatsApp tab now shows the whole chat on each of the customer's leads and links to the lead new messages
   arrive on (`ADR-161` point 4, `EP-WA-004`, `EP-WA-006`). Blue ticks follow the lead the chat is on. A colleague who may open only one of the leads
   still sees only that lead's part. Also: a kind of message Meta calls "ephemeral" was left out silently and now shows as one Cargem cannot show.
+
+## 9. The number is on a phone too (14:19 to 15:00)
+
+- **The name.** *Cargem* was asked for through Meta's API at 13:43. At 13:50 Meta refused to register the number again, and at 14:19 the reason showed:
+  *"Register endpoint is not available for SMB businesses."* Meta calls a number in WhatsApp Business on a phone that. With the grey buttons in WhatsApp
+  Manager and the message of 13:18 it was clear: the number is in WhatsApp Business on a phone and at Meta's Cloud API at once.
+- **So messages were missing after all:** what staff write on that phone reaches the customer, and Meta passes it on only in calls of their own, which
+  nobody had switched on. The user was told at once, with what to do at Meta and on the phone. **14:48, the user:** the number is still in WhatsApp
+  Business there, the app will be opened within every 13 days, and `smb_message_echoes` is switched on (picture).
+- **Built** (`ADR-165`): these messages stand in the chat as *From the phone*; changed and deleted messages; the WhatsApp page for such a number; a warning
+  in the bell when Meta cuts the number off. The version before saves such calls and passes them over, so `V22_74` has them looked through again:
+  nothing is lost between the switch at Meta and the update.
+- **Checked:** the tests of this section send Meta's calls as its documentation shows them; one real message from the phone is still to be seen. By eye at
+  1280 and 390 pixels against a stand-in for Meta.
+- **Not known:** how Meta's page linked the number in the morning, and whether it would do the same for the published number with its chats
+  (`WHATSAPP_SETUP`, section 6).

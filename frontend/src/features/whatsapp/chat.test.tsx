@@ -94,6 +94,14 @@ describe("WhatsApp chat", () => {
     const refused = sent({ text: "[Document: list.docx]", file: { state: "REFUSED" } });
     expect(refused).toContain("was not kept");
     expect(refused).toContain("[Document: list.docx]");
+    const ours = sent({
+      text: "[Document: list.docx]",
+      file: { state: "REFUSED" },
+      direction: "OUTBOUND",
+      actorName: "From the phone",
+    });
+    expect(ours).toContain("It is in WhatsApp on the phone");
+    expect(ours).not.toContain("Ask the customer");
     expect(words(message(1, "2026-12-31T10:00:00Z", { text: "[sic] hello" }))).toBe("[sic] hello");
   });
 
@@ -109,12 +117,13 @@ describe("WhatsApp chat", () => {
     expect(notice(false)).toContain("other lead</a>.</p>");
   });
 
-  it("puts a refused token and undelivered messages above new ones in the bell", () => {
+  it("puts a number cut off, a refused token and undelivered messages above new ones in the bell", () => {
     const list = notices({
       connected: true,
       chats: 1,
       waiting: 0,
       accessRefusedAt: "2026-12-31T09:00:00Z",
+      disconnectedAt: "2026-12-31T09:30:00Z",
       latest: [
         { leadPublicId: "a", person: "Robin", snippet: "Hi", at: "2026-12-31T10:00:00Z", unread: 1 },
       ],
@@ -122,8 +131,13 @@ describe("WhatsApp chat", () => {
         { messageId: 5, leadPublicId: "b", person: "Alex", reason: "Gone", at: "2026-12-31T08:00:00Z" },
       ],
     });
-    expect(list.map((n) => n.link)).toEqual(["See the connection", "Alex", "Robin"]);
-    expect(list[2]!.to).toBe("/crm/leads/a?tab=whatsapp");
+    expect(list.map((n) => n.link)).toEqual([
+      "See the number",
+      "See the connection",
+      "Alex",
+      "Robin",
+    ]);
+    expect(list[3]!.to).toBe("/crm/leads/a?tab=whatsapp");
     expect(notices(undefined)).toEqual([]);
   });
 

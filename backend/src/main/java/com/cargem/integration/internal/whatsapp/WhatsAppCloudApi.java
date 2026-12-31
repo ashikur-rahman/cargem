@@ -26,6 +26,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
@@ -46,6 +47,10 @@ public class WhatsAppCloudApi implements WhatsAppGateway {
   private static final int MAX_FILE = 20 * 1024 * 1024;
 
   private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([^{}]+)}}");
+
+  /** Meta's words for a number that neither sends nor receives. */
+  private static final Set<String> NOT_CONNECTED =
+      Set.of("DISCONNECTED", "PENDING", "UNVERIFIED", "MIGRATED", "BANNED", "DELETED");
 
   /** Meta's answer; {@code body} is JSON null when it was none. */
   record Answer(int status, JsonNode body) {
@@ -74,6 +79,8 @@ public class WhatsAppCloudApi implements WhatsAppGateway {
 
   private Instant askTemplatesAt = Instant.EPOCH;
   private volatile Instant accessRefusedAt;
+  private volatile Instant disconnectedAt;
+  private volatile boolean seenOnCloudApi;
 
   public WhatsAppCloudApi(
       WhatsAppSettings settings, WhatsAppDealership dealership, ObjectMapper json, Clock clock) {
@@ -103,6 +110,55 @@ public class WhatsAppCloudApi implements WhatsAppGateway {
   @Override
   public Instant accessRefusedAt() {
     return ours() ? accessRefusedAt : null;
+  }
+
+  @Override
+  public Instant disconnectedAt() {
+    return ours() ? disconnectedAt : null;
+  }
+
+  /**
+   * Asks Meta whether the number still works. One that is on a phone too (ADR-165) is cut off when
+   * that phone is not used for two weeks, and nobody would notice: no messages look like a quiet
+   * day.
+   */
+  @Scheduled(
+      initialDelayString = "${cargem.integration.whatsapp.watch-initial-delay:PT1M}",
+      fixedDelayString = "${cargem.integration.whatsapp.watch-interval:PT1H}")
+  public void watchNumber() {
+    if (!settings.receiving() || !settings.canAskMeta()) {
+      return;
+    }
+    try {
+      Answer number = call("GET", "/" + settings.phoneNumberId() + "?fields=status", null);
+      // 33: Meta no longer knows the number, or no longer shows it to us.
+      boolean gone = number.body().at("/error/error_subcode").asInt() == 33;
+      if (!number.ok() && !gone) {
+        return;
+      }
+      String status = gone ? "gone" : number.body().path("status").asText("unknown");
+      if (!gone && !NOT_CONNECTED.contains(status) && !takenElsewhere()) {
+        disconnectedAt = null;
+      } else if (disconnectedAt == null) {
+        disconnectedAt = clock.instant();
+        log.error("WhatsApp: Cargem's number is not connected any more ({})", status);
+      }
+    } catch (IOException ex) {
+      log.info("WhatsApp: Meta could not be asked about the number");
+    }
+  }
+
+  /** Somebody looked, and the number works: the warning ends without waiting for the next hour. */
+  void numberWorks() {
+    disconnectedAt = null;
+  }
+
+  /** Not every account may read this, so it is asked for by itself, and only a change is news. */
+  private boolean takenElsewhere() throws IOException {
+    Answer number = call("GET", "/" + settings.phoneNumberId() + "?fields=platform_type", null);
+    String platform = number.ok() ? number.body().path("platform_type").asText("") : "";
+    seenOnCloudApi |= "CLOUD_API".equals(platform);
+    return seenOnCloudApi && !platform.isEmpty() && !"CLOUD_API".equals(platform);
   }
 
   @Override
@@ -385,10 +441,22 @@ public class WhatsAppCloudApi implements WhatsAppGateway {
 
   /** A call to the Graph API; its log line is the caller's. */
   Answer call(String method, String path, JsonNode body) throws IOException {
+    Answer answer = ask(method, path, body, settings.accessToken());
+    noteAccess(answer);
+    return answer;
+  }
+
+  /** What Meta passes on is the app's own affair: it asks for the app's id and secret instead. */
+  Answer readAsApp(String appId, String path) throws IOException {
+    String secret = new String(settings.appSecret(), StandardCharsets.UTF_8);
+    return ask("GET", path, null, appId + "|" + secret);
+  }
+
+  private Answer ask(String method, String path, JsonNode body, String token) throws IOException {
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create(settings.graphUrl() + path))
             .timeout(TIMEOUT)
-            .header("Authorization", "Bearer " + settings.accessToken())
+            .header("Authorization", "Bearer " + token)
             .header("Accept", "application/json");
     if (body == null) {
       request.method(method, HttpRequest.BodyPublishers.noBody());
@@ -409,10 +477,7 @@ public class WhatsAppCloudApi implements WhatsAppGateway {
         } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
           parsed = null;
         }
-        Answer answer =
-            new Answer(response.statusCode(), parsed == null ? json.nullNode() : parsed);
-        noteAccess(answer);
-        return answer;
+        return new Answer(response.statusCode(), parsed == null ? json.nullNode() : parsed);
       }
     } catch (InterruptedException ex) {
       Thread.currentThread().interrupt();

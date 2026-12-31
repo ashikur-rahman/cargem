@@ -15,27 +15,44 @@ import java.util.Set;
  */
 final class WhatsAppEventReader {
 
-  /** What one call holds for our number. */
-  record Contents(List<WhatsAppInbox.Incoming> messages, List<WhatsAppInbox.Progress> progress) {}
+  /**
+   * What one call holds for our number: what customers wrote, what staff {@code wrote} in WhatsApp
+   * Business on the phone (ADR-165), and what became of our messages.
+   */
+  record Contents(
+      List<WhatsAppInbox.Incoming> messages,
+      List<WhatsAppInbox.Incoming> written,
+      List<WhatsAppInbox.Progress> progress) {}
 
   /** Not something a customer wrote: notices about the person's account or number. */
   private static final Set<String> NOT_WRITTEN = Set.of("system", "request_welcome");
+
+  /** Meta's name for messages staff write in WhatsApp Business on the phone. */
+  static final String ON_PHONE = "smb_message_echoes";
 
   private WhatsAppEventReader() {}
 
   static Contents read(JsonNode root, String phoneNumberId) {
     List<WhatsAppInbox.Incoming> messages = new ArrayList<>();
+    List<WhatsAppInbox.Incoming> written = new ArrayList<>();
     List<WhatsAppInbox.Progress> progress = new ArrayList<>();
     for (JsonNode entry : root.path("entry")) {
       for (JsonNode change : entry.path("changes")) {
         JsonNode value = change.path("value");
-        if (!"messages".equals(change.path("field").asText())
-            || !phoneNumberId.equals(value.path("metadata").path("phone_number_id").asText())) {
+        if (!phoneNumberId.equals(value.path("metadata").path("phone_number_id").asText())) {
           continue;
         }
         Map<String, String> names = names(value.path("contacts"));
+        if (ON_PHONE.equals(change.path("field").asText())) {
+          for (JsonNode m : value.path("message_echoes")) {
+            message(m, "to", phoneNumberId, names, written);
+          }
+        }
+        if (!"messages".equals(change.path("field").asText())) {
+          continue;
+        }
         for (JsonNode m : value.path("messages")) {
-          incoming(m, phoneNumberId, names, messages);
+          message(m, "from", phoneNumberId, names, messages);
         }
         for (JsonNode s : value.path("statuses")) {
           String id = text(s, "id");
@@ -54,7 +71,7 @@ final class WhatsAppEventReader {
         }
       }
     }
-    return new Contents(messages, progress);
+    return new Contents(messages, written, progress);
   }
 
   /**
@@ -75,12 +92,17 @@ final class WhatsAppEventReader {
     return names;
   }
 
-  private static void incoming(
-      JsonNode m, String number, Map<String, String> names, List<WhatsAppInbox.Incoming> out) {
+  /** {@code person} is where the customer stands: "from", or "to" when staff wrote. */
+  private static void message(
+      JsonNode m,
+      String person,
+      String number,
+      Map<String, String> names,
+      List<WhatsAppInbox.Incoming> out) {
     String id = text(m, "id");
     String type = m.path("type").asText("unknown");
-    String phone = text(m, "from");
-    String user = text(m, "from_user_id");
+    String phone = text(m, person);
+    String user = text(m, person + "_user_id");
     // A group's messages belong to no single customer.
     if (id == null || NOT_WRITTEN.contains(type) || m.hasNonNull("group_id")) {
       return;
@@ -100,10 +122,16 @@ final class WhatsAppEventReader {
             name,
             id,
             cut(type, 20),
-            words(m, type),
-            text(m.path("context"), "id"),
+            words(m, type, "to".equals(person)),
+            repliesTo(m, type),
             time(m),
             file(m, type)));
+  }
+
+  /** The message it answers, changes or deletes. */
+  private static String repliesTo(JsonNode m, String type) {
+    String changed = text(m.path(type), "original_message_id");
+    return changed != null ? changed : text(m.path("context"), "id");
   }
 
   /** The kinds whose file is kept; a sticker is only named. */
@@ -122,7 +150,7 @@ final class WhatsAppEventReader {
   }
 
   /** What staff read in lists and the timeline; the chat shows the file itself. */
-  static String words(JsonNode m, String type) {
+  static String words(JsonNode m, String type, boolean ours) {
     JsonNode part = m.path(type);
     String caption = text(part, "caption");
     String words =
@@ -154,11 +182,23 @@ final class WhatsAppEventReader {
             String who = text(part.path(0).path("name"), "formatted_name");
             yield who == null ? "[Contact card]" : "[Contact card] " + who;
           }
+            // Both stay readable: the message as it was, and that it was changed or deleted.
+          case "edit" -> edited(part.path("message"));
+          case "revoke" -> "[Deleted a message]";
           default -> null;
         };
-    return words == null
-        ? "[A kind of message Cargem cannot show. Ask the customer to send it as text.]"
-        : words;
+    if (words != null) {
+      return words;
+    }
+    return "[A kind of message Cargem cannot show. "
+        + (ours ? "It is in WhatsApp on the phone.]" : "Ask the customer to send it as text.]");
+  }
+
+  /** Meta sends the whole message again, with its new text or caption. */
+  private static String edited(JsonNode message) {
+    JsonNode part = message.path(message.path("type").asText(""));
+    String now = text(part, "body") != null ? text(part, "body") : text(part, "caption");
+    return now == null ? "[Changed a message]" : "[Changed a message] " + now;
   }
 
   private static String named(String what, String caption) {

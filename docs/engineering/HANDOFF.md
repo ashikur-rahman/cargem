@@ -15,6 +15,17 @@
 | `CRM` and `main`, both remotes | `d9574a3`, up to `V22_73` | 11:04 WhatsApp chats and the faster Leads page (`45739b3`); 14:14 the six fixes of the code review and the phone search (`3cbc679`); 14:18 the whole WhatsApp chat on each of a customer's leads, and **connect the number again**, needed after Meta approves a new name. All at the user's yes |
 | The server, `https://crm.dmsonline.co.uk` | `d9574a3` since about 14:29 | Live, with the WhatsApp settings for `+447414466073` (user's pictures, 12:13 and 12:20). Staff sign out and in once: `whatsapp.use` is a new permission |
 | The PC, port 8089 | `3cbc679` since 14:10, database `V22.73` | WhatsApp is off there. Way back: the images `cargem-backend-before-review-fixes` and `cargem-frontend-before-review-fixes`, and a dump of the database from just before |
+| Branch `whatsapp-phone-31dec` | on top of `d9574a3`, `V22_74` (data only) | What staff write in WhatsApp on the phone (next section). **Goes to `main` only with the user's yes; if `main` has `V22_74`, it has gone** |
+
+### 2026-12-31: what staff write in WhatsApp on the phone (`ADR-165`, `V22_74`)
+
+- **Cargem's number is in WhatsApp Business on a phone and in Cargem at once** (found out at 14:19). Never delete the WhatsApp account on that phone; open
+  the app there at least every 13 days. [WHATSAPP_SETUP](./WHATSAPP_SETUP.md), section 0; journal `2026-12-31-whatsapp-chats.md`, section 9.
+- **Built and tested:** messages written there stand in the chat as *From the phone*; the WhatsApp page says what such a number needs; the bell tells
+  administrators when Meta cuts it off.
+- **Switched on at Meta** since 14:48 (`smb_message_echoes`, user's picture). Calls that arrive before the update are handled after it.
+- **Open:** the user changes the name on the phone to *Cargem* (section 6), and one real message from the phone is to be seen in Cargem.
+- **Next free:** migration `V22_75`, decision number 166; the next `EP-LBC` endpoint is number 38.
 
 ### 2026-12-31: six fixes after the code review (`ADR-162`, `ADR-163`, `ADR-164`, `V22_73`)
 
@@ -26,7 +37,6 @@
   page changed. From then on every update, `rollback` and `apply` does.
 - **To check on the server after the update:** the audit log shows visitors' own addresses, not one and the same for everybody.
 - **Leads that have the same £99 twice from before** keep both until a Sales Manager removes one.
-- **Next free:** migration `V22_74`, decision number 165; the next `EP-LBC` endpoint is number 38.
 
 ### 2026-12-31: Leads opens faster
 
@@ -40,10 +50,9 @@
 - **The number is `+447414466073`** (user, 10:27), registered and with a payment method at Meta since 10:40. **`+447481604200` stays on its phone;
   never register, migrate or delete it.**
 - **Next free:** see the section above. The vehicle branch must be renumbered from there when it is merged.
-- **Both directions work** (user, 13:43), and no message was lost: every call from Meta was compared with Cargem (journal, section 8).
-- **Open** ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md)): the name customers see is still *Sales*. *Cargem* was asked for through Meta's API at 13:43 and
-  the number got a PIN (the user has it), but Meta refused to register it again at 13:50 (`400`, section 6). Then the second and third template
-  (section 7).
+- **Both directions work** (user, 13:43). What was missing is what staff write on the phone: the section above.
+- **Open** ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md)): the name customers see is still *Sales* and is changed on the phone (section 6). The number has a PIN
+  since 13:50; the user has it. Then the second and third template (section 7).
 - **Later:** files sent by staff, more than one number, the Spring Boot update before many customers write.
 
 ### Position 2026-12-30, end of day. The user goes on tomorrow, 31 December
@@ -56,7 +65,7 @@
 | The server, `https://crm.dmsonline.co.uk` | `5c9b65b` | Live: Meta checked the WhatsApp address there at 16:44. The address may change later (user) |
 | The PC, port 8089 | `909b998` | One step behind: without the WhatsApp page. Nothing to do unless the user wants it there |
 | Branch `feature-whatsapp` | `5c9b65b` and this handoff | Pushed with `45739b3` on 31 December |
-| Branch `vehicle-identity-29dec` | `5064de4` | Unchanged, PC only. **Its `V22_50` to `V22_60` must be renumbered from `V22_74` when it is merged** |
+| Branch `vehicle-identity-29dec` | `5064de4` | Unchanged, PC only. **Its `V22_50` to `V22_60` must be renumbered from `V22_75` when it is merged** |
 
 The next free migration and decision number are in the section above (decisions 152 to 157 belong to the vehicle branch).
 

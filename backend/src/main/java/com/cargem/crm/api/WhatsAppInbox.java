@@ -12,9 +12,9 @@ public interface WhatsAppInbox {
   record Attached(String mediaId, String mimeType, String name) {}
 
   /**
-   * One message from a person. {@code phone} (digits, as Meta writes it) is null when the person
-   * hides their number; {@code userId} is Meta's id of the person for this business. {@code file}
-   * is null for a message without one.
+   * One message from or to a person. {@code phone} (digits, as Meta writes it) is null when the
+   * person hides their number; {@code userId} is Meta's id of the person for this business. {@code
+   * file} is null for a message without one.
    */
   record Incoming(
       String phoneNumberId,
@@ -34,6 +34,9 @@ public interface WhatsAppInbox {
     NEW_LEAD,
     /** The customer is not certain: a person matches it. */
     WAITING,
+    /** Written on our phone to somebody who has no lead: it shows once they answer. */
+    KEPT,
+    /** Held before; or the customer deleted a message Cargem never had. */
     ALREADY_HELD
   }
 
@@ -47,6 +50,12 @@ public interface WhatsAppInbox {
       Instant at) {}
 
   Placed receive(Incoming message);
+
+  /**
+   * One message staff wrote in WhatsApp Business on the phone that shares our number (ADR-165); the
+   * person in it is the customer. It opens no lead: a customer who wrote does.
+   */
+  Placed writtenOnPhone(Incoming message);
 
   /** False when Cargem did not send that message. */
   boolean progress(Progress progress);

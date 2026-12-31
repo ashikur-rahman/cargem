@@ -49,6 +49,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>Which lead: the open one the chat used last, otherwise the newest open one; otherwise the
  *       one closed in the last 30 days, so a "thank you" makes no lead; otherwise a new one.
  *   <li>An open lead hidden from the board is back on it (ADR-163).
+ *   <li>What staff write on the phone (ADR-165) goes on a lead the customer has, and never opens
+ *       one: somebody Cargem does not know gets a lead when they answer.
  * </ul>
  */
 @Service
@@ -56,6 +58,9 @@ public class WhatsAppInboxService implements WhatsAppInbox {
 
   static final Duration CLOSED_LEAD_KEEPS_CHAT = Duration.ofDays(30);
   private static final String SOURCE = "WHATSAPP";
+
+  /** Meta's name for a message taken back. */
+  private static final String DELETED = "revoke";
 
   private final WhatsAppConversationRepository conversations;
   private final LeadMessageRepository messages;
@@ -105,16 +110,76 @@ public class WhatsAppInboxService implements WhatsAppInbox {
   public Placed receive(Incoming in) {
     long dealership = dealership();
     oneAtATime(dealership);
-    if (exists(dealership, in.messageId())) {
+    if (held(dealership, in)) {
       return Placed.ALREADY_HELD;
     }
     Instant now = clock.instant();
-    Instant at = in.sentAt() == null || in.sentAt().isAfter(now) ? now : in.sentAt();
+    Instant at = when(in, now);
     WhatsAppConversation chat = chatOf(in, now);
-    boolean opened = place(chat, dealership, at, now);
+    // Taking a message back is no enquiry: it opens no lead and gives us no 24 hours to answer.
+    boolean deleted = DELETED.equals(in.type());
+    boolean opened = !deleted && place(chat, dealership, at, now);
+    String text = text(dealership, in);
+    save(in, LeadMessage.fromWhatsApp(chat.getLead(), chat.getId(), text, at), now);
+    if (deleted) {
+      chat.touched(at);
+    } else {
+      chat.received(at);
+    }
+    conversations.save(chat);
+    return chat.getHold() != null ? Placed.WAITING : opened ? Placed.NEW_LEAD : Placed.ON_LEAD;
+  }
 
-    LeadMessage saved =
-        messages.save(LeadMessage.fromWhatsApp(chat.getLead(), chat.getId(), in.text(), at));
+  @Override
+  @Transactional
+  public Placed writtenOnPhone(Incoming in) {
+    long dealership = dealership();
+    oneAtATime(dealership);
+    if (held(dealership, in)) {
+      return Placed.ALREADY_HELD;
+    }
+    Instant now = clock.instant();
+    Instant at = when(in, now);
+    WhatsAppConversation chat = chatOf(in, now);
+    placeOurs(chat);
+    String text = text(dealership, in);
+    save(in, LeadMessage.fromOurPhone(chat.getLead(), chat.getId(), text, at), now);
+    chat.touched(at);
+    conversations.save(chat);
+    return chat.getHold() != null
+        ? Placed.WAITING
+        : chat.getLead() == null ? Placed.KEPT : Placed.ON_LEAD;
+  }
+
+  /** Held before; or a deletion of a message Cargem never had, which says nothing. */
+  private boolean held(long dealership, Incoming in) {
+    return exists(dealership, in.messageId())
+        || (DELETED.equals(in.type()) && !exists(dealership, in.replyTo()));
+  }
+
+  /** A deletion also says which message it was: that one stays on the lead. */
+  private String text(long dealership, Incoming in) {
+    if (!DELETED.equals(in.type())) {
+      return in.text();
+    }
+    String was =
+        jdbc.queryForObject(
+            "SELECT LEFT(m.body, 200) FROM lead_messages m"
+                + " JOIN whatsapp_message_details d ON d.message_id = m.id"
+                + " WHERE d.dealership_id = ? AND d.wa_message_id = ?",
+            String.class,
+            dealership,
+            in.replyTo());
+    return in.text() + " " + was;
+  }
+
+  private static Instant when(Incoming in, Instant now) {
+    return in.sentAt() == null || in.sentAt().isAfter(now) ? now : in.sentAt();
+  }
+
+  private void save(Incoming in, LeadMessage message, Instant now) {
+    long dealership = dealership();
+    LeadMessage saved = messages.save(message);
     jdbc.update(
         "INSERT INTO whatsapp_message_details (message_id, dealership_id, wa_message_id,"
             + " message_type, reply_to) VALUES (?, ?, ?, ?, ?)",
@@ -126,9 +191,6 @@ public class WhatsAppInboxService implements WhatsAppInbox {
     if (in.file() != null) {
       media.expect(saved.getId(), dealership, in.file(), now);
     }
-    chat.received(at);
-    conversations.save(chat);
-    return chat.getHold() != null ? Placed.WAITING : opened ? Placed.NEW_LEAD : Placed.ON_LEAD;
   }
 
   /** The person's chat with this business number, new when there is none. */
@@ -171,11 +233,39 @@ public class WhatsAppInboxService implements WhatsAppInbox {
     return conversations.saveAndFlush(created);
   }
 
-  /** Finds the chat's lead, or holds it. True when a lead was opened. */
-  private boolean place(WhatsAppConversation chat, long dealership, Instant at, Instant now) {
+  /** Staff wrote first, and the number was then taken off the customer: it is not theirs. */
+  private void forgetIfCorrected(WhatsAppConversation chat) {
     if (chat.getCustomer() != null && chat.getLastInboundAt() == null && !numberStands(chat)) {
       chat.forgetCustomer();
     }
+  }
+
+  /** Puts a chat our side wrote in on a lead its customer has, however long that is closed. */
+  private void placeOurs(WhatsAppConversation chat) {
+    forgetIfCorrected(chat);
+    Customer customer = chat.getCustomer();
+    if (customer == null) {
+      if (chat.getHold() == Hold.NUMBER_REUSED || chat.getCustomerPhone() == null) {
+        return;
+      }
+      Set<Long> ids = capture.matchIds(null, chat.getCustomerPhone());
+      if (ids.size() > 1) {
+        chat.hold(Hold.AMBIGUOUS);
+      }
+      if (ids.size() != 1) {
+        return;
+      }
+      customer = customers.findById(ids.iterator().next()).orElseThrow();
+    }
+    Lead lead = existingLead(chat, customer, Instant.EPOCH);
+    if (lead != null) {
+      putOn(chat, lead);
+    }
+  }
+
+  /** Finds the chat's lead, or holds it. True when a lead was opened. */
+  private boolean place(WhatsAppConversation chat, long dealership, Instant at, Instant now) {
+    forgetIfCorrected(chat);
     Customer customer = chat.getCustomer();
     if (customer == null) {
       if (chat.getHold() == Hold.NUMBER_REUSED) {
@@ -193,7 +283,8 @@ public class WhatsAppInboxService implements WhatsAppInbox {
       customer = ids.isEmpty() ? null : customers.findById(ids.iterator().next()).orElse(null);
     }
     boolean opened = false;
-    Lead lead = customer == null ? null : existingLead(chat, customer, at);
+    Lead lead =
+        customer == null ? null : existingLead(chat, customer, at.minus(CLOSED_LEAD_KEEPS_CHAT));
     boolean joined = lead != null && (chat.getLead() == null || !same(chat.getLead(), lead));
     if (lead == null) {
       LeadCaptureService.Enquiry enquiry = enquiry(chat, dealership, null, now);
@@ -213,7 +304,8 @@ public class WhatsAppInboxService implements WhatsAppInbox {
     return opened;
   }
 
-  private Lead existingLead(WhatsAppConversation chat, Customer customer, Instant at) {
+  /** The open lead the chat used last, else the newest; else the last one closed since then. */
+  private Lead existingLead(WhatsAppConversation chat, Customer customer, Instant closedSince) {
     Lead current = chat.getLead();
     if (current != null && current.isOpen()) {
       return current;
@@ -223,8 +315,7 @@ public class WhatsAppInboxService implements WhatsAppInbox {
       return open.get(0);
     }
     return leads.findByCustomer(customer.getId()).stream()
-        .filter(l -> closedAt(l) != null)
-        .filter(l -> !closedAt(l).plus(CLOSED_LEAD_KEEPS_CHAT).isBefore(at))
+        .filter(l -> closedAt(l) != null && !closedAt(l).isBefore(closedSince))
         .max(Comparator.comparing(WhatsAppInboxService::closedAt))
         .orElse(null);
   }

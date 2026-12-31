@@ -9,7 +9,7 @@ import MatchDialog from "./MatchDialog";
 import ReceivedFile from "./ReceivedFile";
 import TemplateDialog from "./TemplateDialog";
 import { type WhatsAppChat, type WhatsAppContent, type WhatsAppMessage, waApi } from "./api";
-import { byDay, knownParts, merge, NOT_HERE, TICKS, timeLeft, words } from "./chat";
+import { byDay, knownParts, merge, notHere, TICKS, timeLeft, words } from "./chat";
 import { useWhatsAppChanged } from "./useWhatsApp";
 
 /**
@@ -322,7 +322,7 @@ export function Bubble({
       {m.file?.state === "SAVED" && <ReceivedFile message={m} onLoad={onLoad} />}
       {said && <p className="chat-message-body">{said}</p>}
       {m.file && m.file.state !== "SAVED" && (
-        <p className="wa-file-note">{NOT_HERE[m.file.state]}</p>
+        <p className="wa-file-note">{notHere(m.file.state, ours)}</p>
       )}
       {ours && (
         <span className={`wa-tick wa-tick-${m.status.toLowerCase()}`}>

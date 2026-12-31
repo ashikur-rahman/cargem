@@ -8,6 +8,12 @@ import { type WhatsAppWaiting, waApi } from "./api";
 import { whyWaiting } from "./chat";
 import { useWhatsAppChanged, useWhatsAppUnread } from "./useWhatsApp";
 
+/** The newest message, and who of ours wrote it: staff may write from the phone (ADR-165). */
+function latest({ messages }: WhatsAppWaiting): string | undefined {
+  const last = messages[messages.length - 1];
+  return last?.actorName ? `${last.actorName}: ${last.text}` : last?.text;
+}
+
 /**
  * WhatsApp messages whose customer Cargem is not certain of (EP-WA-008), above the Inbox, for those
  * who may assign leads. Nothing shows when none waits.
@@ -43,7 +49,7 @@ export default function WaitingChats() {
                   {[w.phone, formatShort(w.lastAt)].filter(Boolean).join(" · ")}
                 </span>
               </p>
-              <p className="wa-waiting-text">{w.messages[w.messages.length - 1]?.text}</p>
+              <p className="wa-waiting-text">{latest(w)}</p>
               <p className="text-subtle">{whyWaiting(w.reason)}</p>
             </div>
             <button type="button" className="button-secondary" onClick={() => setOpen(w)}>

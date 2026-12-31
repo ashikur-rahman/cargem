@@ -117,6 +117,14 @@ public class LeadMessage {
     return message;
   }
 
+  /** A message staff sent from WhatsApp Business on the phone (ADR-165); nobody knows who. */
+  public static LeadMessage fromOurPhone(
+      Lead lead, long conversationId, String body, Instant occurredAt) {
+    LeadMessage message = outbound(lead, "WHATSAPP", null, body, null, "SENT", occurredAt);
+    message.conversationId = conversationId;
+    return message;
+  }
+
   /** A message to a customer on WhatsApp, not sent yet. */
   public static LeadMessage toWhatsApp(
       Lead lead,

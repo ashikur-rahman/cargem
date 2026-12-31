@@ -30,6 +30,9 @@ public class WhatsAppNumberService {
 
   private static final int CALLS_TO = 138999;
 
+  private static final String ON_PHONE =
+      "This number is also in WhatsApp Business on a phone, so Meta does not let Cargem connect it.";
+
   private final WhatsAppSettings settings;
   private final WhatsAppDealership dealership;
   private final WhatsAppCloudApi api;
@@ -76,15 +79,23 @@ public class WhatsAppNumberService {
         return problem(refused("asking about the account", apps));
       }
       JsonNode health = number.body().path("health_status").path("entities");
-      JsonNode change = nameChange();
+      boolean connected = "CONNECTED".equals(number.body().path("status").asText());
+      if (connected) {
+        api.numberWorks();
+      }
+      boolean onPhone = maybe("is_on_biz_app").path("is_on_biz_app").asBoolean();
+      // A number on a phone gets its name there, whatever was asked for here.
+      JsonNode change = onPhone ? json.nullNode() : maybe("new_display_name,new_name_status");
       return new WhatsAppNumber(
           null,
           text(number.body(), "display_phone_number"),
           text(number.body(), "verified_name"),
           text(change, "new_display_name"),
           text(change, "new_name_status"),
-          "CONNECTED".equals(number.body().path("status").asText()),
-          delivers(apps.body().path("data"), health),
+          connected,
+          delivers(apps.body().path("data"), app(health)),
+          onPhone,
+          onPhone ? phoneMessages(app(health)) : null,
           text(number.body(), "quality_rating"),
           remarks(health));
     } catch (IOException ex) {
@@ -92,14 +103,11 @@ public class WhatsAppNumberService {
     }
   }
 
-  /** A name asked for at Meta. Not every account may read it, so it is asked for by itself. */
-  private JsonNode nameChange() throws IOException {
-    WhatsAppCloudApi.Answer change =
-        api.call(
-            "GET",
-            "/" + settings.phoneNumberId() + "?fields=new_display_name,new_name_status",
-            null);
-    return change.ok() ? change.body() : json.createObjectNode();
+  /** What not every account may read is asked for by itself, so the rest still shows without it. */
+  private JsonNode maybe(String fields) throws IOException {
+    WhatsAppCloudApi.Answer answer =
+        api.call("GET", "/" + settings.phoneNumberId() + "?fields=" + fields, null);
+    return answer.ok() ? answer.body() : json.nullNode();
   }
 
   /**
@@ -113,6 +121,9 @@ public class WhatsAppNumberService {
     }
     boolean register = again || !now.connected();
     if (register) {
+      if (now.onPhone()) {
+        throw invalid(ON_PHONE);
+      }
       if (pin == null || !pin.matches("\\d{6}")) {
         throw invalid("Choose a PIN of six digits.");
       }
@@ -166,7 +177,10 @@ public class WhatsAppNumberService {
       throw invalid("Meta did not answer. Check again in a minute whether it is connected.");
     }
     if (!answer.ok()) {
-      throw invalid(refused(what, answer));
+      String why = refused(what, answer);
+      // Meta calls a number in WhatsApp Business on a phone an "SMB" one.
+      boolean onPhone = answer.body().at("/error/message").asText("").contains("SMB");
+      throw invalid(onPhone ? ON_PHONE : why);
     }
   }
 
@@ -175,14 +189,47 @@ public class WhatsAppNumberService {
     return WhatsAppErrors.aboutTheNumber(answer.error());
   }
 
-  /** Whether the account's messages go to our app, which is the one the access token is from. */
-  private static boolean delivers(JsonNode apps, JsonNode health) {
-    String ours = null;
+  /** Our app at Meta, which is the one the access token is from; null when Meta does not say. */
+  private static String app(JsonNode health) {
     for (JsonNode entity : health) {
       if ("APP".equals(entity.path("entity_type").asText())) {
-        ours = text(entity, "id");
+        return text(entity, "id");
       }
     }
+    return null;
+  }
+
+  /**
+   * Whether Meta passes on what staff write on the phone (ADR-165), which somebody has to switch on
+   * for the app; null when Meta does not say.
+   */
+  private Boolean phoneMessages(String app) throws IOException {
+    if (app == null || !app.matches("\\d{1,30}")) {
+      return null;
+    }
+    WhatsAppCloudApi.Answer answer = api.readAsApp(app, "/" + app + "/subscriptions");
+    if (!answer.ok()) {
+      log.info(
+          "WhatsApp: asking what Meta passes on got HTTP {}, Meta's error {}",
+          answer.status(),
+          answer.error());
+      return null;
+    }
+    for (JsonNode about : answer.body().path("data")) {
+      if (WhatsAppWebhookService.ACCOUNT_OBJECT.equals(about.path("object").asText())) {
+        for (JsonNode field : about.path("fields")) {
+          if (WhatsAppEventReader.ON_PHONE.equals(field.path("name").asText())) {
+            return true;
+          }
+        }
+        return false;
+      }
+    }
+    return null;
+  }
+
+  /** Whether the account's messages go to our app. */
+  private static boolean delivers(JsonNode apps, String ours) {
     for (JsonNode app : apps) {
       if (ours == null || ours.equals(text(app.path("whatsapp_business_api_data"), "id"))) {
         return true;
@@ -232,7 +279,8 @@ public class WhatsAppNumberService {
   }
 
   private static WhatsAppNumber problem(String text) {
-    return new WhatsAppNumber(text, null, null, null, null, false, false, null, List.of());
+    return new WhatsAppNumber(
+        text, null, null, null, null, false, false, false, null, null, List.of());
   }
 
   private static DomainException invalid(String text) {

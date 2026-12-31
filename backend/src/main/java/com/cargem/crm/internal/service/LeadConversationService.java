@@ -226,7 +226,7 @@ public class LeadConversationService {
                     snippet(r.channel(), r.body()),
                     r.status(),
                     r.at(),
-                    r.actor() == null ? null : names.get(r.actor()),
+                    writer(r.channel(), r.direction(), r.actor(), names),
                     r.total(),
                     r.unread()))
         .toList();
@@ -330,6 +330,14 @@ public class LeadConversationService {
         m.getSendStatus(),
         m.getFailureReason(),
         m.getOccurredAt(),
-        m.getActorUserId() == null ? null : names.get(m.getActorUserId()));
+        writer(m.getChannel(), m.getDirection(), m.getActorUserId(), names));
+  }
+
+  /** Who wrote it. WhatsApp Business on the phone (ADR-165) does not say who of the staff. */
+  static String writer(String channel, String direction, Long actor, Map<Long, String> names) {
+    if (actor == null && "WHATSAPP".equals(channel) && "OUTBOUND".equals(direction)) {
+      return "From the phone";
+    }
+    return actor == null ? null : names.get(actor);
   }
 }

@@ -46,11 +46,46 @@ export function NumberFacts({ number: n }: { number: WhatsAppNumber }) {
           <dt>Meta passes messages on to Cargem</dt>
           <dd>{n.delivering ? "Yes" : "Not yet"}</dd>
         </div>
+        {n.onPhone && (
+          <div>
+            <dt>Also on a phone</dt>
+            <dd>Yes, in WhatsApp Business</dd>
+          </div>
+        )}
         <div>
           <dt>What customers think of our messages</dt>
           <dd>{(n.quality && QUALITY[n.quality]) ?? "Not rated yet"}</dd>
         </div>
       </dl>
+      {n.onPhone && (
+        <div className="notice" role="note">
+          <p>
+            This number is also in WhatsApp Business on a phone, and customers see one number for both.
+            {n.phoneMessages !== false && " What staff write there shows in Cargem as “From the phone”."}
+          </p>
+          <ul>
+            {n.phoneMessages === false && (
+              <li>
+                Meta does not pass on yet what staff write there. On Meta’s page open the app, Use
+                cases, Customize, Configuration, and press Subscribe beside smb_message_echoes.
+              </li>
+            )}
+            {!n.connected && (
+              <li>
+                The number is cut off from Cargem. Link it again on Meta’s page: the app, Use cases,
+                Customize, Step 2. Production setup.
+              </li>
+            )}
+            <li>
+              The name and picture customers see are changed on that phone, under Tools, Profile.
+            </li>
+            <li>
+              Open WhatsApp Business on it at least every 13 days. When it is not used for about two
+              weeks, Meta cuts the number off from Cargem.
+            </li>
+          </ul>
+        </div>
+      )}
       {n.remarks.length > 0 && (
         <div className="notice" role="note">
           <p>Meta says:</p>
@@ -111,7 +146,7 @@ export default function WhatsAppNumberCard() {
         </p>
       )}
       {n && <NumberFacts number={n} />}
-      {ready && !again && canManage && (
+      {ready && !again && canManage && !n.onPhone && (
         <p className="whatsapp-connect">
           Has Meta approved a new name for the number? Customers see it once you{" "}
           <button type="button" className="link-button" onClick={() => setAgain(true)}>
@@ -120,7 +155,7 @@ export default function WhatsAppNumberCard() {
           , within 14 days of Meta's yes.
         </p>
       )}
-      {n && !n.problem && (!ready || again) && canManage && (
+      {n && !n.problem && (!ready || again) && canManage && (n.connected || !n.onPhone) && (
         <form className="whatsapp-connect" onSubmit={submit}>
           {(!n.connected || again) && (
             <>

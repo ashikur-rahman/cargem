@@ -45,6 +45,11 @@ public interface WhatsAppGateway {
   /** Since when Meta refuses the access token; null once something works again. */
   Instant accessRefusedAt();
 
+  /**
+   * Since when our number is cut off from Cargem, as far as Meta was asked; null while it works.
+   */
+  Instant disconnectedAt();
+
   /** False when this server writes only to a list of test phones and this is not one of them. */
   boolean mayWriteTo(Recipient to);
 

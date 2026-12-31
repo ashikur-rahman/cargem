@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,6 +26,9 @@ public class WhatsAppEventProcessor {
   private static final Logger log = LoggerFactory.getLogger(WhatsAppEventProcessor.class);
   private static final int BATCH = 50;
   static final int TRIES = 8;
+
+  /** How long Meta may take to tell of a message written on the phone after telling its status. */
+  private static final Duration EARLY = Duration.ofSeconds(30);
 
   private record Event(long id, String body, int attempts) {}
 
@@ -146,34 +150,32 @@ public class WhatsAppEventProcessor {
       finish(event, WhatsAppWebhookEvent.FAILED, "The saved call is not JSON");
       return false;
     }
-    String failure = null;
-    int waiting = 0;
-    for (WhatsAppInbox.Incoming message : contents.messages()) {
-      try {
-        if (inbox.receive(message) == WhatsAppInbox.Placed.WAITING) {
-          waiting++;
-        }
-      } catch (RuntimeException ex) {
-        failure = ex.getClass().getSimpleName();
-        log.warn("WhatsApp: a message in call {} was not handled: {}", event.id(), failure);
-      }
-    }
+    Placing customers = place(event, contents.messages(), inbox::receive);
+    Placing ours = place(event, contents.written(), inbox::writtenOnPhone);
+    String failure = customers.failure() == null ? ours.failure() : customers.failure();
+    boolean early = false;
     for (WhatsAppInbox.Progress progress : contents.progress()) {
       try {
-        inbox.progress(progress);
+        early |= !inbox.progress(progress);
       } catch (RuntimeException ex) {
         failure = ex.getClass().getSimpleName();
         log.warn("WhatsApp: a status in call {} was not handled: {}", event.id(), failure);
       }
     }
+    if (failure == null && early && event.attempts() == 0) {
+      later(event, null, EARLY);
+      return false;
+    }
     if (failure == null) {
       finish(event, WhatsAppWebhookEvent.PROCESSED, null);
-      if (!contents.messages().isEmpty()) {
+      if (!contents.messages().isEmpty() || !contents.written().isEmpty()) {
         log.info(
-            "WhatsApp: call {} handled, {} messages, {} waiting for a customer",
+            "WhatsApp: call {} handled, {} messages, {} written on the phone, {} waiting for a"
+                + " customer",
             event.id(),
             contents.messages().size(),
-            waiting);
+            contents.written().size(),
+            customers.waiting() + ours.waiting());
       }
       return true;
     }
@@ -182,15 +184,40 @@ public class WhatsAppEventProcessor {
       finish(event, WhatsAppWebhookEvent.FAILED, failure);
     } else {
       // 5 seconds, then 10, 20 and so on, about ten minutes in all.
-      Duration wait = Duration.ofSeconds(5L << event.attempts());
-      jdbc.update(
-          "UPDATE whatsapp_webhook_events SET attempts = attempts + 1, last_error = ?,"
-              + " next_attempt_at = ? WHERE id = ?",
-          failure,
-          Timestamp.from(clock.instant().plus(wait)),
-          event.id());
+      later(event, failure, Duration.ofSeconds(5L << event.attempts()));
     }
     return false;
+  }
+
+  private void later(Event event, String error, Duration wait) {
+    jdbc.update(
+        "UPDATE whatsapp_webhook_events SET attempts = attempts + 1, last_error = ?,"
+            + " next_attempt_at = ? WHERE id = ?",
+        error,
+        Timestamp.from(clock.instant().plus(wait)),
+        event.id());
+  }
+
+  /** How many wait for a customer, and why one was not handled. */
+  private record Placing(int waiting, String failure) {}
+
+  private Placing place(
+      Event event,
+      List<WhatsAppInbox.Incoming> messages,
+      Function<WhatsAppInbox.Incoming, WhatsAppInbox.Placed> put) {
+    int waiting = 0;
+    String failure = null;
+    for (WhatsAppInbox.Incoming message : messages) {
+      try {
+        if (put.apply(message) == WhatsAppInbox.Placed.WAITING) {
+          waiting++;
+        }
+      } catch (RuntimeException ex) {
+        failure = ex.getClass().getSimpleName();
+        log.warn("WhatsApp: a message in call {} was not handled: {}", event.id(), failure);
+      }
+    }
+    return new Placing(waiting, failure);
   }
 
   private void finish(Event event, String state, String error) {

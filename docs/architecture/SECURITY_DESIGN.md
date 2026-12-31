@@ -407,6 +407,8 @@ No signed URLs in MVP; a signed URL would bypass the audit point. If a future CD
 
 - **Tokens.** The access token is a setting (`WHATSAPP_ACCESS_TOKEN`), goes only into the `Authorization` header of calls to Meta, and is
   never logged, stored, audited or shown. The log has message ids, counts and Meta's error codes, never a text or a phone number.
+- **The app's secret** (`WHATSAPP_APP_SECRET`) also goes to Meta, in the same header, for one question: which messages Meta passes on to the app
+  (`ADR-165`). Meta answers that only to the app itself.
 - **Fetching a file.** Only from an `https` address of Meta (`fbsbx`, `facebook`, `fbcdn`, `whatsapp`), no redirects, 20 MB at most, so a
   forged address never gets the token. The content decides what a file is, not what Meta says: photos (checked, turned, stripped of
   EXIF and GPS), PDF, and sound and video from a fixed list. Anything else is not kept.

@@ -76,6 +76,7 @@ describe("the number at Meta", () => {
     name: "Cargem",
     connected: true,
     delivering: true,
+    onPhone: false,
     quality: "GREEN",
     remarks: [],
   };
@@ -97,6 +98,19 @@ describe("the number at Meta", () => {
     expect(facts({ ...change, newNameStatus: "APPROVED" })).toContain("connect the number again");
     expect(facts({ ...change, newNameStatus: "SOMETHING_NEW" })).toContain(">Cargem Cars<");
     expect(facts({ ...change, newName: "Cargem" })).not.toContain("New name");
+  });
+
+  it("says what a number that is on a phone too needs, and nothing of that for another", () => {
+    expect(facts()).not.toContain("on the phone");
+    const shared = facts({ onPhone: true });
+    expect(shared).toContain("Yes, in WhatsApp Business");
+    expect(shared).toContain("at least every 13 days");
+    expect(shared).toContain("From the phone");
+    const missing = facts({ onPhone: true, phoneMessages: false });
+    expect(missing).toContain("press Subscribe beside smb_message_echoes");
+    expect(missing).not.toContain("From the phone");
+    expect(shared).not.toContain("cut off from Cargem. Link it again");
+    expect(facts({ onPhone: true, connected: false })).toContain("Link it again on Meta");
   });
 
   it("shows only what went wrong when Meta could not be asked", () => {

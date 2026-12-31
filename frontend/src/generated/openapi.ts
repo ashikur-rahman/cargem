@@ -3101,6 +3101,8 @@ export interface components {
             newNameStatus?: string;
             connected?: boolean;
             delivering?: boolean;
+            onPhone?: boolean;
+            phoneMessages?: boolean;
             quality?: string;
             remarks?: string[];
         };
@@ -4221,6 +4223,8 @@ export interface components {
             waiting?: number;
             /** Format: date-time */
             accessRefusedAt?: string;
+            /** Format: date-time */
+            disconnectedAt?: string;
             latest?: components["schemas"]["WhatsAppUnreadChat"][];
             notDelivered?: components["schemas"]["WhatsAppNotDelivered"][];
         };

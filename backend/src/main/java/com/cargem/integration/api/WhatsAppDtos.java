@@ -58,6 +58,10 @@ public final class WhatsAppDtos {
    * @param newNameStatus how it stands: PENDING_REVIEW, APPROVED or DECLINED, among others
    * @param connected Cargem may send and receive with it
    * @param delivering Meta passes on to Cargem what customers write
+   * @param onPhone the number is in WhatsApp Business on a phone as well (ADR-165): its name and
+   *     picture are changed there, and it cannot be connected from here
+   * @param phoneMessages Meta passes on what staff write on that phone as well; absent when the
+   *     number is on no phone, or Meta did not say
    * @param quality what customers think of our messages: GREEN, YELLOW or RED
    * @param remarks what stands in the way or limits the number, in Meta's words
    */
@@ -70,6 +74,8 @@ public final class WhatsAppDtos {
       String newNameStatus,
       boolean connected,
       boolean delivering,
+      boolean onPhone,
+      Boolean phoneMessages,
       String quality,
       List<String> remarks) {}
 

@@ -77,8 +77,8 @@ public final class WhatsAppChatDtos {
 
   /**
    * {@code connected}: staff can answer here. {@code waiting}: chats a person must match, for those
-   * who may. {@code accessRefusedAt}: since when Meta refuses Cargem's access token, only for
-   * administrators and only while it does.
+   * who may. {@code accessRefusedAt} and {@code disconnectedAt}: since when Meta refuses Cargem's
+   * access token, or our number is cut off; only for administrators and only while it is so.
    */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record WhatsAppUnread(
@@ -86,6 +86,7 @@ public final class WhatsAppChatDtos {
       int chats,
       int waiting,
       Instant accessRefusedAt,
+      Instant disconnectedAt,
       List<WhatsAppUnreadChat> latest,
       List<WhatsAppNotDelivered> notDelivered) {}
 

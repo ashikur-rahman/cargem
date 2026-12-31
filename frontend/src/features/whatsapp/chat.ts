@@ -22,13 +22,14 @@ export const TICKS: Record<MessageStatus, { mark: string; label: string }> = {
   FAILED: { mark: "!", label: "Not sent" },
 };
 
-/** In place of a file that cannot be opened here. */
-export const NOT_HERE: Record<Exclude<WhatsAppFile["state"], "SAVED">, string> = {
-  WAITING: "The file is on its way from WhatsApp.",
-  REFUSED:
-    "This file was not kept. Cargem keeps photos, PDFs, sound and video of up to 20 MB. Ask the customer to send it another way.",
-  LOST: "WhatsApp no longer has this file. Ask the customer to send it again.",
-};
+/** In place of a file that cannot be opened here: a customer's, or one staff sent from the phone. */
+export function notHere(state: Exclude<WhatsAppFile["state"], "SAVED">, ours: boolean): string {
+  if (state === "WAITING") return "The file is on its way from WhatsApp.";
+  if (ours) return "This file is not in Cargem. It is in WhatsApp on the phone.";
+  return state === "REFUSED"
+    ? "This file was not kept. Cargem keeps photos, PDFs, sound and video of up to 20 MB. Ask the customer to send it another way."
+    : "WhatsApp no longer has this file. Ask the customer to send it again.";
+}
 
 const DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/London",
@@ -70,14 +71,26 @@ export type Notice = {
 };
 
 /**
- * What the bell says about WhatsApp, most pressing first: Meta refuses Cargem's token (administrators
- * only), a message of the person's own was not delivered, a customer wrote. An id is new each time it
- * happens again.
+ * What the bell says about WhatsApp, most pressing first: Cargem's number is cut off or Meta refuses
+ * its token (administrators only), a message of the person's own was not delivered, a customer wrote.
+ * An id is new each time it happens again.
  */
 export function notices(u: WhatsAppUnread | undefined): Notice[] {
   if (!u) return [];
   const chat = (lead: string) => `/crm/leads/${lead}?tab=whatsapp`;
   return [
+    ...(u.disconnectedAt
+      ? [
+          {
+            id: `wa-number:${u.disconnectedAt}`,
+            title: "WhatsApp stopped",
+            text: "Meta has cut the number off from Cargem, so nothing customers write arrives",
+            to: "/settings/integrations/whatsapp",
+            link: "See the number",
+            at: u.disconnectedAt,
+          },
+        ]
+      : []),
     ...(u.accessRefusedAt
       ? [
           {

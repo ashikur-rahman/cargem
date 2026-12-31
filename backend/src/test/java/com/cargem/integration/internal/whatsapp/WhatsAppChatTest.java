@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -82,10 +83,17 @@ class WhatsAppChatTest extends IntegrationTestBase {
   private static volatile boolean registered;
   private static volatile boolean subscribed;
   private static volatile String nameChange;
+
+  /** The number is in WhatsApp Business on a phone too, and what Meta says runs it. */
+  private static volatile boolean onPhone;
+
+  private static volatile String platform;
+  private static volatile String phoneMessages;
   private static final HttpServer META = meta();
 
   @Autowired private SecondDealership dealerships;
   @Autowired private WhatsAppEventProcessor processor;
+  @Autowired private WhatsAppCloudApi api;
 
   private int run;
   private HttpSession exec;
@@ -127,6 +135,11 @@ class WhatsAppChatTest extends IntegrationTestBase {
               out =
                   "{\"success\":true,\"data\":[%s]}"
                       .formatted(subscribed ? other + "," + other.replace("1", "77") : other);
+            } else if (path.endsWith("/77/subscriptions")) {
+              status = ("Bearer 77|" + SECRET).equals(TOKENS.get(TOKENS.size() - 1)) ? 200 : 400;
+              out =
+                  "{\"data\":[{\"object\":\"whatsapp_business_account\",\"fields\":[%s]}]}"
+                      .formatted("{\"name\":\"messages\"}" + phoneMessages);
             } else if (path.endsWith("/" + NUMBER)) {
               if ("POST".equals(exchange.getRequestMethod())) {
                 ASKED.add(json.readTree(in));
@@ -134,6 +147,10 @@ class WhatsAppChatTest extends IntegrationTestBase {
               } else if (exchange.getRequestURI().getQuery().contains("new_display_name")) {
                 status = nameChange == null ? 400 : 200;
                 out = nameChange == null ? "{\"error\":{\"code\":100}}" : nameChange;
+              } else if (exchange.getRequestURI().getQuery().equals("fields=is_on_biz_app")) {
+                out = "{\"is_on_biz_app\":" + onPhone + "}";
+              } else if (exchange.getRequestURI().getQuery().equals("fields=platform_type")) {
+                out = "{\"platform_type\":\"" + platform + "\"}";
               } else {
                 out = NUMBER_AT_META.formatted(registered ? "CONNECTED" : "PENDING");
               }
@@ -218,6 +235,9 @@ class WhatsAppChatTest extends IntegrationTestBase {
     registered = false;
     subscribed = false;
     nameChange = null;
+    onPhone = false;
+    platform = "CLOUD_API";
+    phoneMessages = "";
     run = RUN.incrementAndGet();
     exec = as("wc.exec" + run + "@example.test", "SALES_EXECUTIVE");
     other = as("wc.other" + run + "@example.test", "SALES_EXECUTIVE");
@@ -438,10 +458,7 @@ class WhatsAppChatTest extends IntegrationTestBase {
   @DisplayName("after a lost lead a message stays there for 30 days, with a way to a new lead")
   void closedLead() throws Exception {
     String lead = lead(exec, "07700900123", "Robin");
-    jdbc.update(
-        "UPDATE leads SET lost_at = now() - interval '29 days',"
-            + " lost_reason_id = (SELECT id FROM lost_reasons WHERE dealership_id = leads.dealership_id"
-            + "   ORDER BY id LIMIT 1)");
+    lost(29);
     arrive(text("wamid.1", ROBIN, "GB.1", "Thank you", now()));
     assertThat(count("leads")).isEqualTo(1);
     JsonNode chat = chat(exec, lead);
@@ -673,8 +690,211 @@ class WhatsAppChatTest extends IntegrationTestBase {
     arrive(status(wamid, null, "failed", 131026));
     assertThat(last(lead).get("status").asText()).isEqualTo("READ");
     assertThat(last(lead).has("deliveredAt")).isTrue();
-    arrive(status("wamid.UNKNOWN", null, "delivered", 0));
     assertThat(states()).containsOnly("PROCESSED");
+  }
+
+  // ------------------------------------------------------------------ written on the phone
+  // (ADR-165)
+
+  @Test
+  @DisplayName("what staff write on the phone stands on the customer's lead, with its ticks")
+  void writtenOnThePhone() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    arrive(text("wamid.1", ROBIN, "GB.1", "Is it still there?", now().minusSeconds(60)));
+    ObjectNode call = onThePhone("wamid.P1", ROBIN, "GB.1", "Yes, come and see it", now());
+    arrive(call);
+    ((ObjectNode) call.get("entry").get(0)).put("id", "2");
+    arrive(call);
+
+    assertThat(texts(exec, lead)).containsExactly("Is it still there?", "Yes, come and see it");
+    JsonNode written = last(lead);
+    assertThat(written.get("direction").asText()).isEqualTo("OUTBOUND");
+    assertThat(written.get("actorName").asText()).isEqualTo("From the phone");
+    assertThat(written.get("status").asText()).isEqualTo("SENT");
+    JsonNode inbox = json(exec.getRaw(CRM + "/inbox?channel=WHATSAPP")).get(0);
+    assertThat(inbox.get("actorName").asText()).isEqualTo("From the phone");
+    assertThat(inbox.get("unread").asInt()).as("nobody opened the chat here").isEqualTo(1);
+
+    arrive(status("wamid.P1", null, "read", 0));
+    assertThat(last(lead).get("status").asText()).isEqualTo("READ");
+    assertThat(ASKED).as("Cargem sends nothing for it").isEmpty();
+    assertThat(count("leads")).isEqualTo(1);
+    assertThat(states()).containsOnly("PROCESSED");
+  }
+
+  @Test
+  @DisplayName("a status that comes ahead of its message is looked at once more, and only once")
+  void statusAhead() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    arrive(status("wamid.P1", null, "delivered", 0));
+    arrive(status("wamid.UNKNOWN", null, "delivered", 0));
+    arrive(onThePhone("wamid.P1", ROBIN, "GB.1", "Hello Robin", now()));
+    assertThat(last(lead).get("status").asText()).isEqualTo("SENT");
+    assertThat(states()).containsExactlyInAnyOrder("RECEIVED", "RECEIVED", "PROCESSED");
+
+    jdbc.update("UPDATE whatsapp_webhook_events SET next_attempt_at = now()");
+    processor.run();
+
+    assertThat(last(lead).get("status").asText()).isEqualTo("DELIVERED");
+    assertThat(states()).containsOnly("PROCESSED");
+  }
+
+  @Test
+  @DisplayName("writing to somebody Cargem does not know opens no lead; their answer does")
+  void strangerOnThePhone() throws Exception {
+    arrive(onThePhone("wamid.P1", ROBIN, "GB.1", "The parts are here", now().minusSeconds(60)));
+    assertThat(count("leads")).isZero();
+    assertThat(count("customers")).isZero();
+    assertThat(json(manager.getRaw(CRM + "/whatsapp/waiting"))).isEmpty();
+    assertThat(states()).containsOnly("PROCESSED");
+
+    arrive(text("wamid.1", ROBIN, "GB.1", "Thanks. And a car?", now()));
+
+    assertThat(count("customers")).isEqualTo(1);
+    assertThat(texts(manager, onlyLead()))
+        .containsExactly("The parts are here", "Thanks. And a car?");
+    assertThat(count("lead_messages WHERE lead_id IS NULL")).isZero();
+  }
+
+  @Test
+  @DisplayName("a lead made after staff wrote on the phone shows what they wrote, and can answer")
+  void leadMadeAfterwards() throws Exception {
+    arrive(onThePhone("wamid.P1", ROBIN, "GB.1", "You called us", now()));
+    String lead = lead(exec, "07700900123", "Robin");
+    assertThat(texts(exec, lead)).containsExactly("You called us");
+    assertThat(chat(exec, lead).has("blocked")).isFalse();
+    // Two customers with the number: nothing says yet whose it was.
+    String second = lead(exec, "07700900456", "Alex");
+    jdbc.update("UPDATE customers SET mobile = '+447700900123' WHERE first_name = 'Alex'");
+    assertThat(texts(exec, lead)).isEmpty();
+
+    assertThat(template(exec, lead, List.of("Robin", "Jo")).getStatusCode().value()).isEqualTo(201);
+
+    assertThat(texts(exec, lead)).hasSize(2).startsWith("You called us");
+    assertThat(texts(exec, second)).isEmpty();
+    assertThat(count("lead_messages WHERE lead_id IS NULL")).isZero();
+  }
+
+  @Test
+  @DisplayName("a number two customers share waits for a manager also when staff wrote first")
+  void sharedNumberOnThePhone() throws Exception {
+    String mine = lead(exec, "07700900123", "Robin");
+    lead(other, "07700900777", "Sam");
+    jdbc.update("UPDATE customers SET mobile = '+447700900123' WHERE first_name = 'Sam'");
+    arrive(onThePhone("wamid.P1", ROBIN, "GB.1", "Hello", now()));
+    JsonNode held = json(manager.getRaw(CRM + "/whatsapp/waiting")).get(0);
+    assertThat(held.get("reason").asText()).isEqualTo("AMBIGUOUS");
+    assertThat(held.at("/messages/0/actorName").asText()).isEqualTo("From the phone");
+    json(
+        manager.post(
+            CRM + "/whatsapp/chats/" + held.get("conversationId").asText() + "/match",
+            Map.of("leadPublicId", mine)));
+    assertThat(texts(exec, mine)).containsExactly("Hello");
+  }
+
+  @Test
+  @DisplayName("staff who write to a customer of long ago open no lead, and bring none back")
+  void closedLongAgo() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    lost(90);
+
+    arrive(onThePhone("wamid.P1", ROBIN, "GB.1", "Time for your MOT", now()));
+
+    assertThat(count("leads")).isEqualTo(1);
+    assertThat(texts(manager, lead)).containsExactly("Time for your MOT");
+    arrive(text("wamid.1", ROBIN, "GB.1", "I want another car", now()));
+    assertThat(count("leads")).as("a customer who writes does").isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("a photo sent from the phone is kept like a customer's")
+  void photoFromThePhone() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    FILES.put("31", photo());
+    arrive(
+        asKind(
+            onThePhone("wamid.P1", ROBIN, "GB.1", "x", now()),
+            "image",
+            "{\"id\":\"31\",\"mime_type\":\"image/jpeg\",\"caption\":\"The Golf\"}"));
+    assertThat(processor.fetchFiles()).isEqualTo(1);
+    JsonNode message = last(lead);
+    assertThat(message.get("text").asText()).isEqualTo("[Photo] The Golf");
+    assertThat(message.at("/file/state").asText()).isEqualTo("SAVED");
+    assertThat(
+            exec.getRaw(CRM + "/whatsapp/messages/" + message.get("id").asLong() + "/file")
+                .getStatusCode()
+                .value())
+        .isEqualTo(200);
+    arrive(asKind(onThePhone("wamid.P2", ROBIN, "GB.1", "x", now()), "order", "{}"));
+    assertThat(last(lead).get("text").asText()).contains("It is in WhatsApp on the phone");
+  }
+
+  @Test
+  @DisplayName("a changed or deleted message is told, and the one before it stays")
+  void changedAndDeleted() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    Instant yesterday = now().minus(Duration.ofHours(25));
+    arrive(text("wamid.1", ROBIN, "GB.1", "I pay 9000", yesterday));
+    arrive(onThePhone("wamid.P1", ROBIN, "GB.1", "At ten?", yesterday.plusSeconds(1)));
+    String to =
+        "{\"original_message_id\":\"%s\",\"message\":{\"type\":\"text\",\"text\":{\"body\":\"%s\"}}}";
+    arrive(
+        asKind(
+            text("wamid.2", ROBIN, "GB.1", "x", yesterday.plusSeconds(2)),
+            "edit",
+            to.formatted("wamid.1", "I pay 8000")));
+    arrive(
+        asKind(
+            onThePhone("wamid.P2", ROBIN, "GB.1", "x", yesterday.plusSeconds(3)),
+            "edit",
+            to.formatted("wamid.P1", "At eleven?")));
+    String gone = "{\"original_message_id\":\"%s\"}";
+    arrive(asKind(text("wamid.3", ROBIN, "GB.1", "x", now()), "revoke", gone.formatted("wamid.1")));
+    arrive(
+        asKind(
+            onThePhone("wamid.P3", ROBIN, "GB.1", "x", now().plusSeconds(1)),
+            "revoke",
+            gone.formatted("wamid.P1")));
+    arrive(
+        asKind(
+            text("wamid.4", ROBIN, "GB.1", "x", now()), "revoke", gone.formatted("wamid.NEVER")));
+
+    assertThat(texts(exec, lead))
+        .containsExactly(
+            "I pay 9000",
+            "At ten?",
+            "[Changed a message] I pay 8000",
+            "[Changed a message] At eleven?",
+            "[Deleted a message] I pay 9000",
+            "[Deleted a message] At ten?");
+    assertThat(chat(exec, lead).has("textUntil")).as("taking back is not writing").isFalse();
+    assertThat(states()).containsOnly("PROCESSED");
+  }
+
+  @Test
+  @DisplayName("what was written on the phone before this version is shown after the update")
+  void writtenBeforeTheUpdate() throws Exception {
+    String lead = lead(exec, "07700900123", "Robin");
+    arrive(text("wamid.0", ROBIN, "GB.1", "Before", now()));
+    jdbc.update("UPDATE whatsapp_webhook_events SET received_at = now() - interval '1 day'");
+    deliver(status("wamid.P1", null, "delivered", 0));
+    deliver(onThePhone("wamid.P1", ROBIN, "GB.1", "Written before", now()));
+    // The version before this one saved both calls and passed them over.
+    jdbc.update("UPDATE whatsapp_webhook_events SET state = 'PROCESSED', processed_at = now()");
+
+    jdbc.execute(
+        new String(
+            getClass()
+                .getResourceAsStream("/db/migration/V22_74__whatsapp_written_on_the_phone.sql")
+                .readAllBytes(),
+            StandardCharsets.UTF_8));
+
+    assertThat(states()).containsExactlyInAnyOrder("PROCESSED", "RECEIVED", "RECEIVED");
+    processor.run();
+    jdbc.update("UPDATE whatsapp_webhook_events SET next_attempt_at = now()");
+    processor.run();
+    assertThat(texts(exec, lead)).containsExactly("Before", "Written before");
+    assertThat(last(lead).get("status").asText()).isEqualTo("DELIVERED");
   }
 
   @Test
@@ -1041,6 +1261,51 @@ class WhatsAppChatTest extends IntegrationTestBase {
   }
 
   @Test
+  @DisplayName("a number that is on a phone too is not connected from here, and its PIN is left")
+  void numberOnAPhone() throws Exception {
+    HttpSession admin = as("wc.admin" + run + "@example.test", "SYSTEM_ADMIN");
+    String number = "/api/v1/integrations/whatsapp/number";
+    registered = true;
+    subscribed = true;
+    onPhone = true;
+    nameChange = "{\"new_display_name\":\"Cargem Cars\",\"new_name_status\":\"APPROVED\"}";
+    JsonNode shared = json(admin.getRaw(number));
+    assertThat(shared.get("onPhone").asBoolean()).isTrue();
+    assertThat(shared.has("newName")).as("the phone decides on its name").isFalse();
+    assertThat(shared.get("phoneMessages").asBoolean()).as("not switched on at Meta").isFalse();
+    phoneMessages = ",{\"name\":\"smb_message_echoes\"}";
+    assertThat(json(admin.getRaw(number)).get("phoneMessages").asBoolean()).isTrue();
+    assertThat(admin.post(number + "/connect", Map.of("pin", "739215", "again", true)).getBody())
+        .contains("WhatsApp Business on a phone");
+    assertThat(ASKED).isEmpty();
+  }
+
+  @Test
+  @DisplayName("administrators are told when Meta has cut the number off, until it works again")
+  void cutOff() throws Exception {
+    String unread = CRM + "/whatsapp/unread";
+    HttpSession admin = as("wc.admin" + run + "@example.test", "SYSTEM_ADMIN");
+    registered = true;
+    api.watchNumber();
+    assertThat(json(admin.getRaw(unread)).has("disconnectedAt")).isFalse();
+
+    platform = "NOT_APPLICABLE";
+    api.watchNumber();
+    String since = json(admin.getRaw(unread)).get("disconnectedAt").asText();
+    api.watchNumber();
+    assertThat(json(admin.getRaw(unread)).get("disconnectedAt").asText()).isEqualTo(since);
+    assertThat(json(exec.getRaw(unread)).has("disconnectedAt")).isFalse();
+
+    platform = "CLOUD_API";
+    registered = false;
+    api.watchNumber();
+    assertThat(json(admin.getRaw(unread)).get("disconnectedAt").asText()).isEqualTo(since);
+    registered = true;
+    api.watchNumber();
+    assertThat(json(admin.getRaw(unread)).has("disconnectedAt")).isFalse();
+  }
+
+  @Test
   @DisplayName("the log holds no message, phone number or token")
   void nothingPrivateIsLogged(CapturedOutput output) throws Exception {
     String lead = lead(exec, "07700900123", "Robin");
@@ -1062,11 +1327,7 @@ class WhatsAppChatTest extends IntegrationTestBase {
   }
 
   private void kind(String type, String part) throws Exception {
-    ObjectNode call = text("wamid." + type, ROBIN, "GB.1", "x", now());
-    ObjectNode message = (ObjectNode) value(call).get("messages").get(0);
-    message.remove("text");
-    message.put("type", type).set(type, mapper.readTree(part));
-    arrive(call);
+    arrive(asKind(text("wamid." + type, ROBIN, "GB.1", "x", now()), type, part));
   }
 
   private static JsonNode value(JsonNode call) {
@@ -1099,6 +1360,30 @@ class WhatsAppChatTest extends IntegrationTestBase {
       message.put("from", phone);
     }
     return root;
+  }
+
+  /** What Meta sends for a message staff wrote in WhatsApp Business on the phone. */
+  private ObjectNode onThePhone(String id, String phone, String user, String words, Instant at) {
+    ObjectNode root = call();
+    ((ObjectNode) root.at("/entry/0/changes/0")).put("field", "smb_message_echoes");
+    ObjectNode value = (ObjectNode) value(root);
+    ObjectNode contact = value.putArray("contacts").addObject();
+    contact.put("wa_id", phone).put("user_id", user).putObject("profile").put("username", "robin");
+    ObjectNode message = value.putArray("message_echoes").addObject().put("id", id);
+    message.put("from", "447700900000").put("to", phone).put("to_user_id", user);
+    message.put("type", "text").put("timestamp", String.valueOf(at.getEpochSecond()));
+    message.putObject("text").put("body", words);
+    return root;
+  }
+
+  /** The same call, about another kind of message. */
+  private ObjectNode asKind(ObjectNode call, String type, String part) throws Exception {
+    JsonNode value = value(call);
+    JsonNode list = value.has("messages") ? value.get("messages") : value.get("message_echoes");
+    ObjectNode message = (ObjectNode) list.get(0);
+    message.remove("text");
+    message.put("type", type).set(type, mapper.readTree(part));
+    return call;
   }
 
   private ObjectNode status(String id, String ref, String status, int error) {
@@ -1141,6 +1426,15 @@ class WhatsAppChatTest extends IntegrationTestBase {
             CRM + "/leads", Map.of("phone", phone, "sourceCode", "WEBSITE", "firstName", name)))
         .get("publicId")
         .asText();
+  }
+
+  /** Every lead there is was lost so many days ago. */
+  private void lost(int daysAgo) {
+    jdbc.update(
+        "UPDATE leads SET lost_at = now() - make_interval(days => ?),"
+            + " lost_reason_id = (SELECT id FROM lost_reasons WHERE dealership_id = leads.dealership_id"
+            + "   ORDER BY id LIMIT 1)",
+        daysAgo);
   }
 
   private void hide(String lead) throws Exception {

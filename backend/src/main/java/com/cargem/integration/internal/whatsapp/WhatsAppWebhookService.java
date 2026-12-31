@@ -40,7 +40,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class WhatsAppWebhookService {
 
   static final String CONNECTOR = "WHATSAPP";
-  private static final String ACCOUNT_OBJECT = "whatsapp_business_account";
+  static final String ACCOUNT_OBJECT = "whatsapp_business_account";
 
   private static final Logger log = LoggerFactory.getLogger(WhatsAppWebhookService.class);
 

@@ -1105,6 +1105,10 @@ message arrives once), `message_type`, `template_name`, `reply_to`, `error_code`
 `file_name`, `state` (`WAITING`, `SAVED`, `REFUSED`, `LOST`), `stored_file_id` (FK to `stored_files`, `RESTRICT`; set exactly when `SAVED`),
 `attempts`, `next_attempt_at`. `stored_files.uploaded_via` also `WHATSAPP`, and only such a file may be sound or video.
 
+**Written on the phone (`V22_74`, 2026-12-31, `ADR-165`), data only.** `whatsapp_webhook_events` from the first call with `smb_message_echoes` on are
+`RECEIVED` again. An `OUTBOUND` WhatsApp message without `actor_user_id` was written on the phone. A `whatsapp_conversations` row without customer, lead and
+`hold_reason` is a chat staff began there with somebody Cargem does not know, who has not answered yet.
+
 `lead_vehicles`: `id`, `dealership_id`, `lead_id` (FK), `vehicle_id` (FK), `match_basis`
 (`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.
 Unique `(lead_id, vehicle_id)`. **Replaces `leads.vehicle_id`** (`LEAD-R-1`).

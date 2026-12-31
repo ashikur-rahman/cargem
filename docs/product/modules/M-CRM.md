@@ -270,6 +270,7 @@ place, which is exactly what `CRM-R-78` forbids.
 | CRM-R-122 | **Added 2026-12-31 (`ADR-161`).** A WhatsApp message never goes to a customer Cargem is not certain of: with two customers on one number, a hidden number or a number given to somebody else, the chat waits for a person. |
 | CRM-R-123 | A WhatsApp chat follows its lead: whoever has the lead reads all of it and answers; Sales Managers, Sales Controllers and System Admin see every chat. |
 | CRM-R-124 | WhatsApp from an unknown number makes a customer and a lead (source WhatsApp). After won or lost it stays on that lead for 30 days; **New lead from this chat** starts another. |
+| CRM-R-126 | **Added 2026-12-31 (`ADR-165`).** What staff write in WhatsApp Business on the phone that shares Cargem's number is on the customer's lead too, as *From the phone*. It opens no lead and brings none back; to somebody Cargem does not know, it shows once they answer. |
 | CRM-R-125 | Messages and the files customers send are kept permanently. |
 | CRM-R-44 | AI produces a **conversation summary** and a **conversion likelihood** as suggestions, never as facts. |
 | CRM-R-45 | An AI suggestion is **advisory only** and never changes lead status, routing or price (`ADR-034`). |

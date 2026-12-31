@@ -146,6 +146,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-148 | Won needs a recorded deposit of £401 or more besides the £99 reservation; cash counts, and only a Sales Manager or System Admin enters it | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-149 | A lead is hot, warm or cold by what is recorded on it, shown as light red, yellow and blue bars on its card; a person's own mark, made from that card, wins for 7 days | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
+| ADR-165 | What staff write in WhatsApp Business on the phone that shares Cargem's number stands in the chat as "From the phone" and opens no lead; Cargem watches that Meta has not cut the number off | Accepted 2026-12-31 (user, 09:15 and 13:43) | Continuous |
 | ADR-164 | Sign-in limits count wrong attempts, by account and, higher, by the visitor's own address; behind the tunnel that address is the one Cloudflare gives; an update restarts the web server so that its settings are read | Accepted 2026-12-31 (user, 10:26) | Continuous |
 | ADR-163 | An open lead that a manager hid is back on the board as soon as anything arrives from its customer, with a task in its salesperson's bell | Accepted 2026-12-31 (user, 10:26) | Continuous |
 | ADR-162 | A payment counts once, however often emails report it; a Sales Manager or System Admin takes a deposit off a lead with a reason, and it stays in the history; nothing is recorded on a lead that could not be read | Accepted 2026-12-31 (user, 10:26) | Continuous |
@@ -1810,6 +1811,39 @@ can no longer hide leads; no seeded role is like that. Follow-ups already left w
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
 
+### ADR-165 — Messages staff write in WhatsApp Business on the phone
+
+**Status:** Accepted 2026-12-31 (user, 09:15: *"we will finish setup WhatsApp today"*, and 13:43: *"But I saw some message missed"*). Amends
+`ADR-161` point 12.
+
+**Context.** Cargem's number turned out to be in WhatsApp Business on a phone and at Meta's Cloud API at the same time. Meta calls this
+coexistence. It showed at 14:19: Meta refused to register the number again (*"Register endpoint is not available for SMB businesses"*). What staff
+type on that phone reached the customer and never Cargem, so a chat had gaps. Meta also cuts such a number off when the phone is not used for about two
+weeks ([Meta's page](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users)), and no
+messages look like a quiet day.
+
+**Decision.**
+1. **Meta passes these messages on** in calls of their own (field `smb_message_echoes`), which somebody switches on for the app at Meta. Cargem's
+   WhatsApp page says when that is missing.
+2. **The message stands in the chat, written by "From the phone":** Meta does not say who of the staff it was. Ticks follow Meta and files are kept, as
+   for every other message.
+3. **It opens no lead.** It goes on the customer's open lead, else on the one closed last, however long ago; it adds no source and brings no hidden lead
+   back. Suppliers and colleagues are written to from that phone as well, and a customer who answers gets a lead anyway.
+4. **Somebody Cargem does not know:** the message is kept without a lead. It shows as soon as they answer, or on a lead that is made with their number.
+   Two customers with the number: the chat waits for a person, as in `ADR-161` point 2.
+5. **Changed and deleted messages** arrive for such a number, from both sides. Each is a line of its own, and the message before it stays: messages are
+   kept permanently (`ADR-160`, answer 12). A deletion opens no lead and no 24 hours.
+6. **A status may come before its message.** It is looked at once more after 30 seconds.
+7. **Unread stays unread.** An answer from the phone does not say that the lead's owner has read the message.
+8. **The number itself:** its name and picture are changed on the phone. Cargem does not offer to connect it: Meta refuses, and the PIN would have been
+   changed for nothing.
+9. **Once an hour Cargem asks Meta whether the number is still connected.** If not, the bell tells holders of `integrations.view`.
+
+**Consequences.** `V22_74` changes data only: Meta's calls since the first such message are looked through again, because the version before saved
+them and passed them over. No new endpoint, permission, setting or dependency. Whether Meta passes these messages on is read with the app's id and secret,
+which Meta wants for this one question. Not here: what was written on the phone before Meta's switch, groups, and messages typed in WhatsApp for
+Windows, which Meta does not pass on.
+
 ### ADR-164 — Sign-in limits by account and by the visitor's own address, and an update restarts the web server
 
 **Status:** Accepted 2026-12-31 (user, 10:26: *"Fix 1 to 6 and the phone search"*, the findings of the morning's code review). Amends the
@@ -1939,7 +1973,7 @@ readable for good, and be answered within Meta's rules.
 11. **Search** in the Inbox covers every message, name, phone, email and registration.
 
 12. **The number at Meta** is shown on Cargem's WhatsApp page with what is still missing, and connected there (`integrations.manage`) if Meta's own
-    page has not done it. The PIN is not kept. Meta refuses a number that is in WhatsApp on a phone.
+    page has not done it. The PIN is not kept. Meta refuses a number that is in WhatsApp on a phone (`ADR-165`).
 13. **Templates** fill in the customer's first name, the registration, the next viewing and the sender's name where they have parts of those
     names (`WHATSAPP_SETUP`, section 7).
 14. **Calls for a number Cargem does not know are kept,** and handled at the first start with that number in the settings.

@@ -4,6 +4,17 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-31 — WhatsApp: what staff write on the phone is in Cargem too (ADR-165, user 13:43)
+
+- **Found:** Cargem's number is in WhatsApp Business on a phone and in Cargem at once. That is why Meta refused to register it again and why its
+  name can only be changed on the phone, and it is what was missing: what staff type on that phone never reached Cargem.
+- **Added:** these messages stand in the chat as **From the phone**, with ticks and files; changed and deleted messages are told; the WhatsApp page says
+  that the number is on a phone, what that needs and whether Meta passes its messages on; the bell tells administrators when Meta has cut the
+  number off.
+- `V22_74` (data only). No new endpoint, permission, setting or dependency. At Meta the field `smb_message_echoes` must be switched on.
+- Files: `DECISIONS` (`ADR-165`, `ADR-161`), `API_SPECIFICATION`, `ERD`, `SECURITY_DESIGN`, `UI_UX_SPECIFICATION`, `M-CRM` (`CRM-R-126`),
+  `M-INTEGRATION`, `WHATSAPP_SETUP`, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-31-whatsapp-chats.md`.
+
 ## 2026-12-31 — Six fixes after a code review, and the phone search on the board (ADR-162 to ADR-164, user 10:26)
 
 - **Deposits (`ADR-162`):** a reservation email about a payment that is on the lead already adds nothing; a Sales Manager or System Admin takes a

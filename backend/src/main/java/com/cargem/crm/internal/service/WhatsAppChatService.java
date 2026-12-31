@@ -111,7 +111,7 @@ public class WhatsAppChatService {
     WhatsAppConversation chat = chatFor(lead).orElse(null);
     boolean here = chat != null && WhatsAppInboxService.same(chat.getLead(), lead);
     Lead other = otherLead(chat, lead);
-    long whole = other == null ? -1 : chat.getId();
+    long whole = other != null || foundNow(chat, lead) ? chat.getId() : -1;
     List<WhatsAppMessage> rows =
         read(
             "(m.lead_id = ? OR m.conversation_id = ? OR m.conversation_id IN"
@@ -161,6 +161,16 @@ public class WhatsAppChatService {
     return scope == null || scope.equals(other.getAssignedUserId()) ? other : null;
   }
 
+  /** Staff wrote on the phone before the number was a customer's; now it is this lead's alone. */
+  private boolean foundNow(WhatsAppConversation chat, Lead lead) {
+    return chat != null
+        && chat.isNobodys()
+        && lead.getCustomer() != null
+        && capture
+            .matchIds(null, chat.getCustomerPhone())
+            .equals(Set.of(lead.getCustomer().getId()));
+  }
+
   /**
    * The newest {@code limit} messages the condition finds, in the order they were written: one that
    * arrived late still stands where it belongs.
@@ -192,7 +202,14 @@ public class WhatsAppChatService {
             .thenComparing(r -> r.message().id()));
     Map<Long, String> names =
         leads.displayNames(rows.stream().map(Row::actor).filter(Objects::nonNull).toList());
-    return rows.stream().map(r -> named(r.message(), names.get(r.actor()))).toList();
+    return rows.stream()
+        .map(
+            r ->
+                named(
+                    r.message(),
+                    LeadConversationService.writer(
+                        "WHATSAPP", r.message().direction(), r.actor(), names)))
+        .toList();
   }
 
   private static WhatsAppMessage message(ResultSet rs) throws SQLException {
@@ -312,7 +329,7 @@ public class WhatsAppChatService {
     if (to == null) {
       return "This lead has no mobile number WhatsApp can use.";
     }
-    if (chat != null && !WhatsAppInboxService.same(chat.getLead(), lead)) {
+    if (chat != null && !chat.isNobodys() && !WhatsAppInboxService.same(chat.getLead(), lead)) {
       if (chat.getHold() != null) {
         return "A chat from this number waits for a manager to say whose it is.";
       }
@@ -393,9 +410,9 @@ public class WhatsAppChatService {
     if (chat == null) {
       chat = new WhatsAppConversation(gateway.phoneNumberId(), to.phone(), null, now);
     }
-    chat.placeOn(lead);
     chat.touched(now);
     chat = conversations.saveAndFlush(chat);
+    inbox.putOn(chat, lead);
     LeadMessage saved =
         messages.save(
             LeadMessage.toWhatsApp(lead, chat.getId(), request.clientRef(), text, actor, now));
@@ -622,15 +639,17 @@ public class WhatsAppChatService {
                 Integer.class,
                 dealership)
             : 0;
+    boolean administrator =
+        identity
+            .currentUser()
+            .filter(u -> u.permissions().contains(Permissions.INTEGRATIONS_VIEW))
+            .isPresent();
     return new WhatsAppUnread(
         gateway.sending(),
         rows.size(),
         waiting,
-        identity
-            .currentUser()
-            .filter(u -> u.permissions().contains(Permissions.INTEGRATIONS_VIEW))
-            .map(u -> gateway.accessRefusedAt())
-            .orElse(null),
+        administrator ? gateway.accessRefusedAt() : null,
+        administrator ? gateway.disconnectedAt() : null,
         rows.stream()
             .limit(5)
             .map(
