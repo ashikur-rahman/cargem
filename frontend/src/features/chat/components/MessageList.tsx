@@ -1,4 +1,5 @@
 import {
+  attachmentUrl,
   byDay,
   type ChatMessage,
   type ConversationKind,
@@ -53,7 +54,7 @@ export default function MessageList({
                 )}
                 <AttachmentList
                   files={m.attachments ?? []}
-                  monitor={monitor}
+                  urlOf={(id) => attachmentUrl(id, monitor)}
                   onImageLoad={onImageLoad}
                 />
                 {readStatus && m.mine && (

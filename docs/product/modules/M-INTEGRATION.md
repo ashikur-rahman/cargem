@@ -200,13 +200,19 @@ screen) but finishing in CRM's one capture rule, so a provider record and its em
 - **Not built yet:** CarGurus ADF push (G3), Autotrader deal webhooks (G4), partner key issuance screen (G5), writing
   back to Autotrader (G6).
 
-### WhatsApp (Meta Cloud API, `ADR-160`), connection built 2026-12-30
+### WhatsApp (Meta Cloud API, `ADR-160`, `ADR-161`), built 2026-12-30 and 31
 
-- **Built:** the webhook (`EP-WA-002/003`), the saved calls (`whatsapp_webhook_events`), the status screen
-  (`/settings/integrations/whatsapp`, `EP-WA-001`). Nothing is put on a lead yet and nothing is sent.
-- **Settings** (environment only): `WHATSAPP_ENABLED` (receiving, default `false`), `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
-  `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_DEALERSHIP_CODE` (`CARGEM`).
-- **Not built yet:** putting messages on customers and leads, sending, delivery ticks, media, templates, `whatsapp.use`.
+- **Built:** the webhook (`EP-WA-002/003`) and the saved calls (`whatsapp_webhook_events`); handling them every two seconds, oldest first, each
+  message on its own, tried eight times over about ten minutes; sending, templates and read receipts (`WhatsAppCloudApi`); customers' files;
+  the status screen (`/settings/integrations/whatsapp`, `EP-WA-001`). Whose chat it is and who may see it belongs to CRM
+  ([M-CRM](./M-CRM.md) §5): this module calls `crm.api.WhatsAppInbox` and implements `crm.api.WhatsAppGateway`.
+- **Settings** (environment only): receiving `WHATSAPP_ENABLED` (default `false`), `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
+  `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_DEALERSHIP_CODE` (`CARGEM`); sending `WHATSAPP_SEND_ENABLED` (default `false`),
+  `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_GRAPH_VERSION` (`v27.0`), `WHATSAPP_ALLOWED_RECIPIENTS`.
+  Steps: [WHATSAPP_SETUP](../../engineering/WHATSAPP_SETUP.md).
+- **The number:** `+447414466073` (`OD-WA-1`); what it still needs at Meta is on the status screen (`EP-WA-013/014`). Calls kept as
+  `UNKNOWN_NUMBER` are handled at the first start with their number in the settings.
+- **Not built yet:** files sent by staff, templates with pictures, a number that is on a phone and in Cargem at once.
 
 ## 5. The ingestion engine
 

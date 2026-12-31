@@ -24,6 +24,12 @@ public class WhatsAppWebhookEvent {
   /** Sent for a WhatsApp number Cargem is not set up for. */
   public static final String UNKNOWN_NUMBER = "UNKNOWN_NUMBER";
 
+  /** Its messages are on their customers. */
+  public static final String PROCESSED = "PROCESSED";
+
+  /** Given up after repeated tries; kept, and shown to administrators. */
+  public static final String FAILED = "FAILED";
+
   @TenantId
   @Column(name = "dealership_id", nullable = false, updatable = false)
   private Long dealershipId;

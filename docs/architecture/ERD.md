@@ -409,7 +409,7 @@ Stock reference allocation: `numbering_sequences` row `VEHICLE_STOCK` (`prefix`,
 | `created_at` | TIMESTAMPTZ | no | |
 | `deleted_at` | TIMESTAMPTZ | yes | Purged by reconciler |
 
-Constraints: `uq_stored_files_public_id`, `uq_stored_files_storage_key`, `ck_stored_files_size CHECK (size_bytes > 0 AND size_bytes <= 20971520)`, `ck_stored_files_mime CHECK (mime_detected IN ('image/jpeg','image/png','image/webp','application/pdf'))`.
+Constraints: `uq_stored_files_public_id`, `uq_stored_files_storage_key`, `ck_stored_files_size CHECK (size_bytes > 0 AND size_bytes <= 20971520)`, `ck_stored_files_mime CHECK (mime_detected IN ('image/jpeg','image/png','image/webp','application/pdf'))` (since `V22_72` also sound and video, only for `uploaded_via = 'WHATSAPP'`).
 Index: `ix_stored_files_deleted_at` WHERE `deleted_at IS NOT NULL`.
 
 ### 4.6 `vehicle_files`
@@ -1086,6 +1086,24 @@ RESTRICT`), `body` (`TEXT`, the call exactly as Meta signed it: customer data, n
 `UNKNOWN_NUMBER`, `PROCESSED`, `FAILED`), `attempts`, `last_error`, `received_at`, `processed_at`;
 `ix_whatsapp_webhook_events_state (dealership_id, state, received_at)`. `PROCESSED` and `FAILED` are used from the next phase.
 Connector `WHATSAPP`, provider `META`, type `WEBHOOK`: `last_successful_at` is when Meta last checked the address.
+
+**WhatsApp chats (`V22_71`, 2026-12-31, `ADR-161`).** `whatsapp_conversations`: one row per person and business number. `id`, `public_id`,
+`dealership_id`, `phone_number_id` (Meta's id of our number), `customer_phone` (E.164; null when WhatsApp hides it), `former_phone` (before
+WhatsApp gave the number to somebody else), `wa_user_id` (Meta's id of the person), `profile_name`, `customer_id`, `lead_id` (`ON DELETE SET
+NULL`), `hold_reason` (`AMBIGUOUS`, `NO_NUMBER`, `NUMBER_REUSED`: it waits for a person, and then has no customer and no lead), `matched_by`,
+`last_inbound_at` (the 24 hours count from here), `last_message_at`, `created_at`, `version`. Unique per dealership and business number: the
+phone, and the person's id.
+`lead_messages` gains `conversation_id` and `client_ref` (one per message staff send, unique per dealership); `lead_id` becomes nullable, but a
+message always has a lead or a chat (`ck_lead_messages_home`); `send_status` also `QUEUED`, `ACCEPTED`, `DELIVERED`, `READ`, `RECEIVED`,
+`UNCONFIRMED`.
+`whatsapp_message_details`: `message_id` (PK, `ON DELETE CASCADE`), `dealership_id`, `wa_message_id` (Meta's id, unique per dealership: one
+message arrives once), `message_type`, `template_name`, `reply_to`, `error_code`, `sent_at`, `delivered_at`, `read_at`, `failed_at`.
+`whatsapp_read_positions`: how far each person has read each chat (PK `conversation_id`, `user_id`).
+`whatsapp_webhook_events` gains `next_attempt_at`; `lead_source_touches.channel` also `WHATSAPP`.
+
+**Customers' files (`V22_72`, 2026-12-31, `ADR-161`).** `whatsapp_media`: `message_id` (PK), `dealership_id`, `wa_media_id`, `mime_declared`,
+`file_name`, `state` (`WAITING`, `SAVED`, `REFUSED`, `LOST`), `stored_file_id` (FK to `stored_files`, `RESTRICT`; set exactly when `SAVED`),
+`attempts`, `next_attempt_at`. `stored_files.uploaded_via` also `WHATSAPP`, and only such a file may be sound or video.
 
 `lead_vehicles`: `id`, `dealership_id`, `lead_id` (FK), `vehicle_id` (FK), `match_basis`
 (`STOCK_ID`|`VRM`|`MAKE_MODEL`|`MANUAL`), `is_confirmed`, `created_at`.

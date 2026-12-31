@@ -2,11 +2,24 @@
 
 > **Purpose:** everything a fresh session needs to continue without re-reading the whole planning set.
 > **Read this first, then run `node scripts/session-start.mjs`, then the newest `docs/journal/` entry.**
-> **Last updated:** 2026-12-30, end of day · WhatsApp phase 2 is live on the server, the number for it is not chosen · start with the section just below · the script prints the exact commit.
+> **Last updated:** 2026-12-31 · WhatsApp chats are built, the number is registered at Meta · start with the section just below · the script prints the exact commit.
 
 ---
 
 ## 0. Where to start, right now
+
+### 2026-12-31: WhatsApp chats on customers and leads (`ADR-161`, `V22_71`, `V22_72`)
+
+- **Built and tested:** messages arrive on the right lead, staff answer from the lead or the Inbox, templates, ticks, customers' files, search, the
+  bell. Journal `2026-12-31-whatsapp-chats.md`. **Off until the server has an access token.**
+- **The number is `+447414466073`** (user, 10:27), registered and with a payment method at Meta since 10:40. **`+447481604200` stays on its phone;
+  never register, migrate or delete it.**
+- **Next free:** migration `V22_73`, decision number 162. The vehicle branch must be renumbered from `V22_73` when it is merged.
+- **What the user still does,** in this order ([WHATSAPP_SETUP](./WHATSAPP_SETUP.md)): the token and both IDs in the server's `.env` (sections 1 and
+  3), *Publish* for the Meta app (section 4), a test from their own phone, the wording of the three templates (section 7).
+- **Later:** files sent by staff, more than one number, the Spring Boot update before many customers write.
+- Two other pieces of 31 December are on branches of their own from `5c9b65b`: the faster Leads page (on the PC) and the fixes of the code review.
+  Each needs its own yes from the user; WhatsApp's files clash with neither by migration or decision number.
 
 ### Position 2026-12-30, end of day. The user goes on tomorrow, 31 December
 

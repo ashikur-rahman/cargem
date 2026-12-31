@@ -214,6 +214,14 @@ cargem:
       verify-token: ${WHATSAPP_VERIFY_TOKEN:}
       phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
       dealership-code: ${WHATSAPP_DEALERSHIP_CODE:CARGEM}
+      # ADR-161: answering customers. Off until WHATSAPP_SEND_ENABLED=true. On a test server
+      # WHATSAPP_ALLOWED_RECIPIENTS lists the only phones it may write to.
+      send-enabled: ${WHATSAPP_SEND_ENABLED:false}
+      access-token: ${WHATSAPP_ACCESS_TOKEN:}
+      business-account-id: ${WHATSAPP_BUSINESS_ACCOUNT_ID:}
+      graph-version: ${WHATSAPP_GRAPH_VERSION:v27.0}
+      allowed-recipients: ${WHATSAPP_ALLOWED_RECIPIENTS:}
+      process-interval: ${WHATSAPP_PROCESS_INTERVAL:PT2S}
   bootstrap:
     # Sign-in identity first; the address is optional contact data. When the username is blank it is
     # derived from the email local part, so an existing deployment keeps bootstrapping unchanged.

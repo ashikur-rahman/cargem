@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import Icon from "@/components/ui/Icon";
@@ -13,14 +13,20 @@ import {
   inboxApi,
   isRecordedOnly,
 } from "@/features/crm/inbox";
+import WaitingChats from "@/features/whatsapp/WaitingChats";
+import WhatsAppPanel from "@/features/whatsapp/WhatsAppPanel";
+import {
+  useWhatsAppChat,
+  useWhatsAppUnread,
+} from "@/features/whatsapp/useWhatsApp";
 import { ApiError } from "@/lib/api-client";
 import { formatShort } from "@/lib/format";
 
 /**
  * The inbox (EP-LBC-023, client 17 Dec, after the "Messages" reference): leads with a conversation on
  * the left, newest first; the chosen lead's conversation on the right, the same panel as on the lead
- * page. Channel and the chosen lead are in the URL. SMS and WhatsApp are recorded, not delivered:
- * no provider is connected (OD-INT-7), and the page says so rather than implying otherwise.
+ * page. Channel and the chosen lead are in the URL. Under WhatsApp the pane is the chat itself once it
+ * is connected (ADR-161). SMS is recorded, not delivered (OD-INT-7), and the page says so.
  */
 export default function InboxPage() {
   const [params, setParams] = useSearchParams();
@@ -35,23 +41,22 @@ export default function InboxPage() {
     setParams(next, { replace: key !== "lead" });
   }
 
+  // The server searches, in every message and not only the latest, once the person stops typing.
+  const [term, setTerm] = useState(q.trim());
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTerm(q.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [q]);
   const inbox = useQuery({
-    queryKey: ["crm", "inbox", channel],
-    queryFn: () => inboxApi.list(channel),
-    refetchInterval: 60_000,
+    queryKey: ["crm", "inbox", channel, term],
+    queryFn: () => inboxApi.list(channel, term),
+    placeholderData: (shown, before) => (before?.queryKey[2] === channel ? shown : undefined),
+    refetchInterval: 15_000,
   });
-  const rows = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const all = inbox.data ?? [];
-    return needle
-      ? all.filter((r) =>
-          [r.leadName, r.vehicleRegistration, r.snippet, r.subject]
-            .filter(Boolean)
-            .some((v) => v!.toLowerCase().includes(needle)),
-        )
-      : all;
-  }, [inbox.data, q]);
+  const rows = inbox.data ?? [];
 
+  const connected = useWhatsAppUnread().data?.connected ?? false;
+  const whatsApp = useWhatsAppChat(chosen, !!chosen && channel === "WHATSAPP");
   const lead = useQuery({
     queryKey: ["crm", "lead", chosen],
     queryFn: () => crmApi.lead(chosen),
@@ -71,10 +76,16 @@ export default function InboxPage() {
       <MessagesSwitch />
 
       <p className="notice inbox-notice" role="note">
-        <strong>WhatsApp and SMS are not connected.</strong> Messages on those
-        channels are recorded here for the team, not delivered to the customer.
-        Email is sent from your own address.
+        <strong>
+          {connected
+            ? "SMS is not connected."
+            : "WhatsApp and SMS are not connected."}
+        </strong>{" "}
+        {connected
+          ? "Texts are recorded here for the team, not delivered to the customer."
+          : "Messages on those channels are recorded here for the team, not delivered to the customer. Email is sent from your own address."}
       </p>
+      <WaitingChats />
 
       <div className="inbox">
         <section className="card inbox-list" aria-labelledby="inbox-list-title">
@@ -102,7 +113,8 @@ export default function InboxPage() {
             <input
               id="inbox-q"
               type="search"
-              placeholder="Name, registration or words"
+              maxLength={100}
+              placeholder="Name, number, reg or words"
               value={q}
               onChange={(e) => set("q", e.target.value)}
             />
@@ -190,13 +202,37 @@ export default function InboxPage() {
                   Open lead
                 </Link>
               </div>
-              <LeadConversation key={chosen} lead={lead.data} />
+              {channel === "WHATSAPP" &&
+              whatsApp.data &&
+              (whatsApp.data.connected || whatsApp.data.conversationId) ? (
+                <section
+                  key={chosen}
+                  ref={bringIntoView}
+                  className="card inbox-whatsapp"
+                  aria-label="WhatsApp chat"
+                >
+                  <WhatsAppPanel lead={lead.data} chat={whatsApp.data} />
+                </section>
+              ) : (
+                <LeadConversation
+                  key={chosen}
+                  lead={lead.data}
+                  onWhatsApp={
+                    connected ? () => set("channel", "WHATSAPP") : undefined
+                  }
+                />
+              )}
             </>
           )}
         </div>
       </div>
     </main>
   );
+}
+
+/** The text box is at the end of the chat, so an opened chat is brought into view as a whole. */
+function bringIntoView(chat: HTMLElement | null) {
+  chat?.scrollIntoView({ block: "nearest" });
 }
 
 function InboxRow({
@@ -208,17 +244,23 @@ function InboxRow({
   active: boolean;
   onOpen: () => void;
 }) {
-  const recorded = isRecordedOnly(row.channel);
+  const recorded = isRecordedOnly(row);
   return (
     <li>
       <button
         type="button"
-        className={`inbox-row${active ? " is-active" : ""}`}
+        className={`inbox-row${active ? " is-active" : ""}${row.unread > 0 ? " has-unread" : ""}`}
         aria-current={active ? "true" : undefined}
         onClick={onOpen}
       >
         <span className="inbox-row-top">
           <span className="inbox-row-name">{row.leadName}</span>
+          {row.unread > 0 && (
+            <span className="chat-unread">
+              {row.unread}
+              <span className="sr-only"> unread</span>
+            </span>
+          )}
           <time className="inbox-row-time" dateTime={row.occurredAt}>
             {formatShort(row.occurredAt)}
           </time>

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { useWhatsAppUnread } from "@/features/whatsapp/useWhatsApp";
 import { type ReactNode, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import MarkLostDialog from "@/features/crm/components/MarkLostDialog";
@@ -20,6 +22,7 @@ export function LeadPhoneActions({
   onEmail?: (() => void) | undefined;
   schedule?: ReactNode;
 }) {
+  const connected = useWhatsAppUnread().data?.connected;
   const phone = lead.doNotContact ? undefined : lead.customerPhone;
   const canEmail = !lead.doNotContact && !!lead.customerEmail && !!onEmail;
   if (!phone && !canEmail && !schedule) return null;
@@ -31,7 +34,13 @@ export function LeadPhoneActions({
           Call
         </a>
       )}
-      {phone && (
+      {phone && connected && (
+        <Link className="lead-quick-item" to="?tab=whatsapp" replace>
+          <Icon name="message-circle" size={22} />
+          WhatsApp
+        </Link>
+      )}
+      {phone && !connected && (
         <a
           className="lead-quick-item"
           href={`https://wa.me/${whatsAppNumber(phone)}`}

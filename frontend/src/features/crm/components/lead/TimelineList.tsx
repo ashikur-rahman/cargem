@@ -39,6 +39,13 @@ function titleOf(m: MessageItem): string {
       return `${name} sent`;
     case "FAILED":
       return `${name} not sent`;
+    case "DELIVERED":
+      return `${name} delivered`;
+    case "READ":
+      return `${name} read by the customer`;
+    case "UNCONFIRMED":
+      return `${name} not confirmed`;
+    case "ACCEPTED":
     case "QUEUED":
       return `${name} being sent`;
     default:

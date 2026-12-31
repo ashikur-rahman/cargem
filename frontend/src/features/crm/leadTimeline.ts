@@ -46,6 +46,7 @@ const ARRIVED: Record<string, string> = {
   EMAIL: "by email",
   API: "through the lead API",
   STAFF: "entered by staff",
+  WHATSAPP: "on WhatsApp",
 };
 
 /** The registrations a new lead starts with are stored moments after the lead itself. */

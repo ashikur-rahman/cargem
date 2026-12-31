@@ -1,0 +1,56 @@
+# Session 2026-12-31 — WhatsApp, phase 3: chats on customers and leads
+
+> **Goal:** a customer's WhatsApp message is on their lead within seconds, and only there; the salesperson answers from Cargem.
+> **Status:** built and tested on the branch `feature-whatsapp` (from `5c9b65b`). Pushed only with the user's yes.
+
+## 1. Requested
+
+- 09:15: *"we will finish setup WhatsApp today"*. The twelve decisions of 30 December stand (`ADR-160`).
+- 10:07: *"its important to keep this number as it is already published and added in various pages"* (`+447481604200`).
+- 10:27: *"we are using new sales number 07414466073"*. 10:29, on the question whether it is already in WhatsApp: *"Yes, but nothing in it
+  matters"*. Read as: Cargem gets the new number, the published one stays on its phone.
+- 10:38 to 10:40, with three pictures of Meta's page: *"I did able to test the number, it working now finish the feature"*. The number is
+  registered there and has a payment method.
+
+## 2. Inspected first (`AGENTS.md` §1a)
+
+`LeadCaptureService` (how a lead and a customer are found or made), `LeadConversationService` and the Inbox, `FileStorage` (`ADR-124`), the
+internal chat's bubbles and attachments, the bell, and Meta's pages on messages, media, templates, error codes, phone numbers and prices.
+
+## 3. Changed
+
+- **CRM:** `WhatsAppInboxService` (whose message, which lead), `WhatsAppChatService` and `WhatsAppSender` (reading, answering, matching),
+  `WhatsAppMediaService` (customers' files), `WhatsAppChatController`. Two ports in `crm.api`: `WhatsAppInbox`, `WhatsAppGateway`.
+- **Integration:** `WhatsAppEventReader` and `WhatsAppEventProcessor` (saved calls every two seconds), `WhatsAppCloudApi` (Meta's Graph API on
+  the JDK's own client), `WhatsAppErrors` (Meta's codes in plain words), `WhatsAppNumberService` (the number at Meta).
+- **Database:** `V22_71`, `V22_72`. Additive.
+- **Front end:** `features/whatsapp`, the lead's WhatsApp tab, the Inbox with search on the server, the bell, the WhatsApp page.
+- **Settings:** `WHATSAPP_SEND_ENABLED`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_ALLOWED_RECIPIENTS`,
+  `WHATSAPP_GRAPH_VERSION`. Off by default.
+
+## 4. Tested
+
+- **Server:** all 566 tests pass. New: `WhatsAppChatTest` (whose message, repeats, closed leads, hidden and reused numbers, files, sending, ticks,
+  who may see what, the number at Meta, nothing private in the log) and the search in `InboxTest`.
+- **Page:** all 216 tests, types, code style and the build.
+- **Browser:** all 33 files of `frontend/e2e` on three fresh databases, with WhatsApp off as on a server without settings.
+- **By eye,** at 1280 and 390 pixels against a stand-in for Meta: the lead's tab, the Inbox, waiting chats, templates, files, the bell, the WhatsApp
+  page.
+- **Not tested: Meta itself.** The access token is only on the server, so the first real message is the user's test there.
+
+## 5. To know
+
+- **At the first start on the server, calls saved since 30 December are handled.** The app is not published at Meta, so there should be only
+  Meta's own tests, which are for a made-up number and make nothing.
+- From then on a test phone that writes to the test number makes a real lead (source WhatsApp) on the live server.
+- **The app must be published at Meta** before it sends everything a phone writes.
+- **Meta's page can do more than its documentation says:** *Step 2. Production setup* registers a number, takes the payment method and makes a
+  permanent token. Cargem's own button stays for the parts it leaves open.
+- What customers write before the server has the right number is kept and handled later, so the order of the last steps does not matter.
+- The way for a number that stays on a phone (Meta's "coexistence") was compared and not built: `WHATSAPP_SETUP`, section 0.
+- `vehicle-identity-29dec` must be renumbered from `V22_73` when it is merged.
+
+## 6. Next step
+
+The user's yes to the push, the token and both IDs in the server's `.env`, publishing the app, a test from their phone, and the wording of the three
+templates ([WHATSAPP_SETUP](../engineering/WHATSAPP_SETUP.md), section 7).

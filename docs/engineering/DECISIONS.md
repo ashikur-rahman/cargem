@@ -146,6 +146,7 @@ Statuses: `Accepted`, `Superseded by ADR-nnn`, `Deprecated`, `Proposed`.
 | ADR-148 | Won needs a recorded deposit of £401 or more besides the £99 reservation; cash counts, and only a Sales Manager or System Admin enters it | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-149 | A lead is hot, warm or cold by what is recorded on it, shown as light red, yellow and blue bars on its card; a person's own mark, made from that card, wins for 7 days | Accepted 2026-12-29 (user, 09:49) | Continuous |
 | ADR-150 | A quiet lead nudges its salesperson after 48 clock hours and the managers after two missed nudges; two viewings of a car within 48 hours give a warning; review emails older than 7 days are cleared by the system; the 48-hour review has a morning email, sent by the server | Accepted 2026-12-29 (user, 09:49) | Continuous |
+| ADR-161 | WhatsApp chats on customers and leads: a message goes only to a customer Cargem is certain of, else it waits for a person; answers from the lead within Meta's 24-hour rule, else an approved template; customers' files kept; permission `whatsapp.use` | Accepted 2026-12-30 (user, 16:02) and 2026-12-31 (user, 09:15) | Continuous |
 | ADR-160 | WhatsApp through Meta's Cloud API, directly: one shared number, one public webhook that Meta's signature protects instead of a session and CSRF, every call saved before it is answered | Accepted 2026-12-30 (user, 16:02) | Continuous |
 | ADR-159 | Moving a lead to Handover can take a further deposit, with how it was received; the £99 marker shows the total paid on the lead | Accepted 2026-12-30 (user, 09:34) | Continuous |
 | ADR-151 | Every step of a lead's history says who did it, in which role and at which site, or that the system did and from what | Accepted 2026-12-29 (user, 12:31) | Continuous |
@@ -1806,6 +1807,53 @@ can no longer hide leads; no seeded role is like that. Follow-ups already left w
 lead, and a customer already named "Email:", are not changed by this. Two enquiries arriving at the same instant can still
 make two customers; that is not part of this decision.
 
+### ADR-161 — WhatsApp chats on customers and leads
+
+**Status:** Accepted 2026-12-30 (user, 16:02, the twelve answers in `ADR-160`) and 2026-12-31 (user, 09:15: *"we will finish setup
+WhatsApp today"*). Completes `ADR-160` and amends `ADR-099` point 4: WhatsApp is now sent, SMS is still only recorded.
+
+**Context.** Meta's calls were saved and nothing more. A message has to reach the right customer and never somebody else's chat, stay
+readable for good, and be answered within Meta's rules.
+
+**Decision.**
+1. **One message store.** WhatsApp messages are `lead_messages`, so the timeline, the Inbox and search have them without a copy. Each
+   also belongs to a **chat** (`whatsapp_conversations`): one per person and business number.
+2. **Whose chat it is.** Meta's id of the person first, then the phone number. One customer has the number: theirs. Nobody: a new
+   customer and lead, source WhatsApp, assigned as any other. Two or more customers, a hidden number nobody knows, or a number WhatsApp
+   gave to somebody else: the chat **waits for a person** and is on no lead. Only a person changes the customer of a chat.
+3. **Which lead.** The open lead the chat used last, else the customer's newest open lead, else the one won or lost in the last 30 days
+   (with **New lead from this chat**), else a new lead.
+4. **Matching and moving** is for holders of `crm.assign_lead`. Moved to another customer, a chat takes all its messages along; moved
+   between leads of one customer, the old ones stay and new ones follow.
+5. **Who reads and answers:** `whatsapp.use` (new; System Admin, Sales Manager, Sales Controller, Sales Executive) and the lead must be
+   one they may open. Whoever the lead is given to sees the whole chat; the previous owner no longer does. Every answer keeps its
+   writer's name; the customer sees the one shared number.
+6. **Sending.** Free text for 24 hours after the customer's last message, otherwise a template Meta approved. The message is saved
+   first, then Meta is asked, with no database connection held meanwhile. Pressing Send twice is one message. After a broken connection
+   it says **Not confirmed** and is never sent again by itself. A tick never goes back.
+7. **Nothing is sent** from a lead marked do not contact or a test lead, to a number whose chat is another customer's, or to a phone
+   outside `WHATSAPP_ALLOWED_RECIPIENTS` while that list is filled in.
+8. **Blue ticks** go to the customer only when the lead's owner opens the chat.
+9. **Files:** photos, PDFs, voice notes and videos of up to 20 MB are fetched from Meta, checked by content and kept like every other
+   file (`ADR-124`). Meta has them for 7 days, Cargem for good. Stickers and Office files are named, not kept. Each opening is audited,
+   once per person and hour.
+10. **The bell** tells of a new message, of one of the person's own that was not delivered after all, and tells holders of
+    `integrations.view` when Meta refuses the access token.
+11. **Search** in the Inbox covers every message, name, phone, email and registration.
+
+12. **The number at Meta** is shown on Cargem's WhatsApp page with what is still missing, and connected there (`integrations.manage`) if Meta's own
+    page has not done it. The PIN is not kept. Meta refuses a number that is in WhatsApp on a phone.
+13. **Templates** fill in the customer's first name, the registration, the next viewing and the sender's name where they have parts of those
+    names (`WHATSAPP_SETUP`, section 7).
+14. **Calls for a number Cargem does not know are kept,** and handled at the first start with that number in the settings.
+
+**Differs from the plan of 30 December:** no tables for numbers and templates. The number is a setting, and templates are read from Meta
+(kept five minutes), so there is no second list to go out of date.
+
+**Consequences.** `V22_71` and `V22_72` (additive), 55 permissions, 295 endpoints, no new dependency. **Calls saved since 30 December are
+handled at the first start of this version:** on the server, what the test phones wrote then becomes real leads. Not built: files sent by
+staff, templates with pictures, a notice when a customer changes their number (a new number is a new chat).
+
 ### ADR-160 — WhatsApp through Meta's Cloud API, and one webhook without CSRF
 
 **Status:** Accepted 2026-12-30 (user, 16:02: *"Yes i agree with all the 12 questions"*, to the plan of the same day). Closes the
@@ -1838,7 +1886,8 @@ session and no CSRF token, and `AGENTS` §6.7 allowed no exclusion.
    Neither they nor a message or phone number are logged.
 
 **Amended 2026-12-30 (user, 16:53).** The number the user gave is in use in the WhatsApp Business app: *"do not delete any chat
-history"*. It is not registered with the Cloud API in any way that ends its chats. Which number Cargem gets is open (`OD-WA-1`).
+history"*. It is not registered with the Cloud API in any way that ends its chats. **2026-12-31:** Cargem gets
+`+447414466073` (`OD-WA-1`).
 
 **Consequences.** Migrations start at `V22_70`; the vehicle branch holds `V22_50` to `V22_60` and must be renumbered above `V22_70`,
 because WhatsApp went live first. No new dependency and no new permission: the status screen uses `integrations.view`. The conversation itself
@@ -3382,7 +3431,7 @@ These require business or owner approval. Each lists the default in force until 
 | OD-VAT-2 | Confirm VAT rate and reclaim treatment per scheme | Finance | 20.00%, flagged `pending_approval` | MS-R2 |
 | OD-MIG-1 | FileMaker extraction method and cutover window | Director / Tech Lead | **CLOSED 2026-12-11 — not needed now** | MS-R0 |
 | OD-AI-1 | AI provider, data residency and PII handling / DPIA | Director / DPO | Provider chosen by env; no PII to third party without DPIA | MS-R4/R5 |
-| OD-WA-1 | **Added 2026-12-30.** Which number does Cargem use for WhatsApp? The present one is in the WhatsApp Business app and keeps its chats. A separate new number, or the same number in both, which Meta offers only through a Tech Provider's app (`WHATSAPP_SETUP`, section 0) | User | A new number recommended; building goes on with Meta's test number | Before the first real customer message |
+| OD-WA-1 | **Answered 2026-12-31 (user, 10:27 and 10:29): the new sales number `+447414466073`,** connected directly, without a partner and without Meta's review. The user registered it at Meta and added the payment method the same morning (10:40); nothing in its old WhatsApp chats mattered. `+447481604200`, published in many places, stays on its phone with its chats (30 December, 16:53) and is not connected (our reading of 10:27) | User | Closed. `WHATSAPP_SETUP`, section 0 | Before the first real customer message |
 | OD-INT-7 | **WhatsApp answered 2026-12-30 (`ADR-160`): Meta's Cloud API, directly. SMS is still open.** **Added 2026-12-15** (first written as `OD-INT-2`, which already meant the mailbox provider). SMS and WhatsApp provider for lead messages (e.g. Twilio, MessageBird, WhatsApp Business via a provider); a paid service and an account, so it needs the Director (AGENTS §11.2) | Director | Send SMS / Send WhatsApp **record** the message on the lead (`LOGGED`) and say plainly it was not sent | Before staff rely on it |
 | OD-INT-1 | Which integrations are active, their accounts and rate limits | Director | Provider-independent adapters; credentials via env | MS-R6 |
 | OD-HR-1 | Payroll compliance scope (PAYE/NI, pension, RTI, statutory pay) | Director / accountant | Deferred post-cutover | Post-cutover |

@@ -885,6 +885,32 @@ public class LeadService {
     return text.isEmpty() ? null : (text.length() > 120 ? text.substring(0, 120) : text);
   }
 
+  /** What each lead is called, by its id; the caller has already checked who may see them. */
+  Map<Long, String> leadNames(java.util.Collection<Long> ids) {
+    return ids.isEmpty()
+        ? Map.of()
+        : leads.findWithCustomer(ids).stream()
+            .collect(java.util.stream.Collectors.toMap(Lead::getId, Lead::displayName));
+  }
+
+  /** ADR-161: the owner of a lead opened from the WhatsApp chat of a closed one. */
+  void giveNewLeadTo(Lead lead, Long userId, Instant now) {
+    long owner =
+        userId == null || !identity.isMemberOf(userId, dealershipId()) ? actorId() : userId;
+    lead.assignTo(owner, now);
+    assignments.save(
+        new LeadAssignment(
+            lead.getId(),
+            null,
+            owner,
+            "CREATED",
+            "From the WhatsApp chat of an earlier lead",
+            actorId(),
+            now,
+            rolesText(actorId()),
+            lead.getSiteId()));
+  }
+
   /** EP-LBC-008: a manager or controller hides a lead from the board and list, or shows it. */
   @Transactional
   public CrmDtos.LeadDetail setBoardVisibility(String publicId, boolean hidden) {

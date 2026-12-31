@@ -17,6 +17,9 @@ cargem:
     # Clearing review emails (ADR-150): tests run it themselves.
     review-clearing:
       initial-delay: PT1H
+    # WhatsApp (ADR-161): tests handle what arrived themselves.
+    whatsapp:
+      process-initial-delay: PT1H
     mail-mock:
       enabled: true
     # The Microsoft 365 reader stays off in tests unless a test turns it on against a fake Graph.

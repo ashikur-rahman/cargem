@@ -1,12 +1,12 @@
 package com.cargem.integration.internal.whatsapp;
 
+import com.cargem.crm.api.WhatsAppInbox;
 import com.cargem.identity.api.IdentityPort;
 import com.cargem.integration.api.WhatsAppDtos;
 import com.cargem.integration.internal.domain.IntegrationConnector;
 import com.cargem.integration.internal.domain.WhatsAppWebhookEvent;
 import com.cargem.integration.internal.repo.IntegrationConnectorRepository;
 import com.cargem.integration.internal.repo.WhatsAppWebhookEventRepository;
-import com.cargem.platform.api.tenancy.DealershipScoped;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -20,10 +20,6 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -58,19 +54,13 @@ public class WhatsAppWebhookService {
     UNREADABLE
   }
 
-  /** The webhook acting for its dealership; holds no user, no authority and no secret. */
-  record WhatsAppPrincipal(long dealershipId) implements DealershipScoped {
-    @Override
-    public String toString() {
-      return "connector " + CONNECTOR;
-    }
-  }
-
   private final WhatsAppSettings settings;
   private final WhatsAppWebhookEventRepository events;
   private final IntegrationConnectorRepository connectors;
   private final IdentityPort identity;
-  private final JdbcTemplate jdbc;
+  private final WhatsAppDealership dealership;
+  private final WhatsAppInbox inbox;
+  private final WhatsAppCloudApi api;
   private final TransactionTemplate tx;
   private final ObjectMapper json;
   private final Clock clock;
@@ -85,7 +75,9 @@ public class WhatsAppWebhookService {
       WhatsAppWebhookEventRepository events,
       IntegrationConnectorRepository connectors,
       IdentityPort identity,
-      JdbcTemplate jdbc,
+      WhatsAppDealership dealership,
+      WhatsAppInbox inbox,
+      WhatsAppCloudApi api,
       TransactionTemplate tx,
       ObjectMapper json,
       Clock clock) {
@@ -93,7 +85,9 @@ public class WhatsAppWebhookService {
     this.events = events;
     this.connectors = connectors;
     this.identity = identity;
-    this.jdbc = jdbc;
+    this.dealership = dealership;
+    this.inbox = inbox;
+    this.api = api;
     this.tx = tx;
     this.json = json;
     this.clock = clock;
@@ -111,13 +105,14 @@ public class WhatsAppWebhookService {
       log.warn("WhatsApp webhook: an address check with a wrong or missing token was refused");
       return false;
     }
-    dealershipId()
+    dealership
+        .id()
         .ifPresent(
             id ->
-                asConnector(
+                dealership.as(
                     id,
                     () ->
-                        tx.executeWithoutResult(
+                        tx.execute(
                             s -> {
                               IntegrationConnector c =
                                   connectors
@@ -131,7 +126,7 @@ public class WhatsAppWebhookService {
                                                   "ACTIVE",
                                                   clock.instant()));
                               c.attempted(true, clock.instant());
-                              connectors.save(c);
+                              return connectors.save(c);
                             })));
     log.info("WhatsApp webhook: Meta checked the address");
     return true;
@@ -139,8 +134,8 @@ public class WhatsAppWebhookService {
 
   /** One signed call from Meta. */
   public Outcome receive(byte[] body, String signature) {
-    Optional<Long> dealership = dealershipId();
-    if (!settings.receiving() || !settings.configured() || dealership.isEmpty()) {
+    Optional<Long> ours = dealership.id();
+    if (!settings.receiving() || !settings.configured() || ours.isEmpty()) {
       return Outcome.NOT_RECEIVING;
     }
     if (!WhatsAppSignature.matches(body, signature, settings.appSecret())) {
@@ -162,9 +157,9 @@ public class WhatsAppWebhookService {
     }
     String state =
         forOurNumber(root) ? WhatsAppWebhookEvent.RECEIVED : WhatsAppWebhookEvent.UNKNOWN_NUMBER;
-    long id = dealership.get();
+    long id = ours.get();
     Integer added =
-        asConnector(
+        dealership.as(
             id,
             () ->
                 tx.execute(
@@ -184,9 +179,10 @@ public class WhatsAppWebhookService {
   @Transactional(readOnly = true)
   public WhatsAppDtos.WhatsAppStatus status(String callbackPath) {
     Optional<Long> mine = identity.currentUser().map(IdentityPort.CurrentUser::dealershipId);
-    if (mine.isEmpty() || !mine.equals(dealershipId())) {
+    if (mine.isEmpty() || !mine.equals(dealership.id())) {
       return new WhatsAppDtos.WhatsAppStatus(
-          false, false, false, List.of(), null, null, null, null, 0, 0, 0, null);
+          false, false, false, List.of(), null, null, null, null, 0, 0, 0, null, false, List.of(),
+          false, 0, 0, 0, null);
     }
     return new WhatsAppDtos.WhatsAppStatus(
         true,
@@ -206,7 +202,14 @@ public class WhatsAppWebhookService {
         events.count(),
         events.countByState(WhatsAppWebhookEvent.UNKNOWN_NUMBER),
         refused.get(),
-        lastRefusedAt);
+        lastRefusedAt,
+        settings.sending(),
+        settings.missingForSending(),
+        !settings.allowedRecipients().isEmpty(),
+        events.countByState(WhatsAppWebhookEvent.RECEIVED),
+        events.countByState(WhatsAppWebhookEvent.FAILED),
+        inbox.filesWaiting(),
+        api.accessRefusedAt());
   }
 
   /**
@@ -226,38 +229,6 @@ public class WhatsAppWebhookService {
       }
     }
     return !named;
-  }
-
-  private Optional<Long> dealershipId() {
-    List<Long> ids =
-        jdbc.queryForList(
-            "SELECT id FROM dealerships WHERE active AND code = ?",
-            Long.class,
-            settings.dealershipCode());
-    return ids.size() == 1 ? Optional.of(ids.get(0)) : Optional.empty();
-  }
-
-  private void asConnector(long dealershipId, Runnable work) {
-    asConnector(
-        dealershipId,
-        () -> {
-          work.run();
-          return null;
-        });
-  }
-
-  private <T> T asConnector(long dealershipId, java.util.function.Supplier<T> work) {
-    SecurityContext previous = SecurityContextHolder.getContext();
-    SecurityContext context = SecurityContextHolder.createEmptyContext();
-    context.setAuthentication(
-        new UsernamePasswordAuthenticationToken(
-            new WhatsAppPrincipal(dealershipId), null, List.of()));
-    SecurityContextHolder.setContext(context);
-    try {
-      return work.get();
-    } finally {
-      SecurityContextHolder.setContext(previous);
-    }
   }
 
   private static String sha256(byte[] body) {

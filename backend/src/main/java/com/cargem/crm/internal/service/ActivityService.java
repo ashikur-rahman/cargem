@@ -630,7 +630,7 @@ public class ActivityService {
         vrmLike);
   }
 
-  private static String likeLiteral(String text) {
+  static String likeLiteral(String text) {
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
   }
 
@@ -1130,7 +1130,7 @@ public class ActivityService {
         || me.permissions().contains(Permissions.DIARY_USE);
   }
 
-  private static String normaliseVrm(String vrm) {
+  static String normaliseVrm(String vrm) {
     if (vrm == null) {
       return null;
     }

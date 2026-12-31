@@ -13,11 +13,21 @@ import java.util.UUID;
  */
 public interface FileStorage {
 
-  /** The types accepted anywhere: JPEG, PNG and PDF (ADR-124). */
+  /**
+   * The types kept. Anywhere a file can be uploaded: JPEG, PNG and PDF (ADR-124). The sounds and
+   * videos only come from a customer's message (ADR-161).
+   */
   enum Kind {
     JPEG("image/jpeg", "jpg"),
     PNG("image/png", "png"),
-    PDF("application/pdf", "pdf");
+    PDF("application/pdf", "pdf"),
+    OGG("audio/ogg", "ogg"),
+    MP3("audio/mpeg", "mp3"),
+    M4A("audio/mp4", "m4a"),
+    AAC("audio/aac", "aac"),
+    AMR("audio/amr", "amr"),
+    MP4("video/mp4", "mp4"),
+    THREE_GP("video/3gpp", "3gp");
 
     private final String mime;
     private final String extension;
@@ -57,6 +67,13 @@ public interface FileStorage {
       String originalFilename,
       String declaredType,
       Long uploadedBy);
+
+  /**
+   * As {@link #store}, for a file a customer sent in a message (ADR-161): also a voice note or a
+   * video, which is kept as it came. Refuses everything else the same way.
+   */
+  Stored storeReceived(
+      long dealershipId, byte[] content, String originalFilename, String declaredType);
 
   /** The record of a stored file, if it exists and is not deleted. */
   Optional<Stored> find(long id);

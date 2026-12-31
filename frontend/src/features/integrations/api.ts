@@ -7,6 +7,7 @@ import type {
   MailboxStatus,
   GatewayConnector,
   GatewayItemList,
+  WhatsAppNumber,
   WhatsAppStatus,
 } from "./types";
 
@@ -68,4 +69,7 @@ export const gatewayApi = {
 /** The WhatsApp connection (EP-WA, ADR-160). */
 export const whatsappApi = {
   status: () => api.get<WhatsAppStatus>("/integrations/whatsapp/status"),
+  number: () => api.get<WhatsAppNumber>("/integrations/whatsapp/number"),
+  connect: (pin: string) =>
+    api.post<WhatsAppNumber>("/integrations/whatsapp/number/connect", { pin }),
 };

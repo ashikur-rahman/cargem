@@ -172,12 +172,52 @@ public class LeadCaptureService {
       return new Result(null, Outcome.HELD, match);
     }
 
+    return new Result(openNew(in, customer, match), Outcome.CREATED, match);
+  }
+
+  /**
+   * ADR-161: an enquiry whose customer is already certain, such as the customer of a WhatsApp chat:
+   * their open lead, or a new one on the same profile. Never looks the customer up.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Result captureFor(Customer customer, Enquiry in) {
+    Lead open = openLeadFor(customer.getId(), in.vrm(), in);
+    if (open != null) {
+      attachVehicle(open, customer, in.vrm(), in);
+      return new Result(open, Outcome.ATTACHED, CustomerMatch.MATCHED);
+    }
+    return new Result(
+        openNew(in, customer, CustomerMatch.MATCHED), Outcome.CREATED, CustomerMatch.MATCHED);
+  }
+
+  /** ADR-161: a new profile and lead, chosen by a person although others share the number. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Result captureAsNewCustomer(Enquiry in) {
+    Customer created =
+        new Customer(
+            PersonNames.orNull(in.firstName()),
+            PersonNames.orNull(in.lastName()),
+            in.email(),
+            toE164(in.phone()));
+    created.recordOrigin(in.siteId(), in.staffUserId());
+    Customer saved = customers.save(created);
+    return new Result(
+        openNew(in, saved, CustomerMatch.CREATED), Outcome.CREATED, CustomerMatch.CREATED);
+  }
+
+  private Lead openNew(Enquiry in, Customer customer, CustomerMatch match) {
+    String vrm = in.vrm();
     PipelineStage stage =
         stages
             .findByBoardAndCode(LEAD_BOARD, NEW_LEAD)
             .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "NEW_LEAD stage missing"));
     Lead lead = new Lead(customer, in.source(), stage, in.siteId(), in.now());
-    lead.recordIntake(first, last, match, vrm, in.now());
+    lead.recordIntake(
+        PersonNames.orNull(in.firstName()),
+        PersonNames.orNull(in.lastName()),
+        match,
+        vrm,
+        in.now());
     lead.setSandbox(in.sandbox());
     leads.save(lead);
     if (vrm != null && vrm.matches("[A-Z0-9]{2,10}")) {
@@ -196,7 +236,7 @@ public class LeadCaptureService {
           .findSingleVehicle(in.dealershipId(), vrm)
           .ifPresent(vehicle -> stock.link(in.dealershipId(), lead.getId(), vehicle));
     }
-    return new Result(lead, Outcome.CREATED, match);
+    return lead;
   }
 
   /**

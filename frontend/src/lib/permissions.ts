@@ -82,6 +82,8 @@ export const P = {
   diaryUse: "diary.use",
   diaryArrivalAlerts: "diary.arrival_alerts",
   diaryBookForOthers: "diary.book_for_others",
+  // WhatsApp chats on leads (ADR-161)
+  whatsappUse: "whatsapp.use",
   documentsReadTemplates: "documents.read_templates",
   documentsManageTemplates: "documents.manage_templates",
   documentsGenerate: "documents.generate",

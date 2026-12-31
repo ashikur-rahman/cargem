@@ -15,6 +15,7 @@ export type InboxItem = Required<
     | "sendStatus"
     | "occurredAt"
     | "messageCount"
+    | "unread"
   >
 > &
   Pick<
@@ -40,15 +41,19 @@ export const CHANNEL_NAMES: Record<string, string> = {
 };
 
 export const inboxApi = {
-  list: (channel: string) =>
-    api.get<InboxItem[]>(
-      channel
-        ? `/crm/inbox?channel=${encodeURIComponent(channel)}`
-        : "/crm/inbox",
-    ),
+  /** `search`, from two characters on, looks in every message, not only the latest. */
+  list: (channel: string, search: string) => {
+    const query = new URLSearchParams();
+    if (channel) query.set("channel", channel);
+    if (search) query.set("q", search);
+    return api.get<InboxItem[]>(`/crm/inbox${query.size > 0 ? `?${query}` : ""}`);
+  },
 };
 
-/** SMS and WhatsApp have no provider (OD-INT-7): such messages are recorded, never delivered. */
-export function isRecordedOnly(channel: string): boolean {
-  return channel === "SMS" || channel === "WHATSAPP";
+/** An SMS, or a WhatsApp message written down by hand: recorded for the team, never delivered. */
+export function isRecordedOnly(row: Pick<InboxItem, "channel" | "sendStatus">): boolean {
+  return (
+    (row.channel === "SMS" || row.channel === "WHATSAPP") &&
+    row.sendStatus === "LOGGED"
+  );
 }

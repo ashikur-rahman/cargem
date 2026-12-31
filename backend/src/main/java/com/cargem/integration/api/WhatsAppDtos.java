@@ -1,5 +1,6 @@
 package com.cargem.integration.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 
@@ -19,6 +20,12 @@ public final class WhatsAppDtos {
    * @param verifiedAt when Meta last checked the address
    * @param unknownNumber calls about a WhatsApp number Cargem is not set up for
    * @param refused calls without Meta's signature since the server started
+   * @param sending staff can answer customers
+   * @param testPhonesOnly this server writes only to a list of test phones
+   * @param unhandled saved calls not handled yet
+   * @param failed saved calls given up after repeated tries
+   * @param filesWaiting customers' files not fetched yet; without an access token none can be
+   * @param accessRefusedAt since when Meta refuses the access token
    */
   public record WhatsAppStatus(
       boolean available,
@@ -32,5 +39,41 @@ public final class WhatsAppDtos {
       long received,
       long unknownNumber,
       long refused,
-      Instant lastRefusedAt) {}
+      Instant lastRefusedAt,
+      boolean sending,
+      List<String> missingForSending,
+      boolean testPhonesOnly,
+      long unhandled,
+      long failed,
+      long filesWaiting,
+      Instant accessRefusedAt) {}
+
+  /**
+   * Cargem's number as Meta has it (EP-WA-013).
+   *
+   * @param problem why Meta could not be asked, in words; then nothing else is filled
+   * @param phone the telephone number
+   * @param name the name customers see
+   * @param connected Cargem may send and receive with it
+   * @param delivering Meta passes on to Cargem what customers write
+   * @param quality what customers think of our messages: GREEN, YELLOW or RED
+   * @param remarks what stands in the way or limits the number, in Meta's words
+   */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record WhatsAppNumber(
+      String problem,
+      String phone,
+      String name,
+      boolean connected,
+      boolean delivering,
+      String quality,
+      List<String> remarks) {}
+
+  /** The six digits Meta asks for whenever the number is connected; never kept by Cargem. */
+  public record WhatsAppConnect(String pin) {
+    @Override
+    public String toString() {
+      return "WhatsAppConnect";
+    }
+  }
 }

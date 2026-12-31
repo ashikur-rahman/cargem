@@ -4,6 +4,21 @@ Newest first. Every documentation change names the files it touched and the sess
 This is the quick "what changed since last time" view; the full narrative is in `docs/journal/`.
 
 
+## 2026-12-31 — WhatsApp, phase 3: chats on customers and leads (ADR-161, user 09:15)
+
+- **Added:** customers' WhatsApp messages go on their lead, or wait for a person when it is not certain whose they are; staff answer on the
+  lead's **WhatsApp** tab and in the **Inbox**, within 24 hours in free text, otherwise with a template Meta approved; ticks, unread counts, the
+  bell; photos, PDFs, voice notes and videos are kept and shown; the Inbox searches in every message; **The number at Meta** on the WhatsApp
+  page shows what is missing there and connects the number. Templates fill in the name, the registration, the next viewing and the sender. All of
+  it is off until the access token is on the server.
+- **The number:** Cargem gets `+447414466073` (user, 10:27 and 10:29), registered and paid for at Meta since 10:40 (user's pictures);
+  `+447481604200` stays on its phone with its chats. `OD-WA-1` closed.
+- New permission `whatsapp.use` (55 in all), `V22_71` and `V22_72` (additive), `EP-WA-004…014` (API total 295), `EP-LBC-023` with `q`. No new
+  dependency.
+- Files: `DECISIONS` (`ADR-161`, `ADR-160`, `OD-WA-1`), `SECURITY_DESIGN`, `API_SPECIFICATION`, `ERD`, `UI_UX_SPECIFICATION`, `M-CRM`
+  (`CRM-R-122…125`), `M-INTEGRATION`, `WHATSAPP_SETUP`, `HANDOFF`, `SESSION_JOURNAL`, `docs/journal/2026-12-31-whatsapp-chats.md`,
+  `scripts/doc-lint.mjs` (knows the new permission).
+
 ## 2026-12-30 — End of day: WhatsApp phase 2 is live, its number is open
 
 - `5c9b65b` is on `main` and `CRM` and on the server; Meta checked the address at 16:44. The number the user gave stays in the WhatsApp

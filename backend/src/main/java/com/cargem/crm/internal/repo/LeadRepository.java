@@ -122,4 +122,7 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
       order by l.createdAt desc
       """)
   List<Lead> findByCustomer(@Param("customerId") long customerId);
+
+  @Query("select l from Lead l left join fetch l.customer where l.id in :ids")
+  List<Lead> findWithCustomer(@Param("ids") java.util.Collection<Long> ids);
 }

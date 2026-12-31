@@ -190,7 +190,8 @@ public final class CrmDtos {
       String sendStatus,
       Instant occurredAt,
       String actorName,
-      long messageCount) {}
+      long messageCount,
+      long unread) {}
 
   /**
    * EP-LBC-024: a lead someone else handed to the caller, for the in-app "assigned to you" notice

@@ -1297,8 +1297,14 @@
 
   /* The list and the open conversation take turns. */
   .messages:not(.has-open) .inbox-pane,
-  .messages.has-open :is(.page-header, .messages-switch, .inbox-notice, .inbox-list) {
+  .messages.has-open
+    :is(.page-header, .messages-switch, .inbox-notice, .wa-waiting, .inbox-list) {
     display: none;
+  }
+
+  /* The tabs at the foot of the screen lie over the page. */
+  .inbox-whatsapp {
+    scroll-margin-bottom: 84px;
   }
 
   .phone-back {

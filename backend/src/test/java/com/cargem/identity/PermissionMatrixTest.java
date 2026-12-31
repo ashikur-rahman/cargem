@@ -134,7 +134,8 @@ class PermissionMatrixTest extends IntegrationTestBase {
             "chat.create_group",
             "diary.use",
             "diary.arrival_alerts",
-            "diary.book_for_others");
+            "diary.book_for_others",
+            "whatsapp.use");
     assertThat(grantsOf("RECEPTIONIST"))
         .containsExactlyInAnyOrder(
             "customers.view",
@@ -235,6 +236,21 @@ class PermissionMatrixTest extends IntegrationTestBase {
                 String.class))
         .containsExactlyInAnyOrder(
             "RECEPTIONIST", "SALES_MANAGER", "SALES_CONTROLLER", "SYSTEM_ADMIN");
+  }
+
+  @Test
+  @DisplayName(
+      "whatsapp.use is held by exactly System Admin, Sales Manager, Sales Controller and Sales"
+          + " Executive (ADR-161)")
+  void whatsAppHolders() {
+    assertThat(
+            jdbc.queryForList(
+                "SELECT r.code FROM roles r JOIN role_permissions rp ON rp.role_id = r.id"
+                    + " JOIN permissions p ON p.id = rp.permission_id"
+                    + " WHERE p.code = 'whatsapp.use'",
+                String.class))
+        .containsExactlyInAnyOrder(
+            "SYSTEM_ADMIN", "SALES_MANAGER", "SALES_CONTROLLER", "SALES_EXECUTIVE");
   }
 
   @Test

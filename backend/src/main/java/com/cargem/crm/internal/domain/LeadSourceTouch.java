@@ -25,7 +25,8 @@ public class LeadSourceTouch {
     STAFF,
     API,
     EMAIL,
-    MIGRATED
+    MIGRATED,
+    WHATSAPP
   }
 
   /** The dealership this row belongs to. Hibernate writes and filters it (ADR-096). */

@@ -112,6 +112,7 @@ public enum ErrorCode {
 
   // Server
   ADDRESS_LOOKUP_UNAVAILABLE(503, "Address lookup is not available. Type the address instead."),
+  WHATSAPP_UNAVAILABLE(503, "WhatsApp could not be reached. Try again in a minute."),
   INTERNAL_ERROR(500, "Something went wrong. Please quote the request id.");
 
   private final int status;

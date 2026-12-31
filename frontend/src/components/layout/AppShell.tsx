@@ -9,6 +9,7 @@ import { useNavigation, type NavItem } from "@/components/layout/navigation";
 import ThemeControl from "@/components/layout/ThemeControl";
 import TabBar from "@/components/layout/TabBar";
 import Icon, { type IconName } from "@/components/ui/Icon";
+import WhatsAppNotice from "@/features/whatsapp/WhatsAppNotice";
 import ChatNotice from "@/features/chat/components/ChatNotice";
 import { useNarrow } from "@/lib/useNarrow";
 
@@ -168,6 +169,7 @@ export default function AppShell() {
         <div className="content">
           <AssignmentNotice />
           <ChatNotice enabled={canChat} />
+          <WhatsAppNotice />
           <ArrivalBanner />
           <Outlet />
         </div>

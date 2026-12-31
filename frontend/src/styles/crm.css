@@ -1795,6 +1795,44 @@ button.legend-item:hover {
   overflow-wrap: anywhere;
 }
 
+/* Connecting the number (ADR-161): the PIN and its button, one under the other. */
+.mailbox-facts + .notice {
+  margin-top: 16px;
+}
+
+.mailbox-card .notice p,
+.mailbox-card .notice ul,
+.whatsapp-connect p {
+  margin: 0;
+}
+
+.mailbox-card .notice ul {
+  margin-top: 4px;
+  padding-left: 20px;
+}
+
+.whatsapp-connect {
+  max-width: 60ch;
+  margin-top: 16px;
+}
+
+.whatsapp-connect .field {
+  margin: 12px 0;
+}
+
+.whatsapp-connect .field input {
+  width: 14ch;
+  letter-spacing: 0.15em;
+}
+
+.whatsapp-connect .button-primary {
+  width: auto;
+}
+
+.whatsapp-connect + .form-error {
+  margin-top: 12px;
+}
+
 /* ---------- An earlier enquiry in its dialog (EP-LBC-028, ADR-135) ---------- */
 
 .previous-body > .lw-chips {

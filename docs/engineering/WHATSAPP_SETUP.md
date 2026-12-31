@@ -2,42 +2,59 @@
 
 > **Owner:** Technical Lead
 > **Canonical artefacts:** the steps to connect the server to Meta's WhatsApp Cloud API
-> **Last updated:** 2026-12-30
-> **Related:** [DECISIONS.md](./DECISIONS.md) (`ADR-160`) · [M-INTEGRATION.md](../product/modules/M-INTEGRATION.md)
+> **Last updated:** 2026-12-31
+> **Related:** [DECISIONS.md](./DECISIONS.md) (`ADR-160`, `ADR-161`) · [M-INTEGRATION.md](../product/modules/M-INTEGRATION.md)
 
 Never put the app secret, the verify token or an access token in Git, a document, an email or a chat.
 
-## 0. The telephone number
+## 0. The telephone numbers
 
-**`+447481604200` is in use in the WhatsApp Business app and its chats must be kept (user, 30 December, 16:53).** Do not press *Register your
-WhatsApp phone number* for it, and do not delete its WhatsApp account.
+| Number | For Cargem |
+|---|---|
+| `+447414466073`, the new sales number (user, 31 December, 10:27) | **Cargem's WhatsApp number.** At Meta it says *Registered* and *Payment added* since 31 December, 10:40 (user's pictures). Phone number ID `1526802750519671`, WhatsApp account *Sales*, ID `4653839268218435`; neither is a secret |
+| `+447481604200`, the published number | **Stays on its phone as it is** (user, 30 December, 16:53: *"do not delete any chat history"*; 31 December, 10:07). Never press *Register* for it, never migrate it, never delete its WhatsApp account: each of these ends its chats. Customers who write to it are answered on that phone, not in Cargem |
 
-| Way | What happens to the present chats | What it needs |
-|---|---|---|
-| **A separate new number (recommended)** | Nothing changes. The present number stays on its phone; customers get the new number from Cargem | A number that is not in WhatsApp and can take one text message or call |
-| The same number in the app and in Cargem (Meta: *WhatsApp Business app onboarding*, "coexistence") | They stay in the app. If we agree to it, Meta sends up to 180 days of them to Cargem, without groups | Meta offers it only through an app that is a **Tech Provider** or Solution Partner. Ours is not. Also: app 2.24.17 or newer, a sign-up screen of Meta's in Cargem, linked devices unlinked once, disappearing and view-once messages and live location off, broadcast lists read-only |
-| Moving the number to Cargem | **Lost.** The WhatsApp account on the phone has to be deleted first | Refused by the user |
+**A number can be in Cargem in two ways.**
 
-Source: Meta's page *Onboarding WhatsApp Business app users*, read on 30 December. It does not say whether the United Kingdom is
-included, or how long becoming a Tech Provider takes. Check both before choosing the second way.
+1. **Directly (what we do).** The number must not be in WhatsApp or WhatsApp Business on any phone. No review by Meta, no company in between, no
+   monthly fee.
+2. **On the phone and in Cargem at once** (Meta: *WhatsApp Business app onboarding*, "coexistence"), for a number whose chats must stay. Meta
+   allows it in the United Kingdom since 23 October 2025, but only through the sign-up window of an app that is a **Tech Provider** (our own
+   app after Meta's review: about a day on average, a decision within a week) or a partner (360dialog: about 49 euros a month). On the phone,
+   linked computers must be linked again, the app for Windows is not supported, broadcast lists become read-only, groups and calls stay on the
+   phone, and the app must be opened at least every 13 days. Cargem would also need the messages written on the phone, the older chats (180 days, only
+   within 24 hours of connecting), a notice when the phone disconnects, and a way to leave suppliers and staff out. None of it is built.
+
+Sources, read on 31 December: Meta's pages
+[Business phone numbers](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers),
+[Onboarding WhatsApp Business app users](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users/),
+[Get started as a Tech Provider](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers).
 
 ## 1. The server's settings
 
-In the VM: `sudo nano /opt/cargem/app/.env`, add these lines at the end, save, then `sudo cargemctl apply`.
+In the VM: `sudo nano /opt/cargem/app/.env`, add or change these lines, save, then `sudo cargemctl apply`.
 
 ```
 WHATSAPP_ENABLED=false
 WHATSAPP_APP_SECRET=
 WHATSAPP_VERIFY_TOKEN=
 WHATSAPP_PHONE_NUMBER_ID=
+WHATSAPP_SEND_ENABLED=false
+WHATSAPP_ACCESS_TOKEN=
+WHATSAPP_BUSINESS_ACCOUNT_ID=
+WHATSAPP_ALLOWED_RECIPIENTS=
 ```
 
 | Setting | Where it comes from |
 |---|---|
 | `WHATSAPP_APP_SECRET` | Meta, the app `dms_crm_customer`, App settings, Basic, App secret, Show |
 | `WHATSAPP_VERIFY_TOKEN` | Made up by us: run `openssl rand -hex 32` in the VM and copy the result |
-| `WHATSAPP_PHONE_NUMBER_ID` | Meta, the WhatsApp use case, the number's *Phone number ID* (not the telephone number) |
+| `WHATSAPP_PHONE_NUMBER_ID` | Meta, the app, Use cases, *Customize*, **Step 2. Production setup**, *Register your WhatsApp phone number*: *Phone Number ID* (not the telephone number) |
 | `WHATSAPP_ENABLED` | `true` to receive. While `false`, Meta keeps messages and tries again for up to seven days |
+| `WHATSAPP_ACCESS_TOKEN` | Section 3. Without it nothing can be sent, and customers' photos and files cannot be fetched |
+| `WHATSAPP_BUSINESS_ACCOUNT_ID` | The same place: *Messaging Account ID*, above the number |
+| `WHATSAPP_SEND_ENABLED` | `true` to let staff answer |
+| `WHATSAPP_ALLOWED_RECIPIENTS` | Only while testing: the phones Cargem may write to, with country code, separated by commas. Empty means every customer |
 
 ## 2. The address in Meta
 
@@ -46,24 +63,95 @@ WHATSAPP_PHONE_NUMBER_ID=
 3. Subscribe to the field **messages**.
 4. Set `WHATSAPP_ENABLED=true`, run `sudo cargemctl apply`. The badge says *Receiving*.
 
-## 3. Try it
+## 3. The permanent access token
 
-| Do | Expect on the page |
+**The short way:** Meta, the app, Use cases, *Customize*, **Step 2. Production setup**, *Send message*, **Generate token**. Meta's page says that it is
+permanent. Copy it straight into `WHATSAPP_ACCESS_TOKEN` in the server's `.env`, then `sudo cargemctl apply`.
+
+**If Cargem's page says that Meta refuses it,** make one of a **system user**, a user for programs
+([Meta's page](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens)):
+
+1. In [Meta Business Suite](https://business.facebook.com/), choose the business, then **Settings** (the gear) and **System users**.
+2. **+ Add**. Name it `cargem-server`, role **Employee**.
+3. Open it, **Assign assets**: the app `dms_crm_customer` with **Manage app**, and the WhatsApp account *Sales* with full access (under
+   **Accounts**, *WhatsApp accounts* or *Messaging accounts*, tab **People**). It can take a few minutes until it shows.
+4. **Generate token**: choose the app, choose that it **never** ends, and tick `whatsapp_business_messaging` and
+   `whatsapp_business_management`. Cargem needs no other permission.
+
+Meta shows a token once. If it is lost or was seen by somebody, make a new one the same way and withdraw the old one.
+
+## 4. Try it
+
+| Do | Expect |
 |---|---|
-| Press **Test** beside *messages* in Meta | *Received in all* goes up by one. The page says it was for another WhatsApp number: Meta's test uses a made-up one |
+| Press **Test** beside *messages* in Meta | On the WhatsApp page, *Received in all* goes up by one, and it says that it was for another WhatsApp number: Meta's test uses a made-up one |
+| Open Administration, **WhatsApp** in Cargem | *The number at Meta* says `+44 7414 466073` and *Ready*. If not, it says what is missing |
+| Write from a phone to the number | Within seconds a new lead with the source WhatsApp, or the open lead of the customer who has that phone number |
+| Answer on the lead's WhatsApp tab | The message on the phone; the ticks go from *Sent* to *Delivered* and *Read* |
+| Send a photo, a voice note and a PDF from the phone | They show in the chat; the photo opens, the voice note plays |
 | Type a wrong verify token in Meta | Meta refuses to save the address |
 | Run `curl -i -X POST -d '{}' <callback address>` | `403`, and *Refused* goes up by one |
 
-Until the app is published, Meta sends only its own dashboard tests, no real messages.
+**The app must be published** (Meta, the app, **Publish** in the left menu; it lists what is missing; no review by Meta, because Cargem writes only
+for its own business). Until then Meta sends its own tests from the dashboard and
+[may hold back](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview) what customers write. **A test makes a
+real lead on the live server;** close it as lost afterwards.
 
-**State on 30 December:** the address was checked by Meta at 16:44 and *messages* is subscribed. The *Test* is not confirmed yet.
+**Messages from before the settings were right are not lost.** What Meta sent for a number Cargem did not know yet is kept, and handled at the first
+start with that number in `WHATSAPP_PHONE_NUMBER_ID`.
 
-## 4. When it does not work
+## 5. When it does not work
 
-| The page says | Meaning |
+| Cargem says | Meaning |
 |---|---|
 | *Not connected*, with names | Those lines are missing or empty in `.env`, or `cargemctl apply` was not run |
+| *Your role does not open WhatsApp chats*, on a lead | The person was signed in while Cargem got the new permission: sign out and in once. Otherwise their role lacks `whatsapp.use` |
 | Everything was refused | The app secret belongs to another app, or was reset in Meta |
 | Received for another WhatsApp number | `WHATSAPP_PHONE_NUMBER_ID` is not the number customers write to |
+| Meta has refused the access token | It was withdrawn, or the system user lost the app or the account. Make a new one (section 3) |
+| Customers' files are still to be fetched | `WHATSAPP_ACCESS_TOKEN` is missing or refused. Meta keeps files for 7 days |
 
-**To switch it off:** `WHATSAPP_ENABLED=false`, then `sudo cargemctl apply`. Nothing else in Cargem depends on it.
+| Under a message | Meaning |
+|---|---|
+| *Not sent*, with a reason | Meta refused it, or could not deliver it. The reason is Meta's, in plain words |
+| *Not confirmed* | The connection broke while sending. The customer may or may not have it; Cargem never sends it again by itself |
+
+**To stop answering:** `WHATSAPP_SEND_ENABLED=false`. **To switch all of it off:** `WHATSAPP_ENABLED=false` as well. Then
+`sudo cargemctl apply`. Nothing else in Cargem depends on it, and saved chats stay readable.
+
+## 6. Another number, later
+
+Meta allows two numbers for a business it has not verified, more afterwards. Cargem works with **one**: the one in the settings.
+
+1. **A number in WhatsApp on a phone** must leave it first: Settings, tap the name and **read the number there twice; `07481 604200` must never
+   be deleted**, then Settings, Account, *Delete my account*. Its chats are gone for good. Wait three minutes.
+2. **In Meta,** Step 2. Production setup: *Register your WhatsApp phone number*, **Add new number**, and the code that arrives by text or call.
+3. **The payment method** of its account, on the same page. Without one Meta delivers nothing, not even an answer: the first 1,000 answers in a
+   month are free, the rest and all templates are charged.
+4. **On the server,** both IDs (section 1), a token that may use the account (section 3), then `sudo cargemctl apply`.
+5. **In Cargem,** Administration, WhatsApp, *The number at Meta*. If it is not *Ready*, type a PIN of six digits and press **Connect to Cargem**: it
+   registers the number and asks Meta to send its messages here. Keep the PIN with the other passwords. Meta allows ten tries in three days.
+
+Meta's pages, read on 31 December:
+[using a number that is in WhatsApp](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/migrate-existing-whatsapp-number-to-a-business-account),
+[registering it](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/registration),
+[what is charged, and the payment method](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/non-template-messages).
+
+## 7. Templates
+
+Needed to write first, or when the customer's last message is more than 24 hours old. Made in Meta's
+[WhatsApp Manager](https://business.facebook.com/wa/manage/message-templates/), **Create template**; Meta checks each one, which can take up to 24
+hours. Cargem shows a new one within five minutes of Meta's yes; there is nothing to set.
+
+For all three: category **Utility**, language **English (UK)**, type of variable **Name**, no header, no footer, no buttons. A text that invites or
+promotes is charged as marketing, about three times as much
+([Meta's rule](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization)). **The user has not agreed the wording yet.**
+
+| Name | Text |
+|---|---|
+| `enquiry_reply` | Hello {{first_name}}, this is {{salesperson}} from Cargem. Thank you for your enquiry about our car {{vehicle}}. How can I help you with it? Please reply to this message. |
+| `viewing_reminder` | Hello {{first_name}}, this is a reminder of your viewing of our car {{vehicle}} at Cargem on {{day}} at {{time}}. If you need to change it, please reply to this message. |
+| `tried_to_reach_you` | Hello {{first_name}}, this is {{salesperson}} from Cargem. I tried to reach you about your enquiry for our car {{vehicle}}. When is a good time to call you? You can also reply here. |
+
+Cargem fills in `first_name`, `salesperson` (whoever is sending), `vehicle` (the registration), `day` and `time` (of the next viewing) by itself, and
+they can be changed before sending. Any other part is typed in. A template with a picture, a file or a part in its header is not offered.

@@ -6,6 +6,8 @@ import { useReadMarks } from "@/lib/readMarks";
 import Icon from "@/components/ui/Icon";
 import { activitiesApi, bookingLink } from "@/features/crm/activities";
 import { useQuietLeads } from "@/features/crm/quietLeads";
+import { notices } from "@/features/whatsapp/chat";
+import { useWhatsAppUnread } from "@/features/whatsapp/useWhatsApp";
 import { quietText } from "@/features/crm/temperature";
 import { formatDate } from "@/lib/format";
 import { useCan, P } from "@/lib/permissions";
@@ -38,16 +40,22 @@ export default function NotificationBell() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const whatsApp = notices(useWhatsAppUnread().data);
   if (!canAct) return null;
   const ringing = (due.data ?? [])
     .filter((a) => new Date(a.remindAt).getTime() <= now)
     .sort((a, b) => b.dueAt.localeCompare(a.dueAt));
   const nudges = quiet.map((l) => `quiet:${l.publicId}:${l.nudges}`);
   const freshNudges = nudges.filter((id) => !read.includes(id));
-  const live = [...ringing.map((a) => String(a.id)), ...nudges];
+  const live = [
+    ...ringing.map((a) => String(a.id)),
+    ...nudges,
+    ...whatsApp.map((w) => w.id),
+  ];
   // The quiet leads are one line, so they count as one.
   const unread =
     ringing.filter((a) => !read.includes(String(a.id))).length +
+    whatsApp.filter((w) => !read.includes(w.id)).length +
     (freshNudges.length > 0 ? 1 : 0);
 
   return (
@@ -69,6 +77,46 @@ export default function NotificationBell() {
     >
       {(close) => (
         <>
+          {whatsApp.length > 0 && (
+            <ul className="notify-list notify-list-last">
+              {whatsApp.map((w) => {
+                const isRead = read.includes(w.id);
+                return (
+                  <li key={w.id} className={`notify-item${isRead ? " is-read" : ""}`}>
+                    <span className="notify-icon" aria-hidden="true">
+                      <Icon name="message-circle" size={16} />
+                    </span>
+                    <span className="notify-body">
+                      <span className="notify-title">
+                        <strong>{w.title}</strong> · {w.text}
+                      </span>
+                      <span className="notify-meta">
+                        <Link
+                          to={w.to}
+                          onClick={() => {
+                            mark([w.id], live);
+                            close();
+                          }}
+                        >
+                          {w.link}
+                        </Link>{" "}
+                        · {formatDate(w.at)}
+                      </span>
+                    </span>
+                    {!isRead && (
+                      <button
+                        type="button"
+                        className="notify-dot"
+                        aria-label={`Mark as read: ${w.title}, ${w.link}`}
+                        title="Mark as read"
+                        onClick={() => mark([w.id], live)}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {quiet.length > 0 && (
             <ul className="notify-list notify-list-last">
               <li
@@ -110,7 +158,7 @@ export default function NotificationBell() {
               </li>
             </ul>
           )}
-          {ringing.length === 0 && quiet.length > 0 ? null : ringing.length === 0 ? (
+          {ringing.length === 0 && quiet.length + whatsApp.length > 0 ? null : ringing.length === 0 ? (
             <p className="notify-empty">Nothing due. You are up to date.</p>
           ) : (
             <ul className="notify-list">

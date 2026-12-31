@@ -82,11 +82,17 @@ type WaStatus = Schemas["WhatsAppStatus"];
 /** EP-WA-001 (ADR-160): the WhatsApp connection; null fields are omitted by the server. */
 export type WhatsAppStatus = Omit<
   WaStatus,
-  "available" | "configured" | "receiving" | "missingSettings" | "received" | "unknownNumber" | "refused"
+  "available" | "configured" | "receiving" | "missingSettings" | "received" | "unknownNumber" | "refused" | "sending" | "missingForSending" | "testPhonesOnly" | "unhandled" | "failed" | "filesWaiting"
 > &
   Required<
     Pick<
       WaStatus,
-      "available" | "configured" | "receiving" | "missingSettings" | "received" | "unknownNumber" | "refused"
+      "available" | "configured" | "receiving" | "missingSettings" | "received" | "unknownNumber" | "refused" | "sending" | "missingForSending" | "testPhonesOnly" | "unhandled" | "failed" | "filesWaiting"
     >
   >;
+
+type WaNumber = Schemas["WhatsAppNumber"];
+
+/** EP-WA-013 (ADR-161): Cargem's number as Meta has it. */
+export type WhatsAppNumber = Omit<WaNumber, "connected" | "delivering" | "remarks"> &
+  Required<Pick<WaNumber, "connected" | "delivering" | "remarks">>;

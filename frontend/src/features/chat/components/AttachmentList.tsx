@@ -1,26 +1,26 @@
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import Icon from "@/components/ui/Icon";
-import { type Attachment, attachmentUrl } from "@/features/chat/api";
 import { formatBytes } from "@/features/chat/compress";
 
+type AttachedFile = { id: string; fileName: string; sizeBytes: number; image: boolean };
+
 /**
- * The files of a message (ADR-131): photos as thumbnails that open larger, PDFs as cards that
- * download. Every file is read through the chat endpoint, which checks who may see it and records
- * the opening.
+ * The files of a message (ADR-131, ADR-161): photos as thumbnails that open larger, PDFs as cards
+ * that download. Every file is read through its endpoint, which checks who may see it and records the
+ * opening.
  */
 export default function AttachmentList({
   files,
-  monitor = false,
+  urlOf,
   onImageLoad,
 }: {
-  files: Attachment[];
-  /** Read through the monitoring endpoint (System Admin). */
-  monitor?: boolean;
+  files: AttachedFile[];
+  urlOf: (id: string) => string;
   /** A thumbnail finished loading and changed the message's height. */
   onImageLoad?: (() => void) | undefined;
 }) {
-  const [open, setOpen] = useState<Attachment | null>(null);
+  const [open, setOpen] = useState<AttachedFile | null>(null);
   if (files.length === 0) return null;
   return (
     <>
@@ -35,7 +35,7 @@ export default function AttachmentList({
                 aria-label={`Open ${f.fileName}`}
               >
                 <img
-                  src={attachmentUrl(f.id, monitor)}
+                  src={urlOf(f.id)}
                   alt={f.fileName}
                   loading="lazy"
                   onLoad={onImageLoad}
@@ -44,7 +44,7 @@ export default function AttachmentList({
             ) : (
               <a
                 className="chat-file-card"
-                href={attachmentUrl(f.id, monitor)}
+                href={urlOf(f.id)}
                 download={f.fileName}
               >
                 <Icon name="file-text" size={20} />
@@ -66,7 +66,7 @@ export default function AttachmentList({
           footer={
             <a
               className="button-secondary"
-              href={attachmentUrl(open.id, monitor)}
+              href={urlOf(open.id)}
               download={open.fileName}
             >
               Download ({formatBytes(open.sizeBytes)})
@@ -75,7 +75,7 @@ export default function AttachmentList({
         >
           <img
             className="chat-file-full"
-            src={attachmentUrl(open.id, monitor)}
+            src={urlOf(open.id)}
             alt={open.fileName}
           />
         </Dialog>

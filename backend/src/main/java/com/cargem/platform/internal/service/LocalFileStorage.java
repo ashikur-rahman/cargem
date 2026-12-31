@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -19,6 +20,7 @@ import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -62,14 +64,49 @@ public class LocalFileStorage implements FileStorage {
       String originalFilename,
       String declaredType,
       Long uploadedBy) {
+    requireSize(content);
+    return keep(
+        dealershipId,
+        content,
+        sniff(content),
+        originalFilename,
+        declaredType,
+        uploadedBy,
+        uploadedBy == null ? "CUSTOMER_LINK" : "STAFF");
+  }
+
+  @Override
+  public Stored storeReceived(
+      long dealershipId, byte[] content, String originalFilename, String declaredType) {
+    requireSize(content);
+    return keep(
+        dealershipId,
+        content,
+        sniffReceived(content),
+        originalFilename,
+        declaredType,
+        null,
+        "WHATSAPP");
+  }
+
+  private void requireSize(byte[] content) {
     if (content == null || content.length == 0) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, "The file is empty");
     }
     if (content.length > maxBytes) {
       throw new DomainException(ErrorCode.FILE_TOO_LARGE, "The file is larger than 20 MB");
     }
-    Kind kind = sniff(content);
-    byte[] clean = kind == Kind.PDF ? content : reencode(content, kind);
+  }
+
+  private Stored keep(
+      long dealershipId,
+      byte[] content,
+      Kind kind,
+      String originalFilename,
+      String declaredType,
+      Long uploadedBy,
+      String via) {
+    byte[] clean = kind == Kind.JPEG || kind == Kind.PNG ? reencode(content, kind) : content;
     if (clean.length > maxBytes) {
       throw new DomainException(ErrorCode.FILE_TOO_LARGE, "The file is larger than 20 MB");
     }
@@ -119,7 +156,7 @@ public class LocalFileStorage implements FileStorage {
             (long) clean.length,
             checksum,
             uploadedBy,
-            uploadedBy == null ? "CUSTOMER_LINK" : "STAFF");
+            via);
     return find(id).orElseThrow();
   }
 
@@ -183,6 +220,44 @@ public class LocalFileStorage implements FileStorage {
     }
     throw new DomainException(
         ErrorCode.UNSUPPORTED_FILE_TYPE, "Only photos (JPEG or PNG) and PDF files can be uploaded");
+  }
+
+  /** The brands of an MP4 file; others in the same container, such as HEIC photos, are refused. */
+  private static final Set<String> MP4_BRANDS =
+      Set.of("isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "MSNV", "M4V ");
+
+  /** A sound or a video by its signature, otherwise as for an upload. */
+  static Kind sniffReceived(byte[] b) {
+    String start = new String(b, 0, Math.min(b.length, 12), StandardCharsets.ISO_8859_1);
+    if (start.startsWith("OggS")) {
+      return Kind.OGG;
+    }
+    if (start.startsWith("#!AMR")) {
+      return Kind.AMR;
+    }
+    if (start.startsWith("ID3")) {
+      return Kind.MP3;
+    }
+    if (start.length() == 12 && start.startsWith("ftyp", 4)) {
+      String brand = start.substring(8);
+      if (brand.startsWith("M4A")) {
+        return Kind.M4A;
+      }
+      if (brand.startsWith("3gp")) {
+        return Kind.THREE_GP;
+      }
+      if (MP4_BRANDS.contains(brand)) {
+        return Kind.MP4;
+      }
+    }
+    // An MPEG sound frame starts with 11 set bits; layer 0 is AAC.
+    if (b.length > 2 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xF0) == 0xF0) {
+      return (b[1] & 0x06) == 0 ? Kind.AAC : Kind.MP3;
+    }
+    if (b.length > 2 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xF0) == 0xE0) {
+      return Kind.MP3;
+    }
+    return sniff(b);
   }
 
   /**

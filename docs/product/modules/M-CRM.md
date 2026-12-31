@@ -267,6 +267,10 @@ place, which is exactly what `CRM-R-78` forbids.
 |---|---|
 | CRM-R-96 | Every inbound and outbound message on a lead is stored — channel, direction, actor, timestamp, body, attachments. |
 | CRM-R-97 | SMS and WhatsApp conversations attach to the lead and the customer, and are visible in one timeline. |
+| CRM-R-122 | **Added 2026-12-31 (`ADR-161`).** A WhatsApp message never goes to a customer Cargem is not certain of: with two customers on one number, a hidden number or a number given to somebody else, the chat waits for a person. |
+| CRM-R-123 | A WhatsApp chat follows its lead: whoever has the lead reads all of it and answers; Sales Managers, Sales Controllers and System Admin see every chat. |
+| CRM-R-124 | WhatsApp from an unknown number makes a customer and a lead (source WhatsApp). After won or lost it stays on that lead for 30 days; **New lead from this chat** starts another. |
+| CRM-R-125 | Messages and the files customers send are kept permanently. |
 | CRM-R-44 | AI produces a **conversation summary** and a **conversion likelihood** as suggestions, never as facts. |
 | CRM-R-45 | An AI suggestion is **advisory only** and never changes lead status, routing or price (`ADR-034`). |
 | CRM-R-46 | The AI view is permission-gated separately, because conversations contain personal data. |
@@ -442,8 +446,8 @@ pastes the customer's reply so the next person can see it. It is manual, and hon
 
 ## 9. Permissions
 
-The implemented catalog (54 codes at `V22_41`; it was 44 until 2026-12-17) is listed in [SECURITY_DESIGN §4.2](../../architecture/SECURITY_DESIGN.md).
-CRM uses `crm.view_lead`, `crm.assign_lead`, `crm.move_lead`, `crm.manage_activity`, `crm.configure`.
+The implemented catalog (55 codes at `V22_71`; it was 44 until 2026-12-17) is listed in [SECURITY_DESIGN §4.2](../../architecture/SECURITY_DESIGN.md).
+CRM uses `crm.view_lead`, `crm.assign_lead`, `crm.move_lead`, `crm.manage_activity`, `crm.configure` and, for customers' WhatsApp chats, `whatsapp.use`.
 
 **Earlier drafts of this section named ten capabilities that do not exist** (`crm.lead.view`, `crm.lead.assign`,
 `crm.lead.create`, `crm.lead.distribute`, `crm.lead.view_all`, `crm.customer.view`, `crm.customer.manage`,

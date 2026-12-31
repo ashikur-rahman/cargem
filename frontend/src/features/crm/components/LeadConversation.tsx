@@ -10,7 +10,14 @@ import { useCan, P } from "@/lib/permissions";
  * comment box, and Send SMS / Send email / Send WhatsApp. The lead's own page shows the same messages
  * on its Timeline and WhatsApp tabs and under Notes (ADR-158).
  */
-export default function LeadConversation({ lead }: { lead: LeadDetail }) {
+export default function LeadConversation({
+  lead,
+  onWhatsApp,
+}: {
+  lead: LeadDetail;
+  /** Opens the WhatsApp chat, once WhatsApp is connected (ADR-161). */
+  onWhatsApp?: (() => void) | undefined;
+}) {
   const canWrite = useCan(P.crmManageActivity);
   const [comment, setComment] = useState("");
   const [composer, setComposer] = useState<ComposeChannel | null>(null);
@@ -88,7 +95,7 @@ export default function LeadConversation({ lead }: { lead: LeadDetail }) {
           <button
             type="button"
             className="button-secondary"
-            onClick={() => setComposer("WHATSAPP")}
+            onClick={onWhatsApp ?? (() => setComposer("WHATSAPP"))}
           >
             Send WhatsApp message
           </button>

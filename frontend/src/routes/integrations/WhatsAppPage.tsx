@@ -4,6 +4,7 @@ import type { WhatsAppStatus } from "@/features/integrations/types";
 import { ErrorState, TableSkeleton } from "@/components/feedback/States";
 import CopyButton from "@/components/ui/CopyButton";
 import { formatDate } from "@/lib/format";
+import WhatsAppNumberCard from "./WhatsAppNumberCard";
 
 /** Where the connection stands, in one badge and one sentence. */
 function standing(s: WhatsAppStatus): { label: string; badge: string; text: string } {
@@ -36,9 +37,15 @@ function standing(s: WhatsAppStatus): { label: string; badge: string; text: stri
     };
   }
   return {
-    label: "Receiving",
+    label: s.sending ? "Connected" : "Receiving",
     badge: "badge-success",
-    text: "What Meta sends is saved on the server. Chats on the lead page are not connected yet.",
+    text: s.sending
+      ? "Customers' messages go on their leads, and staff can answer them there."
+      : `Customers' messages go on their leads. Staff can't answer yet: ${
+          s.missingForSending.length > 0
+            ? `the server is missing ${s.missingForSending.join(", ")}.`
+            : "WHATSAPP_SEND_ENABLED is not true on the server."
+        }`,
   };
 }
 
@@ -93,6 +100,35 @@ export function WhatsAppCard({ status: s, origin }: { status: WhatsAppStatus; or
           </div>
         </dl>
       )}
+      {s.sending && s.testPhonesOnly && (
+        <p className="notice" role="note">
+          This server writes only to the test phones in WHATSAPP_ALLOWED_RECIPIENTS.
+        </p>
+      )}
+      {s.accessRefusedAt && (
+        <p className="form-error" role="alert">
+          Meta has refused the access token since {formatDate(s.accessRefusedAt)}. Nothing can be sent
+          until WHATSAPP_ACCESS_TOKEN on the server is replaced.
+        </p>
+      )}
+      {s.filesWaiting > 0 && (
+        <p className="notice" role="note">
+          {s.filesWaiting === 1 ? "1 customer's file is" : `${s.filesWaiting} customers' files are`}{" "}
+          still to be fetched from Meta, which keeps them for 7 days.
+          {s.missingForSending.includes("WHATSAPP_ACCESS_TOKEN") &&
+            " This needs WHATSAPP_ACCESS_TOKEN on the server."}
+        </p>
+      )}
+      {s.failed > 0 && (
+        <p className="form-error" role="alert">
+          {s.failed} received but not handled after repeated tries. They are kept on the server.
+        </p>
+      )}
+      {s.unhandled > 20 && (
+        <p className="form-error" role="alert">
+          {s.unhandled} received and still waiting to be handled.
+        </p>
+      )}
       {s.unknownNumber > 0 && (
         <p className="form-error" role="alert">
           {s.unknownNumber} received for another WhatsApp number. If that is not Meta's own test,
@@ -135,6 +171,7 @@ export default function WhatsAppPage() {
         />
       )}
       {status.data && <WhatsAppCard status={status.data} origin={window.location.origin} />}
+      {status.data?.available && status.data.missingForSending.length === 0 && <WhatsAppNumberCard />}
     </main>
   );
 }

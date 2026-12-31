@@ -29,9 +29,18 @@ public class LeadMessage {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "lead_id", nullable = false)
+  /** Absent only on a WhatsApp message that waits for a person to match it (ADR-161). */
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "lead_id")
   private Lead lead;
+
+  /** The WhatsApp chat it belongs to (ADR-161); absent on every other message. */
+  @Column(name = "conversation_id")
+  private Long conversationId;
+
+  /** Made by the sender's screen, so pressing Send twice is one message (ADR-161). */
+  @Column(name = "client_ref", updatable = false)
+  private java.util.UUID clientRef;
 
   @Column(nullable = false, length = 16)
   private String channel;
@@ -96,6 +105,29 @@ public class LeadMessage {
     LeadMessage message = new LeadMessage(lead, channel, "OUTBOUND", subject, body, now);
     message.actorUserId = actorUserId;
     message.sendStatus = status;
+    return message;
+  }
+
+  /** A message a customer sent on WhatsApp; {@code lead} is null while it waits to be matched. */
+  public static LeadMessage fromWhatsApp(
+      Lead lead, long conversationId, String body, Instant occurredAt) {
+    LeadMessage message = new LeadMessage(lead, "WHATSAPP", "INBOUND", null, body, occurredAt);
+    message.conversationId = conversationId;
+    message.sendStatus = "RECEIVED";
+    return message;
+  }
+
+  /** A message to a customer on WhatsApp, not sent yet. */
+  public static LeadMessage toWhatsApp(
+      Lead lead,
+      long conversationId,
+      java.util.UUID clientRef,
+      String body,
+      long actorUserId,
+      Instant now) {
+    LeadMessage message = outbound(lead, "WHATSAPP", null, body, actorUserId, "QUEUED", now);
+    message.conversationId = conversationId;
+    message.clientRef = clientRef;
     return message;
   }
 

@@ -65,6 +65,7 @@
   justify-content: space-between;
 }
 
+.inbox-row.has-unread :is(.inbox-row-name, .inbox-row-snippet),
 .chat-row.has-unread .inbox-row-name,
 .chat-row.has-unread .inbox-row-snippet {
   font-weight: 600;
@@ -668,4 +669,210 @@
   max-width: 100%;
   max-height: 70vh;
   margin: 0 auto;
+}
+
+/* ---------- WhatsApp chat on a lead (ADR-161) ---------- */
+
+.wa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wa-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.wa-who {
+  flex: 1;
+  min-width: 160px;
+}
+
+.wa-who > * {
+  margin: 0;
+}
+
+.wa-scroll {
+  min-height: 160px;
+  max-height: 56vh;
+  padding: 4px 4px 4px 0;
+  overflow-y: auto;
+}
+
+.wa .chat-message.is-failed {
+  background: var(--color-danger-soft);
+}
+
+.wa-tick {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.wa-tick-read {
+  color: var(--color-accent);
+}
+
+.wa-tick-failed {
+  color: var(--color-danger);
+  text-align: left;
+}
+
+.wa-again {
+  align-self: flex-start;
+  padding: 4px 0;
+  font-size: var(--text-xs);
+}
+
+.wa-player {
+  display: block;
+  width: 300px;
+  max-width: 100%;
+  margin-top: 6px;
+}
+
+video.wa-player {
+  max-height: 300px;
+  background: #000;
+  border-radius: var(--radius-sm);
+}
+
+.wa-file-note {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.wa-write {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.wa-write textarea {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--color-text);
+  resize: vertical;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-tile);
+}
+
+.wa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.wa-actions > p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+
+.wa-preview .chat-message {
+  max-width: 100%;
+}
+
+.wa-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 280px;
+  padding: 0;
+  margin: 0 0 16px;
+  overflow-y: auto;
+  border: 0;
+}
+
+.wa-options label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.wa-options .text-subtle {
+  font-weight: normal;
+}
+
+/* The dialog's inputs are full width; these are not. */
+.dialog-body .wa-options input[type="radio"] {
+  flex: none;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.wa-waiting {
+  margin-bottom: 16px;
+}
+
+.wa-waiting > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wa-waiting ul {
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+
+.wa-waiting li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.wa-waiting p {
+  margin: 0;
+}
+
+.wa-waiting-text {
+  overflow-wrap: anywhere;
+}
+
+.inbox-row-top .chat-unread {
+  margin-left: auto;
+}
+
+/* On a computer the lead's tab is as high as the window: the messages scroll and the box to write in
+   stays in reach under them. */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .lw-main > .tabs-panel:has(> .wa):not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .lw-main .wa {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .lw-main .wa-scroll {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
 }

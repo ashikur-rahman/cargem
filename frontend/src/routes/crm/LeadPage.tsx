@@ -26,6 +26,7 @@ import { timelineOf } from "@/features/crm/leadTimeline";
 import { neighboursIn, ownLeads, trailOf } from "@/features/crm/leadTrail";
 import type { MessageItem } from "@/features/crm/types";
 import { useBoardOnce } from "@/features/crm/useBoardOnce";
+import { useWhatsAppUnread } from "@/features/whatsapp/useWhatsApp";
 import { useLeadMessages } from "@/features/crm/useLeadMessages";
 import { customerDocumentsApi } from "@/features/documents/customerDocuments";
 import LeadDocumentsCard from "@/features/documents/LeadDocumentsCard";
@@ -113,6 +114,7 @@ function LeadWorkspace({ publicId }: { publicId: string }) {
     queryFn: () => customerDocumentsApi.customer(customerId!),
     enabled: !!customerId && canSeeCustomer && !!hadIdd,
   });
+  const whatsAppConnected = useWhatsAppUnread().data?.connected;
   const board = useBoardOnce(!!lead.data);
 
   if (lead.isLoading) return <TableSkeleton rows={6} columns={2} />;
@@ -230,7 +232,9 @@ function LeadWorkspace({ publicId }: { publicId: string }) {
     .find((c) => c.publicId === l.publicId)?.siteName;
 
   const outcome = params.get("outcome");
-  const write = (channel: ComposeChannel) => setCompose({ channel });
+  // Once WhatsApp is connected, a message is written in the chat itself (ADR-161).
+  const write = (channel: ComposeChannel) =>
+    channel === "WHATSAPP" && whatsAppConnected ? open("whatsapp") : setCompose({ channel });
   const reply = canSend
     ? (m: MessageItem) =>
         setCompose({ channel: "EMAIL", replySubject: m.subject ?? undefined })
@@ -349,6 +353,7 @@ function LeadWorkspace({ publicId }: { publicId: string }) {
               lead={l}
               messages={whatsApp}
               onWrite={canSend ? () => write("WHATSAPP") : undefined}
+              active={tab === "whatsapp"}
             />
           </TabPanel>
           <TabPanel {...panel} id="documents" active={tab === "documents"}>

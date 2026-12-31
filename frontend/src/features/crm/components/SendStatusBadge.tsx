@@ -5,10 +5,17 @@ const STATUS_LABEL: Record<MessageItem["sendStatus"], string> = {
   FAILED: "Not sent",
   LOGGED: "Recorded",
   QUEUED: "Sending",
+  ACCEPTED: "Sending",
+  DELIVERED: "Delivered",
+  READ: "Read",
+  RECEIVED: "Received",
+  UNCONFIRMED: "Not confirmed",
 };
 
 const STATUS_TONE: Partial<Record<MessageItem["sendStatus"], string>> = {
   SENT: "badge-success",
+  DELIVERED: "badge-success",
+  READ: "badge-success",
   FAILED: "badge-danger",
 };
 

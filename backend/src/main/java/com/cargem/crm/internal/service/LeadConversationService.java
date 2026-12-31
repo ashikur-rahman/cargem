@@ -42,6 +42,22 @@ public class LeadConversationService {
   private final Clock clock;
   private final JdbcTemplate jdbc;
 
+  /** Whether the lead {@code l}, apart from its messages, is what a search is after. */
+  private static final String LEAD_MATCHES =
+      "CONCAT_WS(' ', l.intake_first_name, l.intake_last_name) ILIKE ? OR l.vehicle_vrm LIKE ?"
+          + " OR EXISTS (SELECT 1 FROM lead_registrations g WHERE g.lead_id = l.id"
+          + "   AND g.dealership_id = l.dealership_id AND g.vrm LIKE ?)"
+          + " OR EXISTS (SELECT 1 FROM customers k WHERE k.id = l.customer_id"
+          + "   AND k.dealership_id = l.dealership_id"
+          + "   AND (CONCAT_WS(' ', k.first_name, k.last_name) ILIKE ? OR k.company_name ILIKE ?"
+          + "     OR k.email::text ILIKE ? OR regexp_replace(k.mobile, '\\D', '', 'g') LIKE ?"
+          + "     OR regexp_replace(k.phone, '\\D', '', 'g') LIKE ?"
+          + "     OR regexp_replace(k.telephone, '\\D', '', 'g') LIKE ?"
+          + "     OR EXISTS (SELECT 1 FROM customer_contacts e WHERE e.customer_id = k.id"
+          + "       AND e.dealership_id = k.dealership_id"
+          + "       AND ((e.kind = 'EMAIL' AND e.value ILIKE ?) OR (e.kind = 'PHONE'"
+          + "         AND regexp_replace(e.value, '\\D', '', 'g') LIKE ?)))))";
+
   public LeadConversationService(
       LeadService leads,
       LeadMessageRepository messages,
@@ -71,10 +87,11 @@ public class LeadConversationService {
   /**
    * EP-LBC-023: the leads with a conversation, newest message first, each with its latest message.
    * A salesperson sees only their own leads, as on the board. {@code channel} narrows to one
-   * channel.
+   * channel. {@code search} looks in every message, and at the customer's name, email and numbers
+   * and the lead's registrations; a lead found by words shows the latest message that has them.
    */
   @Transactional(readOnly = true)
-  public List<CrmDtos.InboxItem> inbox(String channel) {
+  public List<CrmDtos.InboxItem> inbox(String channel, String search) {
     String only = null;
     if (channel != null && !channel.isBlank()) {
       only = channel.trim().toUpperCase(Locale.ROOT);
@@ -82,21 +99,64 @@ public class LeadConversationService {
         throw new DomainException(ErrorCode.VALIDATION_FAILED, "Unknown channel");
       }
     }
+    String words = search == null ? "" : search.trim();
+    boolean searching = words.length() >= 2;
+    if (words.length() > 100) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, "Search for at most 100 characters");
+    }
+    String like = "%" + ActivityService.likeLiteral(words) + "%";
     Long scope = leads.visibilityScope();
     List<Object> args = new java.util.ArrayList<>();
     StringBuilder sql =
-        new StringBuilder(
-            "SELECT l.public_id::text AS public_id, l.vehicle_vrm, l.assigned_user_id,"
-                + " m.channel, m.direction, m.subject, LEFT(m.body, 600) AS body, m.send_status,"
-                + " m.occurred_at, m.actor_user_id, c.total"
-                + " FROM leads l"
-                + " JOIN LATERAL (SELECT x.channel, x.direction, x.subject, x.body, x.send_status,"
-                + " x.occurred_at, x.actor_user_id FROM lead_messages x WHERE x.lead_id = l.id");
+        new StringBuilder("SELECT l.id, l.public_id::text AS public_id, l.vehicle_vrm,")
+            .append(" l.assigned_user_id, m.channel, m.direction, m.subject, m.send_status,")
+            .append(" m.occurred_at, m.actor_user_id, c.total,");
+    if (searching) {
+      // From a little before the words, so that a long email shows why it was found.
+      sql.append(" SUBSTRING(m.body FROM GREATEST(1, strpos(lower(m.body), lower(?)) - 60)")
+          .append("   FOR 600) AS body, strpos(lower(m.body), lower(?)) > 61 AS cut,");
+      args.add(words);
+      args.add(words);
+    } else {
+      sql.append(" LEFT(m.body, 600) AS body, false AS cut,");
+    }
+    // ADR-161: the caller's own unread WhatsApp messages on each lead.
+    sql.append(" (SELECT count(*) FROM lead_messages u")
+        .append("   JOIN whatsapp_conversations w ON w.id = u.conversation_id")
+        .append("   LEFT JOIN whatsapp_read_positions r")
+        .append("     ON r.conversation_id = w.id AND r.user_id = ?")
+        .append("   WHERE w.lead_id = l.id AND u.direction = 'INBOUND'")
+        .append("     AND u.id > COALESCE(r.last_message_id, 0)) AS unread")
+        .append(" FROM leads l");
+    args.add(identity.currentUser().map(IdentityPort.CurrentUser::id).orElse(0L));
+    if (searching) {
+      // OFFSET 0 keeps this to once a lead, not once a message.
+      sql.append(" JOIN LATERAL (SELECT (")
+          .append(LEAD_MATCHES)
+          .append(") AS hit OFFSET 0) f")
+          .append(" ON true");
+      String tail = LeadCaptureService.phoneTail(words);
+      String phone = tail == null ? null : "%" + tail + "%";
+      String vrm = ActivityService.normaliseVrm(words.replaceAll("[^A-Za-z0-9 ]", ""));
+      String vrmLike = vrm == null ? null : vrm + "%";
+      args.addAll(
+          java.util.Arrays.asList(
+              like, vrmLike, vrmLike, like, like, like, phone, phone, phone, like, phone));
+    }
+    sql.append(" JOIN LATERAL (SELECT x.channel, x.direction, x.subject, x.body, x.send_status,")
+        .append(" x.occurred_at, x.actor_user_id FROM lead_messages x WHERE x.lead_id = l.id");
     if (only != null) {
       sql.append(" AND x.channel = ?");
       args.add(only);
     }
-    sql.append(" ORDER BY x.occurred_at DESC, x.id DESC LIMIT 1) m ON true");
+    if (searching) {
+      sql.append(" AND (x.body ILIKE ? OR x.subject ILIKE ? OR f.hit)")
+          .append(" ORDER BY (x.body ILIKE ? OR COALESCE(x.subject, '') ILIKE ?) DESC,");
+      args.addAll(List.of(like, like, like, like));
+    } else {
+      sql.append(" ORDER BY");
+    }
+    sql.append(" x.occurred_at DESC, x.id DESC LIMIT 1) m ON true");
     sql.append(
         " JOIN LATERAL (SELECT count(*) AS total FROM lead_messages y WHERE y.lead_id = l.id");
     if (only != null) {
@@ -112,6 +172,7 @@ public class LeadConversationService {
     sql.append(" ORDER BY m.occurred_at DESC LIMIT 200");
 
     record Row(
+        long id,
         String publicId,
         String vrm,
         Long assigned,
@@ -122,23 +183,26 @@ public class LeadConversationService {
         String status,
         Instant at,
         Long actor,
-        long total) {}
+        long total,
+        long unread) {}
     List<Row> rows =
         jdbc.query(
             sql.toString(),
             (rs, i) ->
                 new Row(
+                    rs.getLong("id"),
                     rs.getString("public_id"),
                     rs.getString("vehicle_vrm"),
                     (Long) rs.getObject("assigned_user_id", Long.class),
                     rs.getString("channel"),
                     rs.getString("direction"),
                     rs.getString("subject"),
-                    rs.getString("body"),
+                    (rs.getBoolean("cut") ? "… " : "") + rs.getString("body"),
                     rs.getString("send_status"),
                     rs.getTimestamp("occurred_at").toInstant(),
                     (Long) rs.getObject("actor_user_id", Long.class),
-                    rs.getLong("total")),
+                    rs.getLong("total"),
+                    rs.getLong("unread")),
             args.toArray());
     java.util.Set<Long> people = new java.util.HashSet<>();
     rows.forEach(
@@ -147,16 +211,13 @@ public class LeadConversationService {
           if (r.actor() != null) people.add(r.actor());
         });
     Map<Long, String> names = leads.displayNames(people);
-    Map<String, String> leadNames = new java.util.HashMap<>();
-    for (Row r : rows) {
-      leadNames.put(r.publicId(), leads.requireVisibleLead(r.publicId()).displayName());
-    }
+    Map<Long, String> leadNames = leads.leadNames(rows.stream().map(Row::id).toList());
     return rows.stream()
         .map(
             r ->
                 new CrmDtos.InboxItem(
                     r.publicId(),
-                    leadNames.get(r.publicId()),
+                    leadNames.get(r.id()),
                     r.vrm(),
                     r.assigned() == null ? null : names.get(r.assigned()),
                     r.channel(),
@@ -166,7 +227,8 @@ public class LeadConversationService {
                     r.status(),
                     r.at(),
                     r.actor() == null ? null : names.get(r.actor()),
-                    r.total()))
+                    r.total(),
+                    r.unread()))
         .toList();
   }
 

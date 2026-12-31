@@ -1,3 +1,4 @@
+import { useWhatsAppUnread } from "@/features/whatsapp/useWhatsApp";
 import type { IconName } from "@/components/ui/Icon";
 import { useChatUnread } from "@/features/chat/unread";
 import { useCan, P } from "@/lib/permissions";
@@ -37,13 +38,16 @@ export function useNavigation(): {
   const canChat = useCan(P.chatUse);
   const canMonitorChat = useCan(P.chatMonitor);
   const unread = useChatUnread(canChat).data?.total;
+  // Unread WhatsApp chats, and those waiting for a customer (ADR-161).
+  const whatsApp = useWhatsAppUnread().data;
+  const customers = whatsApp ? whatsApp.chats + whatsApp.waiting : 0;
 
   const dashboard: NavItem = { to: "/dashboard", icon: "layout-dashboard", label: "Dashboard" };
   const chat: NavItem = { to: "/chat", icon: "message-circle", label: "Chat", badge: unread };
   const myDay: NavItem = { to: "/crm/my-day", icon: "sun", label: "My day" };
   const diary: NavItem = { to: "/crm/diary", icon: "calendar-check", label: "Diary" };
   const leads: NavItem = { to: "/crm/leads", icon: "workflow", label: "Leads" };
-  const inbox: NavItem = { to: "/crm/inbox", icon: "inbox", label: "Inbox" };
+  const inbox: NavItem = { to: "/crm/inbox", icon: "inbox", label: "Inbox", badge: customers };
 
   const pick = (...items: (NavItem | false)[]) => items.filter((i): i is NavItem => i !== false);
 
@@ -103,7 +107,7 @@ export function useNavigation(): {
       to: canViewLeads ? "/crm/inbox" : "/chat",
       icon: "message-circle",
       label: "Messages",
-      badge: unread,
+      badge: (unread ?? 0) + customers,
     },
   );
   return { main, admin, tabs };

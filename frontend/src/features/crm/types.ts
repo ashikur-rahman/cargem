@@ -5,6 +5,7 @@
  * (API_SPECIFICATION §2.7c, §2.7d). A field renamed on the server breaks the build here, not the
  * screen at run time. Absent fields are omitted by the server, never null.
  */
+import type { MessageStatus } from "@/features/whatsapp/api";
 import type { components } from "@/generated/openapi";
 
 type Schemas = components["schemas"];
@@ -277,6 +278,7 @@ export interface LeadOptions {
 
 export type CreateLeadBody = Schemas["CreateLeadBody"];
 
+export type { MessageStatus };
 export type MessageChannel = "NOTE" | "EMAIL" | "SMS" | "WHATSAPP";
 
 export type MessageItem = Omit<
@@ -287,7 +289,7 @@ export type MessageItem = Omit<
   "channel" | "sendStatus"
 > & {
   channel: MessageChannel | "PHONE_NOTE" | "PORTAL";
-  sendStatus: "SENT" | "FAILED" | "LOGGED" | "QUEUED";
+  sendStatus: MessageStatus;
 };
 
 export interface NewMessageBody {

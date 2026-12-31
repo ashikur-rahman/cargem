@@ -143,8 +143,9 @@ public class CrmController {
   @GetMapping("/inbox")
   @PreAuthorize("hasAuthority('" + Permissions.CRM_VIEW_LEAD + "')")
   public java.util.List<CrmDtos.InboxItem> inbox(
-      @org.springframework.web.bind.annotation.RequestParam(required = false) String channel) {
-    return conversation.inbox(channel);
+      @org.springframework.web.bind.annotation.RequestParam(required = false) String channel,
+      @org.springframework.web.bind.annotation.RequestParam(required = false) String q) {
+    return conversation.inbox(channel, q);
   }
 
   /** EP-LBC-010: a comment, an email, or a recorded SMS or WhatsApp message. */

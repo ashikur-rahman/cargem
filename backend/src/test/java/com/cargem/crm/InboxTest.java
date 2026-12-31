@@ -90,6 +90,52 @@ class InboxTest extends IntegrationTestBase {
     assertThat(manager.getRaw(CRM + "/inbox?channel=FAX").getStatusCode().value()).isEqualTo(422);
   }
 
+  private List<String> found(HttpSession who, String words) throws Exception {
+    return leadIds(mapper.readTree(rest(who, "/inbox?q=" + words)));
+  }
+
+  private String rest(HttpSession who, String path) {
+    var answer = who.getRaw(CRM + path);
+    assertThat(answer.getStatusCode().value()).as(path).isEqualTo(200);
+    return answer.getBody();
+  }
+
+  @Test
+  @DisplayName("a search looks in every message, and at the name, numbers, email and registration")
+  void search() throws Exception {
+    String a = lead(exec, "07700 900711", "Alex");
+    String b = lead(manager, "07700 900712", "Blair");
+    say(exec, a, "NOTE", "Asked about the tow bar, 100% cash");
+    say(exec, a, "NOTE", "Second note");
+    say(manager, b, "NOTE", "Note on Blair");
+    say(manager, b, "SMS", "A long text. ".repeat(20) + "Has a tow bar too");
+    jdbc.update("UPDATE customers SET email = 'blair@example.test' WHERE first_name = 'Blair'");
+    jdbc.update("UPDATE leads SET vehicle_vrm = 'AB12CDE' WHERE public_id = ?::uuid", a);
+
+    // Not in the latest message of the first lead, which the list without a search would show.
+    JsonNode both = mapper.readTree(rest(manager, "/inbox?q=TOW bar"));
+    assertThat(leadIds(both)).containsExactly(b, a);
+    assertThat(both.get(1).get("snippet").asText()).startsWith("Asked about the tow bar");
+    assertThat(both.get(0).get("snippet").asText()).startsWith("…").endsWith("Has a tow bar too");
+    assertThat(both.get(1).get("messageCount").asLong()).isEqualTo(2);
+
+    assertThat(found(manager, "alex")).containsExactly(a);
+    assertThat(found(manager, "+44 7700 900 712")).containsExactly(b);
+    assertThat(found(manager, "blair@ex")).containsExactly(b);
+    assertThat(found(manager, "ab12 c")).containsExactly(a);
+    assertThat(found(manager, "100%")).containsExactly(a);
+    assertThat(found(manager, "0% cash or more words than a registration has")).isEmpty();
+    assertThat(leadIds(mapper.readTree(rest(manager, "/inbox?channel=SMS&q=tow bar"))))
+        .containsExactly(b);
+    // Only the caller's own leads, whatever is typed.
+    assertThat(found(exec, "tow bar")).containsExactly(a);
+    assertThat(found(exec, "Blair")).isEmpty();
+    // One letter is not a search yet.
+    assertThat(found(manager, "z")).hasSize(2);
+    assertThat(manager.getRaw(CRM + "/inbox?q=" + "x".repeat(101)).getStatusCode().value())
+        .isEqualTo(422);
+  }
+
   @Test
   @DisplayName("a salesperson sees only their own leads; another dealership sees nothing")
   void scopeAndIsolation() throws Exception {

@@ -91,5 +91,8 @@ public final class Permissions {
   // the booking form's "With" choice (ADR-140, 2026-12-24)
   public static final String DIARY_BOOK_FOR_OTHERS = "diary.book_for_others";
 
+  // WhatsApp chats on customers and leads (ADR-161, 2026-12-31)
+  public static final String WHATSAPP_USE = "whatsapp.use";
+
   private Permissions() {}
 }
